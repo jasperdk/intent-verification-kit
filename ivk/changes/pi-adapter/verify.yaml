@@ -392,3 +392,395 @@ runs:
         class: baseline
         hash: 2875716c87d58a3aee7d3cd016ab3195ceca1ec182580dd46e11cc04c8fba285
         red: true
+  - n: 2
+    kind: red
+    commit: ff49e479d205a2910a8d6efcee451223e1c18d8c
+    clean: true
+    at: 2026-12-15T02:44:00.666Z
+    by: verify
+    intent: 58c64df9697fdcb493ccee07e474cb40ead8c480ae3a9ddd14ec484d0376225a
+    spec: 222b13a1150b24a218a6e5cd1caa4f1d1550b3db8b92e469e3e886b41dfaea4e
+    checks: 29
+    passed: 2
+    failed: 27
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a shell command gets
+          the answer Claude Code gives"
+        status: failed
+        exit_code: 1
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "pre-tool-use exits 2 on
+          a refusal and 0 otherwise"
+        status: failed
+        exit_code: 1
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the recorded session
+          calls get the answers they got"
+        status: failed
+        exit_code: 1
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "an edit and a write
+          get the answer Claude Code gives for the same file and text"
+        status: failed
+        exit_code: 1
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the text an edit
+          leaves in change.yaml decides"
+        status: failed
+        exit_code: 1
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "paths are resolved
+          against Pi's working folder"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "tools without rules
+          pass"
+        status: failed
+        exit_code: 1
+        duration_ms: 714
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: failed
+        exit_code: 1
+        duration_ms: 834
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a result that cannot
+          be told is refused only where the text is needed"
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a failure while
+          deciding is refused in the shared words"
+        status: failed
+        exit_code: 1
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks what the CLI refuses"
+        status: failed
+        exit_code: 1
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks when it gets no answer it can read"
+        status: failed
+        exit_code: 1
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          imports only Node and holds no rule"
+        status: failed
+        exit_code: 1
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "stop gives the answer
+          of ivk loop"
+        status: failed
+        exit_code: 1
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          asks for one more turn while the loop continues"
+        status: failed
+        exit_code: 1
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "a failing stop
+          check keeps the agent working at most three times"
+        status: failed
+        exit_code: 1
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install writes the
+          extension and status reports both checks"
+        status: failed
+        exit_code: 1
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "status tells each
+          state and install mends what it may"
+        status: failed
+        exit_code: 1
+        duration_ms: 974
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the
+          command prefix"
+        status: failed
+        exit_code: 1
+        duration_ms: 846
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "a project that does
+          not choose pi gets no extension"
+        status: failed
+        exit_code: 1
+        duration_ms: 983
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the extension file and
+          the switch are protected"
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "the guard reports a
+          removed or turned-off extension"
+        status: failed
+        exit_code: 1
+        duration_ms: 846
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/settings.test.ts -t "the settings that
+          turn the extension off"
+        status: failed
+        exit_code: 1
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/skills.test.ts -t "the spec skill is
+          written where Pi reads it"
+        status: failed
+        exit_code: 1
+        duration_ms: 741
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/session.test.ts -t "the session record
+          shows the four steps and the version"
+        status: failed
+        exit_code: 1
+        duration_ms: 616
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the documentation
+          names Pi, its version and its limits"
+        status: failed
+        exit_code: 1
+        duration_ms: 617
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the Pi adapter holds
+          no rule and only it names Pi"
+        status: failed
+        exit_code: 1
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the Pi tests start no
+          Pi and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 645
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+    items:
+      - capability: pi-adapter
+        kind: scenario
+        criterion: A Pi shell command gets the Claude Code answer
+        name: Owner commands and hook tampering
+        class: new
+        hash: 9a30b27c5c509fcaafa0455949b9d81e3a08e7a5353f6548e417e58b184699d2
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: A Pi shell command gets the Claude Code answer
+        name: Through the built binary
+        class: new
+        hash: fa6e8baf7c4c3e6611177bf1ec6c98c268095f35ec913637054ecfed3085a505
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: A Pi shell command gets the Claude Code answer
+        name: Recorded calls of a real session
+        class: new
+        hash: b9b88aa06bbdf3740573881168b9a80829891e8ac32a896a032e1e7b0813ff8a
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: An edit and a write are judged by the file and the text they leave
+        name: Protected files
+        class: new
+        hash: 80b6fe4af324fcbaed3ae7660b7994d188a7532f18653d5a370446224154b021
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: An edit and a write are judged by the file and the text they leave
+        name: Approvals written by an edit
+        class: new
+        hash: ea00cf4a02d3011baab99e849f381f94b8ce761b045d7cbe7a34a2092d9814a9
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: An edit and a write are judged by the file and the text they leave
+        name: Paths relative to Pi's folder
+        class: new
+        hash: 725566b3ddcf3c1e7aef1e5a0db7063f483a5a0481a69b3911e82ded859d5c19
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: An edit and a write are judged by the file and the text they leave
+        name: Other tools
+        class: new
+        hash: c1c1d8ff1ce8b7b875b0a16d9b4d50202f3e58563657e61c26c9a759d6d48c83
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: Unreadable input
+        class: new
+        hash: 3de2f9f38ddfb0284869477cf136ff0b319d845aa2cd235c4f78b15defa6b555
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: A result it cannot tell
+        class: new
+        hash: eaa1ebafb61ce97208e1a497e71a343a911faae9ec5f1f4817a3a6f0c98173a8
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: A failure while deciding
+        class: new
+        hash: 77f76e31b0397c9786bcfec1f555b70744160ab877bbb145babb4abf29db0a22
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension blocks what the CLI refuses and fails closed
+        name: Through a stand-in for Pi
+        class: new
+        hash: 5fe285795dfdaf7b431307313ef8bf2df53abb904184215f3ad67599b8dc21f3
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension blocks what the CLI refuses and fails closed
+        name: No CLI, a crashing CLI, an unreadable call
+        class: new
+        hash: 6cc3f75fdef792c02401dc2a68f9462e739b645c72ae94e943a3bc277010c83e
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension blocks what the CLI refuses and fails closed
+        name: Only Node and Pi
+        class: new
+        hash: 06a00b1ebf07e700c142c1b8da06ed837421babaf9e12fdc2e3d9debef4c72bf
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The stop check keeps a loop going within its budget
+        name: The hook answers as ivk loop does
+        class: new
+        hash: 8e13971b47a359bc58df7fb655e59ff4409ceefad2550cb419113bf968b88534
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The stop check keeps a loop going within its budget
+        name: One more turn while the loop continues
+        class: new
+        hash: 600b42f499caa3d3256b6cdfb987c432d22f62d72cd5ff83153f43163106d66f
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The stop check keeps a loop going within its budget
+        name: A failing stop check
+        class: new
+        hash: e8ec0bb1ea0652bc29fb851bc1ed0cce0179cf68b3b6862fe1d35e9b4a46e348
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: Install and status cover Pi
+        name: Install, then status
+        class: new
+        hash: 07e81cc66526184bf899b0d6bf81a35ad1b76c4a3d7635a6dcd1c26ec5599484
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: Install and status cover Pi
+        name: Out of date, missing, disabled, someone else's file
+        class: new
+        hash: bc23089069d43f912cfb95387141b291b6962c3a007200cfc7b2414934905dd2
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: Install and status cover Pi
+        name: A command prefix
+        class: new
+        hash: 7e4c42e590281f5b77cc6e17c36f9ddc455d8ebbb8fb2060a61ddb8971221430
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: Install and status cover Pi
+        name: Not chosen
+        class: new
+        hash: 99f4303b112970ecb59966a024e7a1f8547b11c0f1297d141e1d33e0164d91bf
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension file and the switch that turns it off are protected
+        name: The hook
+        class: new
+        hash: 98ddd5cc20c8cf32852a433a64bd9c773479fcf98cf4bd5ad4c279d1cfd35e8a
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension file and the switch that turns it off are protected
+        name: The guard
+        class: new
+        hash: 894297ea92d46f900f9d9611e398ad759af809cb973baa285887469b16a5709d
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The extension file and the switch that turns it off are protected
+        name: What turns it off
+        class: new
+        hash: b26472d1b96c218faefbfb5eac5bb0f642649c46989e1d7aa1ac8a72e1ab03ec
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The spec skill reaches Pi
+        name: Install and status
+        class: new
+        hash: 6e3ea341fce33a9ddd8f35edd9ae4a4d8658d7d369e8b3f99e21b333d7d5b799
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The session against Pi is on record
+        name: The record
+        class: new
+        hash: 0baae78a011d48a4810e51a0f78cabcc38ba8f05aa41719b17093ea4d1323b72
+        red: true
+      - capability: pi-adapter
+        kind: scenario
+        criterion: The documentation names Pi and its limits
+        name: The pages
+        class: new
+        hash: 0370f30aaff2488041877fd25dcc44ed9b348527008e9cab32c619abd4a122c9
+        red: true
+      - capability: pi-adapter
+        kind: constraint
+        criterion: null
+        name: Same rules, one source
+        class: new
+        hash: 51236ddde7a6937de5898a30f990ad8ae5faffea5693b115c24dd2d156d90917
+        red: true
+      - capability: pi-adapter
+        kind: constraint
+        criterion: null
+        name: Tests need no Pi
+        class: baseline
+        hash: 3402dbc5efa916fdddc6d4e4dc47f06948ac974f0b5cc9c917a3d8eca31ecb4a
+        red: true
+      - capability: pi-adapter
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 2875716c87d58a3aee7d3cd016ab3195ceca1ec182580dd46e11cc04c8fba285
+        red: true
