@@ -1,3 +1,4 @@
+import { placeOf } from './load.js';
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -101,7 +102,7 @@ export function approvalHash(change: Change, files: IntentFiles[], contexts: Con
       ? []
       : [['risk_statements', change.riskStatementsValue]]),
     // And for contexts (`contexts`): a change that places nothing and supplies no context file hashes as before.
-    ...(Object.keys(change.place).length === 0 ? [] : [['place', change.placeValue]]),
+    ...(Object.keys(placeOf(change)).length === 0 ? [] : [['place', change.placeValue]]),
     ...(contexts.length === 0 ? [] : [['contexts', contexts.map((c) => [c.context, c.content])]]),
   ]);
 }

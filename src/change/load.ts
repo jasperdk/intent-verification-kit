@@ -96,9 +96,9 @@ export interface Change {
    * Where the change places capabilities, from `place:`: capability name to context name,
    * `null` for the flat layout. Empty when the key is absent.
    */
-  place: Record<string, string | null>;
+  place?: Record<string, string | null>;
   /** `place:` as written, for the approval hash; `undefined` when absent. */
-  placeValue: unknown;
+  placeValue?: unknown;
   /** The well-formed risk statements, from `risk_statements:` (stored-risk); absent reads as none. */
   riskStatements?: RiskStatement[];
   /** `risk_statements:` as written, for the approval hash and `validate`; `undefined` when absent. */
@@ -134,6 +134,11 @@ export function isBound(change: Change): boolean {
 /** A change ID: starts with a letter or digit; letters, digits, `.`, `_`, `-`; not `archive`. */
 export function isChangeId(id: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) && id !== 'archive';
+}
+
+/** Where a change places capabilities (`place:`), empty for a change that places none or was built without the key. */
+export function placeOf(change: Pick<Change, 'place'>): Record<string, string | null> {
+  return change.place ?? {};
 }
 
 export function changesDir(root: string): string {

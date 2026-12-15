@@ -1,3 +1,4 @@
+import { placeOf } from '../change/load.js';
 import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -112,7 +113,7 @@ function check(change: Change, now: Date): Checked {
   let known: Risk = change.risk;
   for (const m of merged) {
     const names = [...(intents.has(m.capability) ? ['intent.md'] : []), 'spec.md', 'capability.yaml'];
-    const target = Object.hasOwn(change.place, m.capability) ? change.place[m.capability] : contextOf(root, m.capability);
+    const target = Object.hasOwn(placeOf(change), m.capability) ? placeOf(change)[m.capability] : contextOf(root, m.capability);
     const blocked = blockedTargets(root, m.capability, names, target);
     for (const { refusal } of blocked) refusals.push(refusal);
     if (blocked.some(({ name, unreadable }) => unreadable && (name === undefined || name === 'capability.yaml'))) {

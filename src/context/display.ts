@@ -1,3 +1,4 @@
+import { placeOf } from '../change/load.js';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { touchedCapabilities } from '../change/capabilities.js';
@@ -19,7 +20,7 @@ export function placedCapabilities(change: Change): Placed[] {
   return touchedCapabilities(change).map((capability) => {
     const places = placesOf(change.root, capability);
     const from = places.length === 0 ? undefined : places[0];
-    const to = Object.hasOwn(change.place, capability) ? change.place[capability] : (from ?? null);
+    const to = Object.hasOwn(placeOf(change), capability) ? placeOf(change)[capability] : (from ?? null);
     return { capability, from, to };
   });
 }

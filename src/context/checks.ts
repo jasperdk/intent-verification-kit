@@ -176,8 +176,8 @@ function capabilitiesIn(dir: string, names: readonly string[] = ['intent.md', 's
  * the change places it in, or the one it lives in, with at least one term in its file
  * (the change's own context file first).
  */
-export function hasContextLanguage(root: string, capability: string, change?: { dir: string; place: Record<string, string | null> }): boolean {
-  const context = change !== undefined && Object.hasOwn(change.place, capability) ? change.place[capability] : contextOf(root, capability);
+export function hasContextLanguage(root: string, capability: string, change?: { dir: string; place?: Record<string, string | null> }): boolean {
+  const context = change !== undefined && Object.hasOwn(change.place ?? {}, capability) ? (change.place ?? {})[capability] : contextOf(root, capability);
   if (context === null) return false;
   if (change !== undefined) {
     const own = load(join(change.dir, 'contexts', context, CONTEXT_FILE));

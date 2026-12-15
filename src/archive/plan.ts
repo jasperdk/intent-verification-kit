@@ -1,3 +1,4 @@
+import { placeOf } from '../change/load.js';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -42,7 +43,7 @@ function placeNow(root: string, capability: string): string | null | undefined {
 export function placeRefusals(change: Change, intents: ReadonlySet<string>): string[] {
   const known = new Set([...contextNames(change.root), ...changeContextFiles(change).map((c) => c.context)]);
   const refusals: string[] = [];
-  for (const [capability, context] of Object.entries(change.place)) {
+  for (const [capability, context] of Object.entries(placeOf(change))) {
     if (context !== null && !known.has(context)) {
       refusals.push(`place: "${capability}" goes to the context "${context}", which neither the project nor the change has (${contextLabel(context)}/${CONTEXT_FILE})`);
     }
@@ -74,7 +75,7 @@ export function publishPlan(
   const plan: PublishPlan = { writes: [], removes: [], moves: {}, contexts: {}, places: new Map() };
   for (const m of merged) {
     const from = placeNow(root, m.capability);
-    const to = Object.hasOwn(change.place, m.capability) ? change.place[m.capability] : (from ?? null);
+    const to = Object.hasOwn(placeOf(change), m.capability) ? placeOf(change)[m.capability] : (from ?? null);
     const folder = `${placeLabel(to)}/${m.capability}`;
     const moved = from !== undefined && from !== to;
     const old = (name: string) => (from === undefined ? null : readBytesIfExists(join(root, placeLabel(from), ...m.capability.split('/'), name)));

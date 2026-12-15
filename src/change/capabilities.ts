@@ -1,3 +1,4 @@
+import { placeOf } from './load.js';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { INTENT_SCHEMA, intentSchema, isOldFormat } from '../intent/intent-file.js';
@@ -51,7 +52,7 @@ export function touchedCapabilities(change: Change): string[] {
     ...capabilitiesUnder(join(change.dir, 'intents')),
     ...capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']),
     ...change.capabilities,
-    ...Object.keys(change.place),
+    ...Object.keys(placeOf(change)),
     ...(change.riskStatements ?? []).map((s) => s.capability).filter((capability) => isCanonical(change.root, capability)),
   ]);
 }
