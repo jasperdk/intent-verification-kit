@@ -172,3 +172,38 @@ test('a hunk that does not fit is refused only where the text is needed', () => 
   expect(hooks).toMatch(/hook failing, not a rule/);
   expect(codexPatch(root, misfit('src/a.ts'))).toBeNull();
 });
+
+/**
+ * Updates recorded with Codex 0.166 (`codex --codex-run-as-apply-patch`): the file before, the
+ * patch lines between Begin and End, and the text Codex left (null: Codex refused the patch).
+ */
+const RECORDED: Array<[string, string[], string | null]> = [
+  ["b\n", ["*** Update File: f","@@","-b","+B","@@","-b","*** End of File"], null],
+  ["\na\n", ["*** Update File: f","@@","-","+A","+A","@@","-","-a","+B","+B","*** End of File"], null],
+  ["a\nb\n", ["*** Update File: f","@@","-a","-b","+A","+N","@@","-a","-b","+N","+N","*** End of File"], null],
+  ["b\n", ["*** Update File: f","@@","-b","@@","-b","+A","+B","*** End of File"], null],
+  ["\na\na\nb\n", ["*** Update File: f","@@","-b","+A","+N","@@","-a","-b","+B","*** End of File"], null],
+  ["b\n\n", ["*** Update File: f","@@","-","@@","-b","-","+B","*** End of File"], null],
+  ["a\nb\nb\n", ["*** Update File: f","@@","-b","+B","@@","-b","-b","+B","+B","*** End of File"], null],
+  ["\n", ["*** Update File: f","@@","-","+N","+A","@@","-","+N","*** End of File"], "N\nA\nN\n"],
+  ["a\nb\n\n", ["*** Update File: f","@@","-b","-","+A","+N","@@","-","*** End of File"], "a\nA\nN\n"],
+  ["a\nb\nb\n", ["*** Update File: f","@@","-a","+B","+B","@@","-b","-b"], "B\nB\n"],
+  ["\nb\nb\na\n", ["*** Update File: f","@@","-","+B","+B","@@","-a","+N","*** End of File"], "B\nB\nb\nb\nN\n"],
+  ["b\n\na\nb\n", ["*** Update File: f","@@","-b","+N","+N","@@","-b","+N","*** End of File"], "N\nN\n\na\nN\n"],
+  ["b\na\n\na\n", ["*** Update File: f","@@","-b","+B","+N","@@","-a","+A","+A","*** End of File"], "B\nN\na\n\nA\nA\n"],
+  ["b\nb\n\n", ["*** Update File: f","@@","-b","-","+B","+B","@@","-","*** End of File"], "b\nB\nB\n"],
+  ["b\na\n\n", ["*** Update File: f","@@","-b","+B","+N","@@","-","+A","+B"], "B\nN\na\nA\nB\n"],
+  ["a\na\n\n\n", ["*** Update File: f","@@","-a","+B","+B","@@","-","+A","*** End of File"], "B\nB\na\n\nA\n"],
+  ["b\nb\n", ["*** Update File: f","@@","-b","+A","@@","-b","+N","+B","*** End of File"], "A\nN\nB\n"],
+  ["a\na\na\n", ["*** Update File: f","@@","-a","+B","@@","-a","+A","*** End of File"], "B\na\nA\n"],
+  ["\na\n\na\n", ["*** Update File: f","@@","-a","@@","-a","+B","*** End of File"], "\n\nB\n"],
+  ["\nb\nb\n", ["*** Update File: f","@@","-","+B","+A","@@","-b"], "B\nA\nb\n"],
+];
+
+test("the reader places every hunk where Codex placed it, or not at all", () => {
+  for (const [before, lines, codexLeft] of RECORDED) {
+    const text = leaves(before, P(...lines));
+    // The reader may leave a text untold; a text it gives is the one Codex left.
+    if (text !== null) expect({ before, lines, text }).toEqual({ before, lines, text: codexLeft });
+  }
+});

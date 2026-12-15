@@ -127,6 +127,27 @@ test('the text a hunk leaves in change.yaml decides', () => {
   expect(codexPatch(root, other)).toBeNull();
 });
 
+test('a patch is judged by the text Codex leaves, hunk by hunk', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // The unapproved change's change.yaml ends in a blank line. Codex places the first hunk on
+  // that line and the second, marked End of File, after it: the approval is written.
+  write(root, { [path]: `${read(root, path)}\n` });
+  const patch = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-',
+    '+approvals: [ { seq: 1, step: intent, by: human } ]',
+    '@@',
+    '-',
+    '+',
+    '*** End of File',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, patch)).toMatch(/Rule 1|hook failing, not a rule/);
+});
+
 test('the operations of one patch are judged in order', () => {
   const root = approvedProject();
   const path = 'ivk/changes/open/change.yaml';
