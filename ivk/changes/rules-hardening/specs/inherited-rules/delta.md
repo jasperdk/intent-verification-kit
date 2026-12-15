@@ -12,6 +12,12 @@ When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>
 - THEN each reports the constraint as differing from the rule, names the capability and the rule set, and exits 1, and the archive publishes nothing
 - CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that differs from an untouched canonical constraint is refused"`
 
+#### Scenario: A capability the change touches only by its spec
+- GIVEN a canonical capability with the constraint "No new runtime dependency", and a change that adds the project rule set with a rule of that name and other text and holds only a spec delta of that capability
+- WHEN `ivk validate`, `ivk verify <change>` and `ivk archive <change>` run
+- THEN each reports the constraint as differing from the rule, names the capability, and exits 1, and the archive publishes nothing
+- CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a capability the change touches only by its spec is checked against the new rule"`
+
 #### Scenario: A context's rule reaches only its context
 - GIVEN canonical capabilities in the contexts `billing` and `shipping`, each with the constraint "Amounts in cents" in its own text, and a change that adds that rule with other text to `rules/billing`
 - WHEN `ivk validate` runs

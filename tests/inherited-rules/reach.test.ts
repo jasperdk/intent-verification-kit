@@ -58,6 +58,18 @@ test('a new rule that differs from an untouched canonical constraint is refused'
   expect(out).toMatch(/inherited-constraint-differs.*rules/);
 });
 
+test('a capability the change touches only by its spec is checked against the new rule', () => {
+  const root = project({
+    ...governed('pay', DEPS, 'Any dependency the task needs may be added.'),
+    ...change('c1', '', {
+      ...ruleSetInChange('rules', [{ name: DEPS, body: DEPS_TEXT }]),
+      'specs/pay/delta.md': '# Spec delta: pay\n## ADDED Assumptions\n### Assumption: B\nx\n',
+    }),
+  });
+  const out = refusedEverywhere(root, 'inherited-constraint-differs', 'ivk/changes/c1/intents/rules/intent.md', 'ivk/rules/intent.md');
+  expect(out).toMatch(/inherited-constraint-differs.*"pay"/);
+});
+
 test("an added context rule is checked against its own context's intents only", () => {
   const root = project({
     ...context('billing'),
