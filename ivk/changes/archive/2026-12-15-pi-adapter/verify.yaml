@@ -1528,3 +1528,389 @@ runs:
         exit_code: 0
         duration_ms: 716
         tests: 1
+  - n: 7
+    at: 2026-12-15T16:49:57.469Z
+    by: verify
+    intent: 58c64df9697fdcb493ccee07e474cb40ead8c480ae3a9ddd14ec484d0376225a
+    spec: 222b13a1150b24a218a6e5cd1caa4f1d1550b3db8b92e469e3e886b41dfaea4e
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a shell command gets
+          the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 2160
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "pre-tool-use exits 2 on
+          a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 1212
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the recorded session
+          calls get the answers they got"
+        status: passed
+        exit_code: 0
+        duration_ms: 1052
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "an edit and a write
+          get the answer Claude Code gives for the same file and text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1419
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the text an edit
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 907
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "paths are resolved
+          against Pi's working folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 928
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "tools without rules
+          pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 924
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1882
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a result that cannot
+          be told is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a failure while
+          deciding is refused in the shared words"
+        status: passed
+        exit_code: 0
+        duration_ms: 870
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks what the CLI refuses"
+        status: passed
+        exit_code: 0
+        duration_ms: 1648
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks when it gets no answer it can read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1163
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          imports only Node and holds no rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 855
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "stop gives the answer
+          of ivk loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1402
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          asks for one more turn while the loop continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1559
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "a failing stop
+          check keeps the agent working at most three times"
+        status: passed
+        exit_code: 0
+        duration_ms: 1428
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install writes the
+          extension and status reports both checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1637
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "status tells each
+          state and install mends what it may"
+        status: passed
+        exit_code: 0
+        duration_ms: 2646
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the
+          command prefix"
+        status: passed
+        exit_code: 0
+        duration_ms: 1191
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "a project that does
+          not choose pi gets no extension"
+        status: passed
+        exit_code: 0
+        duration_ms: 1129
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the extension file and
+          the switch are protected"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "the guard reports a
+          removed or turned-off extension"
+        status: passed
+        exit_code: 0
+        duration_ms: 901
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/settings.test.ts -t "the settings that
+          turn the extension off"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/skills.test.ts -t "the spec skill is
+          written where Pi reads it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1720
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/session.test.ts -t "the session record
+          shows the four steps and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the documentation
+          names Pi, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 639
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the Pi adapter holds
+          no rule and only it names Pi"
+        status: passed
+        exit_code: 0
+        duration_ms: 884
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the Pi tests start no
+          Pi and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 944
+        tests: 1
+  - n: 8
+    at: 2026-12-15T16:50:34.368Z
+    by: archive
+    intent: 58c64df9697fdcb493ccee07e474cb40ead8c480ae3a9ddd14ec484d0376225a
+    spec: 222b13a1150b24a218a6e5cd1caa4f1d1550b3db8b92e469e3e886b41dfaea4e
+    state: 1eac8ca6ead9f7f2338af1efb1748910bf4d022f48016fc0254dc369d92d41dd
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a shell command gets
+          the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 897
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "pre-tool-use exits 2 on
+          a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 1164
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the recorded session
+          calls get the answers they got"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "an edit and a write
+          get the answer Claude Code gives for the same file and text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1009
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the text an edit
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "paths are resolved
+          against Pi's working folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 834
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "tools without rules
+          pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1724
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a result that cannot
+          be told is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 858
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "a failure while
+          deciding is refused in the shared words"
+        status: passed
+        exit_code: 0
+        duration_ms: 990
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks what the CLI refuses"
+        status: passed
+        exit_code: 0
+        duration_ms: 1287
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          blocks when it gets no answer it can read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1065
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          imports only Node and holds no rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/cli.test.ts -t "stop gives the answer
+          of ivk loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1903
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "the extension
+          asks for one more turn while the loop continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1348
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/extension.test.ts -t "a failing stop
+          check keeps the agent working at most three times"
+        status: passed
+        exit_code: 0
+        duration_ms: 1167
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install writes the
+          extension and status reports both checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1268
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "status tells each
+          state and install mends what it may"
+        status: passed
+        exit_code: 0
+        duration_ms: 2376
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the
+          command prefix"
+        status: passed
+        exit_code: 0
+        duration_ms: 1250
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "a project that does
+          not choose pi gets no extension"
+        status: passed
+        exit_code: 0
+        duration_ms: 1094
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the extension file and
+          the switch are protected"
+        status: passed
+        exit_code: 0
+        duration_ms: 897
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/install.test.ts -t "the guard reports a
+          removed or turned-off extension"
+        status: passed
+        exit_code: 0
+        duration_ms: 1069
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/settings.test.ts -t "the settings that
+          turn the extension off"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/skills.test.ts -t "the spec skill is
+          written where Pi reads it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1592
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/session.test.ts -t "the session record
+          shows the four steps and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 791
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the documentation
+          names Pi, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 634
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/hook.test.ts -t "the Pi adapter holds
+          no rule and only it names Pi"
+        status: passed
+        exit_code: 0
+        duration_ms: 798
+        tests: 1
+      - command: npx vitest run tests/pi-adapter/docs.test.ts -t "the Pi tests start no
+          Pi and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1151
+        tests: 1
+published: 8

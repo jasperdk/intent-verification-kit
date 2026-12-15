@@ -1,6 +1,6 @@
 # Fidelity: pi-adapter
 
-Verified: run 6 at 2026-12-15T15:28:16.260Z, 29 of 29 checks passed
+Verified: run 8 at 2026-12-15T16:50:34.368Z, 30 of 30 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -59,6 +59,12 @@ Removed: none
 
 A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing. Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; a red run alone was never replayed.
 
+## Decisions
+
+| Decision | Applies to | From | Checks | Status | Red |
+|---|---|---|---|---|---|
+| The project README is derived, never a source | project | current | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed |  |
+
 ## Baselines
 
 - pi-adapter / constraint / Tests need no Pi: no test started Pi or used a network before this change; the check keeps it so as the Pi tests are added
@@ -68,35 +74,36 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/pi-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 1087 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "the recorded session calls get the answers they got"` | passed | 0 | 773 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "an edit and a write get the answer Claude Code gives for the same file and text"` | passed | 0 | 1096 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "the text an edit leaves in change.yaml decides"` | passed | 0 | 800 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "paths are resolved against Pi's working folder"` | passed | 0 | 728 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "tools without rules pass"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/pi-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1606 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "a result that cannot be told is refused only where the text is needed"` | passed | 0 | 753 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "a failure while deciding is refused in the shared words"` | passed | 0 | 726 ms | 1 |
-| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension blocks what the CLI refuses"` | passed | 0 | 1119 ms | 1 |
-| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension blocks when it gets no answer it can read"` | passed | 0 | 958 ms | 1 |
-| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension imports only Node and holds no rule"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/pi-adapter/cli.test.ts -t "stop gives the answer of ivk loop"` | passed | 0 | 1350 ms | 1 |
-| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension asks for one more turn while the loop continues"` | passed | 0 | 1195 ms | 1 |
-| `npx vitest run tests/pi-adapter/extension.test.ts -t "a failing stop check keeps the agent working at most three times"` | passed | 0 | 1034 ms | 1 |
-| `npx vitest run tests/pi-adapter/install.test.ts -t "install writes the extension and status reports both checks"` | passed | 0 | 1148 ms | 1 |
-| `npx vitest run tests/pi-adapter/install.test.ts -t "status tells each state and install mends what it may"` | passed | 0 | 2033 ms | 1 |
-| `npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the command prefix"` | passed | 0 | 1183 ms | 1 |
-| `npx vitest run tests/pi-adapter/install.test.ts -t "a project that does not choose pi gets no extension"` | passed | 0 | 1080 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "the extension file and the switch are protected"` | passed | 0 | 853 ms | 1 |
-| `npx vitest run tests/pi-adapter/install.test.ts -t "the guard reports a removed or turned-off extension"` | passed | 0 | 1037 ms | 1 |
-| `npx vitest run tests/pi-adapter/settings.test.ts -t "the settings that turn the extension off"` | passed | 0 | 684 ms | 1 |
-| `npx vitest run tests/pi-adapter/skills.test.ts -t "the spec skill is written where Pi reads it"` | passed | 0 | 1474 ms | 1 |
-| `npx vitest run tests/pi-adapter/session.test.ts -t "the session record shows the four steps and the version"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/pi-adapter/docs.test.ts -t "the documentation names Pi, its version and its limits"` | passed | 0 | 584 ms | 1 |
-| `npx vitest run tests/pi-adapter/hook.test.ts -t "the Pi adapter holds no rule and only it names Pi"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/pi-adapter/docs.test.ts -t "the Pi tests start no Pi and use no network"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 716 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 897 ms | 1 |
+| `npx vitest run tests/pi-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 1164 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "the recorded session calls get the answers they got"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "an edit and a write get the answer Claude Code gives for the same file and text"` | passed | 0 | 1009 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "the text an edit leaves in change.yaml decides"` | passed | 0 | 776 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "paths are resolved against Pi's working folder"` | passed | 0 | 834 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "tools without rules pass"` | passed | 0 | 776 ms | 1 |
+| `npx vitest run tests/pi-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1724 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "a result that cannot be told is refused only where the text is needed"` | passed | 0 | 858 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "a failure while deciding is refused in the shared words"` | passed | 0 | 990 ms | 1 |
+| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension blocks what the CLI refuses"` | passed | 0 | 1287 ms | 1 |
+| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension blocks when it gets no answer it can read"` | passed | 0 | 1065 ms | 1 |
+| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension imports only Node and holds no rule"` | passed | 0 | 802 ms | 1 |
+| `npx vitest run tests/pi-adapter/cli.test.ts -t "stop gives the answer of ivk loop"` | passed | 0 | 1903 ms | 1 |
+| `npx vitest run tests/pi-adapter/extension.test.ts -t "the extension asks for one more turn while the loop continues"` | passed | 0 | 1348 ms | 1 |
+| `npx vitest run tests/pi-adapter/extension.test.ts -t "a failing stop check keeps the agent working at most three times"` | passed | 0 | 1167 ms | 1 |
+| `npx vitest run tests/pi-adapter/install.test.ts -t "install writes the extension and status reports both checks"` | passed | 0 | 1268 ms | 1 |
+| `npx vitest run tests/pi-adapter/install.test.ts -t "status tells each state and install mends what it may"` | passed | 0 | 2376 ms | 1 |
+| `npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the command prefix"` | passed | 0 | 1250 ms | 1 |
+| `npx vitest run tests/pi-adapter/install.test.ts -t "a project that does not choose pi gets no extension"` | passed | 0 | 1094 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "the extension file and the switch are protected"` | passed | 0 | 897 ms | 1 |
+| `npx vitest run tests/pi-adapter/install.test.ts -t "the guard reports a removed or turned-off extension"` | passed | 0 | 1069 ms | 1 |
+| `npx vitest run tests/pi-adapter/settings.test.ts -t "the settings that turn the extension off"` | passed | 0 | 704 ms | 1 |
+| `npx vitest run tests/pi-adapter/skills.test.ts -t "the spec skill is written where Pi reads it"` | passed | 0 | 1592 ms | 1 |
+| `npx vitest run tests/pi-adapter/session.test.ts -t "the session record shows the four steps and the version"` | passed | 0 | 791 ms | 1 |
+| `npx vitest run tests/pi-adapter/docs.test.ts -t "the documentation names Pi, its version and its limits"` | passed | 0 | 634 ms | 1 |
+| `npx vitest run tests/pi-adapter/hook.test.ts -t "the Pi adapter holds no rule and only it names Pi"` | passed | 0 | 798 ms | 1 |
+| `npx vitest run tests/pi-adapter/docs.test.ts -t "the Pi tests start no Pi and use no network"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 674 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1151 ms | 1 |
 
 ## Dropped checks
 
