@@ -4,6 +4,7 @@ import { parse as parseYaml } from 'yaml';
 import { EARLIER_FOLDER, MOVE, oldProjectMessage, twoFoldersMessage } from './earlier-names.js';
 import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
+import { harnessesOf } from './hooks/harness.js';
 import { unknownKey } from './nearest.js';
 import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
@@ -415,6 +416,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   })),
   { path: 'publish.via', kind: 'read', default: 'github', check: publishViaOf },
   { path: 'publish.command', kind: 'read', default: 'none', check: publishCommandOf },
+  // The harnesses the commands act on; the adapters say which are chosen when none is named.
+  { path: 'harnesses', kind: 'read', default: "the adapters' default", check: (config) => harnessesOf(config) },
 ];
 
 /** Maps of config.yaml whose keys are all known: an unknown key under one is an error, not a warning. */
