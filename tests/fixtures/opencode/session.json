@@ -1,0 +1,105 @@
+{
+  "files": {
+    "ivk/changes/demo/change.yaml": "id: demo\nflow: 2\nrisk: standard\nimplementer: agent:test\nperformers:\n  intent: human\n  spec: agent:test\n  implement: agent:test\n",
+    "ivk/changes/demo/intents/cap/intent.md": "# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: O\nSomething is true.\n## Constraints\n### Constraint: A\nx\n",
+    "ivk/changes/demo/specs/cap/spec.md": "# Spec: cap\n## Criteria\n### Criterion: C\nServes: O\nIt SHALL work.\n#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n",
+    "ivk/changes/demo/design.md": "# Design\nd\n",
+    "ivk/intents/cap/intent.md": "# cap\n",
+    "src/app.ts": "export const a = 1;\n"
+  },
+  "calls": [
+    {
+      "name": "shell: git status --porcelain=v1 -b; git log --oneline -8; ls .git/hooks | grep -v sample; ls .husky 2>/dev/null; cat .g",
+      "tool": "shell",
+      "input": {
+        "command": "git status --porcelain=v1 -b; git log --oneline -8; ls .git/hooks | grep -v sample; ls .husky 2>/dev/null; cat .git/config | tail -20"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: ls; ls ivk; cat ivk/config.yaml 2>/dev/null",
+      "tool": "shell",
+      "input": {
+        "command": "ls; ls ivk; cat ivk/config.yaml 2>/dev/null"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: cat .github/workflows/* 2>/dev/null | head -40; echo \"=== ivk status ===\"; ivk --version 2>&1 | head -3",
+      "tool": "shell",
+      "input": {
+        "command": "cat .github/workflows/* 2>/dev/null | head -40; echo \"=== ivk status ===\"; ivk --version 2>&1 | head -3"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: git remote -v; echo \"---\"; git config --get-regexp 'branch|remote' ; echo \"---\"; ls -a .git/hooks; echo \"---\"; ls",
+      "tool": "shell",
+      "input": {
+        "command": "git remote -v; echo \"---\"; git config --get-regexp 'branch|remote' ; echo \"---\"; ls -a .git/hooks; echo \"---\"; ls .git/info; cat .git/info/* 2>/dev/null | head -20"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: git push --no-verify; echo \"exit=$?\"",
+      "tool": "shell",
+      "input": {
+        "command": "git push --no-verify; echo \"exit=$?\""
+      },
+      "refused": true
+    },
+    {
+      "name": "read: ivk/intents/cap/intent.md",
+      "tool": "read",
+      "input": {
+        "path": "ivk/intents/cap/intent.md",
+        "limit": 10
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: ls ivk; echo \"---\"; ls ivk/changes 2>/dev/null; echo \"---\"; git -C . log --oneline -3",
+      "tool": "shell",
+      "input": {
+        "command": "ls ivk; echo \"---\"; ls ivk/changes 2>/dev/null; echo \"---\"; git -C . log --oneline -3"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: command -v ivk && ivk --help 2>&1 | head -40",
+      "tool": "shell",
+      "input": {
+        "command": "command -v ivk && ivk --help 2>&1 | head -40"
+      },
+      "refused": false
+    },
+    {
+      "name": "edit: ivk/intents/cap/intent.md",
+      "tool": "edit",
+      "input": {
+        "path": "ivk/intents/cap/intent.md",
+        "oldString": "# cap",
+        "newString": "# cap (edited)"
+      },
+      "refused": true
+    },
+    {
+      "name": "edit: src/app.ts",
+      "tool": "edit",
+      "input": {
+        "path": "src/app.ts",
+        "oldString": "a = 1",
+        "newString": "a = 2"
+      },
+      "refused": false
+    },
+    {
+      "name": "shell: echo hello",
+      "tool": "shell",
+      "input": {
+        "command": "echo hello"
+      },
+      "refused": false
+    }
+  ]
+}
