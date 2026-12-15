@@ -1,3 +1,4 @@
+import { contextSummaryLines } from './context/display.js';
 import { join } from 'node:path';
 import { changeSummary } from './approval-changes.js';
 import { type MergedCapability, mergedCapabilities } from './change/capabilities.js';
@@ -134,7 +135,8 @@ export function intentBrief(change: Change, width: number): string[] {
  * The lines are wrapped to `width`.
  */
 export function intentSummary(change: Change, width: number): string[] {
-  const lines: string[] = [];
+  // What the change does to contexts first (contexts): the context files, the moves, the language.
+  const lines: string[] = [...contextSummaryLines(change)];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     if (m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null) {
