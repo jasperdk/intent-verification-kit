@@ -62,7 +62,7 @@ the decision between the tool and the owner:
    the fidelity report lists every criterion that was revised or superseded. Specs
    are not approved, so naming them in `change.yaml` would only add re-approvals.
 
-*My call:* point 2 makes "drastic" decidable by the owner's approval of a named list,
+*Owner's choice (2026-12-15):* point 2 makes "drastic" decidable by the owner's approval of a named list,
 not by a text rule. A text rule that called every non-trivial rewording drastic would
 go against the owner's choice 1. One that called no rewording drastic would let a
 changed promise through.
