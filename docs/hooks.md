@@ -88,6 +88,44 @@ is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit 
 change's `contexts/<context>/context.md` once the change is approved by rule 2. A
 [decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too.
 
+## Choose the harnesses
+
+A project names the harnesses its agents run under `harnesses` in `ivk/config.yaml`, by
+adapter name, so that a teammate and CI see the same choice:
+
+```yaml
+harnesses:
+  - claude-code
+```
+
+`hooks install`, `hooks status`, `skills install`, `skills status`, the notes `init` prints
+and the hook warnings of `validate` cover the chosen harnesses and no other. The CI guard
+workflow and the pre-push hook are the same whatever the choice.
+
+- **No choice.** A project whose `config.yaml` names no harness (no key, no value or an
+  empty list) gets the adapters' default, which is Claude Code alone: the same files, output
+  and exit codes as before the choice existed. Updating the tool adds no file to a project
+  that did not ask.
+- **What the others rely on.** With a choice, `hooks status` names the chosen harnesses and
+  says that an agent of any other harness is checked only by the pre-push hook and the CI
+  guard. A teammate who runs a harness nobody chose has no tool-call hook.
+- **A name the package has no adapter for** is an error of `validate`
+  (`config-invalid-value`, with the names the package has), and the four commands above
+  exit `2` on it without writing anything.
+- **A file two harnesses share,** such as a skill file several of them read, is written
+  once and listed once, naming every chosen harness that reads it.
+- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit that
+  takes a harness out of the choice (no choice counts as the default), an edit that leaves
+  `config.yaml` unparsable, and a shell command that writes the file, since what it leaves
+  cannot be told. The guard reports a pull request that takes one out; only the owner's
+  label `owner-step` turns that into a notice.
+- **Nothing is deleted.** A harness taken out of the choice keeps its files until a person
+  removes them, and those files stay protected by the hook and the guard as before.
+
+The choice is made only in `config.yaml`; no command option names a harness. It does not
+find out which harnesses are installed on a machine, and it does not read settings outside
+the project.
+
 ## Install the CLI in a project
 
 <!-- not-on-npm: when `ivk` is published, replace this section with `npm install --save-dev ivk`, and remove every other `not-on-npm` note under docs/. -->
@@ -121,6 +159,9 @@ from the README's install steps reaches only your own machine, not CI.
   they are why both exist.
 - **Only Claude Code has a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
+- **The choice covers what is installed, not who runs.** `harnesses` decides which hooks are
+  written and reported; an agent of a harness that is not chosen still runs, checked only by
+  the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
   managed settings can disable hooks; `hooks status` reads only the project's own.
 - **The guard binds only as a required check.** It runs from the base branch, so a

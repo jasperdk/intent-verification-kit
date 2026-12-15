@@ -126,7 +126,11 @@ describe('init writes the instructions block', () => {
     const adapters = emptyDir();
     mkdirSync(join(adapters, 'other'));
     writeFileSync(join(adapters, 'other/init.json'), JSON.stringify({ file: 'OTHER.md', note: 'OTHER.md misses it.', line: 'see AGENTS.md' }));
+    // The notes are those of the harnesses the project chose (harness-choice).
+    const choice = 'version: 1\nharnesses: [other]\n';
     const root = emptyDir();
+    mkdirSync(join(root, 'ivk'));
+    writeFileSync(join(root, 'ivk/config.yaml'), choice);
     writeFileSync(join(root, 'OTHER.md'), 'x\n');
     writeFileSync(join(root, 'CLAUDE.md'), 'x\n');
     const r = runInit({ cwd: root, adaptersDir: adapters });
@@ -135,10 +139,13 @@ describe('init writes the instructions block', () => {
 
     writeFileSync(join(adapters, 'other/init.json'), '{ not json');
     const broken = emptyDir();
+    mkdirSync(join(broken, 'ivk'));
+    writeFileSync(join(broken, 'ivk/config.yaml'), choice);
     const b = runInit({ cwd: broken, adaptersDir: adapters });
     expect(b.exitCode).toBe(2);
     expect(b.stderr).toMatch(/other\/init\.json/);
-    expect(readdirSync(broken)).toEqual([]);
+    expect(readdirSync(broken)).toEqual(['ivk']);
+    expect(readdirSync(join(broken, 'ivk'))).toEqual(['config.yaml']);
   });
 });
 
