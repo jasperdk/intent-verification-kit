@@ -63,7 +63,10 @@ first round. `who` is `owner` or `implementer`; approvals, acceptances and verdi
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
-and reads `Run: none` before the first run. The next step is the first of these that
+and reads `Run: none` before the first run. Before the run line, a line such as
+`Contexts: invoices in billing, old-report -> billing` names the [context](../contexts.md)
+of each capability the change touches that is, or will be, in one; it is left out when
+none is. The next step is the first of these that
 applies:
 
 | State | Next step | Whose |
@@ -97,7 +100,21 @@ read the change's [`loop.yaml`](../file-formats.md#loopyaml), so `status` and
 reads the file. A block is recorded with [`ivk block`](block.md).
 
 Without `change` it lists every open change, sorted by ID, as
-`<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
+`<id>  <risk>  <who>: <command>`, or prints `No open changes.` Then, after an empty
+line, it names the archived changes waiting for the owner's verdict: no verdict, and
+archived at least 7 days ago, oldest first, at most 5, with a count of the rest:
+
+```
+Waiting for the owner's verdict, oldest first (the owner's to give, not a step for an agent; nothing waits for it):
+  shift-handover, archived 2026-12-01: ivk verdict shift-handover
+  and 2 more
+  All in one sitting: ivk verdict --all
+```
+
+The list is the owner's: it is not a next step, `status <change>` and `--json` do not
+show it, and nothing depends on it; `status` exits as without it. When no change waits
+there is no list. [`ivk verdict --all`](verdict.md#several-in-one-sitting---all) asks
+about each. A change whose
 `change.yaml` cannot be read is listed as
 `<id>  unreadable  owner: repair ivk/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the

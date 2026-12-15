@@ -6,6 +6,7 @@ import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { readRiskStatements, type RiskStatement } from './risk-statements.js';
+import { capabilityDir, isContextName } from '../context/layout.js';
 
 /** The answers of an acceptance, as written since decision-words. */
 export const ANSWERS = ['accept', 'accept-with-gaps', 'fix', 'revise-intent'] as const;
@@ -91,6 +92,13 @@ export interface Change {
   corrects: string[];
   /** Capabilities the change touches beyond its `intents/` and `specs/`, from `capabilities:`. */
   capabilities: string[];
+  /**
+   * Where the change places capabilities, from `place:`: capability name to context name,
+   * `null` for the flat layout. Empty when the key is absent.
+   */
+  place?: Record<string, string | null>;
+  /** `place:` as written, for the approval hash; `undefined` when absent. */
+  placeValue?: unknown;
   /** The well-formed risk statements, from `risk_statements:` (stored-risk); absent reads as none. */
   riskStatements?: RiskStatement[];
   /** `risk_statements:` as written, for the approval hash and `validate`; `undefined` when absent. */
@@ -126,6 +134,11 @@ export function isBound(change: Change): boolean {
 /** A change ID: starts with a letter or digit; letters, digits, `.`, `_`, `-`; not `archive`. */
 export function isChangeId(id: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) && id !== 'archive';
+}
+
+/** Where a change places capabilities (`place:`), empty for a change that places none or was built without the key. */
+export function placeOf(change: Pick<Change, 'place'>): Record<string, string | null> {
+  return change.place ?? {};
 }
 
 export function changesDir(root: string): string {
@@ -222,6 +235,8 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     // An archived change of the earlier workflow never used these keys: whatever they hold is left alone.
     corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
+    place: flow === 2 ? readPlace(data.place, label) : {},
+    placeValue: flow === 2 ? data.place : undefined,
     riskStatements: flow === 2 ? readRiskStatements(data.risk_statements) : [],
     riskStatementsValue: flow === 2 ? data.risk_statements : undefined,
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
@@ -229,6 +244,21 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     red: flow === 2 && data.red !== undefined && data.red !== null ? asText(data.red) : null,
     doc,
   };
+}
+
+/** `place:` of a change: a map from capability name to a context name, or null for the flat layout. */
+function readPlace(value: unknown, label: string): Record<string, string | null> {
+  if (value === undefined || value === null) return {};
+  const hint = fileHint(label, 'make place: a map from capability name to context name, or null for the flat layout');
+  if (typeof value !== 'object' || Array.isArray(value)) throw new UsageError(`place: in ${label} must be a map`, hint);
+  const out: Record<string, string | null> = {};
+  for (const [capability, context] of Object.entries(value as Record<string, unknown>)) {
+    if (!isCapabilityPath(capability) || (context !== null && (typeof context !== 'string' || !isContextName(context)))) {
+      throw new UsageError(`Invalid entry "${capability}: ${asText(context)}" under place: in ${label}`, hint);
+    }
+    out[capability] = context as string | null;
+  }
+  return out;
 }
 
 function readFlow(value: unknown, label: string): 1 | 2 {
@@ -414,6 +444,7 @@ export function capabilityFilesIn(folder: string): Array<(typeof CAPABILITY_FILE
   return CAPABILITY_FILES.filter((name) => isFile(join(folder, name)));
 }
 
+/** The canonical folder of a capability where it lives: the flat layout or its context (`src/context/layout.ts`). */
 export function canonicalDir(root: string, capability: string): string {
-  return join(root, 'ivk', 'intents', ...capability.split('/'));
+  return capabilityDir(root, capability);
 }

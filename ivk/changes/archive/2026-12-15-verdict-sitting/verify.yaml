@@ -1,0 +1,693 @@
+runs:
+  - n: 1
+    kind: red
+    commit: d000e2c8229dac04be35acbcfc976e5b81ed30c4
+    clean: true
+    at: 2026-12-14T20:23:08.153Z
+    by: verify
+    intent: 79dd7409825d9c3afdc817416aec09bb2d3b417cc6c182265efbbe88a02f72f8
+    spec: 7039e4e794636eb56f434b50cc5966d5cf90c5728fbb7fef8723b5a3cc76c61a
+    checks: 17
+    passed: 3
+    failed: 14
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the overview
+          ends with the changes waiting for a verdict, oldest first"
+        status: failed
+        exit_code: 1
+        duration_ms: 1054
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "at most five
+          waiting changes are named, with a count of the rest"
+        status: failed
+        exit_code: 1
+        duration_ms: 1048
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing
+          waiting the overview is as without a ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 952
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting
+          change is asked about in turn, and a skipped one gets no line"
+        status: failed
+        exit_code: 1
+        duration_ms: 1024
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting
+          asks about the changes the list counts, and no other"
+        status: failed
+        exit_code: 1
+        duration_ms: 1000
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing
+          waiting the sitting writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 998
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all
+          with a change is wrong usage"
+        status: failed
+        exit_code: 1
+        duration_ms: 1145
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts
+          of a sitting are one commit and one pull request"
+        status: failed
+        exit_code: 1
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that
+          records nothing publishes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1418
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes
+          change no exit code and no other answer"
+        status: failed
+        exit_code: 1
+        duration_ms: 1285
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a
+          terminal the sitting exits 2 and writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1125
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a
+          sitting is the line one verdict writes"
+        status: failed
+        exit_code: 1
+        duration_ms: 1060
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete
+          answers record nothing for any change"
+        status: failed
+        exit_code: 1
+        duration_ms: 925
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger
+          changed while the owner was asked records nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 980
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook
+          refuses a sitting to an agent"
+        status: passed
+        exit_code: 0
+        duration_ms: 980
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard
+          reports each verdict line of a sitting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1006
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for
+          the owner and no agent's answer names it"
+        status: failed
+        exit_code: 1
+        duration_ms: 1165
+        tests: 1
+    items:
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: The overview names the changes waiting for a verdict
+        name: Waiting changes, oldest first
+        class: new
+        hash: a5e6da70190e885fafe6545381cc3f340a58dc1168b47d3e90a688aa23ca4eaa
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: The overview names the changes waiting for a verdict
+        name: At most five are named
+        class: new
+        hash: dd6f7c01ba817cc5b20f0db3ee6717b276bcbea2521e9a2d0d23b61101cc222f
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: The overview names the changes waiting for a verdict
+        name: Nothing waits
+        class: baseline
+        hash: 88a3cf620b74917dd289676692828b7cc88b1b74b2215518bef9ee4ac6028af6
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting asks about each waiting change
+        name: Each in turn, with skip
+        class: new
+        hash: f772dca2476917204d7ebb94626c7e355e3035ad544a14182ef72d5ca63c584c
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting asks about each waiting change
+        name: The sitting and the list agree
+        class: new
+        hash: 1c941aff1a61978713d4379e923b0112a08f299989ecd3d6ea6fc05ab3800ec8
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting asks about each waiting change
+        name: Nothing waits
+        class: new
+        hash: f45f791b210f73181716cb10e97eb2b62e34f5042ae9466c1794d444d5b014e1
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting asks about each waiting change
+        name: --all takes no change
+        class: new
+        hash: 219edf8c18bf1c10d42cbef96a762458c5dc770f2dcb1b5b77797141d2c777de
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting is published as one pull request
+        name: Two verdicts, one pull request
+        class: new
+        hash: 179f2d9131bf0fb125ea4c2682632b51c11b29afe9c603a3fe7527d1334c8cc8
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: A sitting is published as one pull request
+        name: Nothing recorded
+        class: new
+        hash: 2bb578b8844a22c72f45dc55bd8a4ffa9c49e0e3b4385c69fb1332781a3fb494
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Nothing depends on a verdict
+        name: Waiting changes change no answer
+        class: new
+        hash: 959bdb870454eab1d2a360939f81a481593319adddb42c8ed4e44b183ff4ae8c
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: No terminal
+        class: new
+        hash: 832bae0390ed9961aa56175c8f40f6c63416e65b6d2606f148e8d6cbb2f7eba7
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: The same line as one verdict
+        class: new
+        hash: 351d1a9c5abb686bafd7cf641916667261da2507415c20ac9b54053a5c707b20
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: Incomplete answers
+        class: new
+        hash: 5efe7bdbbd4ebc705d6c4ddeaf9b6aea9c278c57cfcd4c0891da4da1444f64c4
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: The ledger changed while asked
+        class: new
+        hash: 7bbe3ed5705e200352df2e9f29b4326bed04f2f1fc005d49ce173c561f565679
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: The hook refuses a sitting to an agent
+        class: baseline
+        hash: 173ccc8d532d407d82030e8a3443c16cd6951ead52615d3c6d587c2fc0be336e
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: Each verdict of a sitting keeps the rules of one
+        name: The guard reports each verdict line
+        class: baseline
+        hash: 7323fc5005760f62d63dfcf668b99466bd7b3137a63cbbd48588d34c834ed9b2
+        red: true
+      - capability: verdict-sitting
+        kind: scenario
+        criterion: The list is the owner's
+        name: Not a step for an agent
+        class: new
+        hash: d0179abbfdc1f95b4914bd4547cca1b5beff783b16af111a40f296ca3e79e284
+        red: true
+  - n: 2
+    at: 2026-12-15T01:04:02.551Z
+    by: verify
+    intent: 79dd7409825d9c3afdc817416aec09bb2d3b417cc6c182265efbbe88a02f72f8
+    spec: 7039e4e794636eb56f434b50cc5966d5cf90c5728fbb7fef8723b5a3cc76c61a
+    state: bc93be3dcdebd99269b033c70a06ed6f78d767e814c279c984f2f2444fea5b22
+    checks: 17
+    passed: 17
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the overview
+          ends with the changes waiting for a verdict, oldest first"
+        status: passed
+        exit_code: 0
+        duration_ms: 1412
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "at most five
+          waiting changes are named, with a count of the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 2372
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing
+          waiting the overview is as without a ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 2397
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting
+          change is asked about in turn, and a skipped one gets no line"
+        status: passed
+        exit_code: 0
+        duration_ms: 1859
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting
+          asks about the changes the list counts, and no other"
+        status: passed
+        exit_code: 0
+        duration_ms: 1521
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing
+          waiting the sitting writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1526
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all
+          with a change is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 2259
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts
+          of a sitting are one commit and one pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1624
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that
+          records nothing publishes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1003
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes
+          change no exit code and no other answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 888
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a
+          terminal the sitting exits 2 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a
+          sitting is the line one verdict writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 755
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete
+          answers record nothing for any change"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger
+          changed while the owner was asked records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook
+          refuses a sitting to an agent"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard
+          reports each verdict line of a sitting"
+        status: passed
+        exit_code: 0
+        duration_ms: 858
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for
+          the owner and no agent's answer names it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1002
+        tests: 1
+  - n: 3
+    at: 2026-12-15T01:04:42.328Z
+    by: verify
+    intent: 79dd7409825d9c3afdc817416aec09bb2d3b417cc6c182265efbbe88a02f72f8
+    spec: 7039e4e794636eb56f434b50cc5966d5cf90c5728fbb7fef8723b5a3cc76c61a
+    state: b6e003057301c42279ee82cbb5857c140a47c0daebb517754257858eb8943f2b
+    checks: 17
+    passed: 17
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the overview
+          ends with the changes waiting for a verdict, oldest first"
+        status: passed
+        exit_code: 0
+        duration_ms: 758
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "at most five
+          waiting changes are named, with a count of the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing
+          waiting the overview is as without a ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting
+          change is asked about in turn, and a skipped one gets no line"
+        status: passed
+        exit_code: 0
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting
+          asks about the changes the list counts, and no other"
+        status: passed
+        exit_code: 0
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing
+          waiting the sitting writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all
+          with a change is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 872
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts
+          of a sitting are one commit and one pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1304
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that
+          records nothing publishes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1021
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes
+          change no exit code and no other answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a
+          terminal the sitting exits 2 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a
+          sitting is the line one verdict writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete
+          answers record nothing for any change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1007
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger
+          changed while the owner was asked records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 985
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook
+          refuses a sitting to an agent"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard
+          reports each verdict line of a sitting"
+        status: passed
+        exit_code: 0
+        duration_ms: 657
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for
+          the owner and no agent's answer names it"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+  - n: 4
+    at: 2026-12-15T01:13:18.660Z
+    by: verify
+    intent: 79dd7409825d9c3afdc817416aec09bb2d3b417cc6c182265efbbe88a02f72f8
+    spec: 7039e4e794636eb56f434b50cc5966d5cf90c5728fbb7fef8723b5a3cc76c61a
+    checks: 17
+    passed: 17
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the overview
+          ends with the changes waiting for a verdict, oldest first"
+        status: passed
+        exit_code: 0
+        duration_ms: 2008
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "at most five
+          waiting changes are named, with a count of the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing
+          waiting the overview is as without a ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting
+          change is asked about in turn, and a skipped one gets no line"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting
+          asks about the changes the list counts, and no other"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing
+          waiting the sitting writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all
+          with a change is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 836
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts
+          of a sitting are one commit and one pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1145
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that
+          records nothing publishes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 954
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes
+          change no exit code and no other answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a
+          terminal the sitting exits 2 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a
+          sitting is the line one verdict writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete
+          answers record nothing for any change"
+        status: passed
+        exit_code: 0
+        duration_ms: 875
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger
+          changed while the owner was asked records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook
+          refuses a sitting to an agent"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard
+          reports each verdict line of a sitting"
+        status: passed
+        exit_code: 0
+        duration_ms: 765
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for
+          the owner and no agent's answer names it"
+        status: passed
+        exit_code: 0
+        duration_ms: 906
+        tests: 1
+  - n: 5
+    at: 2026-12-15T01:13:34.308Z
+    by: archive
+    intent: 79dd7409825d9c3afdc817416aec09bb2d3b417cc6c182265efbbe88a02f72f8
+    spec: 7039e4e794636eb56f434b50cc5966d5cf90c5728fbb7fef8723b5a3cc76c61a
+    state: 89c444d75a06e435c3552acec809b0da662ce6ea2f71ee1791427b7e5e12ba02
+    checks: 17
+    passed: 17
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the overview
+          ends with the changes waiting for a verdict, oldest first"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "at most five
+          waiting changes are named, with a count of the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing
+          waiting the overview is as without a ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting
+          change is asked about in turn, and a skipped one gets no line"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting
+          asks about the changes the list counts, and no other"
+        status: passed
+        exit_code: 0
+        duration_ms: 777
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing
+          waiting the sitting writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all
+          with a change is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 1105
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts
+          of a sitting are one commit and one pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1666
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that
+          records nothing publishes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1556
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes
+          change no exit code and no other answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a
+          terminal the sitting exits 2 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1331
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a
+          sitting is the line one verdict writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1206
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete
+          answers record nothing for any change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1274
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger
+          changed while the owner was asked records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 981
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook
+          refuses a sitting to an agent"
+        status: passed
+        exit_code: 0
+        duration_ms: 962
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard
+          reports each verdict line of a sitting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1009
+        tests: 1
+      - command: npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for
+          the owner and no agent's answer names it"
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 1
+published: 5

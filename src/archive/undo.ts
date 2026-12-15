@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { canonicalPathOf } from '../context/layout.js';
+import { planPaths, type PublishPlan, removeAndPrune } from './plan.js';
 import { dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { canonicalDir, type Change, changesDir, readBytesIfExists, readIfExists } from '../change/load.js';
@@ -22,6 +24,12 @@ export interface Before {
   capabilities: Array<{ capability: string; files: Record<(typeof FILES)[number], Kept> }>;
   /** `verify.yaml` as it was before `archive` set `published:`. */
   verify: string | null;
+  /**
+   * Every project path the archive wrote or removed, with what it held before (contexts):
+   * written only when the archive moved a capability or wrote a context file. When there,
+   * undo restores these paths instead of `capabilities`.
+   */
+  paths?: Record<string, Kept>;
 }
 
 function keep(file: string): Kept {
@@ -35,8 +43,13 @@ const bytesOf = (kept: Exclude<Kept, null>): Buffer =>
   typeof kept === 'string' ? Buffer.from(kept, 'utf8') : Buffer.from(kept.base64, 'base64');
 
 /** What `archive` is about to replace. Read before it writes anything. */
-export function readBefore(change: Change, capabilities: string[]): Before {
+export function readBefore(change: Change, capabilities: string[], plan?: PublishPlan): Before {
+  const paths =
+    plan !== undefined && (Object.keys(plan.moves).length > 0 || Object.keys(plan.contexts).length > 0)
+      ? Object.fromEntries(planPaths(plan).sort().map((path) => [path, keep(join(change.root, path))]))
+      : undefined;
   return {
+    ...(paths === undefined ? {} : { paths }),
     capabilities: capabilities.map((capability) => ({
       capability,
       files: Object.fromEntries(
@@ -54,6 +67,7 @@ export function writeBefore(archiveFolder: string, before: Before): void {
     `# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.\n${stringify({
       capabilities: before.capabilities,
       'verify.yaml': before.verify,
+      ...(before.paths === undefined ? {} : { paths: before.paths }),
     })}`,
   );
 }
@@ -61,14 +75,26 @@ export function writeBefore(archiveFolder: string, before: Before): void {
 /** The record `archive` left at `file`, or null when there is none that can be read. */
 export function readBeforeFile(file: string): Before | null {
   try {
-    const data = parse(readFileSync(file, 'utf8')) as { capabilities?: unknown; 'verify.yaml'?: unknown };
+    const data = parse(readFileSync(file, 'utf8')) as { capabilities?: unknown; 'verify.yaml'?: unknown; paths?: unknown };
     if (!Array.isArray(data?.capabilities)) return null;
     const verify = data['verify.yaml'];
-    return { capabilities: data.capabilities as Before['capabilities'], verify: typeof verify === 'string' ? verify : null };
+    const paths = data.paths;
+    if (paths !== undefined && (paths === null || typeof paths !== 'object' || Array.isArray(paths))) return null;
+    return {
+      capabilities: data.capabilities as Before['capabilities'],
+      verify: typeof verify === 'string' ? verify : null,
+      ...(paths === undefined ? {} : { paths: paths as Record<string, Kept> }),
+    };
   } catch {
     return null;
   }
 }
+
+/** A path `before.yaml` may name: a canonical file of either layout or a context file, nothing outside them. */
+const isProjectPath = (path: string) => {
+  const at = canonicalPathOf(path);
+  return at !== null && !path.split('/').some((s) => s === '..' || s === '.' || s === '');
+};
 
 const ledgerLines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');
 
@@ -130,21 +156,31 @@ export function undoArchive(root: string, id: string): UndoResult {
   if (gitBytes(root, ['cat-file', '-e', `${branch}:./ivk/changes/archive/${folder}`]) !== null) {
     return refuse(`ivk/changes/archive/${folder} is on ${branch}: a merged archive is never taken back`);
   }
-  for (const { capability, files } of before.capabilities) {
-    for (const name of FILES) {
-      const path = `ivk/intents/${capability}/${name}`;
-      const now = readBytesIfExists(join(root, path));
-      const was = files[name] ?? null;
-      if (now === null || (was !== null && bytesOf(was).equals(now))) continue;
-      const there = onBranch(path);
-      if (there !== null && there.equals(now)) {
-        return refuse(`${path} is as it is on ${branch}: records on the default branch are never taken back`);
-      }
+  const kept: Array<{ path: string; was: Kept }> =
+    before.paths !== undefined
+      ? Object.entries(before.paths).map(([path, was]) => ({ path, was: was ?? null }))
+      : before.capabilities.flatMap(({ capability, files }) => FILES.map((name) => ({ path: `ivk/intents/${capability}/${name}`, was: files[name] ?? null })));
+  for (const { path, was } of kept) {
+    if (!isProjectPath(path)) return refuse(`${BEFORE} names ${path}, which is not a canonical file`);
+    const now = readBytesIfExists(join(root, path));
+    if (now === null || (was !== null && bytesOf(was).equals(now))) continue;
+    const there = onBranch(path);
+    if (there !== null && there.equals(now)) {
+      return refuse(`${path} is as it is on ${branch}: records on the default branch are never taken back`);
     }
   }
 
   // Write: the canonical files, the change folder, the ledger line last.
-  for (const { capability, files } of before.capabilities) {
+  if (before.paths !== undefined) {
+    for (const { path, was } of kept) {
+      if (was === null) removeAndPrune(root, path, true);
+      else {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), bytesOf(was));
+      }
+    }
+  }
+  for (const { capability, files } of before.paths !== undefined ? [] : before.capabilities) {
     const dir = canonicalDir(root, capability);
     for (const name of FILES) {
       const was = files[name] ?? null;

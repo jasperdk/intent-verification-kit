@@ -21,10 +21,10 @@ import { MOVE, PROJECT_FOLDER } from '../project.js';
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
- *   - an edit of the ledger, a canonical intent or the archive (rule 4), of a change's
+ *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
- *     (rule 2): change.yaml and intents/**. Once another archive moved an item the approval was bound
- *     to, intents/** may be edited: the gate is closed and a person approves again;
+ *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
+ *     was bound to, intents/** may be edited: the gate is closed and a person approves again;
  *   - an edit that changes the `approvals:` or `reviews:` of an open change's
  *     `change.yaml`, whether or not the change has an approval yet (rule 1);
  *   - an edit or shell command that removes, weakens or turns off Intent Verification Kit's installed
@@ -308,7 +308,8 @@ export function protectedFiles(root: string, id: string): RegExp | null {
   if (!existsSync(path)) return null;
   const text = readFileSync(path, 'utf8');
   if (!approved(text)) return null;
-  return movedItem(root, id) ? /^change\.yaml$/ : /^(change\.yaml|intents\/.+)$/;
+  // The context files a change supplies stay approved when a moved item opens its intents.
+  return movedItem(root, id) ? /^(change\.yaml|contexts\/.+)$/ : /^(change\.yaml|intents\/.+|contexts\/.+)$/;
 }
 
 /** The path relative to a project folder, with forward slashes, or null when outside it. */
@@ -340,6 +341,8 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   const lower = path.toLowerCase();
   if (lower === `${PROJECT_FOLDER}/ledger.jsonl`) return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
   if (lower.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
+  // A context (`contexts`): its context file and the canonical capabilities in it.
+  if (lower.startsWith(`${PROJECT_FOLDER}/contexts/`)) return rule4('a canonical file of a context', 'only "ivk archive" writes it', archiveWrites);
   if (lower.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
   // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.
