@@ -65,6 +65,36 @@ test('text around the patch is ignored', () => {
   expect(codexPatch(root, wrapped)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
 });
 
+test('a cd before the patch moves where its paths are judged', () => {
+  const root = approvedProject();
+  const wrap = (dir: string, ...lines: string[]) => `cd ${dir} && apply_patch <<'EOF'\n${P(...lines)}\nEOF\n`;
+  expect(codexPatch(root, wrap('ivk', '*** Update File: ledger.jsonl', '@@', '+{}'))).toMatch(/ivk\/ledger\.jsonl is the ledger/);
+  expect(codexPatch(root, wrap('.codex', '*** Delete File: hooks.json'))).toMatch(/Intent Verification Kit's hooks/);
+  expect(codexPatch(root, wrap('src', '*** Add File: b.ts', '+export const b = 1;'))).toBeNull();
+  expect(codexPatch(root, wrap("'ivk'", '*** Delete File: ledger.jsonl'))).toMatch(/is the ledger/);
+});
+
+test("only Codex's wrapper may stand around the patch", () => {
+  const root = approvedProject();
+  const inner = P('*** Add File: notes.md', '+hi');
+  for (const ok of [inner, `<<EOF\n${inner}\nEOF`, `apply_patch <<"EOF"\n${inner}\nEOF\n`, `apply_patch <<'PATCH'\n${inner}\nPATCH`]) {
+    expect('error' in reader.parsePatch(ok), ok).toBe(false);
+    expect(codexPatch(root, ok), ok).toBeNull();
+  }
+  const others = [
+    `rm -rf x; apply_patch <<'EOF'\n${inner}\nEOF`,
+    `apply_patch <<'EOF'\n${inner}\nEOF && echo hi`,
+    `echo hi\n${inner}`,
+    `cd a b && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `cd a && cd b && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `apply_patch <<'EOF'\n${inner}\nEND`,
+  ];
+  for (const text of others) {
+    expect('error' in reader.parsePatch(text), text).toBe(true);
+    expect(codexPatch(root, text), text).toMatch(/could not read its input/);
+  }
+});
+
 test('a text that is not a patch is refused as a hook failure', () => {
   const root = approvedProject();
   const broken = [

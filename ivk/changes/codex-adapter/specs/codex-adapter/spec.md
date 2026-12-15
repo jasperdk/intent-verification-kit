@@ -75,6 +75,13 @@ message, when any of them is refused.
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File is placed where Codex places it"`
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is looked for at the end only"`
 
+#### Scenario: The wrapper around a patch
+- GIVEN `apply_patch` texts in Codex's wrapper with a `cd` in front: `cd ivk && apply_patch <<'EOF'` updating `ledger.jsonl`, `cd .codex && apply_patch <<'EOF'` deleting `hooks.json`, and `cd src` adding a file; and texts with anything else before or after the patch, such as another command or a second `&&`
+- WHEN the hook is asked
+- THEN the paths are judged in the folder the `cd` names: the first two are refused for the ledger and the hooks, the third passes; every other text around the patch is refused as a hook failure
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch moves where its paths are judged"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only Codex's wrapper may stand around the patch"`
+
 #### Scenario: The text a patch leaves
 - GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, differ from the file only in trailing or surrounding whitespace, insert with no old lines, move, and delete
 - WHEN the patch is read
