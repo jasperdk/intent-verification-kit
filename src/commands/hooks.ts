@@ -71,6 +71,8 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
       );
     }
     if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
+    // What each chosen harness's hooks cannot show, such as whether the harness trusts them.
+    lines.push(...chosen.flatMap((a) => a.statusNotes ?? []));
     if (local) lines.push(LOCAL_ONLY_NOTE);
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });

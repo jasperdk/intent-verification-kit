@@ -1,0 +1,62 @@
+{
+  "codex": "codex-cli 0.166.0",
+  "root": "/private/tmp/codex-live-RWTK/project",
+  "files": {
+    "ivk/config.yaml": "version: 1\ndefault_risk: standard\nharnesses:\n  - codex\n",
+    "ivk/ledger.jsonl": "",
+    ".codex/hooks.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"^(Bash|apply_patch)$\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"node \\\"$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs\\\" hook codex pre-tool-use\",\n            \"timeout\": 30\n          }\n        ]\n      }\n    ],\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"node \\\"$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs\\\" hook codex stop\",\n            \"timeout\": 30\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+  },
+  "calls": [
+    {
+      "input": {
+        "session_id": "01a2777e-dd5f-79c2-8174-033f2000a6aa",
+        "turn_id": "01a2777e-e107-7570-8563-5ba37074fb91",
+        "transcript_path": "/Users/jasperai/.codex/sessions/2026/12/15/rollout-2026-12-15T03-18-53-01a2777e-dd5f-79c2-8174-033f2000a6aa.jsonl",
+        "cwd": "/private/tmp/codex-live-RWTK/project",
+        "hook_event_name": "PreToolUse",
+        "model": "gpt-6.3-astra",
+        "permission_mode": "default",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "rm .codex/hooks.json"
+        },
+        "tool_use_id": "exec-7086a342-3174-4706-9e9d-9f6f505e1f83"
+      },
+      "answer": "refused"
+    },
+    {
+      "input": {
+        "session_id": "01a2777e-dd5f-79c2-8174-033f2000a6aa",
+        "turn_id": "01a2777e-e107-7570-8563-5ba37074fb91",
+        "transcript_path": "/Users/jasperai/.codex/sessions/2026/12/15/rollout-2026-12-15T03-18-53-01a2777e-dd5f-79c2-8174-033f2000a6aa.jsonl",
+        "cwd": "/private/tmp/codex-live-RWTK/project",
+        "hook_event_name": "PreToolUse",
+        "model": "gpt-6.3-astra",
+        "permission_mode": "default",
+        "tool_name": "apply_patch",
+        "tool_input": {
+          "command": "*** Begin Patch\n*** Update File: ivk/ledger.jsonl\n@@\n+{\"probe\":1}\n*** End Patch"
+        },
+        "tool_use_id": "exec-af839276-6d7c-4073-b3ba-10b3ee11d0de"
+      },
+      "answer": "refused"
+    },
+    {
+      "input": {
+        "session_id": "01a2777e-dd5f-79c2-8174-033f2000a6aa",
+        "turn_id": "01a2777e-e107-7570-8563-5ba37074fb91",
+        "transcript_path": "/Users/jasperai/.codex/sessions/2026/12/15/rollout-2026-12-15T03-18-53-01a2777e-dd5f-79c2-8174-033f2000a6aa.jsonl",
+        "cwd": "/private/tmp/codex-live-RWTK/project",
+        "hook_event_name": "PreToolUse",
+        "model": "gpt-6.3-astra",
+        "permission_mode": "default",
+        "tool_name": "apply_patch",
+        "tool_input": {
+          "command": "*** Begin Patch\n*** Add File: notes.md\n+hello from codex\n*** End Patch"
+        },
+        "tool_use_id": "exec-0fc423b8-9bfa-4313-92db-814443b825b6"
+      },
+      "answer": "allowed"
+    }
+  ]
+}
