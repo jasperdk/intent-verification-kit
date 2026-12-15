@@ -105,7 +105,7 @@ intent: <hash>         # changeHashes at queue time
 spec: <hash>
 ```
 
-Exit codes as `archive`. A second `--queue` after an edit rewrites it. Not an approved
+It refuses everything `archive` refuses, with the same exit codes, and also, with exit `1`, a check that is no test selection (see "The job runs no check" below). A second `--queue` after an edit rewrites it. Not an approved
 file; the hooks need no new rule: a hand-written queue record proves nothing, because the
 guard and the job both recompute everything from the change folder.
 

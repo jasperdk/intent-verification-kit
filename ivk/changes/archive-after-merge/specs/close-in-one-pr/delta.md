@@ -9,8 +9,8 @@ The outcome it served is superseded by "The closing pull request queues the arch
 
 ### Criterion: The instructions say the closing pull request queues the archive
 Serves: The closing pull request queues the archive
-`ivk archive <change> --queue` SHALL refuse exactly what `ivk archive <change>` refuses, with
-the same exit codes, and on success SHALL write only the change's queue record: no ledger
+`ivk archive <change> --queue` SHALL refuse everything `ivk archive <change>` refuses, with
+the same exit codes, and also, with exit `1`, a check that is no test selection; on success SHALL write only the change's queue record: no ledger
 line, canonical file, project README or archive folder. `ivk instructions loop`,
 `README.md`, `CLAUDE.md` and `docs/commands/archive.md` SHALL say that the closing pull
 request ends with it.
