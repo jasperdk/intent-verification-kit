@@ -32,7 +32,7 @@
   },
   "archive": {
     "command": "ivk archive shift-handover",
-    "output": "shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written",
+    "output": "shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written\nivk/README.md rewritten from the canonical files",
     "exit": 0
   },
   "stop": {
@@ -47,7 +47,7 @@
   },
   "ledger": {
     "command": "",
-    "output": "{\"v\":3,\"type\":\"verdict\",\"id\":\"shift-handover\",\"date\":\"2026-12-14\",\"verdict\":\"partly\",\"note\":\"Cancelled tasks should have been listed.\",\"prev\":\"5009bd5602521186478774b8e47b0c40e866a1d8201014ad3d0bff9795b8607c\"}",
+    "output": "{\"v\":3,\"type\":\"verdict\",\"id\":\"shift-handover\",\"date\":\"2026-12-15\",\"verdict\":\"partly\",\"note\":\"Cancelled tasks should have been listed.\",\"prev\":\"a902dc3ea78e5f246068523703d8f457725459d61a4ac27cd93c3aca1bba244b\"}",
     "exit": 0
   }
 }

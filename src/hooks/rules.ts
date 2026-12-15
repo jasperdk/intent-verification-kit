@@ -9,6 +9,7 @@ import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { MOVE, PROJECT_FOLDER } from '../project.js';
+import { README_PATH } from '../readme/render.js';
 
 /**
  * The process rules a hook enforces, with no harness in them (moved from this
@@ -22,7 +23,7 @@ import { MOVE, PROJECT_FOLDER } from '../project.js';
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
- *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/` or the archive (rule 4), of a change's
+ *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
  *     was bound to, intents/** may be edited: the gate is closed and a person approves again;
@@ -408,6 +409,14 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   // The project rule set (inherited-rules); a context's is under ivk/contexts/ above.
   if (lower.startsWith(`${PROJECT_FOLDER}/rules/`)) return rule4('a rule set', 'only "ivk archive" writes it', archiveWrites);
   if (lower.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
+  // The project README (project-readme): written from the canonical files, never by hand.
+  if (lower === README_PATH.toLowerCase()) {
+    return rule4(
+      'the project overview',
+      'only "ivk init" and "ivk archive" write it, from the canonical files',
+      agentNext('leave it as it is: ivk archive rewrites it, and ivk init rewrites a stale one'),
+    );
+  }
 
   // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.
   const m = path.startsWith(`${PROJECT_FOLDER}/`) ? path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/i) : null;

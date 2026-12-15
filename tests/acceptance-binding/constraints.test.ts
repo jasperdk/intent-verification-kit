@@ -48,7 +48,9 @@ test('an unchanged project prints what it printed, apart from the line that says
   const r = archive(root);
   expect(r.stdout).toBe(
     'c1: archived 1 capability(ies) (cap); verify run 1 passed earlier and no file has changed since, so no check was run again; one ledger line written\n' +
-      'Acceptance 1: the files are those it was made on',
+      'Acceptance 1: the files are those it was made on\n' +
+      // project-readme: archive writes the project overview from the canonical files it leaves.
+      'ivk/README.md rewritten from the canonical files',
   );
 });
 

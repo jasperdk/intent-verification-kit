@@ -67,7 +67,10 @@ and reads `Run: none` before the first run. Before the run line, a line such as
 `Contexts: invoices in billing, old-report -> billing` names the [context](../contexts.md)
 of each capability the change touches that is, or will be, in one; it is left out when
 none is. After it, `Rules: rules, rules/billing` names the [rule sets](../rules.md)
-with a rule in scope for the change; it is left out when none is. The next step is the first of these that
+with a rule in scope for the change; it is left out when none is. When `ivk/README.md` is in an
+older format than this version writes, a line says `README: format <n>, this version writes <m>.
+Run ivk init and commit ivk/README.md in this pull request, unless this pull request changes the
+README format itself.` (see [the project README](../file-formats.md#the-project-readme)). The next step is the first of these that
 applies:
 
 | State | Next step | Whose |
