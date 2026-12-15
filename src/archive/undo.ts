@@ -1,4 +1,5 @@
 import { recordPathOf } from '../decision/protect.js';
+import { ruleSetOfPath } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { canonicalLabel, canonicalPathOf } from '../context/layout.js';
 import { planPaths, type PublishPlan, removeAndPrune } from './plan.js';
@@ -92,10 +93,10 @@ export function readBeforeFile(file: string): Before | null {
   }
 }
 
-/** A path `before.yaml` may name: a canonical file of either layout or a context file, nothing outside them. */
+/** A path `before.yaml` may name: a canonical file of either layout, a context file, a decision record or a rule set's file, nothing outside them. */
 const isProjectPath = (path: string) => {
-  // A canonical file, or a decision record (decision-records).
-  const at = canonicalPathOf(path) ?? recordPathOf(path);
+  // A canonical file, a decision record (decision-records) or a file of a rule set (inherited-rules).
+  const at = canonicalPathOf(path) ?? recordPathOf(path) ?? ruleSetOfPath(path);
   return at !== null && !path.split('/').some((s) => s === '..' || s === '.' || s === '');
 };
 
