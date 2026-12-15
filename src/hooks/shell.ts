@@ -241,7 +241,8 @@ function runnerLine(w: string[]): RunnerLine | null {
  */
 function isAddress(word: string): boolean {
   if (word.includes(':')) return true;
-  if (/^(\.{1,2}\/|\/|~)/.test(word)) return true;
+  // A path, also `.` and `..` on their own (guard-low-points).
+  if (/^(\.{1,2}(\/|$)|\/|~)/.test(word)) return true;
   return /^[^@/\s][^/\s]*\/[^/\s]+$/.test(word);
 }
 
@@ -257,6 +258,9 @@ function runnerCall(w: string[]): { command: string; args: string[] } | null {
     const words = after.length > 0 && namesCli(after[0]) ? after.slice(1) : after;
     return words.length > 0 && COMMANDS.includes(words[0]) ? { command: words[0], args: words.slice(1) } : null;
   }
+  // A package given by an address with `-p` or `--package`: the first word after the program is the
+  // command, whatever the program is called (guard-low-points).
+  if (line.packages.some(isAddress) && after.length > 0 && COMMANDS.includes(after[0])) return { command: after[0], args: after.slice(1) };
   // The CLI's name later on the line, after options this reading does not know, followed by one of its commands.
   for (let i = 0; i + 1 < line.rest.length; i++) {
     if (namesCli(line.rest[i]) && COMMANDS.includes(line.rest[i + 1])) return { command: line.rest[i + 1], args: line.rest.slice(i + 2) };
