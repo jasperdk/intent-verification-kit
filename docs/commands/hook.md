@@ -77,9 +77,11 @@ guard in CI is the check that binds.
 separate value, before and after its own word, then the program. So options before and
 after the runner's word hide nothing. Where the runner takes a package, a package address
 counts as the CLI: a repository (`owner/name`, also with `#branch`, of any name), a git or
-web address, a path to a folder or package file, or a name followed by an address
-(`name@github:owner/name`), also as the value of `--package`. Then the first word after
-the address, or after the CLI's name, is the command. Elsewhere `yarn`, `pnpm` and `bun`
+web address, a path to a folder or package file (also `.` and `..` on their own), or a
+name followed by an address (`name@github:owner/name`), also as the value of `-p` or
+`--package`. Then the first word after the address, or after the CLI's name, is the
+command; with the address in `-p` or `--package`, the first word after the program,
+whatever the program is called. Elsewhere `yarn`, `pnpm` and `bun`
 run the project's own scripts and files, and an address there is none. The text of `-c`
 or `--call` given to the runner before the program is checked as a command, like the text
 of `bash -c`. Runners other than these, such as `deno` or `corepack`, are not read; the

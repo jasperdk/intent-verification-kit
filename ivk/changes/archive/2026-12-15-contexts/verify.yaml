@@ -887,3 +887,424 @@ runs:
         class: baseline
         hash: b27c8d095effc7d4c691a69c272eac7f545a183b9ea07561fbe32f72a932f845
         red: true
+  - n: 3
+    at: 2026-12-15T01:32:42.789Z
+    by: verify
+    intent: 586bc4ac61363dc765d41b27f220b94b2ff508f6c151d8e1629b0457ac702834
+    spec: 4843f6d3b6898fa733ee627672b2237aeb3bad463322633f09a8a0780124c0cc
+    state: cb661857ccad8534a0d100fd94e4ce946f7eca1a1bb471e72603418c25f98a9e
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a capability in a
+          context is shown and its checks run"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a
+          capability where it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 1189
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "both layouts in one
+          project"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          context file it cannot read or that is incomplete"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          path two contexts claim"
+        status: passed
+        exit_code: 0
+        duration_ms: 979
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "contexts with
+          separate paths pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          capability name that exists twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 788
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change names a
+          capability by its name wherever it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          place to an unknown context or capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change creates a
+          context and places a new capability in it"
+        status: passed
+        exit_code: 0
+        duration_ms: 830
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change alters a
+          context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text
+          and the stored risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 1080
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "context files and
+          place are approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "the ledger line
+          records the context files, the moves and where each capability lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 808
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          shows the context files and the moves"
+        status: passed
+        exit_code: 0
+        duration_ms: 920
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes
+          back a move and a context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1222
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "show gives the language
+          of a capability's context"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          gives the language of the context"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a capability in a
+          context needs no Domain Context of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a flat capability
+          still needs its Domain Context"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "status and show of a
+          change name the context of each capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/contexts/docs.test.ts -t "the documentation
+          describes contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 626
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit under ivk/contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit of an approved change's context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 862
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports
+          context files changed outside an archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard passes an
+          archive that creates a context and moves a capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          archive that differs from what the change gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 854
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "ledger --check
+          reports context files and capabilities in contexts that differ"
+        status: passed
+        exit_code: 0
+        duration_ms: 785
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a project without
+          contexts writes and prints what it did before"
+        status: passed
+        exit_code: 0
+        duration_ms: 801
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move ends no
+          decision of another open change"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "records written
+          before contexts read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1010
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 885
+        tests: 1
+  - n: 4
+    at: 2026-12-15T01:37:51.835Z
+    by: archive
+    intent: 586bc4ac61363dc765d41b27f220b94b2ff508f6c151d8e1629b0457ac702834
+    spec: 4843f6d3b6898fa733ee627672b2237aeb3bad463322633f09a8a0780124c0cc
+    state: c2e7b5084239945b582c502e57f72810a64d0367c165eb0d50c96e3ecefabff4
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a capability in a
+          context is shown and its checks run"
+        status: passed
+        exit_code: 0
+        duration_ms: 909
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a
+          capability where it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "both layouts in one
+          project"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          context file it cannot read or that is incomplete"
+        status: passed
+        exit_code: 0
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          path two contexts claim"
+        status: passed
+        exit_code: 0
+        duration_ms: 766
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "contexts with
+          separate paths pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          capability name that exists twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change names a
+          capability by its name wherever it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 884
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          place to an unknown context or capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change creates a
+          context and places a new capability in it"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change alters a
+          context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 822
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text
+          and the stored risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 828
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "context files and
+          place are approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "the ledger line
+          records the context files, the moves and where each capability lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 898
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          shows the context files and the moves"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes
+          back a move and a context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1131
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "show gives the language
+          of a capability's context"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          gives the language of the context"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a capability in a
+          context needs no Domain Context of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a flat capability
+          still needs its Domain Context"
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "status and show of a
+          change name the context of each capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/contexts/docs.test.ts -t "the documentation
+          describes contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit under ivk/contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit of an approved change's context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 956
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports
+          context files changed outside an archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard passes an
+          archive that creates a context and moves a capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 887
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          archive that differs from what the change gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 910
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "ledger --check
+          reports context files and capabilities in contexts that differ"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a project without
+          contexts writes and prints what it did before"
+        status: passed
+        exit_code: 0
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move ends no
+          decision of another open change"
+        status: passed
+        exit_code: 0
+        duration_ms: 820
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "records written
+          before contexts read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+published: 4
