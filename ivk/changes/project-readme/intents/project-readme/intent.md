@@ -22,16 +22,16 @@ This capability gives `ivk/` a README that the tool writes and keeps current. It
 - each context with its purpose, and each capability with one line, under its context or in the flat layout;
 - each current decision record, by name and where it applies.
 
-Each entry links to the file it comes from. *My call:* a capability's line is the first sentence of the `## Intent` section of its intent.
+Each entry links to the file it comes from. *Owner's choice:* a capability's line is the first sentence of the `## Intent` section of its intent.
 
 ### Outcome: The purpose is the owner's, approved once
-The purpose is the `## Intent` section of the project rule set, which the owner approves like any intent. *My call:* this adds no new file and no new approval. When a project has no project rule set, its README says where the purpose is written.
+The purpose is the `## Intent` section of the project rule set, which the owner approves like any intent. *Owner's choice:* this adds no new file and no new approval. When a project has no project rule set, its README says where the purpose is written.
 
 ### Outcome: The tool writes it and keeps it current
-`ivk init` writes the README, and running `init` again rewrites a stale one. `ivk archive` and `ivk archive --undo` rewrite it from the canonical files they leave behind. The README names the format it is written in. When the tool writes a newer format, archive leaves the README as it is and says so, so that a change to the format can archive in its own pull request, and `init` rewrites it once that version is on the default branch. Its text depends only on the canonical files: it holds no date, no open change and nothing specific to a machine.
+`ivk init` writes the README, and running `init` again rewrites a stale one. `ivk archive` and `ivk archive --undo` rewrite it from the canonical files they leave behind. The README names the format it is written in. When the tool writes a newer format, archive leaves the README as it is and says so, so that a change to the format can archive in its own pull request, and only `init` rewrites it after that. Once that version is on the default branch, `ivk status` tells the agent of the next change to run `init` in its own pull request. Its text depends only on the canonical files: it holds no date, no open change and nothing specific to a machine.
 
 ### Outcome: A stale README is reported
-`ivk validate` warns when the README is stale or missing, and names the command that rewrites it. *My call:* this is a warning, not an error, so that a new version of the tool that writes the README differently breaks no project.
+`ivk validate` warns when the README is stale or missing, and names the command that rewrites it. *Owner's choice:* this is a warning, not an error, so that a new version of the tool that writes the README differently breaks no project.
 
 ### Outcome: Nobody edits it by hand
 The hooks refuse an edit of `ivk/README.md`. The guard fails a pull request that changes it to anything other than what the tool writes from that pull request's canonical files.
@@ -61,7 +61,7 @@ The runtime dependencies stay `commander` and `yaml`.
 
 ## Out of Scope
 
-Open changes, or what is being built right now: they change with every `ivk new`, and `ivk status` already shows them. A purpose written in the README itself. A summary line added to the intent format. Ids and states of items, which the change `item-states` adds; the README may show them later. A README per context. Rewriting this repository's root `README.md`.
+*Owner's choice:* open changes, or what is being built right now, are left out: they change with every `ivk new`, and `ivk status` already shows them. A purpose written in the README itself. A summary line added to the intent format. Ids and states of items, which the change `item-states` adds; the README may show them later. A README per context. Rewriting this repository's root `README.md`.
 
 ## Ethical Considerations
 
