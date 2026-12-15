@@ -10,6 +10,11 @@
 - **Drastic change:** *Owner's choice:* a change to what an outcome, a constraint or a criterion promises. A rewording, a rename, or a moved or renamed test is not one.
 - **Supersede:** to replace an active item with a new item that has its own id. The old item's state becomes `superseded` and it names the new one.
 
+## MODIFIED Outcomes
+
+### Outcome: What never counts as drastic is decided by the tool
+When a changed item differs from its active text only in its name, its whitespace or carried edits, or a criterion also in its `Serves:`, `CHECK:`, `BASELINE:` or `REPLAY:` lines, the tool treats it as a revision, and nobody is asked about it. An outcome or a constraint whose other lines changed is not decided by the tool.
+
 ## ADDED Outcomes
 
 ### Outcome: A supersede closes the gate of an open change that names the item

@@ -1,5 +1,23 @@
 # Spec delta: item-states
 
+## MODIFIED Criteria
+
+### Criterion: A change that keeps an item's promise is a revision without a question
+Serves: What never counts as drastic is decided by the tool
+An item's promise SHALL be its text without its heading and its `Id:` and `Supersedes:` lines, whitespace collapsed; a criterion's promise SHALL also be without its `Serves:`, `CHECK:`, `BASELINE:` and `REPLAY:` lines. A changed item whose promise equals the canonical one (which already holds what other archives carried in) SHALL be a revision that the approve summary does not list.
+
+#### Scenario: Rename, whitespace and checks
+- GIVEN a change that renames an outcome by `Id:`, rewraps a constraint and renames a test in a criterion's `CHECK:`
+- WHEN the items are compared
+- THEN each is a revision whose promise did not change, and the approve summary lists none of them
+- CHECK: `npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and a changed check keep the promise"`
+
+#### Scenario: Carried words
+- GIVEN a canonical outcome another archive reworded, and a change whose delta carries that rewording word for word
+- WHEN the items are compared
+- THEN the outcome's promise did not change
+- CHECK: `npx vitest run tests/items/promise.test.ts -t "words carried from another archive do not change the promise"`
+
 ## ADDED Criteria
 
 ### Criterion: A supersede of a bound item closes the gate even with the same name and text
