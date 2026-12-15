@@ -1,0 +1,49 @@
+# Spec delta: contexts
+
+## ADDED Criteria
+
+### Criterion: A copy outside the recorded place is reported
+Serves: A capability has one canonical place
+The guard SHALL report every canonical file of a capability that lies outside the place the archive gives it, in the flat layout or in another context, also when the pull request archives a change to that capability.
+
+#### Scenario: A flat copy of a capability in a context, in an archiving pull request
+- GIVEN a capability that an approved change places in a context, and a pull request that archives that change
+- WHEN the pull request also holds canonical files of that capability in the flat layout
+- THEN the guard fails and names those files
+- CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that an archive places in a context"`
+
+#### Scenario: A flat copy of a capability already in a context
+- GIVEN a capability that lives in a context, and a pull request that archives a change to it
+- WHEN the pull request also holds canonical files of that capability in the flat layout
+- THEN the guard fails and names those files
+- CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that lives in a context"`
+
+### Criterion: A layout folder in another case is reported
+Serves: The layout folders are named exactly
+The guard SHALL report an added file under `ivk/` whose path, folded to one case, starts with `ivk/contexts/` or `ivk/intents/` but is not written so.
+
+#### Scenario: No layout folder on the base
+- GIVEN a project whose base branch has no `ivk/contexts/`
+- WHEN a pull request adds files under a folder whose name differs from `ivk/contexts` only in case
+- THEN the guard fails and names those files
+- CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a contexts folder in another case without one on the base"`
+
+### Criterion: Undo refuses the default branch's record in a context
+Serves: Undo keeps the default branch's records in a context
+`ivk archive --undo` SHALL refuse, and change nothing, when a canonical file of a capability in a context is as it is on the default branch.
+
+#### Scenario: The default branch holds the same record
+- GIVEN an archive that edited a capability in a context, and a default branch that holds the same published file
+- WHEN the agent runs archive with `--undo`
+- THEN it exits `1`, names the file, and the file is unchanged
+- CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"`
+
+### Criterion: Archive refuses an invalid context name
+Serves: Archive refuses an invalid context file
+`ivk archive` SHALL refuse a change that holds a context file under a name that is not a context name, and write nothing.
+
+#### Scenario: A context file under an invalid name
+- GIVEN an approved and verified change whose `contexts/` holds a folder with a name that is not a context name
+- WHEN the agent runs archive
+- THEN it exits `1`, names the folder, and writes nothing to the canonical files or the ledger
+- CHECK: `npx vitest run tests/contexts/archive.test.ts -t "archive refuses a context file under an invalid name"`
