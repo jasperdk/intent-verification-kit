@@ -1,3 +1,5 @@
+import { inheritedSummaryLines } from './rules/display.js';
+import { contextSummaryLines } from './context/display.js';
 import { join } from 'node:path';
 import { changeSummary } from './approval-changes.js';
 import { type MergedCapability, mergedCapabilities } from './change/capabilities.js';
@@ -122,6 +124,8 @@ export function intentBrief(change: Change, width: number): string[] {
       `    Full text: ${file}`,
     );
   }
+  // The rules the change inherits, by name only (inherited-rules).
+  lines.push(...inheritedSummaryLines(change, '  '));
   return wrapLines(lines, width);
 }
 
@@ -134,7 +138,8 @@ export function intentBrief(change: Change, width: number): string[] {
  * The lines are wrapped to `width`.
  */
 export function intentSummary(change: Change, width: number): string[] {
-  const lines: string[] = [];
+  // What the change does to contexts first (contexts): the context files, the moves, the language.
+  const lines: string[] = [...contextSummaryLines(change)];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     if (m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null) {
@@ -176,6 +181,8 @@ export function intentSummary(change: Change, width: number): string[] {
     if (elsewhere) lines.push('  The intent holds a comment, in a part not shown here, that is not shown.', '');
     lines.push(`  Full text: ${m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
+  // The rules the change inherits, by name only (inherited-rules): their text was approved once.
+  lines.push(...inheritedSummaryLines(change));
   return wrapLines(lines, width);
 }
 

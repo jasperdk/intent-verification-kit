@@ -21,7 +21,7 @@ export interface OverrideOptions {
 
 /** The steps whose gates an edit of this approved file closes, or null when it is not an approved file. */
 function stepsOf(file: string): string[] | null {
-  return file === 'change.yaml' || file.startsWith('intents/') ? ['intent'] : null;
+  return file === 'change.yaml' || file.startsWith('intents/') || /^contexts\/[^/]+\/context\.md$/.test(file) ? ['intent'] : null;
 }
 
 /** A unified-style line diff: `-` removed, `+` added, two spaces kept. */

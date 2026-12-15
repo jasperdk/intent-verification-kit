@@ -15,6 +15,18 @@ shift-handover
     Scenario: One task done, one open
 ```
 
+A capability that lives in a [context](../contexts.md) gets two more parts after its
+name: `Context: <context>` and the terms of the context's language, one per line. With
+`--json`, `context` and `language` are added. For a change, a line such as
+`Contexts: invoices in billing, old-report -> billing` comes first when a capability it
+touches is, or will be, in a context. A project without contexts shows neither.
+
+For a change with [rules](../rules.md) in scope, an `Inherited rules` part comes last:
+each rule set in scope, and under it each of its rules in scope as
+`Constraint: <name>` with its whole text and its `CHECK:` lines. Rules that are not in
+scope are not printed. With `--json`, `rules` lists them by rule set. `ivk show rules`
+and `ivk show rules/<context>` show a rule set like a capability.
+
 For a change it shows, for each capability the change touches, the files as they will
 be once the change is archived, marked against the canonical intent and spec in the
 first column:

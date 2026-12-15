@@ -11,6 +11,17 @@ and constraint, numbered, with its name on one line and its whole statement belo
 blank line between items, then the path to the full text. For one that exists it shows
 [what the approval changes](#a-capability-that-exists).
 
+When the change creates or alters a [context](../contexts.md) or moves a capability,
+the summary starts with that: `Context <context>: created` (or `altered`) with the path of
+the context file, `<capability>: moves from <place> to <place>` for each move, and the
+language of each context a capability of the change is in.
+
+When [rules](../rules.md) are in scope for the capabilities the change touches, the
+summary ends with `Inherited rules (approved once; not part of this approval)` and one
+line per rule set, `rules: <name>, <name>`, with the names of its rules and none of
+their text. Those words do not count towards the reading limit. A rule set the change
+itself adds or alters is shown in full like any intent of the change, not as inherited.
+
 Every word of the summary is from the files; the tool adds only the headings, the
 numbers and the layout. Every decision prompt shows a character that could act on the
 terminal or hide from you as a mark that names it: control characters and terminal codes,

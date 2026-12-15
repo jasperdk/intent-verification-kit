@@ -1,0 +1,112 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Change } from '../change/load.js';
+import { contextNames } from '../context/layout.js';
+import { parseIntentFile } from '../intent/intent-file.js';
+import { parseSpec } from '../intent/spec-file.js';
+import type { Issue } from '../intent/types.js';
+import { type Rule, type RuleSetText, rulesOf } from './scope.js';
+import { EVERYWHERE_LINE, isReservedRuleName, isRuleSetName, PROJECT_RULES, ruleSetContext } from './sets.js';
+
+/** What `validate` reports about rule sets and inherited rules (inherited-rules). */
+
+const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+const error = (code: string, message: string, line?: number): Issue => ({ level: 'error', code, message, ...(line === undefined ? {} : { line }) });
+
+/** A capability named like a rule set that is none: `rules` or `rules/…` outside a rule set's folder. */
+export function reservedRuleIssue(capability: string): Issue | undefined {
+  if (!isReservedRuleName(capability)) return undefined;
+  return error(
+    'reserved-capability-name',
+    `"${capability}" is a name reserved for rule sets ("rules" for the project's, "rules/<context>" for a context's): rename the capability`,
+  );
+}
+
+/** Why a capability cannot be created with this name, or `undefined`. */
+export function reservedRuleReason(capability: string): string | undefined {
+  return isReservedRuleName(capability) ? `"${capability}" is a name reserved for rule sets` : undefined;
+}
+
+/** A rule set's spec holds constraint checks only. */
+export function ruleSetSpecIssues(text: string): Issue[] {
+  const spec = parseSpec(text);
+  const issues: Issue[] = [];
+  for (const found of spec.doc.sections) {
+    if (key(found.name) !== key('Constraint Checks')) {
+      issues.push(error('rule-set-section', `"## ${found.name}" does not belong in a rule set's spec, which holds "## Constraint Checks" only.`, found.line));
+    }
+  }
+  for (const heading of spec.doc.otherHeadings) {
+    if (heading.level === 2) {
+      issues.push(error('rule-set-section', `"## ${heading.text}" does not belong in a rule set's spec, which holds "## Constraint Checks" only.`, heading.line));
+    }
+  }
+  return issues;
+}
+
+/**
+ * The issues of one rule set's intent against the others: a rule name in two rule sets
+ * (reported on the context's rule set, never on the project's), the every-context line
+ * in the project rule set, and a context's rule set of a context nobody has.
+ */
+export function ruleSetIntentIssues(set: string, text: string, others: RuleSetText[], change?: Change): Issue[] {
+  const issues: Issue[] = [];
+  const rules = parseIntentFile(text).constraints;
+  if (set !== PROJECT_RULES) {
+    const taken = new Map<string, string>();
+    for (const other of others) {
+      if (other.set === set) continue;
+      for (const rule of rulesOf(other)) taken.set(key(rule.name), other.set);
+    }
+    for (const rule of rules) {
+      const there = taken.get(key(rule.name));
+      if (there !== undefined) {
+        issues.push(
+          error('rule-name-twice', `The rule "${rule.name}" has a name the rule set ${there} uses: a rule name is used once, so no rule stands in for another.`, rule.line),
+        );
+      }
+    }
+  } else {
+    for (const rule of rules) {
+      if (rule.body.split(/\r?\n/).some((line) => line.trim() === EVERYWHERE_LINE)) {
+        issues.push({
+          level: 'warning',
+          code: 'rule-applies-project',
+          message: `The rule "${rule.name}" says "${EVERYWHERE_LINE}", which says nothing in the project rule set: every project rule applies everywhere.`,
+          line: rule.line,
+        });
+      }
+    }
+  }
+  const context = ruleSetContext(set);
+  if (change !== undefined && typeof context === 'string' && !contextNames(change.root).includes(context) && !existsSync(join(change.dir, 'contexts', context, 'context.md'))) {
+    issues.push(error('rule-set-unknown-context', `The rule set ${set} is of the context "${context}", which neither the project nor the change has.`, 1));
+  }
+  return issues;
+}
+
+/** A name under `rules/` in a change that is no rule set. */
+export const notARuleSet = (capability: string) => isReservedRuleName(capability) && !isRuleSetName(capability);
+
+/** A constraint of an intent with the name of a rule in scope and other text. */
+export function inheritedDifferIssues(intentText: string, rules: Rule[]): Issue[] {
+  const byName = new Map(rules.map((rule) => [key(rule.name), rule]));
+  return parseIntentFile(intentText).constraints.flatMap((constraint) => {
+    const rule = byName.get(key(constraint.name));
+    if (rule === undefined || key(rule.body) === key(constraint.body)) return [];
+    return [
+      error(
+        'inherited-constraint-differs',
+        `Constraint "${constraint.name}" has the name of a rule of the rule set ${rule.set} and other text: leave it out (the rule is inherited) or repeat the rule's text exactly.`,
+        constraint.line,
+      ),
+    ];
+  });
+}
+
+/** `place:` may not name a rule set: a rule set does not move. */
+export function placeRuleSetIssues(change: Change): Issue[] {
+  return Object.keys(change.place ?? {})
+    .filter(isReservedRuleName)
+    .map((name) => error('place-rule-set', `place: names "${name}", a rule set; a rule set lives at its own folder and does not move.`, 1));
+}

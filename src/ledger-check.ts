@@ -1,8 +1,11 @@
+import { ruleSetLabel } from './rules/sets.js';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { ledgerFile } from './archive/publish.js';
 import { canonicalDir, readBytesIfExists } from './change/load.js';
+import { CONTEXT_FILE } from './context/context-file.js';
+import { contextLabel, isContextName, placeDir, placeLabel, placesOf } from './context/layout.js';
 import { MOVE } from './earlier-names.js';
 import { lineHash, readLedgerFile } from './ledger.js';
 
@@ -64,8 +67,14 @@ export function checkLedger(root: string): LedgerCheck {
   });
 
   // The latest line that published content for each capability.
-  const latest = new Map<string, { line: number; intent: unknown; spec: unknown }>();
+  const latest = new Map<string, { line: number; intent: unknown; spec: unknown; context: string | null }>();
+  /** The latest hash of each context file (`contexts`), by context. */
+  const contextFiles = new Map<string, { line: number; hash: unknown }>();
   for (const entry of entries) {
+    const written = entry.data.contexts;
+    if (entry.kind === 'event' && written !== null && typeof written === 'object' && !Array.isArray(written)) {
+      for (const [context, hash] of Object.entries(written as Record<string, unknown>)) contextFiles.set(context, { line: entry.line, hash });
+    }
     const content = entry.data.content;
     if (entry.kind !== 'event' || content === null || typeof content !== 'object' || Array.isArray(content)) continue;
     for (const [named, hashes] of Object.entries(content as Record<string, unknown>)) {
@@ -73,21 +82,19 @@ export function checkLedger(root: string): LedgerCheck {
       const capability = named === MOVE.capability.from && !existsSync(canonicalDir(root, named)) ? MOVE.capability.to : named;
       const h = (hashes ?? {}) as Record<string, unknown>;
       latest.delete(capability);
-      latest.set(capability, { line: entry.line, intent: h.intent ?? null, spec: h.spec ?? null });
+      latest.set(capability, {
+        line: entry.line,
+        intent: h.intent ?? null,
+        spec: h.spec ?? null,
+        context: typeof h.context === 'string' ? h.context : null,
+      });
     }
   }
-  const intentsDir = resolve(root, 'ivk', 'intents');
   const capabilities: string[] = [];
-  for (const [capability, published] of latest) {
-    const dir = resolve(canonicalDir(root, capability));
-    const inside = relative(intentsDir, dir);
-    if (capability === '' || inside === '' || inside.startsWith('..') || inside.startsWith(sep) || resolve(intentsDir, inside) !== dir) {
-      problems.push({ line: published.line, kind: 'content', capability, message: `"${capability}" is not a capability under ivk/intents` });
-      continue;
-    }
-    capabilities.push(capability);
+  /** Compare a capability's intent and spec in `dir` (shown as `label`) with what its latest line published. */
+  const compare = (capability: string, published: { line: number; intent: unknown; spec: unknown }, dir: string, label: string) => {
     for (const name of ['intent', 'spec'] as const) {
-      const file = `ivk/intents/${inside.split(sep).join('/')}/${name}.md`;
+      const file = `${label}/${name}.md`;
       const bytes = readBytesIfExists(join(dir, `${name}.md`));
       const expected = published[name];
       let message: string | undefined;
@@ -100,6 +107,55 @@ export function checkLedger(root: string): LedgerCheck {
       }
       if (message) problems.push({ line: published.line, kind: 'content', capability, file, message });
     }
+  };
+  for (const [capability, published] of latest) {
+    // A rule set lives at its own folder (inherited-rules).
+    const rulesLabel = ruleSetLabel(capability);
+    if (rulesLabel !== undefined) {
+      capabilities.push(capability);
+      compare(capability, published, join(root, rulesLabel), rulesLabel);
+      continue;
+    }
+    // The place the line recorded: a context (`content.<capability>.context`), else the flat layout.
+    const place = published.context;
+    const intentsDir = resolve(placeDir(root, place));
+    const dir = resolve(intentsDir, ...capability.split('/'));
+    const inside = relative(intentsDir, dir);
+    if (
+      capability === '' ||
+      (place !== null && !isContextName(place)) ||
+      inside === '' ||
+      inside.startsWith('..') ||
+      inside.startsWith(sep) ||
+      resolve(intentsDir, inside) !== dir
+    ) {
+      problems.push({ line: published.line, kind: 'content', capability, message: `"${capability}" is not a capability under ${placeLabel(place)}` });
+      continue;
+    }
+    capabilities.push(capability);
+    for (const other of placesOf(root, capability).filter((p) => p !== place)) {
+      const file = `${placeLabel(other)}/${capability}`;
+      problems.push({
+        line: published.line,
+        kind: 'content',
+        capability,
+        file,
+        message: `${file} holds ${capability} too; line ${published.line} published it at ${placeLabel(place)}/${capability}`,
+      });
+    }
+    compare(capability, published, dir, `${placeLabel(place)}/${inside.split(sep).join('/')}`);
+  }
+
+  for (const [context, { line, hash }] of contextFiles) {
+    if (!isContextName(context)) {
+      problems.push({ line, kind: 'content', message: `"${context}" is not a context name` });
+      continue;
+    }
+    const file = `${contextLabel(context)}/${CONTEXT_FILE}`;
+    const bytes = readBytesIfExists(join(root, file));
+    const message =
+      bytes === null ? `${file} is missing; line ${line} published it` : sha(bytes) !== hash ? `${file} differs from what line ${line} published` : undefined;
+    if (message) problems.push({ line, kind: 'content', file, message });
   }
 
   problems.sort((a, b) => a.line - b.line);

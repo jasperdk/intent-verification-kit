@@ -58,7 +58,7 @@ export function fileHint(label: string, fix: string): string {
   if (/(^|\/)loop\.yaml$/.test(label)) {
     return ownerNext(`repair ${label} (${fix}): the loop record is written only by ivk loop and ivk block`);
   }
-  if (label === 'ivk/ledger.jsonl' || label.startsWith('ivk/intents/') || label.startsWith('ivk/changes/archive/')) {
+  if (label === 'ivk/ledger.jsonl' || label.startsWith('ivk/intents/') || label.startsWith('ivk/contexts/') || label.startsWith('ivk/changes/archive/')) {
     return ownerNext(`repair ${label} (${fix}): it is written only by ivk archive`);
   }
   return agentNext(`${fix} in ${label}`);
@@ -122,6 +122,19 @@ export const ISSUE_FIXES: Record<string, string> = {
   'wrong-format-for-flow': 'write the intent in the intent-driven format, with a spec beside it',
   'earlier-workflow': 'keep what is needed of the text, remove the folder of the change, and start an intent-driven change with ivk new',
   'no-change-yaml': 'start the change with ivk new, or remove the folder',
+  'context-file-unreadable': 'give the folder a valid context name and a context.md, through a change: its contexts/<context>/context.md',
+  'context-file-invalid': 'write the section or line as the message says; a context file in ivk/contexts changes through a change',
+  'context-path-claimed': 'give the path to one context, through a change that alters a context file',
+  'capability-twice': 'keep the capability in one place: a change whose place: names it moves it',
+  'place-unknown-context': "name a context the project has, or add its context file under the change's contexts/",
+  'rule-set-section': 'keep a rule set to "## Intent" and "## Constraints" in its intent and "## Constraint Checks" in its spec; move anything else into a capability',
+  'rule-set-empty': 'give the rule set at least one "### Constraint: <name>" under "## Constraints", through a change',
+  'rule-name-twice': 'give the rule a name no other rule set uses, through a change; a rule never stands in for another',
+  'rule-applies-project': 'take the line "Applies to: every context" out of the project rule set, through a change: every project rule applies everywhere',
+  'rule-set-unknown-context': "name a context the project has, or add its context file under the change's contexts/",
+  'inherited-constraint-differs': "leave the constraint out of the intent (the rule is inherited), or repeat the rule's text exactly",
+  'place-rule-set': 'take the rule set out of place: a rule set lives at its own folder and does not move',
+  'place-unknown-capability': "name a canonical capability or one under the change's intents/, or take the entry out",
   'change-empty': 'write its intent: ivk instructions intent says how, under intents/<capability>/intent.md of the change',
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
   'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',

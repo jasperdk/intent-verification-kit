@@ -1,3 +1,5 @@
+import { contextOf, folderLabel } from '../context/layout.js';
+import { ruleSetLabel } from '../rules/sets.js';
 import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { changesDir } from '../change/load.js';
@@ -96,8 +98,17 @@ export interface BlockedTarget {
  * like the target. An existing target must be writable; for a missing one, the
  * nearest existing folder must be. Reads only.
  */
-export function blockedTargets(root: string, capability: string, names: readonly string[]): BlockedTarget[] {
-  const segments = ['intents', ...capability.split('/')];
+export function blockedTargets(
+  root: string,
+  capability: string,
+  names: readonly string[],
+  context: string | null = contextOf(root, capability),
+): BlockedTarget[] {
+  const rules = ruleSetLabel(capability);
+  const segments =
+    rules !== undefined
+      ? rules.split('/').slice(1)
+      : [...(context === null ? ['intents'] : ['contexts', context, 'intents']), ...capability.split('/')];
   let nearest = 'ivk';
   let folderExists = true;
   for (let i = 0; i <= segments.length; i++) {
@@ -116,7 +127,7 @@ export function blockedTargets(root: string, capability: string, names: readonly
     nearest = rel;
   }
 
-  const dir = `ivk/intents/${capability}`;
+  const dir = folderLabel(context, capability);
   const nearestBlocked = notWritable(join(root, nearest));
   return names.flatMap((name): BlockedTarget[] => {
     const what = `archive cannot write the capability's ${WHAT[name] ?? name} there`;

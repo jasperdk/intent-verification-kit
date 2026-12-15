@@ -1,16 +1,19 @@
+import { ruleSetLabel } from '../rules/sets.js';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { mergedCapabilities } from '../change/capabilities.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
+import { capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
 import { archivedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, PROJECT_FOLDER, UsageError } from '../project.js';
 import { factsOnBench, publishedContent } from '../archive/verified.js';
 import { parse } from 'yaml';
 import { fingerprint } from './fingerprint.js';
+import { applyPlan, planPaths, publishPlan } from '../archive/plan.js';
+import { canonicalLabel } from '../context/layout.js';
 
 /**
  * Rule K of the guard: what a pull request archives is what the owner's decisions cover.
@@ -28,6 +31,8 @@ import { fingerprint } from './fingerprint.js';
 
 const ARCHIVE = 'ivk/changes/archive';
 const INTENTS = 'ivk/intents';
+const CONTEXTS = 'ivk/contexts';
+const RULES = 'ivk/rules';
 const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 export interface ArchivedChanges {
@@ -49,10 +54,12 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS]] as const) {
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES]] as const) {
       if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
+    /** Every path the archives wrote or removed on the bench (contexts). */
+    const planned = new Set<string>();
     let judged = true;
     for (const { id, folder } of archived) {
       const at = `${ARCHIVE}/${folder}`;
@@ -65,8 +72,9 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
         // N. The facts of its ledger line, worked out before it is published on the bench.
         const line = lines?.get(id);
         const worked = line === undefined ? null : factsOnBench(change, folder.slice(0, 10), publishedOf(join(head, at)));
-        const published = publishOnBench(change);
+        const { capabilities: published, paths } = publishOnBench(change);
         for (const capability of published) touched.add(capability);
+        for (const path of paths) planned.add(path);
         if (line !== undefined && worked !== null) found.push(...lineFindings(id, line, worked, publishedContent(bench, published)));
         rmSync(change.dir, { recursive: true, force: true });
       } catch (cause) {
@@ -76,8 +84,8 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
     }
     // After a change that could not be judged, what the canonical files should be is not known.
     if (judged) {
-      found.push(...differences(bench, head, [...touched].sort(), archived.map(({ id }) => id).join(', ')));
-      found.push(...writtenByNone(base, head, touched, foreign));
+      found.push(...differences(bench, head, [...touched].sort(), [...planned].sort(), archived.map(({ id }) => id).join(', ')));
+      found.push(...writtenByNone(base, head, touched, planned, foreign));
     }
   } finally {
     rmSync(bench, { recursive: true, force: true });
@@ -121,6 +129,8 @@ function lineFindings(
     if (fact === 'review') continue;
     compare(fact, line[fact], should);
   }
+  // Contexts (`contexts`): a line that names context files or moves the archive does not give is a finding too.
+  for (const fact of ['contexts', 'moves']) if (!(fact in facts) && line[fact] !== undefined) compare(fact, line[fact], undefined);
   const review = facts.review as Record<string, unknown> | null;
   const said = line.review as Record<string, unknown> | null | undefined;
   if (review === null || said === null || said === undefined || typeof said !== 'object') compare('review', said === undefined || said === null ? said : 'an acceptance', review === null ? null : 'an acceptance');
@@ -128,6 +138,8 @@ function lineFindings(
   const lineContent = (line.content ?? {}) as Record<string, Record<string, unknown> | undefined>;
   for (const [capability, hashes] of Object.entries(content as Record<string, Record<string, unknown>>)) {
     for (const [file, hash] of Object.entries(hashes)) compare(`content.${capability}.${file}`, lineContent[capability]?.[file], hash);
+    // The place: a line that puts a capability in a context the archive does not is a finding too.
+    if (!('context' in hashes) && lineContent[capability]?.context !== undefined) compare(`content.${capability}.context`, lineContent[capability]?.context, undefined);
   }
   return differ.length === 0 ? [] : [`${LEDGER}: the line of "${id}" does not hold what its archive gives: ${differ.join('; ')}. ${next}`];
 }
@@ -172,28 +184,15 @@ function closedGates(change: Change): Array<{ what: string; owner: string }> {
   ];
 }
 
-/** Write what `archive` writes for the change into the bench, and give the capabilities it touches. */
-function publishOnBench(change: Change): string[] {
-  const { root } = change;
+/** Write what `archive` writes for the change into the bench (`plan.ts`), and give the capabilities it touches and the paths it wrote or removed. */
+function publishOnBench(change: Change): { capabilities: string[]; paths: string[] } {
   // Everything is worked out before anything is written, as `archive` does.
-  const write: Array<{ capability: string; files: Record<string, string> }> = [];
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
-  for (const m of mergedCapabilities(change)) {
-    write.push({
-      capability: m.capability,
-      files: {
-        ...(intents.has(m.capability) ? { 'intent.md': m.intent.text ?? '' } : {}),
-        'spec.md': m.spec.text ?? '',
-        'capability.yaml': `risk: ${archivedRisk(change, m.capability, m.exists)}\n`,
-      },
-    });
-  }
-  for (const { capability, files } of write) {
-    const dir = canonicalDir(root, capability);
-    mkdirSync(dir, { recursive: true });
-    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
-  }
-  return write.map(({ capability }) => capability);
+  const merged = mergedCapabilities(change);
+  const exists = new Map(merged.map((m) => [m.capability, m.exists]));
+  const plan = publishPlan(change, merged, intents, (capability) => archivedRisk(change, capability, exists.get(capability) ?? false));
+  applyPlan(change.root, plan);
+  return { capabilities: merged.map((m) => m.capability), paths: planPaths(plan) };
 }
 
 /** Whether a path, or a folder it is in, is a link. */
@@ -209,23 +208,22 @@ function isLinked(root: string, path: string): boolean {
 }
 
 /** The canonical files of the head that are not what the archives give. */
-function differences(bench: string, head: string, capabilities: string[], ids: string): string[] {
-  return capabilities.flatMap((capability) =>
-    CANONICAL.flatMap((name) => {
-      const path = `${INTENTS}/${capability}/${name}`;
-      const next = agentNext('take the archives back with ivk archive <change> --undo, newest first, and archive again: nothing else writes this file');
-      if (isLinked(head, path)) {
-        return [`${path}: is a link, or lies behind one. A canonical file is a plain file that ivk archive writes. ${next}`];
-      }
-      const is = readBytesIfExists(join(head, path));
-      const should = readBytesIfExists(join(bench, path));
-      if (is === null ? should === null : should !== null && is.equals(should)) return [];
-      return [`${path}: differs from what the archive of ${ids} gives on the base branch's text. ${next}`];
-    }),
-  );
+function differences(bench: string, head: string, capabilities: string[], planned: string[], ids: string): string[] {
+  // Each capability where it lives on the bench, and every path an archive wrote or removed: a moved capability's old place too.
+  const paths = [...new Set([...capabilities.flatMap((capability) => CANONICAL.map((name) => `${canonicalLabel(bench, capability)}/${name}`)), ...planned])].sort();
+  return paths.flatMap((path) => {
+    const next = agentNext('take the archives back with ivk archive <change> --undo, newest first, and archive again: nothing else writes this file');
+    if (isLinked(head, path)) {
+      return [`${path}: is a link, or lies behind one. A canonical file is a plain file that ivk archive writes. ${next}`];
+    }
+    const is = readBytesIfExists(join(head, path));
+    const should = readBytesIfExists(join(bench, path));
+    if (is === null ? should === null : should !== null && is.equals(should)) return [];
+    return [`${path}: differs from what the archive of ${ids} gives on the base branch's text. ${next}`];
+  });
 }
 
-/** Every file and link under `ivk/intents` of a project, project-relative. */
+/** Every file and link under `ivk/intents` and `ivk/contexts` of a project, project-relative. */
 function canonicalTree(root: string): string[] {
   const found: string[] = [];
   const walk = (path: string) => {
@@ -236,16 +234,18 @@ function canonicalTree(root: string): string[] {
     }
   };
   walk(INTENTS);
+  walk(CONTEXTS);
+  walk(RULES);
   return found;
 }
 
 /**
- * The files under `ivk/intents` that changed although no archive writes them. Rule C
+ * The files under `ivk/intents` and `ivk/contexts` that changed although no archive writes them. Rule C
  * goes by the names in an archive folder and so lets a file through that only looks like
  * one an archive writes; here the capabilities come from what the archives wrote.
  */
-function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, foreign: readonly string[]): string[] {
-  const written = new Set([...touched].flatMap((capability) => CANONICAL.map((name) => `${INTENTS}/${capability}/${name}`)));
+function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, planned: ReadonlySet<string>, foreign: readonly string[]): string[] {
+  const written = new Set([...[...touched].flatMap((capability) => CANONICAL.map((name) => `${ruleSetLabel(capability) ?? `${INTENTS}/${capability}`}/${name}`)), ...planned]);
   return [...new Set([...canonicalTree(base), ...canonicalTree(head)])]
     .filter((path) => !written.has(path) && !foreign.includes(path) && fingerprint(base, path) !== fingerprint(head, path))
     .sort()
