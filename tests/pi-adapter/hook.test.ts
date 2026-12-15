@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { check as claudeCheck } from '../../adapters/claude-code/index.mjs';
+import { events as claudeEvents } from '../../adapters/claude-code/index.mjs';
 import { REPO } from '../helpers/build.js';
 import { project } from '../helpers/project.js';
 import { approvedProject, claudeShell, claudeWrite, EXTENSION, piAdapter, piShell, read, SETTINGS, write } from './helpers.js';
@@ -74,7 +74,8 @@ test('an edit and a write get the answer Claude Code gives for the same file and
     if (now !== '') expect(await piEdit(root, path, [{ oldText: now, newText: text }]), `edit ${path}`).toBe(claude);
     if (claude !== null) refused++;
   }
-  expect(refused).toBe(10);
+  // All but the approved change's spec, the open change's implementer and the source file.
+  expect(refused).toBe(9);
 });
 
 test('the text an edit leaves in change.yaml decides', async () => {
@@ -130,13 +131,18 @@ test('a failure while deciding is refused in the shared words', async () => {
   mkdirSync(join(root, 'ivk/changes/open/change.yaml'));
   const input = { toolName: 'write', input: { path: 'ivk/changes/open/intents/cap/x.md', content: 'x\n' }, cwd: root, root };
   const r = (await piAdapter()).events['pre-tool-use'](JSON.stringify(input), {}, root);
-  const claude = claudeCheck({ tool_name: 'Write', tool_input: { file_path: join(root, 'ivk/changes/open/intents/cap/x.md'), content: 'x\n' } }, root);
+  const claude = claudeEvents['pre-tool-use'](
+    JSON.stringify({ cwd: root, tool_name: 'Write', tool_input: { file_path: join(root, 'ivk/changes/open/intents/cap/x.md'), content: 'x\n' } }),
+    { CLAUDE_PROJECT_DIR: root },
+    root,
+  ).stderr;
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toMatch(/failed while checking this call/);
   expect(r.stderr).toMatch(NOT_A_RULE);
   // The Claude Code adapter says it in the same words: both come from src/hooks/answers.ts.
   const words = (t: string | null) => (t ?? '').replace(/\(.*?\)/, '()');
-  expect(words(r.stderr)).toBe(words(claude ?? r.stderr));
+  expect(claude).toMatch(/failed while checking this call/);
+  expect(words(r.stderr)).toBe(words(claude));
 });
 
 test('the extension file and the switch are protected', async () => {
