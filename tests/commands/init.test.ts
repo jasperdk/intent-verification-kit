@@ -369,7 +369,8 @@ test('existing commands are unchanged', () => {
     ];
   }
   // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
-  const { init, guard, hook, hooks, override, archive, skills, ...others } = registered;
+  // decision-records adds decisions, pinned on its own below.
+  const { init, guard, hook, hooks, override, archive, skills, decisions, ...others } = registered;
   // record-hardening adds verify's --list, last; pinned on its own as well.
   // red-before-green adds verify's --red, after --list, and replay-red --replay and --since after that.
   expect(others.verify[1]).toMatch(/ \| --list \| --red \| --replay \| --since <ref>$/);
@@ -390,6 +391,7 @@ test('existing commands are unchanged', () => {
   });
   // agent-skills adds skills, whose options are its subcommands'.
   expect(skills).toEqual(['', '']);
+  expect(decisions).toEqual(['', '--context <context> | --change <change> | --all | --json']);
 });
 
 test('readme documents init', () => {
