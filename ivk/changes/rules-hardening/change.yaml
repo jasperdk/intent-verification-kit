@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["inherited-rules"]
-approvals: []
+corrects: [ "inherited-rules" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-15T08:07:48.220Z, digest: 1f97b2bc2c1dd73e30449f6fbbeb6a8d933d6429759b60a28ba3db1f91acab96, base: a0ae9536bc81dd9f29434e7851c8f90c84807906e89ca2a5de4bf044a8421497, bound: { 'inherited-rules: Outcome "A changed rule set is checked against what it will govern"': null, 'inherited-rules: Outcome "A rule name is used once across rule sets in the change that adds it"': null } } ]
