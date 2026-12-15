@@ -103,7 +103,16 @@ Runs `check()` and the verify step of `archiveVerified` unchanged, then writes
 run: 4                 # the passing run archive would publish on
 intent: <hash>         # changeHashes at queue time
 spec: <hash>
+queued_on: <commit>    # HEAD when --queue ran
 ```
+
+`queued_on` makes every queuing a change to the file. Without it, a re-queue that finds
+the same reusable run writes the same bytes, git has nothing to commit, no new queuing
+commit appears, and the change stays refused for good. That is the case after a squash or
+rebase landing that the job refused, and after any refusal whose fix lies outside the
+change folder. A re-queue runs on a new branch, whose `HEAD` is never the commit of the
+earlier queuing, so the bytes differ. `--queue` refuses outside git, where it has no
+`HEAD`. Nothing reads `queued_on` to decide: the guard and the job recompute everything.
 
 It refuses everything `archive` refuses, with the same exit codes, and also, with exit `1`, a check that is no test selection (see "The job runs no check" below). A second `--queue` after an edit rewrites it. Not an approved
 file; the hooks need no new rule: a hand-written queue record proves nothing, because the

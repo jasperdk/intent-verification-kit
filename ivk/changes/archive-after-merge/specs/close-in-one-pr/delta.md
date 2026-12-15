@@ -133,6 +133,12 @@ recorded SHALL make the job commit and push nothing.
 - THEN the job fails naming the item, and status shows the refusal and the agent's next step
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"`
 
+#### Scenario: Re-queued after a squash landing
+- GIVEN a change the job refused because its queuing commit is a squash, and nothing else about the change moved, so its passing run is still reusable
+- WHEN the agent runs `ivk archive <change> --queue` on a new branch from the default branch
+- THEN the queue record changes, so the pull request that carries it makes a new queuing commit
+- CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue after a refusal changes the queue record"`
+
 #### Scenario: One refused, one archived
 - GIVEN two queued changes, the first of which `archive` refuses
 - WHEN the job runs
