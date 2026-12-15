@@ -70,7 +70,11 @@ or exit `0` with nothing.
   an updated file its present text with every hunk applied; a moved file `null` at the old
   path and the updated text at the new. The text is worked out only where `needsText` asks
   for it, as in the Claude Code adapter; for every other file the path is judged alone. The
-  first refusal is the answer.
+  first refusal is the answer. The operations are played through in order, as Codex applies
+  them: a map of what the patch has written so far is read before the disk, so an operation
+  is judged on what the earlier ones left (a file changed and then moved onto `change.yaml` is
+  judged by the text it arrives with). A file a hunk did not fit holds text that cannot be
+  told, and a later write of it where the rules need the text is refused as a hook failure.
 - **Unreadable.** No JSON object, no tool name, a `Bash` or `apply_patch` call without a
   string `command`, or a patch that is not a patch (no `*** Begin Patch` … `*** End Patch`,
   an unknown file line, a hunk line that is not ` `, `-` or `+`) is refused with the
@@ -98,12 +102,24 @@ The grammar Codex documents for `apply_patch`:
 *** End Patch
 ```
 
-The text before `*** Begin Patch` and after `*** End Patch` is ignored, so a patch sent through
-a shell here-document (`apply_patch <<'EOF' … EOF`) reads the same. A hunk is applied as
-Codex applies it: after its `@@` context line, if any, its old lines (context and `-`) are
-looked for from the end of the previous hunk, first exactly, then ignoring trailing
-whitespace, then ignoring surrounding whitespace; with `*** End of File` they are looked for
-at the end; with no old lines the new lines go at the end. They are replaced by the new lines
+The reader fails closed rather than copy every case of Codex's own parser, after review
+rounds each found a case where the copy and Codex differed. It changes no text before it
+compares it: the patch and the file are split on newlines only, and nothing is trimmed,
+normalised or added.
+
+- **The lines that shape the patch are read exactly.** `*** Begin Patch` and `*** End Patch`
+  as written; each file line with one space after its colon and no space or carriage return
+  around the path. Around the patch only the plain here-document may stand (`<<'EOF'` or
+  `apply_patch <<'EOF'`, closed by its delimiter right after `*** End Patch`); any other text,
+  a `cd`, `&&`, `;` or `env` included, makes the patch unreadable, so it is refused.
+- **A hunk is placed only where it can be told exactly.** After its `@@` context line, if any,
+  its old lines (context and `-`) are looked for exactly from the end of the previous hunk;
+  with `*** End of File` exactly at the end. Everything Codex resolves by rules of its own
+  leaves the text unknown: a hunk Codex would place by ignoring whitespace, a trailing empty
+  line or look-alike punctuation; a carriage return in the file, in a hunk or in an added
+  file; a blank line in a hunk; a hunk with no old lines in a file that is not empty; a file
+  without a final newline. Unknown text is refused where the rules need it, and passes on a
+  file whose text they do not need. They are replaced by the new lines
 (context and `+`). The text keeps a final newline.
 
 ## The stop hook

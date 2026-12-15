@@ -62,10 +62,37 @@ message, when any of them is refused.
 - THEN the first is refused under rule 1 and the second passes
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk leaves in change.yaml decides"`
 
+#### Scenario: Operations of one patch build on each other
+- GIVEN an open change without an approval, an ordinary file holding a copy of its `change.yaml`, and the change's `change.yaml` holding `approvals: []`
+- WHEN one patch adds an approval to the copy and then moves the copy onto the change's `change.yaml`; another updates the `change.yaml` twice, first to `approvals:` and then adding an entry under it; and a third updates one file twice leaving no approval
+- THEN the first two are refused under rule 1 and the third passes
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of one patch are judged in order"`
+
+#### Scenario: A hunk at the end of the file
+- GIVEN an open change without an approval whose `change.yaml` holds a line under another key, and the same line with a trailing space as its last line, under `approvals:`
+- WHEN a patch's hunk marked `*** End of File` replaces that line with an approval entry
+- THEN the hunk is looked for at the end only and, fitting there only with whitespace ignored, cannot be placed exactly: the patch is refused as a hook failure; a hunk marked so whose old lines are only in the middle does not fit, and one whose old lines are exactly the last lines is placed there
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File that fits the end only without whitespace is refused"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is placed exactly at the end or not at all"`
+
+#### Scenario: The wrapper around a patch
+- GIVEN `apply_patch` texts with nothing around the patch, or in the plain here-document form (`<<EOF`, `apply_patch <<'EOF'` closed by its delimiter); and texts with a `cd` in front, such as `cd ivk && apply_patch <<'EOF'` updating `ledger.jsonl` or `cd src` adding a file, or with `&&`, `;`, `env` or another command before or after the patch
+- WHEN the hook is asked
+- THEN the plain forms are read as patches; every other text is refused as a hook failure whose message says only the plain here-document is read, the `cd` ones included, whatever folder they name
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"`
+
+#### Scenario: Carriage returns
+- GIVEN a project's `ivk/config.yaml` that holds a line ending in a carriage return under another key, `  - codex`, above the same line ending only in a newline under `harnesses:`; an ordinary source file with a carriage return; and hunks and added files whose lines hold one
+- WHEN a patch replaces `  - codex` with `  - claude-code`, and other patches update or add those files
+- THEN where the file or the patch's lines hold a carriage return the text the patch leaves cannot be told: the `config.yaml` patch and the others on files whose text the rules need are refused as a hook failure, and those on the ordinary file pass
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return leaves the text unknown and refuses where it is needed"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a carriage return in the file or the patch is not placed"`
+
 #### Scenario: The text a patch leaves
-- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, differ from the file only in trailing or surrounding whitespace, insert with no old lines, move, and delete
+- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, move, and delete; and hunks whose old lines differ from the file only in trailing or surrounding whitespace, hunks with no old lines in a file that is not empty, hunks holding a blank line, and files without a final newline
 - WHEN the patch is read
-- THEN each file gets the text Codex would leave
+- THEN each file gets the text Codex would leave where the reader places every hunk exactly, and the others are not placed: their text cannot be told
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the text the patch leaves"`
 
 #### Scenario: Paths relative to the session
@@ -90,6 +117,18 @@ patch it cannot read, and a hunk that does not fit a file whose text the rules n
 - WHEN the hook is asked
 - THEN each is refused saying the hook could not read its input
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"`
+
+#### Scenario: A hunk placed only by ignoring whitespace
+- GIVEN hunks whose old lines are in `.codex/hooks.json`, in an open change's `change.yaml` and in an ordinary source file only with trailing or surrounding whitespace ignored, or only without their trailing empty line
+- WHEN the hook is asked
+- THEN the first two are refused as a hook failure, as Codex could place them elsewhere than the hook would, and the third passes: its text is not needed
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only by ignoring whitespace is refused where the text is needed"`
+
+#### Scenario: The lines that shape a patch are read exactly
+- GIVEN patches whose `*** Begin Patch`, `*** End Patch` or file line carries a carriage return or other space around it, whose path has space around it, or whose file line lacks the space after its colon
+- WHEN the hook is asked
+- THEN each is refused as a hook failure
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "the lines that shape a patch are read exactly"`
 
 #### Scenario: A hunk that does not fit
 - GIVEN a hunk whose old lines are not in `.codex/hooks.json`, and one whose old lines are not in an ordinary source file
@@ -269,6 +308,7 @@ SHALL name Codex's files.
 
 ### Constraint: Tests need no Codex
 - CHECK: `npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests start no Codex and use no network"`
+- BASELINE: no test started Codex or used a network before this change; the check keeps it so as the Codex tests are added
 
 ### Constraint: No new runtime dependency
 - CHECK: `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"`
