@@ -1175,3 +1175,231 @@ runs:
         exit_code: 0
         duration_ms: 699
         tests: 1
+  - n: 7
+    at: 2026-12-15T18:51:27.729Z
+    by: verify
+    intent: f326fc234aa9a4dea75e8b421cbcb9642f69a91232edadb52f7de7f8e77de36f
+    spec: 79e36ed67421c7832c22373e81e3c7294467a28a627e9695f6251c33da95c83c
+    state: fedffd05c8e20a27eeb7a0e1e9c7d65a028806de53820082976e03ece0b766a6
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 38
+    passed: 38
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1320
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1538
+        tests: 2
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1130
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1057
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 968
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1266
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 2797
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 792
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 627
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 596
+        tests: 6
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1470
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1390
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 996
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 977
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: a
+          deciding failure lets the recovery through"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1399
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the
+          deciding message names the route"'
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-recovery"
+        status: passed
+        exit_code: 0
+        duration_ms: 606
+        tests: 2
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file
+          of the other change makes|canonical text the archive did not write|the
+          label does not turn an edited change"
+        status: passed
+        exit_code: 0
+        duration_ms: 4267
+        tests: 3
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is
+          open, or closed for another reason|change.yaml stays protected|an
+          agent cannot open the door"
+        status: passed
+        exit_code: 0
+        duration_ms: 1137
+        tests: 3
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "added and
+          archived"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 2
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "altered or
+          removed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1154
+        tests: 6
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "approval
+          after an undo"
+        status: passed
+        exit_code: 0
+        duration_ms: 1449
+        tests: 1
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "not on the
+          base"
+        status: passed
+        exit_code: 0
+        duration_ms: 785
+        tests: 2
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "behind a
+          link"
+        status: passed
+        exit_code: 0
+        duration_ms: 655
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery:
+          conflict markers are undone"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1463
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery:
+          plain paths pass"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1262
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery:
+          nothing hides behind a recovery command"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2536
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery:
+          protected paths are refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5109
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the
+          rest stays refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4011
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1180
+        tests: 1
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "needs no
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 3366
+        tests: 3
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1536
+        tests: 1
