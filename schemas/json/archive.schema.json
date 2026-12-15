@@ -25,6 +25,10 @@
         },
         "followed": {
           "const": true
+        },
+        "readme": {
+          "type": "string",
+          "description": "The project README after the canonical files changed (project-readme): rewritten, or left as it is and why. Absent when it was current."
         }
       }
     },
@@ -103,6 +107,10 @@
         },
         "events": {
           "$ref": "#/$defs/events"
+        },
+        "readme": {
+          "type": "string",
+          "description": "The project README after the canonical files changed (project-readme): rewritten, or left as it is and why. Absent when it was current."
         }
       }
     },
@@ -168,6 +176,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "readme": {
+          "type": "string",
+          "description": "The project README after the canonical files changed (project-readme): rewritten, or left as it is and why. Absent when it was current."
         }
       }
     },

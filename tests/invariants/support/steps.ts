@@ -7,6 +7,7 @@ import { changeHashes } from '../../../src/change/hashes.js';
 import { loadChange } from '../../../src/change/load.js';
 import { runArchive } from '../../../src/commands/archive.js';
 import { runVerify } from '../../../src/commands/verify.js';
+import { README_PATH, renderReadme } from '../../../src/readme/render.js';
 import { readRuns } from '../../../src/verify/record.js';
 import type { Runner } from '../../../src/verify/run.js';
 import { approveIntentAs } from '../../helpers/cli.js';
@@ -465,8 +466,11 @@ class Archive extends Step {
       if (now.length !== was.length + 1 || was.some((line, i) => now[i] !== line)) {
         fail(`the ledger went from ${was.length} to ${now.length} lines, or an earlier line changed`);
       }
+      // The project README (project-readme) is rewritten too, to exactly what the tool writes from the files the archive left.
+      if (changed.includes(README_PATH) && after[README_PATH] !== renderReadme(p.root)) fail(`${README_PATH} is not what the canonical files give`);
       const outside = changed.filter(
-        (path) => !path.startsWith(own) && !path.startsWith(`${CANONICAL}/`) && !path.startsWith('ivk/changes/archive/') && path !== LEDGER,
+        (path) =>
+          !path.startsWith(own) && !path.startsWith(`${CANONICAL}/`) && !path.startsWith('ivk/changes/archive/') && path !== LEDGER && path !== README_PATH,
       );
       if (outside.length > 0) fail(`archived, and also changed ${outside.join(', ')}`);
     }

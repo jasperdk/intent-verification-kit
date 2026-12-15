@@ -6,6 +6,7 @@ import { BLOCK_BEGIN_MARK, BLOCK_END, instructionsBlock } from '../process-rules
 import { resolvedNames } from '../hooks/harness.js';
 import { type CommandResult, CONFIG_PATH, findProjectRoot, readConfig, RISKS, usageGuard, UsageError } from '../project.js';
 import { agentNext, refused } from '../hints.js';
+import { MERGE_LINE, README_PATH, readmeState, renderReadme } from '../readme/render.js';
 
 export interface InitOptions {
   cwd: string;
@@ -161,6 +162,16 @@ function planInit(opts: InitOptions): Plan {
   }
   const agents = agentsStep(root);
   if (agents) steps.push(agents);
+  // The project README (project-readme): written whole from the canonical files, and rewritten when it
+  // is stale or in another format. A README without the format line is not ivk's, and is left.
+  const readme = readmeState(root);
+  if (readme.state === 'missing') {
+    steps.push({ path: README_PATH, action: 'create', content: renderReadme(root), says: 'the project overview' });
+  } else if (readme.state !== 'current' && readme.format === null) {
+    notes.push(`${README_PATH} was not written by ivk, so it was left as it is. To have the project overview there, move that file elsewhere and run ivk init again.`);
+  } else if (readme.state !== 'current') {
+    steps.push({ path: README_PATH, action: 'update', content: renderReadme(root), says: 'rewrote the project overview from the canonical files' });
+  }
 
   // The notes of the chosen harnesses only; a config that cannot be read is validate's to report.
   let config: Record<string, unknown> = {};
@@ -183,6 +194,13 @@ function planInit(opts: InitOptions): Plan {
         `approval as stale. Add this line to .gitattributes:\n    ${LF_LINE}`,
     );
   }
+  if (!attributes.split('\n').some((line) => line.trim().split(/\s+/).join(' ') === MERGE_LINE)) {
+    notes.push(
+      `.gitattributes has no line that merges ${README_PATH} by union. Every archive rewrites that file, so two ` +
+        'archives merged one after the other would leave conflict markers in it; with this line a merge leaves a stale ' +
+        `README, which ivk archive, run again after the merge, rewrites. Add this line to .gitattributes:\n    ${MERGE_LINE}`,
+    );
+  }
   return { root, steps, notes };
 }
 
@@ -194,7 +212,7 @@ function carryOut(plan: Plan): void {
       continue;
     }
     mkdirSync(join(file, '..'), { recursive: true });
-    // A file it creates must not exist yet; AGENTS.md is the one file it updates.
+    // A file it creates must not exist yet; AGENTS.md and the project README are the files it updates.
     writeFileSync(file, step.content, { flag: step.action === 'create' ? 'wx' : 'w' });
   }
 }

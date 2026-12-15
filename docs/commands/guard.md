@@ -67,6 +67,11 @@ project exits `2`. The findings:
   not cover it. Left alone are whether files changed after an acceptance and which (they are
   read on the agent's machine), the link to the line before (`ledger --check` follows the
   chain) and keys this version does not know.
+- **O.** `ivk/README.md`, the [project README](../file-formats.md#the-project-readme), was
+  changed to anything other than what this `ivk`, the base branch's, writes from the pull
+  request's canonical files. A README left as it is on the base passes, stale or not. No owner
+  step writes it, so the label does not cover it. A change to the README's format leaves the
+  README alone (`archive` does), and the next pull request rewrites it with `ivk init`.
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
