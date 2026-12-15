@@ -269,6 +269,7 @@ SHALL name Codex's files.
 
 ### Constraint: Tests need no Codex
 - CHECK: `npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests start no Codex and use no network"`
+- BASELINE: no test started Codex or used a network before this change; the check keeps it so as the Codex tests are added
 
 ### Constraint: No new runtime dependency
 - CHECK: `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"`

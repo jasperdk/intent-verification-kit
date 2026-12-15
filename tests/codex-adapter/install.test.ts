@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { CONFIG, HOOKS, LAUNCHER_FILE } from '../../adapters/codex/index.mjs';
+import { codex } from './adapter.js';
 import { guard } from '../../src/guard/guard.js';
 import { cli } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
@@ -21,12 +21,12 @@ test('install merges both hooks and keeps the rest', () => {
       SessionStart: [{ matcher: 'startup', hooks: [{ type: 'command', command: 'echo start' }] }],
     },
   };
-  const root = project({ [HOOKS]: JSON.stringify(mine, null, 2) }, CODEX_ONLY);
+  const root = project({ [codex.HOOKS]: JSON.stringify(mine, null, 2) }, CODEX_ONLY);
   const r = cli(root, ['hooks', 'install']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/\.codex\/hooks\.json: added codex pre-tool-use/);
   expect(r.stdout).toMatch(/\.codex\/hooks\.json: added codex stop/);
-  const after = JSON.parse(read(root, HOOKS));
+  const after = JSON.parse(read(root, codex.HOOKS));
   expect(Object.keys(after)).toEqual(['description', 'hooks']);
   expect(Object.keys(after.hooks)).toEqual(['PreToolUse', 'SessionStart', 'Stop']);
   expect(after.hooks.PreToolUse[0]).toEqual(mine.hooks.PreToolUse[0]);
@@ -34,7 +34,7 @@ test('install merges both hooks and keeps the rest', () => {
   expect(after.hooks.PreToolUse[1].hooks[0].command).toMatch(/ hook codex pre-tool-use$/);
   expect(after.hooks.SessionStart).toEqual(mine.hooks.SessionStart);
   expect(after.hooks.Stop[0].hooks[0].command).toMatch(/ hook codex stop$/);
-  expect(read(root, LAUNCHER_FILE)).toMatch(/hook codex|"codex"/);
+  expect(read(root, codex.LAUNCHER_FILE)).toMatch(/hook codex|"codex"/);
   // Codex only: Claude Code's settings are not written.
   expect(read(root, '.claude/settings.json')).toBe('');
 });
@@ -52,11 +52,11 @@ test('a second install changes nothing', () => {
 
 test('a hooks file that is not an object is left alone', () => {
   for (const text of ['[1, 2]', 'not json', '{"hooks": []}']) {
-    const root = project({ [HOOKS]: text }, CODEX_ONLY);
+    const root = project({ [codex.HOOKS]: text }, CODEX_ONLY);
     const r = cli(root, ['hooks', 'install']);
     expect(r.exitCode, text).toBe(2);
     expect(r.stderr, text).toMatch(/\.codex\/hooks\.json/);
-    expect(read(root, HOOKS), text).toBe(text);
+    expect(read(root, codex.HOOKS), text).toBe(text);
   }
 });
 
@@ -67,14 +67,14 @@ test('status lists the Codex hooks and their state', () => {
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout).toMatch(/codex pre-tool-use\s+current\s+\(\.codex\/hooks\.json\)/);
   expect(ok.stdout).toMatch(/codex stop\s+current\s+\(\.codex\/hooks\.json\)/);
-  const hooks = JSON.parse(read(root, HOOKS));
+  const hooks = JSON.parse(read(root, codex.HOOKS));
   delete hooks.hooks.Stop;
-  writeFileSync(join(root, HOOKS), JSON.stringify(hooks, null, 2));
+  writeFileSync(join(root, codex.HOOKS), JSON.stringify(hooks, null, 2));
   const missing = cli(root, ['hooks', 'status']);
   expect(missing.exitCode).toBe(1);
   expect(missing.stdout).toMatch(/codex stop\s+missing/);
   cli(root, ['hooks', 'install']);
-  write(root, { [CONFIG]: 'model = "x"\n\n[features]\nhooks = false\n' });
+  write(root, { [codex.CONFIG]: 'model = "x"\n\n[features]\nhooks = false\n' });
   const off = cli(root, ['hooks', 'status']);
   expect(off.exitCode).toBe(1);
   expect(off.stdout).toMatch(/codex pre-tool-use\s+disabled/);
@@ -86,9 +86,9 @@ test('install tells the person about trust when a Codex hook changes', () => {
   const root = project({}, CODEX_ONLY);
   const added = cli(root, ['hooks', 'install']);
   expect(added.stdout).toMatch(TRUST);
-  const hooks = JSON.parse(read(root, HOOKS));
+  const hooks = JSON.parse(read(root, codex.HOOKS));
   hooks.hooks.Stop[0].hooks[0].timeout = 1;
-  writeFileSync(join(root, HOOKS), JSON.stringify(hooks, null, 2));
+  writeFileSync(join(root, codex.HOOKS), JSON.stringify(hooks, null, 2));
   const updated = cli(root, ['hooks', 'install']);
   expect(updated.stdout).toMatch(/updated codex stop/);
   expect(updated.stdout).toMatch(TRUST);
@@ -109,7 +109,7 @@ test('the launcher refuses without ivk and lets npm ci through', () => {
   const bare = realpathSync(mkdtempSync(join(tmpdir(), 'codex-launcher-')));
   cpSync(join(root, '.codex'), join(bare, '.codex'), { recursive: true });
   const run = (event: string, call: unknown) => {
-    const r = spawnSync(process.execPath, [join(bare, LAUNCHER_FILE), 'hook', 'codex', event], {
+    const r = spawnSync(process.execPath, [join(bare, codex.LAUNCHER_FILE), 'hook', 'codex', event], {
       cwd: bare,
       input: JSON.stringify(call),
       env: { PATH: '' },
@@ -134,12 +134,12 @@ test('the guard reports a weakened Codex hook', () => {
     return base;
   };
   const base = baseOf();
-  const hooks = JSON.parse(readFileSync(join(head, HOOKS), 'utf8'));
+  const hooks = JSON.parse(readFileSync(join(head, codex.HOOKS), 'utf8'));
   delete hooks.hooks.Stop;
-  writeFileSync(join(head, HOOKS), JSON.stringify(hooks, null, 2));
+  writeFileSync(join(head, codex.HOOKS), JSON.stringify(hooks, null, 2));
   expect(guard({ base, head, allowOwnerStep: false }).violations.join('\n')).toMatch(/codex stop/);
-  cpSync(join(base, HOOKS), join(head, HOOKS));
-  write(head, { [CONFIG]: '[features]\nhooks = false\n' });
+  cpSync(join(base, codex.HOOKS), join(head, codex.HOOKS));
+  write(head, { [codex.CONFIG]: '[features]\nhooks = false\n' });
   expect(guard({ base, head, allowOwnerStep: false }).violations.join('\n')).toMatch(/codex pre-tool-use/);
 });
 

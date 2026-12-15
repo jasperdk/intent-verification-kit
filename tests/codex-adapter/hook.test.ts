@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { check as claudeCheck } from '../../adapters/claude-code/index.mjs';
-import { check as codexCheck, CONFIG, HOOKS, LAUNCHER_FILE } from '../../adapters/codex/index.mjs';
+import { codex } from './adapter.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { REPO } from '../helpers/build.js';
 import { project } from '../helpers/project.js';
@@ -56,13 +56,13 @@ test('a shell command gets the answer Claude Code gives', () => {
 
 test('a tool the rules do not cover passes', () => {
   const root = approvedProject();
-  expect(codexCheck({ cwd: root, tool_name: 'update_plan', tool_input: { plan: [] } })).toBeNull();
-  expect(codexCheck({ cwd: root, tool_name: 'mcp__files__write', tool_input: { path: 'ivk/ledger.jsonl' } })).toBeNull();
+  expect(codex.check({ cwd: root, tool_name: 'update_plan', tool_input: { plan: [] } })).toBeNull();
+  expect(codex.check({ cwd: root, tool_name: 'mcp__files__write', tool_input: { path: 'ivk/ledger.jsonl' } })).toBeNull();
 });
 
 test('a patch gets the answer Claude Code gives for the same file and text', () => {
   const root = approvedProject();
-  const hooks = JSON.parse(read(root, HOOKS));
+  const hooks = JSON.parse(read(root, codex.HOOKS));
   delete hooks.hooks.Stop;
   const lessHooks = `${JSON.stringify(hooks, null, 2)}\n`;
   const openYaml = read(root, 'ivk/changes/open/change.yaml');
@@ -73,8 +73,8 @@ test('a patch gets the answer Claude Code gives for the same file and text', () 
     ['ivk/changes/demo/loop.yaml', 'events: []\n'],
     ['ivk/changes/demo/intents/cap/intent.md', '# changed\n'],
     ['ivk/changes/demo/specs/cap/spec.md', '# Spec: cap\n'],
-    [HOOKS, lessHooks],
-    [CONFIG, '[features]\nhooks = false\n'],
+    [codex.HOOKS, lessHooks],
+    [codex.CONFIG, '[features]\nhooks = false\n'],
     ['ivk/changes/open/change.yaml', `${openYaml}approvals: [ { seq: 1, step: intent, by: x } ]\n`],
     ['ivk/changes/open/change.yaml', openYaml.replace('implementer: agent:test', 'implementer: agent:other')],
     ['src/b.ts', 'export const b = 2;\n'],
@@ -88,7 +88,7 @@ test('a patch gets the answer Claude Code gives for the same file and text', () 
     if (codex !== null) refused++;
   }
   expect(refused).toBe(8);
-  for (const path of ['ivk/ledger.jsonl', '.claude/settings.json', HOOKS, 'ivk/changes/demo/intents/cap/intent.md', 'src/a.ts']) {
+  for (const path of ['ivk/ledger.jsonl', '.claude/settings.json', codex.HOOKS, 'ivk/changes/demo/intents/cap/intent.md', 'src/a.ts']) {
     const codex = codexPatch(root, deletePatch(path));
     expect(codex, path).toBe(checkWrite(root, path, null, { rules: 'AGENTS.md' }));
   }
@@ -138,7 +138,7 @@ test("patch paths are resolved against the session's folder", () => {
 
 test('a hook failure reads the same in both adapters', () => {
   const root = approvedProject();
-  const codex = codexCheck({ cwd: root, tool_name: 'Bash', tool_input: {} });
+  const codex = codex.check({ cwd: root, tool_name: 'Bash', tool_input: {} });
   const claude = claudeCheck({ tool_name: 'Bash', tool_input: {} }, root);
   expect(codex).toBe(claude);
   expect(codex).toMatch(FAILED);
@@ -157,7 +157,7 @@ test('a failure while deciding refuses the call', () => {
 
 test('a change that weakens a Codex hook is refused', () => {
   const root = approvedProject();
-  const hooksText = read(root, HOOKS);
+  const hooksText = read(root, codex.HOOKS);
   const hooks = JSON.parse(hooksText);
   const narrowed = JSON.parse(hooksText);
   narrowed.hooks.PreToolUse[0].matcher = '^Bash$';
@@ -165,14 +165,14 @@ test('a change that weakens a Codex hook is refused', () => {
   expect(swapped).not.toBe(hooksText);
   delete hooks.hooks.PreToolUse;
   const weakenings: Array<[string, string]> = [
-    [HOOKS, `${JSON.stringify(hooks, null, 2)}\n`],
-    [HOOKS, `${JSON.stringify(narrowed, null, 2)}\n`],
-    [HOOKS, swapped],
-    [LAUNCHER_FILE, '// nothing\n'],
-    [CONFIG, '[features]\nhooks = false\n'],
-    [CONFIG, 'model = "x"\nfeatures.hooks = false\n'],
-    [CONFIG, '[features]\ncodex_hooks = false\n'],
-    [CONFIG, 'features = { hooks = false }\n'],
+    [codex.HOOKS, `${JSON.stringify(hooks, null, 2)}\n`],
+    [codex.HOOKS, `${JSON.stringify(narrowed, null, 2)}\n`],
+    [codex.HOOKS, swapped],
+    [codex.LAUNCHER_FILE, '// nothing\n'],
+    [codex.CONFIG, '[features]\nhooks = false\n'],
+    [codex.CONFIG, 'model = "x"\nfeatures.hooks = false\n'],
+    [codex.CONFIG, '[features]\ncodex_hooks = false\n'],
+    [codex.CONFIG, 'features = { hooks = false }\n'],
   ];
   for (const [path, text] of weakenings) {
     const before = read(root, path);
@@ -185,13 +185,13 @@ test('a change that weakens a Codex hook is refused', () => {
 
 test('an edit that keeps the Codex hooks passes', () => {
   const root = approvedProject();
-  const hooksText = read(root, HOOKS);
+  const hooksText = read(root, codex.HOOKS);
   const more = JSON.parse(hooksText);
   more.hooks.SessionStart = [{ matcher: 'startup', hooks: [{ type: 'command', command: 'echo hi' }] }];
   const keeps: Array<[string, string]> = [
-    [HOOKS, `${JSON.stringify(more, null, 2)}\n`],
-    [CONFIG, 'model = "gpt-5"\n'],
-    [CONFIG, '[features]\nhooks = true\n'],
+    [codex.HOOKS, `${JSON.stringify(more, null, 2)}\n`],
+    [codex.CONFIG, 'model = "gpt-5"\n'],
+    [codex.CONFIG, '[features]\nhooks = true\n'],
   ];
   for (const [path, text] of keeps) {
     const before = read(root, path);
@@ -214,7 +214,7 @@ test('the recorded session input gets the answers it got', () => {
   write(root, recorded.files);
   const answers = recorded.calls.map((call) => {
     const input = JSON.parse(JSON.stringify(call.input).split(recorded.root).join(root)) as Record<string, unknown>;
-    return codexCheck(input) === null ? 'allowed' : 'refused';
+    return codex.check(input) === null ? 'allowed' : 'refused';
   });
   expect(answers).toEqual(recorded.calls.map((c) => c.answer));
   expect(recorded.calls.map((c) => `${c.input.tool_name} ${c.answer}`)).toEqual(

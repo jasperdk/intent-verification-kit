@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check as claudeCheck } from '../../adapters/claude-code/index.mjs';
-import { check as codexCheck } from '../../adapters/codex/index.mjs';
+import { codex } from './adapter.js';
 import { BLOCK_BEGIN, BLOCK_END } from '../../src/process-rules.js';
 import { installHooks } from '../../src/hooks/installed.js';
 import { approveIntentAs } from '../helpers/cli.js';
@@ -41,11 +41,11 @@ export const updatePatch = (path: string, before: string, after: string) =>
 
 /** Codex's answer to a shell command. */
 export const codexBash = (root: string, command: string, cwd = root) =>
-  codexCheck({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } });
+  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } });
 
 /** Codex's answer to a patch. */
 export const codexPatch = (root: string, patch: string, cwd = root) =>
-  codexCheck({ hook_event_name: 'PreToolUse', cwd, tool_name: 'apply_patch', tool_input: { command: patch } });
+  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'apply_patch', tool_input: { command: patch } });
 
 /** Claude Code's answer to a shell command. */
 export const claudeBash = (root: string, command: string) => claudeCheck({ tool_name: 'Bash', tool_input: { command } }, root);

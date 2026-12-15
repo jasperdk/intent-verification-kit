@@ -1,24 +1,23 @@
 import { expect, test, vi } from 'vitest';
-import { check as codexCheck } from '../../adapters/codex/index.mjs';
-import { applyHunks, parsePatch } from '../../adapters/codex/patch.mjs';
+import { codex, patch as reader } from './adapter.js';
 import { approvedProject, codexPatch, read } from './helpers.js';
 
 vi.setConfig({ testTimeout: 30_000 });
 
 /** The text an update leaves, or null when a hunk does not fit. */
 function leaves(before: string, patch: string): string | null {
-  const parsed = parsePatch(patch);
+  const parsed = reader.parsePatch(patch);
   if ('error' in parsed) throw new Error(parsed.error);
   const [file] = parsed.files;
   if (file.op !== 'update') throw new Error(`not an update: ${file.op}`);
-  return applyHunks(before, file.hunks);
+  return reader.applyHunks(before, file.hunks);
 }
 
 const P = (...lines: string[]) => ['*** Begin Patch', ...lines, '*** End Patch'].join('\n');
 
 test('each file gets the text the patch leaves', () => {
   // Add, delete and move.
-  const parsed = parsePatch(
+  const parsed = reader.parsePatch(
     P('*** Add File: a/new.txt', '+one', '+two', '*** Delete File: old.txt', '*** Update File: x.txt', '*** Move to: y.txt', '@@', '-a', '+b'),
   );
   expect(parsed).toEqual({
@@ -29,7 +28,7 @@ test('each file gets the text the patch leaves', () => {
     ],
   });
   // An empty added file.
-  expect(parsePatch(P('*** Add File: empty.txt'))).toEqual({ files: [{ op: 'add', path: 'empty.txt', text: '' }] });
+  expect(reader.parsePatch(P('*** Add File: empty.txt'))).toEqual({ files: [{ op: 'add', path: 'empty.txt', text: '' }] });
 
   const file = 'a\nb\nc\nd\ne\nf\n';
   // Several hunks, in order.
@@ -52,7 +51,7 @@ test('each file gets the text the patch leaves', () => {
 test('text around the patch is ignored', () => {
   const inner = P('*** Delete File: ivk/ledger.jsonl');
   const wrapped = `apply_patch <<'EOF'\n${inner}\nEOF\n`;
-  expect(parsePatch(wrapped)).toEqual(parsePatch(inner));
+  expect(reader.parsePatch(wrapped)).toEqual(reader.parsePatch(inner));
   const root = approvedProject();
   expect(codexPatch(root, wrapped)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
 });
@@ -68,7 +67,7 @@ test('a text that is not a patch is refused as a hook failure', () => {
     '*** Begin Patch\n*** Add File: a.txt\n+x',
   ];
   for (const patch of broken) {
-    expect('error' in parsePatch(patch), patch).toBe(true);
+    expect('error' in reader.parsePatch(patch), patch).toBe(true);
     const r = codexPatch(root, patch);
     expect(r, patch).toMatch(/could not read its input/);
     expect(r, patch).toMatch(/hook failing, not a rule/);
@@ -77,7 +76,7 @@ test('a text that is not a patch is refused as a hook failure', () => {
   expect(noCommand).toMatch(/could not read its input/);
 });
 
-const codexPatchInput = (root: string, tool_input: Record<string, unknown>) => codexCheck({ cwd: root, tool_name: 'apply_patch', tool_input });
+const codexPatchInput = (root: string, tool_input: Record<string, unknown>) => codex.check({ cwd: root, tool_name: 'apply_patch', tool_input });
 
 test('a hunk that does not fit is refused only where the text is needed', () => {
   const root = approvedProject();
