@@ -37,10 +37,14 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
   `cwd`. Only the plain here-document (`apply_patch <<'EOF'` … `EOF`) may stand around the
   patch; any other text, a `cd` included, is refused as unreadable. The lines that shape the patch
-  are read exactly. A hunk is placed only where its old lines are exactly in the file, and no
-  text is trimmed or changed before it is compared: where Codex would decide by rules of its
-  own (whitespace, a carriage return, a blank line in a hunk, a hunk with no old lines in a file
-  that is not empty, a file without a final newline), what the patch leaves cannot be told,
+  are read exactly. A hunk is placed only where its old lines, and its `@@` context line if it
+  has one, each occur exactly once in the file, exactly as written, and where Codex looks for
+  them: the context line at or after the end of the hunk before it, the old lines after that
+  context line and at or after the end of the hunk before it. No text is trimmed or changed
+  before it is compared: where Codex would decide by rules of its own (lines that occur more
+  than once, whitespace, a `@@` line that is `@@ ` followed by nothing or only whitespace,
+  which Codex reads as a hunk with no context, a carriage return, a blank line in a hunk, a hunk
+  with no old lines in a file that is not empty, a file without a final newline), what the patch leaves cannot be told,
   and the patch is refused where the rules need the file's text. Input it cannot read (not JSON, no tool name, a call without a
   string `command`, text that is not a patch, a hunk that does not fit a file whose text the
   rules need) and a failure while it decides are exit `2`, with the message of a hook that
@@ -53,6 +57,29 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   as invalid): exit `2` with the loop's line on stderr while `ivk loop` says continue, which
   Codex gives the agent as its next prompt; otherwise `0`.
 - Where `ivk` is missing, the launcher `.codex/ivk-hook.mjs` answers as Claude Code's does.
+
+For `pi` (a project that chooses Pi; see [Hooks](../hooks.md#pi)), asked by the extension
+`.pi/extensions/ivk.js` with one JSON object on stdin:
+
+- `pre-tool-use`: the call as `{ "toolName", "input", "cwd", "root" }`. Exit `2` with the
+  refusal on stderr, which the extension gives the agent as the reason it blocks the call, or
+  `0` with nothing printed. A `bash` or `powershell` call is read as a shell command by the same
+  rules as Claude Code's, with the same message. A `write` is asked about with its `content`; an
+  `edit` with the text its `edits` leave, each `oldText` matched exactly once in the file. Paths
+  are resolved against `cwd`, as Pi's tools resolve them. Input it cannot read (not JSON, no tool
+  name, a call without a string `command`, `path` or `content`, `edits` that is not a list), an
+  edit whose result it cannot tell in a file whose text the rules need, and a failure while it
+  decides are exit `2`, with the message of a hook that failed. Other tools pass. A refusal names
+  the rules file as Claude Code's does: Pi reads `AGENTS.md` and `CLAUDE.md`.
+- `stop`: `{ "root" }`. As for Claude Code: exit `0` without `IVK_CHANGE`; otherwise `ivk loop`
+  for that change, its continue turned into exit `2` with the loop's line on stderr, which the
+  extension gives the agent as one more turn; otherwise exit `0`, with what `ivk loop` printed on
+  stdout, which the extension shows.
+- The project is `root`, the folder two levels above the extension file.
+- The extension itself fails closed: where it cannot find or start `ivk`, or cannot read its
+  answer, it blocks the call with the message of a hook that failed (only `npm ci` passes where
+  `ivk` is not found); a stop check without an answer keeps the agent working, at most three
+  times in a row.
 
 For `opencode` there is one event, `pre-tool-use`, asked by the plugin `ivk hooks install`
 writes (`.opencode/plugins/ivk.js`, see [Hooks](../hooks.md#opencode)): `ivk hook opencode pre-tool-use`

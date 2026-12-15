@@ -270,6 +270,7 @@ test('flow 2: a change without progress.md says nothing about tasks done', () =>
     '  intent: closed (no approval)',
     '  accept: open (not asked at this risk)',
     '  archive: closed (no approval)',
+    'Items: proposes 3',
     'Run: none',
     'Classes: 2 new, 0 baseline, 0 regression',
     'Loop: round 0',
@@ -293,6 +294,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
     '  intent: closed (no approval)',
     '  accept: open (not asked at this risk)',
     '  archive: closed (no approval)',
+    'Items: proposes 3',
     'Run: none',
     'Classes: 2 new, 0 baseline, 0 regression',
     'Loop: round 0',
@@ -306,7 +308,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
   const lines = status(root, 'x').stdout.split('\n');
   expect(lines[1]).toMatch(/^ {2}intent: open \(approved by test:reviewer at .+\)$/);
   expect(lines[3]).toBe('  archive: closed (verified against other files)');
-  expect(lines[4]).toMatch(/^Run 1: passed at .+ \(2 check\(s\): 2 passed, 0 failed, 0 unchecked\); made against other files$/);
+  expect(lines[5]).toMatch(/^Run 1: passed at .+ \(2 check\(s\): 2 passed, 0 failed, 0 unchecked\); made against other files$/);
   expect(lines.at(-1)).toBe('Next (implementer): ivk verify x');
 });
 
@@ -402,7 +404,7 @@ test('status shows the loop line', () => {
   for (const minute of [1, 2, 3, 4]) expect(askLoop(root, minute).exitCode).toBe(1);
   const lines = status(root, 'x').stdout.split('\n');
   // Between the run line and the tasks done.
-  expect(lines.slice(4)).toEqual(['Run: none', 'Classes: 2 new, 0 baseline, 0 regression', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): ivk verify x']);
+  expect(lines.slice(4)).toEqual(['Items: proposes 3', 'Run: none', 'Classes: 2 new, 0 baseline, 0 regression', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): ivk verify x']);
 
   const unlimited = loopProject(null);
   expect(loopLineOf(unlimited)).toBe('Loop: round 0');

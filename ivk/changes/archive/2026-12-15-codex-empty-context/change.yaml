@@ -1,0 +1,10 @@
+id: "codex-empty-context"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-15"
+corrects: [ "codex-adapter" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-15T15:09:59.098Z, digest: 74bce2d84a4850066e4b1f79a00e97ec44f192e5c6f20386e92c605b2664b6b8, base: d1a96878c9af32feb144efcd2d80a992c83ca7204beddb54b2b534e6b83aa090, bound: { 'codex-adapter: Outcome "Every hunk is placed where Codex places it"': 4284a3bf754a455769d45aff03a3b00e809aab6775a107a062e642e1ac26d9e2 } } ]

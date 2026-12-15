@@ -67,7 +67,10 @@ and reads `Run: none` before the first run. Before the run line, a line such as
 `Contexts: invoices in billing, old-report -> billing` names the [context](../contexts.md)
 of each capability the change touches that is, or will be, in one; it is left out when
 none is. After it, `Rules: rules, rules/billing` names the [rule sets](../rules.md)
-with a rule in scope for the change; it is left out when none is. The next step is the first of these that
+with a rule in scope for the change; it is left out when none is. When `ivk/README.md` is in an
+older format than this version writes, a line says `README: format <n>, this version writes <m>.
+Run ivk init and commit ivk/README.md in this pull request, unless this pull request changes the
+README format itself.` (see [the project README](../file-formats.md#the-project-readme)). The next step is the first of these that
 applies:
 
 | State | Next step | Whose |
@@ -158,3 +161,8 @@ archived change: `{ "change", "archived": true, "date" }`.
 `Decisions: <n> current where it applies; adds <names>; supersedes <names>; removes <names>
 (ivk decisions --change <change>)` names the [decisions](../decisions.md) whose checks
 `verify <change>` runs; printed only when a decision is in scope.
+
+`Items: proposes <n>; revises <ids>; supersedes <ids>; removes <ids>` names what the change
+does with the outcomes, constraints and criteria it touches, by
+[id](../intents-and-specs.md#ids-and-states) (`<capability>#O3`); a part with nothing in it
+is left out, and the line is printed only when the change touches an item.

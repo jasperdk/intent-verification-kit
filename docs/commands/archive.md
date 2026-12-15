@@ -136,7 +136,9 @@ its place, moves a capability whose place changes (its files as they were, then 
 at the old place), writes each context file, and records `contexts`, `moves` and the
 context of each capability on the ledger line. It refuses a `place:` to a context neither
 the project nor the change has, of a capability that is neither canonical nor in the
-change, and a capability that lives in two places. `before.yaml` then also keeps every
+change, a capability that lives in two places, and a context file of the change that
+[`validate`](validate.md) reports an error on (a folder name that is not a context name, or
+a file without its purpose, language or paths), naming the file. `before.yaml` then also keeps every
 path the archive wrote or removed (`paths:`), so that `--undo` puts each back. See
 [contexts](../contexts.md).
 
@@ -227,6 +229,24 @@ nothing. When the branch does not hold the newest default branch and its ledger 
 it says to merge it first. `--json` adds `"followed": true` when the line was moved, and prints
 `{ "change", "archived": true, "alreadyArchived": true, "refusals" }` when it is refused.
 
+## The project README
+
+After it has published, `archive` rewrites `ivk/README.md`, the
+[project README](../file-formats.md#the-project-readme), from the canonical files and says so
+(`ivk/README.md rewritten from the canonical files`); `--undo` does the same with the files it
+restores, and so does `archive` run again after a merge of the default branch. It rewrites only
+a README that is missing or in the format this version writes. One of another format is left as
+it is, and the archive goes on:
+
+```
+ivk/README.md is format 1, and this version writes 2: left as it is. Once this version is on the default branch, the next pull request runs ivk init to rewrite it.
+```
+
+So a change to the README's format, or an upgrade of `ivk`, archives in its own pull request: the
+guard runs the base branch's `ivk`, which writes the old format. A README without the format
+line was not written by ivk and is left too (`ivk/README.md was not written by ivk: left as it
+is`). With `--json` the line is the key `readme`.
+
 ## Taking back an archive: `--undo`
 
 `ivk archive <change> --undo` takes back an archive that is not on the
@@ -252,7 +272,8 @@ It exits `1`, says why and writes nothing when:
 - the default branch's ledger has the change's archive line, or the archive folder is
   on the default branch (`<change> is archived on origin/main: a merged archive is
   never taken back`);
-- a canonical file it would write over is, as it is now, the default branch's version.
+- a canonical file it would write over is, as it is now, the default branch's version,
+  in the flat layout or in a context.
 
 To change something after archiving, or to start over on a newer default branch:
 

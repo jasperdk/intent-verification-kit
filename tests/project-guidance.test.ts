@@ -5,10 +5,17 @@ import { describe, expect, test } from 'vitest';
 import { runInit } from '../src/commands/init.js';
 import { runInstructions } from '../src/commands/instructions.js';
 import { runNew, runNewGuided } from '../src/commands/new.js';
-import { runValidate } from '../src/commands/validate.js';
+import { runValidate as validate } from '../src/commands/validate.js';
+import { withCurrentReadme } from './helpers/readme.js';
 import { ARTEFACTS, instructionsFor } from '../src/templates.js';
 import { cli, fakeTerminal } from './helpers/cli.js';
 import { INTENT_OK, project, snapshot } from './helpers/project.js';
+
+/** validate, with a current project README (project-readme): the issues are those of the files each test is about. */
+const runValidate = (opts: Parameters<typeof validate>[0]) => {
+  withCurrentReadme(opts.cwd);
+  return validate(opts);
+};
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const NOW = new Date('2026-12-09T12:00:00Z');

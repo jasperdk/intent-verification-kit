@@ -27,6 +27,16 @@ with exit `2`, and nothing is written. For Claude Code it writes:
   Codex hook or its launcher, install ends with a note: Codex skips a new or changed hook
   until the person trusts it (start Codex in the project, run `/hooks`, review and trust
   both); a hook nobody trusted does not run.
+- For a project that chooses Pi, the extension `.pi/extensions/ivk.js`, which Pi loads from the
+  project and which holds both Pi hooks: before each tool call it runs
+  `<prefix> hook pi pre-tool-use`, and when the agent is about to finish and `IVK_CHANGE` is set,
+  `<prefix> hook pi stop`. By default it finds `ivk` in the project's own packages
+  (`node_modules/ivk`), then on the path, as the Claude Code launcher does; `--command` puts a
+  prefix into the file. A file at that path that is not Intent Verification Kit's is named and
+  left unchanged. `.pi/settings.json` is read, never written. Whenever it adds or updates the
+  extension, install ends with a note: Pi skips the project's extensions until the person
+  trusts the project (start `pi` there and trust it, or `/trust`), and a run without a terminal
+  skips them unless started with `--approve`.
 - `.github/workflows/ivk-guard.yml`, which runs on `pull_request_target`: it
   checks out the base branch (the judge) and the pull request's head into
   `.ivk-pr`, both without keeping credentials, runs `npm ci` in the base
@@ -94,7 +104,8 @@ for the same prefix, its launcher differs, or its prefix is one `install` replac
 command's earlier name, or the earlier default `npx --no-install ivk`), `missing` or `disabled` (`"disableAllHooks": true` in
 `.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
 off; `hooks = false` or `codex_hooks = false` under `[features]` in `.codex/config.toml` turns
-both Codex hooks off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
+both Codex hooks off; an `extensions` entry in `.pi/settings.json` that excludes
+`extensions/ivk.js`, such as `"!ivk.js"` or `"-extensions/ivk.js"`, turns both Pi hooks off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
 one of the first three is not current, or the pre-push hook is there and not current;
 otherwise `0`. It ends with the same note as `install` when `ivk` is only on this
 machine, without changing the exit code. `--json` prints
@@ -111,7 +122,9 @@ Harnesses chosen in ivk/config.yaml: claude-code. An agent of any other harness 
 With no choice neither is printed. A choice it cannot read is exit `2`.
 
 For Codex it adds a note: it cannot see whether Codex trusts the hooks, and Codex skips a
-hook nobody trusted; `/hooks` in Codex shows it.
+hook nobody trusted; `/hooks` in Codex shows it. For Pi it adds that it cannot see whether
+Pi trusts the project: Pi skips the extension of a project nobody trusted, and when started with
+`--no-extensions`.
 
 In a project that has installed at least one hook, `ivk validate` reports the
 same, for the chosen harnesses, as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,

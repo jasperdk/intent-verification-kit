@@ -19,6 +19,7 @@ import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { readRiskStatements } from '../change/risk-statements.js';
 import { canonicalPathOf } from '../context/layout.js';
+import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -63,6 +64,9 @@ import { canonicalPathOf } from '../context/layout.js';
  *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
  *      its capabilities other than its archive gives, or changes one no archive writes (see
  *      `approved.ts`).
+ *   O. changes the project README (`README_PATH`) to anything other than what the base
+ *      branch's tool writes from the head's canonical files. No owner step writes it, so the
+ *      label does not waive it.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
  * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
@@ -365,10 +369,12 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       return !(at.name === 'context.md' && newFolders.some((folder) => existsSync(join(head, folder, 'contexts', at.context!, 'context.md'))));
     }
     // It writes <capability>/intent.md and <capability>/capability.yaml, and
-    // <capability>/spec.md, from the change's intents/ and specs/.
+    // <capability>/spec.md, from the change's intents/ and specs/; and <capability>/items.yaml
+    // from either (`item-states`).
     const { capability, name } = at;
-    if (!['intent.md', 'spec.md', 'capability.yaml'].includes(name)) return true;
-    const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
+    if (!['intent.md', 'spec.md', 'capability.yaml', 'items.yaml'].includes(name)) return true;
+    const sources =
+      ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'], 'items.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
     return !newFolders.some(
       (folder) =>
         sources.some((dir) =>
@@ -675,10 +681,11 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   }
 
   // M. A path added under a name that differs from a protected one only in upper and lower
-  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not.
+  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
+  // layout folders are named exactly, also in a project that has neither yet.
   const hookFiles = new Set(hookConfigFiles());
   const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || inZone(zones, path) !== undefined;
-  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected)) {
+  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected, [INTENTS, CONTEXTS])) {
     found.push(
       `${path}: a double of ${of}, which it differs from only in upper and lower case or in Unicode form. A Mac or ` +
         'Windows takes the two for one file, and only one of them would be judged. ' +
@@ -804,6 +811,36 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       `${path}: named by publish.command "${command}", and added, changed or removed. ${publishOnly} ` +
         `${putBack(path, 'a file the publish command runs is the owner\'s')} ${OWNER_LABEL}`,
     );
+  }
+
+  // O. The project README (project-readme) is written by ivk only. It may stay as it is on the base, stale or
+  // not, or be what this tool, the base branch's, writes from the head's canonical files. The pull
+  // request's own code is never run, so a change to the README's format leaves it alone (see `archive`).
+  {
+    const read = (root: string) => {
+      try {
+        return readFileSync(join(root, ...README_PATH.split('/')), 'utf8');
+      } catch {
+        return null;
+      }
+    };
+    const now = read(head);
+    // A canonical file already found changed outside an archive: what the README should be is not known.
+    const canonicalFound = found.some((f) => /^ivk\/(intents|contexts|rules|decisions)\//.test(f));
+    if (now !== read(base) && !canonicalFound) {
+      let written: string | null = null;
+      try {
+        written = renderReadme(head);
+      } catch {
+        // Canonical files that cannot be read: what the README should be is not known.
+      }
+      if (now !== written) {
+        found.push(
+          `${README_PATH}: not what the base branch's ivk writes from this pull request's canonical files. ${BY_HAND} ` +
+            agentNext(`put ${README_PATH} back as it is on the base branch, or run ivk archive <change> again after merging it`),
+        );
+      }
+    }
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

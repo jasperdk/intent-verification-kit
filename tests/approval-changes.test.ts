@@ -285,7 +285,8 @@ test('an edit to text that is not shown: the approval covers it, and an edit whi
 
 test('the documentation shows the prompt of a changed capability, line for line', () => {
   const page = repoFile('docs/commands/approve.md');
-  const example = /```text\n(handover \(changes the canonical intent\)\n[\s\S]*?)```/.exec(page)?.[1];
+  // The lines about items it supersedes, removes or revises come first (item-states).
+  const example = /```text\n((?:(?:Supersedes|Removes|Revises) [\s\S]*?\n\n)?handover \(changes the canonical intent\)\n[\s\S]*?)```/.exec(page)?.[1];
   const capability = 'ivk/intents/handover/intent.md';
   const root = project({
     [capability]:
@@ -293,7 +294,7 @@ test('the documentation shows the prompt of a changed capability, line for line'
       '## Outcomes\n\n### Outcome: The next shift knows what is left\nThe note lists every open task. Someone coming on shift can read it without asking\nanyone. It is kept for a week.\n\n' +
       '### Outcome: The note is short\nIt fits on one screen.\n\n' +
       '## Constraints\n\n### Constraint: The note is plain text\nIt can be read on any terminal.\n\n### Constraint: One note a day\nA second note replaces the first.\n',
-    'ivk/changes/shift-notes/change.yaml': YAML.replace('id: c', 'id: shift-notes'),
+    'ivk/changes/shift-notes/change.yaml': `${YAML.replace('id: c', 'id: shift-notes')}items:\n  remove: [handover#C2]\n`,
     'ivk/changes/shift-notes/intents/handover/delta.md':
       '# Delta: handover\n\n## MODIFIED Outcomes\n\n### Outcome: The next shift knows what is left\nThe note lists every open task. Someone coming on shift can read it without asking\nanyone. It is kept for a month.\n\n' +
       '## ADDED Constraints\n\n### Constraint: Read only\nNobody edits a note after the shift ended.\n\n' +

@@ -11,6 +11,8 @@ ships the checks, and one command puts them in a project:
 | `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `ivk loop` says continue (only when `IVK_CHANGE` names a change) |
 | `codex pre-tool-use` | `.codex/hooks.json`, `PreToolUse` | Before each shell command (`Bash`) and patch (`apply_patch`) of a Codex agent, in a project that chooses Codex: refuses one that breaks a rule, and tells the agent why |
 | `codex stop` | `.codex/hooks.json`, `Stop` | As `claude-code stop`, for a Codex agent |
+| `pi pre-tool-use` | `.pi/extensions/ivk.js`, `tool_call` | Before each shell command (`bash`, `powershell`) and file edit (`edit`, `write`) of a Pi agent, in a project that chooses Pi: blocks one that breaks a rule, and tells the agent why |
+| `pi stop` | `.pi/extensions/ivk.js`, `agent_before_settle` | As `claude-code stop`, for a Pi agent: asks Pi for one more turn with the loop's next step |
 | `opencode pre-tool-use` | `.opencode/plugins/ivk.js` | Before each tool call of an opencode agent, for a project that chooses `opencode`: refuses a shell command, edit, write or patch that breaks a rule, and any tool call that names a protected file, and tells the agent why |
 | `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
@@ -75,8 +77,9 @@ code or the workflow is still judged by the versions on the base branch. The lab
 `owner-step` covers only the findings an owner step causes; every other finding fails
 with or without it.
 
-**Harnesses.** Claude Code is covered through its project settings, and Codex, in a
-project that chooses it, through `.codex/hooks.json` ([below](#codex)). Every harness is
+**Harnesses.** Claude Code is covered through its project settings, Codex, in a
+project that chooses it, through `.codex/hooks.json` ([below](#codex)), and Pi, in a project
+that chooses it, through the extension `.pi/extensions/ivk.js` ([below](#pi)). Every harness is
 covered through the pre-push hook and the CI guard, which see the files an agent
 wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
 take a shell command, or a file and the text it would be left with, and answer allow
@@ -90,7 +93,9 @@ that.
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
 change's `contexts/<context>/context.md` once the change is approved by rule 2. A
-[decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too.
+[decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too, and so is an edit
+of `ivk/README.md`, the [project README](file-formats.md#the-project-readme), which only `ivk init`
+and `ivk archive` write.
 
 ## Choose the harnesses
 
@@ -149,6 +154,40 @@ hooks and skills pages, read on 2026-12-15) and tried with Codex CLI 0.166.0.
   hooks = false` turns hooks off) and the launcher are protected as `.claude/settings.json`
   is: by the tool-call hooks and the guard, whether or not the project still chooses Codex.
 
+## Pi
+
+A project that chooses Pi gets the same rules for a Pi agent: `hooks install` writes the
+extension `.pi/extensions/ivk.js`, which holds `pi pre-tool-use` and `pi stop`, and
+`skills install` writes the spec skill to `.agents/skills/ivk-spec/SKILL.md`, where Pi reads
+project skills. The adapter was written against Pi 1.10.0 (`earendil-works/pi`, its extension,
+settings, skills and security pages and source, read on 2026-12-15).
+
+Pi has no hooks of its own: it runs extensions in its own process. The extension holds no rule.
+Before each tool call it asks `ivk hook pi pre-tool-use` and blocks the call when the answer is
+a refusal; when the agent is about to finish and `IVK_CHANGE` names a change, it asks
+`ivk hook pi stop` and, while `ivk loop` says continue, asks Pi for one more turn with the
+loop's next step.
+
+- **Trust the project.** Pi loads a project's extensions only after the person has trusted the
+  project: start `pi` in it and trust it when asked, or use `/trust`. A run without a terminal
+  (`pi -p`, `--mode json` or `rpc`) skips them unless it is started with `--approve` (or the
+  global `defaultProjectTrust` is `always`). `hooks install` says so whenever it adds or updates
+  the extension; `hooks status` cannot see whether the project is trusted.
+- **What it reads.** A shell command (`bash`, `powershell`) is checked as Claude Code's is. An
+  `edit` or `write` is checked with the text the file would hold afterwards. Pi's other tools
+  (`read`, `grep`, `find`, `ls`) and tools of other extensions or MCP servers are not checked,
+  as Claude Code's hook checks only its shell and edit tools. A command the person types into Pi
+  (`!` or `!!`) is not checked, as their own shell is not.
+- **It fails closed.** A call the extension cannot read, an `ivk` it cannot find or start, or an
+  answer it cannot read blocks the call with the message of a hook that failed. Where `ivk` is
+  not found at all, only `npm ci` passes. A stop check that gets no answer keeps the agent
+  working and says so, at most three times in a row; the fourth lets the agent stop and says
+  that too, since without `ivk` nobody can count the loop's rounds.
+- **What it protects.** `.pi/extensions/ivk.js`, and `.pi/settings.json`, whose `extensions`
+  list can turn the extension off (`"!ivk.js"`, `"-extensions/ivk.js"`), are protected as
+  `.claude/settings.json` is: by the tool-call hooks and the guard, whether or not the project
+  still chooses Pi. An edit of the settings that leaves the extension on passes.
+
 ## opencode
 
 For a project that names `opencode` under `harnesses:` in `ivk/config.yaml`, `hooks install`
@@ -205,7 +244,7 @@ from the README's install steps reaches only your own machine, not CI.
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
   they are why both exist.
-- **Claude Code, Codex and opencode have a tool-call hook.** Other harnesses rely on the
+- **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
 - **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
   the hook crashes before it answers (no `node`, no git to find the launcher) or times out,
@@ -213,6 +252,10 @@ from the README's install steps reaches only your own machine, not CI.
   trusted, or that changed since, is skipped. And some tool paths run no hook: input sent
   to a command that already passed (`write_stdin`), hosted tools such as web search, and
   calls from MCP apps. The guard in CI is the check that binds.
+- **Pi loads the checks only when asked to.** Pi runs no extension of a project nobody
+  trusted, nor any with `--no-extensions` (`-ne`), and the person who starts Pi chooses both.
+  Pi has no sandbox: a program the agent runs can write any file, which the extension cannot
+  see. The guard in CI is the check that binds.
 - **opencode has no stop check.** opencode has no event that keeps an agent from ending
   its turn, so there is no `opencode stop` hook and nothing prompts the agent again after
   its turn. A loop there rests on the agent running `ivk loop` as `AGENTS.md` tells it.
@@ -232,7 +275,7 @@ from the README's install steps reaches only your own machine, not CI.
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
-  managed settings, and Codex's user, system and managed settings, can disable hooks; `hooks status` reads only the project's own.
+  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own.
 - **The guard binds only as a required check.** It runs from the base branch, so a
   pull request cannot change its own judge, but a check that is not required can fail
   and still be merged. Making it required is the owner's setting on the hosting

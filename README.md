@@ -50,9 +50,9 @@ ivk init --dry-run
 ivk init
 ```
 
-`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. If you need a line in
-`.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring
-`ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
+`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an
+overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For
+your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
 **capability**). In a terminal, `new` asks for the intent one question at a time. After setup, commands work from any
@@ -129,7 +129,7 @@ sequenceDiagram
 Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
 Capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
-A decision about how it is built is written in `design.md` as `### Decision: <name>`, published under `ivk/decisions/` with its checks, superseded only where `change.yaml` names it, and listed by `ivk decisions`: see [docs/decisions.md](docs/decisions.md).
+A decision about how it is built is written in `design.md` as `### Decision: <name>`, published under `ivk/decisions/` with its checks, superseded only where `change.yaml` names it, and listed by `ivk decisions`: see [docs/decisions.md](docs/decisions.md). Every outcome, constraint and criterion (requirement) has an id that never changes (`<capability>#O3`), and every decision one too (`D<n>`). Each is `proposed`, `active`, `superseded` or `removed`. A rename keeps the id. When an item's promise changes, a `MODIFIED` item with `Supersedes: <id>` replaces it with a new one. For an outcome or a constraint, the owner approves that under `items.supersede` (or `items.remove`) in `change.yaml`. The tool treats a rename, a moved test or carried words as no change. Archive keeps the ids in `items.yaml` once the order of the items no longer gives them, and `ivk show <capability>#O3` shows an ended item: see [docs/intents-and-specs.md](docs/intents-and-specs.md#ids-and-states).
 
 ## Terminology
 

@@ -1,0 +1,9 @@
+id: "intent-driven-leftovers"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-15"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-15T15:09:59.098Z, digest: 48b681e5bb3da78fc437fa2a5d880975a14d1d286a7e20300832a59e679675ad, base: 60932432030821c555858a262e34e47380fd2a8ee5e71da2798a19ff5d2be3a8, bound: { 'decision-prompts: Outcome "The tests use the words of the decision"': bd721e03b8e3e4f7b4a04344d8dacd15fedb733aeb90a72c9efa4b6c6fbc3046, 'decision-prompts: Outcome "Approving a change that is new to the default branch publishes it"': ace2284d91953b19ad65fffe951617b63aa891841ab3587e36a82a536daebafb, 'decision-prompts: Constraint "Only what the step wrote is committed"': c9fe9a1c488a2c4603b6880594dce7cd106b904b0e946e51a0caff600b478af4 } } ]

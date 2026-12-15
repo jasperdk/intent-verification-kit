@@ -12,6 +12,7 @@ the change folder into the archive and appends a line to the ledger.
 ```
 ivk/
   config.yaml                       project settings
+  README.md                         the project overview, written only by ivk (see The project README)
   templates/<artefact>.md           optional: the project's own template for intent, delta, spec, design or tasks
   instructions/<artefact>.md        optional: the project's own rules, printed after the built-in ones
   ledger.jsonl                      one line per archived change and per verdict; append-only
@@ -19,6 +20,7 @@ ivk/
     <capability>/intent.md          the source of truth: what a person asked for
     <capability>/spec.md            what the agent derived from it; replaced at archive
     <capability>/capability.yaml    the risk the capability is stored at
+    <capability>/items.yaml         optional: the ids and states of its items, written by archive once needed
   contexts/                         optional: capabilities grouped by area (see contexts.md)
     <context>/context.md            the context's purpose, language and paths
     <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
@@ -278,6 +280,96 @@ run('git', 'switch', '--quiet', '-');
 It stops at the first command that fails, which the step then reports, and may leave you
 on the new branch. The guard workflow Intent Verification Kit installs is for GitHub Actions only.
 
+## `items.yaml`
+
+The ids and states of a capability's items
+([intents-and-specs.md](intents-and-specs.md#ids-and-states)); decision records have none,
+their ids follow the ledger. Only `ivk archive` writes
+it; the hooks and the guard protect it as they protect a canonical spec. A capability
+without one takes its ids from the order of its items. One entry per item ever published:
+
+```yaml
+- id: O1
+  kind: outcome
+  name: The next shift knows what is left
+  state: superseded
+  ended_by: handover-reasons
+  successor: O3
+  text: Someone coming on shift sees what still has to be done.
+- id: O3
+  kind: outcome
+  name: The next shift sees what is left, and why
+  state: active
+  since: handover-reasons
+```
+
+| Key | Meaning |
+|---|---|
+| `id` | `O<n>`, `C<n>` or `R<n>`; never given again |
+| `kind` | `outcome`, `constraint` or `criterion` |
+| `name` | the item's name now, or when it ended |
+| `state` | `active`, `superseded` or `removed`; `proposed` is never stored |
+| `since` | the change that published it; absent for an id the order gave |
+| `ended_by` | the change that superseded or removed it |
+| `successor` | the id of the item that superseded it |
+| `text` | its last text, for an ended outcome, constraint or criterion |
+
+An entry that has ended never changes again. `Supersedes:` and `Id:` lines of a delta
+name these ids; `items.supersede` and `items.remove` in `change.yaml` name them in full.
+
+## The project README
+
+`ivk/README.md` is an overview of the project for a newcomer and for an agent starting a
+change. It is written only by Intent Verification Kit, from the canonical files, and holds no
+text of its own: it is never a source, and no command takes anything from it but its format
+line. Each line links to the file it comes from; the linked files are what counts.
+
+It holds, in this order:
+
+- **Purpose**: the `## Intent` section of the project rule set, `ivk/rules/intent.md`, as
+  written. The owner approves it as any rule set is approved. A project without a project rule
+  set gets a sentence that says where the purpose is written.
+- **Rules**: for each [rule set](rules.md), each rule's name and the first sentence of its text.
+- **Capabilities**: each [context](contexts.md) with the first sentence of its purpose and its
+  capabilities, then the capabilities of the flat layout under "Not in a context". A
+  capability's line is the first sentence of the `## Intent` section of its intent.
+- **Decisions**: each current [decision record](decisions.md): its name, where it applies and
+  the first sentence of what was chosen. A superseded or removed one is not listed.
+
+A first sentence ends at the first `.`, `!` or `?` followed by a space, outside code; one over
+200 characters is cut at a word and ends in `…`. The text depends only on the canonical files:
+no date, no open change and nothing of the machine, so every checkout writes the same bytes.
+
+**Who writes it.** `ivk init` creates it and rewrites it when it is stale; `ivk archive` and
+`ivk archive --undo` rewrite it from the canonical files they leave. Nobody edits it by hand:
+the hooks refuse an edit, and the guard fails a pull request that changes it to anything other
+than what the base branch's `ivk` writes from the pull request's canonical files. A README
+without the format line was not written by ivk, and `init` and `archive` leave it as it is.
+
+**The format line.** Its first line names its format:
+
+```
+<!-- ivk:readme format 1: written by ivk from the canonical files. Do not edit: ivk init rewrites it. -->
+```
+
+A version of `ivk` that writes the README differently has a higher format. `archive` rewrites
+only a README in its own format and leaves one of another format as it is, saying so: the guard
+runs the base branch's `ivk`, which could not write the new format, so a change to the format,
+or an upgrade of `ivk`, archives with the README left as it was. Once it is merged, `ivk status`
+tells the agent of the next change to run `ivk init` and commit the README in its pull request,
+and `ivk validate` warns `readme-format-old` until then.
+
+**Merges.** Every archive rewrites the README, so two archives conflict on it. With this line in
+`.gitattributes`, which `init` prints when it is missing, a merge leaves a stale README rather
+than conflict markers, and `ivk archive <change>`, run again after the merge, rewrites it:
+
+```
+ivk/README.md merge=union
+```
+
+`ivk validate` warns `readme-missing`, `readme-stale` or `readme-format-old` when the README is
+not what the tool writes; these are warnings and never fail it.
+
 ## Line endings
 
 An approval is a hash of file content, byte for byte. If git rewrites line endings on
@@ -305,6 +397,9 @@ place:                        # optional: where capabilities live after the arch
 decisions:                    # optional: decisions this change reverses (approved with it); see decisions.md
   supersede: [Parse YAML by hand] #   current decisions a decision of design.md supersedes
   remove: [Keep a changelog]    #   current decisions it removes without a successor
+items:                        # optional: outcomes and constraints this change ends (approved with it); see intents-and-specs.md
+  supersede: [reports#O1]     #   active items a MODIFIED item with "Supersedes: O1" replaces
+  remove: [reports#C2]        #   active items a REMOVED item takes out
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high

@@ -21,6 +21,7 @@ whether or not it is there is the [gate](gate.md), [`verify`](verify.md) and the
 |---|---|
 | Claude Code | `.claude/skills/ivk-spec/SKILL.md` |
 | Codex | `.agents/skills/ivk-spec/SKILL.md` |
+| Pi | `.agents/skills/ivk-spec/SKILL.md` |
 | opencode | `.agents/skills/ivk-spec/SKILL.md` |
 
 opencode also reads `.claude/skills/` and takes a skill's id from its folder, so a project

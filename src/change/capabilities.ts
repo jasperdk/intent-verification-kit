@@ -13,6 +13,8 @@ import { storedRisk } from './merged.js';
 import { fileHint } from '../hints.js';
 import { isCanonical } from './risk-statements.js';
 import { contextNames, placeDir } from '../context/layout.js';
+import { type Declaration, resolveDelta } from '../items/delta.js';
+import { deriveEntries, fileItems, type ItemEntry, ITEMS_FILE, parseItems } from '../items/entries.js';
 
 /**
  * What one file of a capability (its intent or its spec) will be once a `flow: 2`
@@ -38,6 +40,10 @@ export interface MergedCapability {
   oldFormat: boolean;
   intent: MergedFile;
   spec: MergedFile;
+  /** The capability's items now, with their ids and states (`item-states`): from `items.yaml`, or derived. */
+  entries?: ItemEntry[];
+  /** What the change's deltas declare about items with ids: an `Id:` or `Supersedes:` line, or a name. */
+  declarations?: Declaration[];
 }
 
 const sortedUnique = (items: string[]) => [...new Set(items)].sort();
@@ -127,7 +133,15 @@ const SPEC: Kind = { noun: 'spec', folder: 'specs', complete: 'spec.md', schema:
 /** The text of a canonical file of a capability, or `null` when it has none. */
 export type CanonicalText = (capability: string, name: 'intent.md' | 'spec.md') => string | null;
 
-function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: boolean, canonicalText: CanonicalText): MergedFile {
+function mergeFile(
+  change: Change,
+  capability: string,
+  kind: Kind,
+  oldFormat: boolean,
+  canonicalText: CanonicalText,
+  entries: ItemEntry[] = [],
+  declarations: Declaration[] = [],
+): MergedFile {
   const { root } = change;
   const folder = join(change.dir, kind.folder, ...capability.split('/'));
   const canonicalFile = join(canonicalDir(root, capability), kind.complete);
@@ -173,7 +187,10 @@ function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: bo
     }
     // An intent delta may replace a project section the risk policy names.
     const schema = kind === INTENT ? intentSchema(riskPolicy(root)) : kind.schema;
-    const parsed = parseSectionDelta(delta, schema);
+    // Items named by their id (`item-states`) are looked up under their canonical name.
+    const resolved = resolveDelta(parseSectionDelta(delta, schema), entries, capability);
+    declarations.push(...resolved.declarations);
+    const parsed = resolved.delta;
     return {
       source: 'delta',
       file,
@@ -224,19 +241,23 @@ function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: bo
  * canonical files are read from the project unless `canonicalText` gives them: for an
  * archived change, what they were before its archive replaced them.
  */
-export function mergedCapabilities(
-  change: Change,
-  canonicalText: CanonicalText = (capability, name) => readIfExists(join(canonicalDir(change.root, capability), name)),
-): MergedCapability[] {
+export function mergedCapabilities(change: Change, given?: CanonicalText): MergedCapability[] {
+  const canonicalText: CanonicalText = given ?? ((capability, name) => readIfExists(join(canonicalDir(change.root, capability), name)));
+  // Canonical files given for an earlier state hold no items.yaml: their ids are derived.
+  const items = given === undefined ? (capability: string) => readIfExists(join(canonicalDir(change.root, capability), ITEMS_FILE)) : null;
   return touchedCapabilities(change).map((capability) => {
     const canonical = canonicalText(capability, 'intent.md');
     const oldFormat = canonical !== null && isOldFormat(canonical);
+    const entries = oldFormat ? [] : itemEntries(canonical, canonicalText(capability, 'spec.md'), items ? items(capability) : null);
+    const declarations: Declaration[] = [];
     return {
       capability,
       exists: canonical !== null,
       oldFormat,
-      intent: mergeFile(change, capability, INTENT, oldFormat, canonicalText),
-      spec: mergeFile(change, capability, SPEC, oldFormat, canonicalText),
+      intent: mergeFile(change, capability, INTENT, oldFormat, canonicalText, entries, declarations),
+      spec: mergeFile(change, capability, SPEC, oldFormat, canonicalText, entries, declarations),
+      entries,
+      declarations,
     };
   });
 }
@@ -247,4 +268,21 @@ export function effectiveRisk(change: Change): Risk {
     const exists = readIfExists(join(canonicalDir(change.root, capability), 'intent.md')) !== null;
     return higherRisk(risk, storedRisk(change, capability, exists));
   }, change.risk);
+}
+
+/**
+ * A capability's items with their ids and states (`item-states`): those of its `items.yaml`,
+ * or, without one (or with one that cannot be read), those the order of its canonical items gives.
+ */
+export function itemEntries(intent: string | null, spec: string | null, items: string | null): ItemEntry[] {
+  const stored = items === null ? null : parseItems(items);
+  return stored ?? deriveEntries(fileItems(intent, spec));
+}
+
+/** The items of a canonical capability now. */
+export function canonicalEntries(root: string, capability: string): ItemEntry[] {
+  const dir = canonicalDir(root, capability);
+  const intent = readIfExists(join(dir, 'intent.md'));
+  if (intent === null || isOldFormat(intent)) return [];
+  return itemEntries(intent, readIfExists(join(dir, 'spec.md')), readIfExists(join(dir, ITEMS_FILE)));
 }

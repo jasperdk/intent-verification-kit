@@ -7,7 +7,14 @@ what is missing of:
   (`--risk`, default `standard`);
 - an empty `ivk/ledger.jsonl`;
 - the folders `ivk/intents/` and `ivk/changes/`;
-- the instructions block in `AGENTS.md`, creating the file when there is none.
+- the instructions block in `AGENTS.md`, creating the file when there is none;
+- `ivk/README.md`, the [project README](../file-formats.md#the-project-readme): an overview of
+  the project written from its canonical files.
+
+Run again, it also rewrites the README when it is stale or in another format (`Updated
+ivk/README.md: rewrote the project overview from the canonical files`): it is the step after
+an archive left it in an older format, and after an upgrade of `ivk`. A README without the
+format line was not written by ivk: `init` leaves it as it is and says so.
 
 The instructions block is Intent Verification Kit's text for the agents of the project, between two
 marker lines:
@@ -47,6 +54,9 @@ prints:
 - when no line of `.gitattributes` keeps `ivk/**` at `lf` line endings, the
   line `ivk/** text eol=lf` and why: approvals are hashes of file bytes, so a
   checkout that converts line endings reads every approval as stale;
+- when no line of `.gitattributes` gives `ivk/README.md` `merge=union`, that line and why:
+  every archive rewrites the README, and with it a merge of two archives leaves a stale README
+  rather than conflict markers, which `ivk archive`, run again after the merge, rewrites;
 - when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
   to add to it, since Claude Code reads `CLAUDE.md`; when there is no `CLAUDE.md`, that
   Claude Code reads only `CLAUDE.md`, and the line to create it with. These notes come
@@ -67,9 +77,13 @@ Created ivk/ledger.jsonl
 Created ivk/intents/
 Created ivk/changes/
 Created AGENTS.md (Intent Verification Kit instructions block)
+Created ivk/README.md (the project overview)
 
 .gitattributes has no line that keeps ivk/** at lf line endings. ...
     ivk/** text eol=lf
+
+.gitattributes has no line that merges ivk/README.md by union. ...
+    ivk/README.md merge=union
 
 Next:
 - Open a first change: ivk new <id> --capability <name>

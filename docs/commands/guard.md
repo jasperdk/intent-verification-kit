@@ -58,13 +58,20 @@ project exits `2`. The findings:
   under `ivk/`, a zone path or a hook file, or from a folder on the way to one, only in upper
   and lower case or in Unicode form, or lies in a zone only once folded. Only a folder or file
   name that is new on the pull request makes a double, so a project that already holds one
-  is not stuck. The finding names both paths, and the label does not cover it;
+  is not stuck. A path that lies under `ivk/intents/` or `ivk/contexts/` only once folded is
+  a double of that folder even when the base has neither. The finding names both paths, and
+  the label does not cover it;
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
   from the archive and the base, with the code `ivk archive` uses, or is missing. The finding
   names each fact with the value in the line and the value worked out, and the label does
   not cover it. Left alone are whether files changed after an acceptance and which (they are
   read on the agent's machine), the link to the line before (`ledger --check` follows the
   chain) and keys this version does not know.
+- **O.** `ivk/README.md`, the [project README](../file-formats.md#the-project-readme), was
+  changed to anything other than what this `ivk`, the base branch's, writes from the pull
+  request's canonical files. A README left as it is on the base passes, stale or not. No owner
+  step writes it, so the label does not cover it. A change to the README's format leaves the
+  README alone (`archive` does), and the next pull request rewrites it with `ivk init`.
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
@@ -158,7 +165,9 @@ The guard judges `ivk/contexts/` as it judges `ivk/intents/`: a context file or 
 capability file there that no archive of the pull request writes is a finding (rule C),
 the bench copies the contexts and applies what each archive writes, moves included, and
 compares every path it wrote or removed (rule K), and the ledger line's `contexts`,
-`moves` and `content.<capability>.context` are worked out again (rule N). A change's
+`moves` and `content.<capability>.context` are worked out again (rule N). A capability has
+one canonical place: a copy of an archived capability anywhere but where the bench puts it,
+in the flat layout or in another context, is a finding too. A change's
 `contexts/` is an approved file like its `intents/`. See [contexts](../contexts.md).
 
 [Decision records](../decisions.md) are judged the same way: a record under `ivk/decisions/`

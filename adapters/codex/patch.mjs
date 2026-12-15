@@ -21,9 +21,11 @@
 // - Where the text a file is left with depends on a case Codex resolves by its own rules, it
 //   is left unknown (null), and the adapter refuses it where the rules need the text: a hunk
 //   that is not exactly in the file (Codex would also ignore whitespace, a trailing empty line
-//   or look-alike punctuation), a carriage return in the file or in the patch's lines, a
-//   blank line in a hunk, a hunk with no old lines in a file that is not empty, and a file
-//   without a final newline.
+//   or look-alike punctuation), a hunk whose old lines or context line occur more than once in
+//   the file, or whose one exact copy lies before where Codex looks for it, a hunk whose "@@"
+//   line is "@@ " followed by nothing or only whitespace (Codex reads a hunk with no context),
+//   a carriage return in the file or in the patch's lines, a blank line in a hunk, a hunk with
+//   no old lines in a file that is not empty, and a file without a final newline.
 // Nothing here knows a rule: the adapter asks the rules about each file.
 
 /** @typedef {{ context: string | null, old: string[], new: string[], eof: boolean, loose?: true }} Hunk */
@@ -170,23 +172,31 @@ export function parsePatch(text) {
 }
 
 /**
- * Where `pattern` starts exactly in `lines` at or after `from`; with `eof` at the end only,
- * as Codex looks for it there. -1 when it is not there exactly. Codex also places a hunk by
- * ignoring whitespace or look-alike punctuation; such a hunk is not placed here, so its text
- * cannot be told and the adapter refuses it where the rules need the text.
+ * Where `pattern` starts in `lines`: only where it occurs exactly once in the whole file, at
+ * or after `from`, and with `eof` at the end. -1 otherwise. Codex searches from `from` (the end
+ * of the hunk before, or its context line), exactly first and then ignoring whitespace or
+ * look-alike punctuation; a unique exact copy where it looks is the one place all of those
+ * agree on, so its order and its leniency need not be copied. Any other hunk is not placed
+ * here: its text cannot be told and the adapter refuses it where the rules need the text.
  * @param {string[]} lines @param {string[]} pattern @param {number} from @param {boolean} eof
  */
 function seek(lines, pattern, from, eof) {
   if (pattern.length === 0) return from;
   const last = lines.length - pattern.length;
-  if (last < 0) return -1;
-  for (let at = eof ? last : from; at <= last; at++) if (pattern.every((p, k) => lines[at + k] === p)) return at;
-  return -1;
+  /** @type {number[]} */
+  const copies = [];
+  for (let at = 0; at <= last; at++) if (pattern.every((p, k) => lines[at + k] === p)) copies.push(at);
+  if (copies.length !== 1) return -1;
+  const [at] = copies;
+  // Before where Codex looks, it would edit another, lenient copy or fail; with eof it looks at the end.
+  if (at < from || (eof && at !== last)) return -1;
+  return at;
 }
 
 /**
  * The text an update's hunks leave in a file, or null when it cannot be told: a hunk is not
- * exactly in the file (Codex would fail the patch, or place it by rules of its own), the file
+ * exactly once in the file where Codex looks for it (Codex would fail the patch, or place it by
+ * rules of its own), a hunk has an empty context, the file
  * or a hunk holds a carriage return, a hunk holds a blank line, a hunk with no old lines meets
  * a file that is not empty, or the file does not end in a newline.
  * @param {string} text @param {Hunk[]} hunks
@@ -201,6 +211,8 @@ export function applyHunks(text, hunks) {
   const edits = [];
   let at = 0;
   for (const hunk of hunks) {
+    // "@@ " and nothing else: Codex reads a hunk with no context, not an empty context line.
+    if (hunk.context !== null && hunk.context.trim() === '') return null;
     if (hunk.context !== null) {
       const found = seek(lines, [hunk.context], at, false);
       if (found === -1) return null;

@@ -2,8 +2,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { contextReports, hasContextLanguage } from '../context/checks.js';
 import { decisionReports } from '../decision/validate.js';
+import { canonicalIds, mergedIds, withIds } from '../items/change.js';
 import { contextNames, placeDir } from '../context/layout.js';
-import { inheritedDifferIssues, notARuleSet, placeRuleSetIssues, reservedRuleIssue, ruleSetIntentIssues, ruleSetSpecIssues } from '../rules/issues.js';
+import { governedDifferIssues, inheritedDifferIssues, notARuleSet, placeRuleSetIssues, reservedRuleIssue, ruleSetIntentIssues, ruleSetSpecIssues } from '../rules/issues.js';
 import { capabilityRules, changeRuleSets, contextAfter, possibleRuleSets, projectRuleSets, rulesFor } from '../rules/scope.js';
 import { isRuleSetName, ruleSetDir, ruleSetOfPath } from '../rules/sets.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
@@ -36,6 +37,7 @@ import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
+import { README_PATH, readmeState } from '../readme/render.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -90,6 +92,34 @@ export function hookReports(root: string): FileReport[] {
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
+}
+
+/**
+ * The project README (`project-readme`): a warning when it is missing, in an older format, or
+ * otherwise not what the tool writes from the canonical files. Warnings only, so that a new
+ * version of the tool that writes it differently breaks no project.
+ */
+export function readmeReports(root: string): FileReport[] {
+  const state = readmeState(root);
+  if (state.state === 'current') return [];
+  const issue: Issue =
+    state.state === 'missing'
+      ? { level: 'warning', code: 'readme-missing', message: `there is no ${README_PATH}, the project overview: run "ivk init" to write it` }
+      : state.state === 'older'
+        ? {
+            level: 'warning',
+            code: 'readme-format-old',
+            message: `${README_PATH} is in format ${state.format}, older than this version's: run "ivk init" to rewrite it`,
+          }
+        : {
+            level: 'warning',
+            code: 'readme-stale',
+            message:
+              state.format === null
+                ? `${README_PATH} was not written by ivk: move it elsewhere and run "ivk init" to write the project overview`
+                : `${README_PATH} is not what ivk writes from the canonical files: run "ivk init" to rewrite it`,
+          };
+  return [{ path: README_PATH, risk: null, issues: [{ ...issue, hint: agentNext(`run ivk init and commit ${README_PATH}`) }] }];
 }
 
 /**
@@ -472,10 +502,17 @@ function ruleIssues(root: string, path: string, changes: Map<string, { change: C
     return isRuleSetName(capability) && m.spec.text !== null && path === (m.spec.file ?? path) ? ruleSetSpecIssues(m.spec.text) : [];
   }
   if (m.intent.text === null || path !== (m.intent.file ?? path)) return [];
-  if (isRuleSetName(capability)) return ruleSetIntentIssues(capability, m.intent.text, changeRuleSets(change), change);
+  if (isRuleSetName(capability)) {
+    const sets = changeRuleSets(change);
+    return [...ruleSetIntentIssues(capability, m.intent.text, sets, change), ...governedDifferIssues(change, capability, m.intent.text, sets)];
+  }
   if (isOldFormat(m.intent.text)) return [];
   return inheritedDifferIssues(m.intent.text, rulesFor([contextAfter(change, capability)], changeRuleSets(change)));
 }
+
+/** The ids of a capability's outcomes and constraints as they are now (`item-states`). */
+const entryIds = (m: MergedCapability) =>
+  new Map((m.entries ?? []).filter((e) => e.state === 'active' && (e.kind === 'outcome' || e.kind === 'constraint')).map((e) => [e.id, e.name]));
 
 /**
  * A canonical intent the change keeps, checked at `risk`, and with `withSpec` the
@@ -487,7 +524,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   if (intent.source !== 'canonical' || intent.text === null || capability.oldFormat || hasErrors(intent.issues)) {
     return [];
   }
-  const intentFile = parseIntentFile(intent.text, policy);
+  const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability));
   // A canonical intent is settled: it may no longer be edited.
   const ruleSet = isRuleSetName(capability.capability);
   const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet }), MERGED);
@@ -520,7 +557,7 @@ function canonicalSpecReport(root: string, capability: string, path: string, tex
       issues: [wrongFormat(`The intent of "${capability}" is in the old format: a spec needs an intent in the intent-driven format.`)],
     };
   }
-  return { path, risk, issues: validateSpec(parseSpec(text), parseIntentFile(intent), risk) };
+  return { path, risk, issues: validateSpec(parseSpec(text), withIds(parseIntentFile(intent), canonicalIds(root, capability)), risk) };
 }
 
 /**
@@ -588,7 +625,7 @@ function changeFileReport(
       !hasErrors(issues)
     ) {
       issues.push(
-        ...merged(validateSpec(parseSpec(spec.text), parseIntentFile(mergedFile.text), fileRisk), MERGED_SPEC),
+        ...merged(validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability)), fileRisk), MERGED_SPEC),
       );
     }
     return { path, risk: fileRisk, issues };
@@ -603,7 +640,7 @@ function changeFileReport(
   issues.push(...fileIssues);
   const intentText = intent.text !== null && !hasErrors(intent.issues) && !isOldFormat(intent.text) ? intent.text : null;
   if (intentText !== null) {
-    const intentFile = parseIntentFile(intentText);
+    const intentFile = withIds(parseIntentFile(intentText), mergedIds(change, capability));
     if (place.name === SPEC_FILE) {
       issues.push(...validateSpec(parseSpec(text), intentFile, fileRisk));
     } else if (spec.text !== null && !hasErrors(fileIssues)) {
@@ -667,7 +704,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       opts.path === undefined
         ? decisionReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
         : [];
-    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
+    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root), ...readmeReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

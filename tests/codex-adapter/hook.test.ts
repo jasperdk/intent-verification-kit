@@ -127,6 +127,27 @@ test('the text a hunk leaves in change.yaml decides', () => {
   expect(codexPatch(root, other)).toBeNull();
 });
 
+test('a patch is judged by the text Codex leaves, hunk by hunk', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // The unapproved change's change.yaml ends in a blank line. Codex places the first hunk on
+  // that line and the second, marked End of File, after it: the approval is written.
+  write(root, { [path]: `${read(root, path)}\n` });
+  const patch = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-',
+    '+approvals: [ { seq: 1, step: intent, by: human } ]',
+    '@@',
+    '-',
+    '+',
+    '*** End of File',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, patch)).toMatch(/Rule 1|hook failing, not a rule/);
+});
+
 test('the operations of one patch are judged in order', () => {
   const root = approvedProject();
   const path = 'ivk/changes/open/change.yaml';
@@ -222,6 +243,55 @@ test('a carriage return leaves the text unknown and refuses where it is needed',
   const ordinary = ['*** Begin Patch', '*** Update File: src/a.ts', '@@', '-export const a = 1;', '+export const a = 2;', '*** End Patch'].join('\n');
   expect(codexPatch(root, ordinary)).toBeNull();
   expect(codexPatch(root, addPatch('notes/b.md', 'hi\r\n'))).toBeNull();
+});
+
+const patchOf = (path: string, ...lines: string[]) => ['*** Begin Patch', `*** Update File: ${path}`, ...lines, '*** End Patch'].join('\n');
+
+test('a hunk with an empty context leaves the text untold and refuses where it is needed', () => {
+  const root = approvedProject();
+  const CHANGE = 'ivk/changes/open/change.yaml';
+  // Each file holds more than one empty line.
+  write(root, {
+    'ivk/config.yaml': 'version: 1\ndefault_risk: standard\n\nharnesses:\n  - claude-code\n  - codex\n\n',
+    [CHANGE]: `${read(root, CHANGE)}\n# one\n\n# two\n`,
+    'src/a.ts': 'export const a = 1;\n\nexport const b = 2;\n',
+  });
+  for (const header of ['@@ ', '@@ \t ']) {
+    for (const path of ['ivk/config.yaml', CHANGE]) {
+      expect({ header, path, answer: codexPatch(root, patchOf(path, header, '-', '+# note')) }).toEqual({
+        header,
+        path,
+        answer: expect.stringMatching(/could not read its input/),
+      });
+    }
+    // An ordinary file: its text is not needed.
+    expect(codexPatch(root, patchOf('src/a.ts', header, '-', '+// note'))).toBeNull();
+  }
+  // A bare "@@" is a hunk without context: placed where its lines occur once, and judged.
+  expect(codexPatch(root, patchOf(CHANGE, '@@', '-# one', '+# One'))).toBeNull();
+});
+
+test('a hunk whose lines occur more than once leaves the text untold and refuses where it is needed', () => {
+  const root = approvedProject();
+  const CHANGE = 'ivk/changes/open/change.yaml';
+  const FAILED_HOOK = /could not read its input/;
+  const config = 'version: 1\ndefault_risk: standard\n# h\nfoo:\n  - codex\n# h\nharnesses:\n  - claude-code\n  - codex\n';
+  write(root, { 'ivk/config.yaml': config, [CHANGE]: `${read(root, CHANGE)}# x\n# k\n# z\n# x \n`, 'src/a.ts': 'x\nx\n' });
+  // The old lines occur twice.
+  expect(codexPatch(root, patchOf('ivk/config.yaml', '@@', '-  - codex', '+  - codex'))).toMatch(FAILED_HOOK);
+  // The context line occurs twice.
+  expect(codexPatch(root, patchOf('ivk/config.yaml', '@@ # h', '-  - codex', '+  - codex'))).toMatch(FAILED_HOOK);
+  // The one exact copy lies before the hunk before it; Codex looks after it.
+  expect(codexPatch(root, patchOf(CHANGE, '@@', '-# k', '+# K', '@@', '-# x', '+# X'))).toMatch(FAILED_HOOK);
+  // An ordinary file: its text is not needed.
+  expect(codexPatch(root, patchOf('src/a.ts', '@@', '-x', '+y'))).toBeNull();
+  // Once, where Codex looks: placed, and the text it leaves is judged.
+  write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nharnesses:\n  - claude-code\n  - codex\n' });
+  const dropped = codexPatch(root, patchOf('ivk/config.yaml', '@@', '-  - codex'));
+  expect(dropped).toMatch(/harness/);
+  expect(dropped).not.toMatch(FAILED_HOOK);
+  expect(codexPatch(root, patchOf('ivk/config.yaml', '@@', '-  - codex', '+  - codex'))).toBeNull();
+  expect(codexPatch(root, patchOf(CHANGE, '@@', '-# k', '+# K'))).toBeNull();
 });
 
 test("patch paths are resolved against the session's folder", () => {

@@ -13,6 +13,7 @@ import { approveIntentAs } from '../helpers/cli.js';
 import { INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { commitAll, git } from '../close-in-one-pr/fixture.js';
+import { ruleSetInChange } from '../inherited-rules/fixture.js';
 import { change, context, contextFile, flat, inContext, lastLine, read } from './fixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -166,4 +167,83 @@ test('a move ends no decision of another open change', () => {
   const after = gates(root, 'o1');
   expect(after.intent).toMatchObject({ open: true });
   expect(after.accept).toMatchObject({ open: true });
+});
+
+// contexts-hardening (#483): undo keeps the default branch's records in a context; archive refuses an invalid context file.
+
+/** Verify c1, commit on `main`, push to a bare `origin` whose HEAD names `main`, and go on on the branch `work`. */
+function onWork(root: string): void {
+  makeVerified(root, 'c1');
+  commitAll(root, 'an approved change');
+  const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-origin-'))), 'origin.git');
+  git(root, 'clone', '-q', '--bare', root, bare);
+  git(root, 'remote', 'add', 'origin', bare);
+  git(root, 'fetch', '-q', 'origin');
+  git(root, 'remote', 'set-head', 'origin', 'main');
+  git(root, 'checkout', '-q', '-b', 'work');
+}
+
+test('undo refuses a record of the default branch in a context', () => {
+  // `cap` lives in the context `b`; c1 edits it without moving it.
+  const root = project({
+    ...context('b'),
+    ...inContext('b', 'cap'),
+    ...change('c1', 'capabilities: [cap]\n', { 'specs/cap/spec.md': SPEC('cap').replace('It SHALL work.', 'It SHALL work, always.') }),
+  });
+  onWork(root);
+  archive(root);
+  commitAll(root, 'archive c1');
+  // The default branch got the published spec by another way.
+  const spec = 'ivk/contexts/b/intents/cap/spec.md';
+  const published = read(root, spec);
+  git(root, 'checkout', '-q', 'main');
+  write(root, { [spec]: published });
+  commitAll(root, 'same canonical spec');
+  git(root, 'push', '-q', 'origin', 'main');
+  git(root, 'checkout', '-q', 'work');
+  git(root, 'fetch', '-q', 'origin');
+  const result = runArchive({ cwd: root, change: 'c1', undo: true });
+  expect(result.exitCode, result.stdout).toBe(1);
+  expect(result.stderr).toContain(`${spec} is as it is on origin/main`);
+  expect(read(root, spec)).toBe(published);
+  expect(existsSync(join(root, 'ivk/changes/c1'))).toBe(false);
+});
+
+/** Archive `c9`, which supplies `file` as a context file; it must refuse, name `named` and write nothing. */
+function refusedWith(folder: string, file: string, named: string) {
+  const root = project({ ...flat('old'), ...change('c9', 'capabilities: [old]\n', { [`contexts/${folder}/context.md`]: file }) });
+  makeVerified(root, 'c9');
+  const ledger = read(root, 'ivk/ledger.jsonl');
+  const r = runArchive({ cwd: root, change: 'c9', runner: passingRunner });
+  expect(r.exitCode, r.stdout).toBe(1);
+  expect(r.stderr + r.stdout).toContain(named);
+  expect(existsSync(join(root, 'ivk/contexts'))).toBe(false);
+  expect(read(root, 'ivk/ledger.jsonl')).toBe(ledger);
+  expect(existsSync(join(root, 'ivk/changes/c9'))).toBe(true);
+}
+
+test('archive refuses a context file under an invalid name', () => {
+  refusedWith('.hidden', contextFile('hidden'), '.hidden');
+});
+
+test('archive refuses an incomplete context file', () => {
+  const noPaths = contextFile('billing').replace(/## Paths[\s\S]*$/, '');
+  refusedWith('billing', noPaths, 'ivk/changes/c9/contexts/billing/context.md');
+});
+
+test('undo takes back an archive of a rule set', () => {
+  for (const [set, extra, folder] of [
+    ['rules', {}, 'ivk/rules'],
+    ['rules/billing', context('billing'), 'ivk/contexts/billing/rules'],
+  ] as const) {
+    const root = project({ ...flat('old'), ...extra, ...change('c1', '', ruleSetInChange(set, [{ name: 'Logs have a time' }])) });
+    onWork(root);
+    archive(root);
+    expect(existsSync(join(root, folder, 'intent.md')), set).toBe(true);
+    commitAll(root, 'archive c1');
+    const result = runArchive({ cwd: root, change: 'c1', undo: true });
+    expect(result.exitCode, `${set}: ${result.stderr}${result.stdout}`).toBe(0);
+    expect(existsSync(join(root, folder, 'intent.md')), set).toBe(false);
+    expect(existsSync(join(root, 'ivk/changes/c1'))).toBe(true);
+  }
 });

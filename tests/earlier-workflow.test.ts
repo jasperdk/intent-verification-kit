@@ -18,6 +18,7 @@ import { approveIntentAs, cli, fakeTerminal, words } from './helpers/cli.js';
 import { REPO, repoFile } from './helpers/docs.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK } from './helpers/project.js';
 import { passingRunner } from './helpers/workflow.js';
+import { withCurrentReadme } from './helpers/readme.js';
 
 // Most of these tests start the built binary.
 vi.setConfig({ testTimeout: 120_000 });
@@ -225,6 +226,7 @@ describe('what the earlier workflow recorded', () => {
     // At `high` the old rules asked for Ethical Considerations, and always for Validation.
     const intent = STANDARD_OK.replace('## Validation\nv\n', '');
     const root = project({ 'ivk/intents/kept/intent.md': intent, 'ivk/intents/kept/capability.yaml': 'risk: high\n' });
+    withCurrentReadme(root); // the project README is current (project-readme): its own warnings are tested elsewhere
     const r = cli(root, ['validate', '--json']);
     const out = JSON.parse(r.stdout);
     expect(r.exitCode).toBe(0);

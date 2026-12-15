@@ -2,6 +2,10 @@
 # A union merge keeps the lines of both sides.
 ivk/changes/*/progress.md merge=union
 
+# Every archive rewrites the project README from the canonical files. A union merge leaves a stale
+# README rather than conflict markers; ivk archive, run again after the merge, rewrites it.
+ivk/README.md merge=union
+
 # Approvals are hashes of file content, so these files must have the same bytes on
 # every platform. Without this, a Windows checkout (core.autocrlf) reads every
 # recorded approval as stale.
