@@ -66,19 +66,19 @@ Nothing under `src/` changes for opencode: the adapter needs no new field in
 
 ### Sharing with codex-adapter
 
-`codex-adapter` (its design on `main`) plans two shared files: `adapters/agents-skill.mjs`
-(the bytes of `.agents/skills/ivk-spec/SKILL.md`) and `src/hooks/answers.ts` (the hook-failed
-messages, moved out of the Claude Code adapter). Neither is on `main` yet, and they are that
-change's files, so this change does not create them:
+`codex-adapter` owns the two shared files its design plans: `adapters/agents-skill.mjs` (the
+bytes of `.agents/skills/ivk-spec/SKILL.md`) and `src/hooks/answers.ts` (the hook-failed
+messages, moved out of the Claude Code adapter). The changes are archived in the order
+`harness-choice`, `codex-adapter`, `opencode-adapter`, `pi-adapter`. This change does not
+create those files; once `codex-adapter`'s branch has them, it is merged into this one and:
 
-- **The skill** is produced by `skillFile` here with the bytes Codex's design specifies
-  (Claude Code's skill text with the path changed), and a test holds the two equal. Whichever
-  change merges second imports the shared module instead, with no change of bytes.
-- **The hook-failed messages** are the Claude Code adapter's text, imported from
-  `adapters/claude-code/index.mjs`, which exports them for this (`FAILED`, `unreadable`,
-  `failedWhile`; its output stays the same byte for byte). When `src/hooks/answers.ts` is on
-  `main`, the import moves there. The parity test fails if the texts ever differ.
-- **The patch reader** is opencode's own (`adapters/opencode/patch.mjs`): opencode's
+- **The skill**: `skillFile` returns `agentsSkill(skill, mark)` from `adapters/agents-skill.mjs`.
+  Until then it gives the same bytes itself, and a test holds them equal to Claude Code's text.
+- **The hook-failed messages** come from `dist/hooks/answers.js`, for the adapter and for the
+  text of the plugin file. Until then they are imported from `adapters/claude-code/index.mjs`,
+  which exports them for this with its output unchanged; that export is dropped then, so no
+  adapter duplicates them.
+- **The patch reader** stays opencode's own (`adapters/opencode/patch.mjs`): opencode's
   `Patch.parse`/`derive` differ from Codex's in small ways (an `*** Environment ID:` line, a
   Unicode-punctuation match), and the reader follows the harness that applies the patch.
 
