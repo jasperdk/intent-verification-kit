@@ -374,6 +374,9 @@ test('existing commands are unchanged', () => {
   // red-before-green adds verify's --red, after --list, and replay-red --replay and --since after that.
   expect(others.verify[1]).toMatch(/ \| --list \| --red \| --replay \| --since <ref>$/);
   others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red \| --replay \| --since <ref>$/, '')];
+  // verdict-sitting adds verdict's --all, before --no-pr, and makes the change optional for it; pinned on its own.
+  expect(others.verdict).toEqual(['[change] [verdict]', '--all | --no-pr']);
+  others.verdict = BEFORE_INIT.verdict;
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.

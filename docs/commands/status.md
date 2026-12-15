@@ -97,7 +97,21 @@ read the change's [`loop.yaml`](../file-formats.md#loopyaml), so `status` and
 reads the file. A block is recorded with [`ivk block`](block.md).
 
 Without `change` it lists every open change, sorted by ID, as
-`<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
+`<id>  <risk>  <who>: <command>`, or prints `No open changes.` Then, after an empty
+line, it names the archived changes waiting for the owner's verdict: no verdict, and
+archived at least 7 days ago, oldest first, at most 5, with a count of the rest:
+
+```
+Waiting for the owner's verdict, oldest first (the owner's to give, not a step for an agent; nothing waits for it):
+  shift-handover, archived 2026-12-01: ivk verdict shift-handover
+  and 2 more
+  All in one sitting: ivk verdict --all
+```
+
+The list is the owner's: it is not a next step, `status <change>` and `--json` do not
+show it, and nothing depends on it; `status` exits as without it. When no change waits
+there is no list. [`ivk verdict --all`](verdict.md#several-in-one-sitting---all) asks
+about each. A change whose
 `change.yaml` cannot be read is listed as
 `<id>  unreadable  owner: repair ivk/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the
