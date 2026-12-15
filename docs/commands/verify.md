@@ -53,6 +53,13 @@ that is stopped is stopped together with every process it started (the process t
 on Windows, the process group elsewhere), so a hung test runner or server is not left
 running.
 
+The checks of every [rule](../rules.md) in scope for the change run beside its own,
+each distinct command once, and a failing rule fails the run. `fidelity.md` then has a
+section `## Inherited rules`, a row per rule with its rule set, its checks and its status;
+an unchecked rule there reads `unchecked: not asked: judged when the rule was approved`
+and asks for no acceptance. The run records `rules:`, each rule set in scope with a hash
+of its text.
+
 It then writes `fidelity.md` and appends the run to `verify.yaml`; see
 [The fidelity report and `verify.yaml`](../file-formats.md#the-fidelity-report-and-verifyyaml). It exits
 `0` only when validation has no error, at least one check ran and every check passed:
@@ -284,7 +291,9 @@ A spec without a command prints `<id>: no checks`. `--json` prints `{ "change",
 
 With no change ID, `verify` looks for drift from the canonical specs in
 `ivk/intents/`. It runs each distinct command once with the same time
-limit as a change check. It prints the results without writing files. CI runs
+limit as a change check. Each [rule set](../rules.md) is listed after the
+capabilities, by its name (`rules`, `rules/<context>`), and its checks join the
+distinct commands. It prints the results without writing files. CI runs
 this check on pull requests and on `main`.
 
 | Capability status | How to read it |

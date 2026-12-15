@@ -1,4 +1,5 @@
 import { recordPathOf } from './decision/protect.js';
+import { ruleSetLabel } from './rules/sets.js';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -97,7 +98,31 @@ export function checkLedger(root: string): LedgerCheck {
     }
   }
   const capabilities: string[] = [];
+  /** Compare a capability's intent and spec in `dir` (shown as `label`) with what its latest line published. */
+  const compare = (capability: string, published: { line: number; intent: unknown; spec: unknown }, dir: string, label: string) => {
+    for (const name of ['intent', 'spec'] as const) {
+      const file = `${label}/${name}.md`;
+      const bytes = readBytesIfExists(join(dir, `${name}.md`));
+      const expected = published[name];
+      let message: string | undefined;
+      if (expected === null) {
+        if (bytes !== null) message = `${file} exists; line ${published.line} published none for ${capability}`;
+      } else if (bytes === null) {
+        message = `${file} is missing; line ${published.line} published it for ${capability}`;
+      } else if (sha(bytes) !== expected) {
+        message = `${file} differs from what line ${published.line} published for ${capability}`;
+      }
+      if (message) problems.push({ line: published.line, kind: 'content', capability, file, message });
+    }
+  };
   for (const [capability, published] of latest) {
+    // A rule set lives at its own folder (inherited-rules).
+    const rulesLabel = ruleSetLabel(capability);
+    if (rulesLabel !== undefined) {
+      capabilities.push(capability);
+      compare(capability, published, join(root, rulesLabel), rulesLabel);
+      continue;
+    }
     // The place the line recorded: a context (`content.<capability>.context`), else the flat layout.
     const place = published.context;
     const intentsDir = resolve(placeDir(root, place));
@@ -125,20 +150,7 @@ export function checkLedger(root: string): LedgerCheck {
         message: `${file} holds ${capability} too; line ${published.line} published it at ${placeLabel(place)}/${capability}`,
       });
     }
-    for (const name of ['intent', 'spec'] as const) {
-      const file = `${placeLabel(place)}/${inside.split(sep).join('/')}/${name}.md`;
-      const bytes = readBytesIfExists(join(dir, `${name}.md`));
-      const expected = published[name];
-      let message: string | undefined;
-      if (expected === null) {
-        if (bytes !== null) message = `${file} exists; line ${published.line} published none for ${capability}`;
-      } else if (bytes === null) {
-        message = `${file} is missing; line ${published.line} published it for ${capability}`;
-      } else if (sha(bytes) !== expected) {
-        message = `${file} differs from what line ${published.line} published for ${capability}`;
-      }
-      if (message) problems.push({ line: published.line, kind: 'content', capability, file, message });
-    }
+    compare(capability, published, dir, `${placeLabel(place)}/${inside.split(sep).join('/')}`);
   }
 
   for (const [context, { line, hash }] of contextFiles) {

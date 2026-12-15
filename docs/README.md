@@ -8,6 +8,7 @@ workflow in brief, the commands and the limits. These pages hold the detail.
 | [workflow.md](workflow.md) | Who writes which files, when a design or a task list is worth writing, risk classes, zones, and the gates of a change |
 | [intents-and-specs.md](intents-and-specs.md) | Intent files, specs (finding the scenarios, scenario classes, change coverage) and deltas |
 | [decisions.md](decisions.md) | Decisions about how the software is built: writing one in `design.md`, the records `archive` publishes under `ivk/decisions/`, their checks, superseding one and finding them |
+| [rules.md](rules.md) | Rules stated once in rule sets (`ivk/rules/`, `ivk/contexts/<context>/rules/`): what is in scope, what `approve`, `status`, `show` and `verify` show, an unchecked rule, how a rule is changed |
 | [contexts.md](contexts.md) | Grouping capabilities into contexts (`ivk/contexts/`): the layout, the context file, moving a capability with `place:`, what `validate` checks and what protects them |
 | [file-formats.md](file-formats.md) | The project layout, `config.yaml`, `capability.yaml`, `change.yaml`, the fidelity report, `verify.yaml`, the checked state, `loop.yaml` and the ledger |
 | [commands.md](commands.md) | Exit codes and unreadable files for every command, the command table, and how an owner step opens its own pull request |

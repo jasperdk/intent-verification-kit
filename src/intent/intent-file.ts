@@ -118,11 +118,19 @@ export interface IntentCheck {
    * (`contexts`): that language meets the requirement for Domain Context.
    */
   contextLanguage?: boolean;
+  /**
+   * The file is a rule set's intent (inherited-rules): a title, `## Intent` and at
+   * least one constraint, and no other section; the risk policy asks nothing more.
+   */
+  ruleSet?: boolean;
 }
+
+/** The sections a rule set's intent may hold. */
+const RULE_SET_SECTIONS = ['Intent', 'Constraints'];
 
 /** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
-  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false } = check;
+  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false, ruleSet = false } = check;
   const { doc } = file;
   const issues: Issue[] = [];
   const add = (level: Issue['level'], code: string, message: string, line?: number) =>
@@ -131,6 +139,29 @@ export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCh
 
   if (doc.title === null) {
     error('missing-title', 'The file has no "# <Capability>" title.');
+  }
+
+  if (ruleSet) {
+    const intent = section(doc, 'Intent');
+    if (!intent) error('missing-element', '"## Intent" is required in a rule set and is missing.');
+    else if (isEmptyBody(intent.body)) error('empty-element', '"## Intent" is required in a rule set and is empty.', intent.line);
+    for (const found of doc.sections) {
+      if (!RULE_SET_SECTIONS.some((name) => sectionKey(name) === sectionKey(found.name))) {
+        error('rule-set-section', `"## ${found.name}" does not belong in a rule set, which holds rules only: "## Intent" and "## Constraints".`, found.line);
+      }
+    }
+    for (const heading of doc.otherHeadings) {
+      if (heading.level === 2) {
+        error('rule-set-section', `"## ${heading.text}" does not belong in a rule set, which holds rules only: "## Intent" and "## Constraints".`, heading.line);
+      }
+    }
+    if (file.constraints.length === 0) {
+      error('rule-set-empty', 'A rule set needs at least one rule: a "### Constraint: <name>" under "## Constraints".', section(doc, 'Constraints')?.line);
+    }
+    for (const item of duplicateNames(file.constraints)) {
+      error('duplicate-item', `Constraint "${item.name}" is defined more than once.`, item.line);
+    }
+    return issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code));
   }
 
   const today = new Set(DEFAULT_POLICY[risk].sections.map(sectionKey));

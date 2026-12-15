@@ -66,7 +66,8 @@ change touches is stored at a higher risk than the change's. The run line ends w
 and reads `Run: none` before the first run. Before the run line, a line such as
 `Contexts: invoices in billing, old-report -> billing` names the [context](../contexts.md)
 of each capability the change touches that is, or will be, in one; it is left out when
-none is. The next step is the first of these that
+none is. After it, `Rules: rules, rules/billing` names the [rule sets](../rules.md)
+with a rule in scope for the change; it is left out when none is. The next step is the first of these that
 applies:
 
 | State | Next step | Whose |

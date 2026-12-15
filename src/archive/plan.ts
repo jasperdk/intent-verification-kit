@@ -6,7 +6,7 @@ import type { MergedCapability } from '../change/capabilities.js';
 import { changeContextFiles } from '../change/hashes.js';
 import { type Change, readBytesIfExists } from '../change/load.js';
 import { CONTEXT_FILE } from '../context/context-file.js';
-import { CANONICAL_FILES, contextLabel, contextNames, placeLabel, placesOf } from '../context/layout.js';
+import { CANONICAL_FILES, contextLabel, contextNames, folderLabel, placeLabel, placesOf } from '../context/layout.js';
 import type { Risk } from '../intent/types.js';
 import { addedPath, decisionPlan } from '../decision/change.js';
 import { markRecord, removedLine, renderRecord, supersededLine } from '../decision/record.js';
@@ -84,7 +84,7 @@ export function publishPlan(
   for (const m of merged) {
     const from = placeNow(root, m.capability);
     const to = Object.hasOwn(placeOf(change), m.capability) ? placeOf(change)[m.capability] : (from ?? null);
-    const folder = `${placeLabel(to)}/${m.capability}`;
+    const folder = folderLabel(to, m.capability);
     const moved = from !== undefined && from !== to;
     const old = (name: string) => (from === undefined ? null : readBytesIfExists(join(root, placeLabel(from), ...m.capability.split('/'), name)));
     plan.places.set(m.capability, to);

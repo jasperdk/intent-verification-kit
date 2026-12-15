@@ -20,6 +20,11 @@ When the change supersedes or removes a [decision](../decisions.md) (`decisions:
 `change.yaml`), the summary then has one line for each: `Supersedes decision: <name>
 (<scope>) by <new name>` or `Removes decision: <name> (<scope>)`. A decision the change only
 adds is not shown: adding one asks nothing of the owner.
+When [rules](../rules.md) are in scope for the capabilities the change touches, the
+summary ends with `Inherited rules (approved once; not part of this approval)` and one
+line per rule set, `rules: <name>, <name>`, with the names of its rules and none of
+their text. Those words do not count towards the reading limit. A rule set the change
+itself adds or alters is shown in full like any intent of the change, not as inherited.
 
 Every word of the summary is from the files; the tool adds only the headings, the
 numbers and the layout. Every decision prompt shows a character that could act on the

@@ -14,7 +14,8 @@ import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type Rem
 import { classifyItems } from '../change/classes.js';
 import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
 import { redReason, redStatus, type RedStatus } from './red.js';
-import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
+import { buildRows, inheritedRows, renderFidelity, type VRow, withRed } from './report.js';
+import { changeRules, projectRuleSets } from '../rules/scope.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, exitNote, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
@@ -243,13 +244,19 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const hashes = changeHashes(change);
   const stateBefore = checkedState(change.root, change.id);
 
+  // The rules in scope run with the change's own checks (inherited-rules), each command once.
+  const inherited = changeRules(change, merged);
+  const ruleCommands = inherited.rules.flatMap((rule) => rule.checks.flatMap((c) => ('command' in c ? [c.command] : [])));
   // The decisions the change adds and the current ones where it applies (decision-records).
   const decisions = checkedDecisions(change);
   const decisionHashValue = decisionsHash(decisions);
-  const toRun = [...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...decisions.flatMap((d) => commandsOf(d.checks))])];
+  const toRun = [
+    ...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...ruleCommands, ...decisions.flatMap((d) => commandsOf(d.checks))]),
+  ];
   const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
   const red = redStatus(change, merged);
   const rows = withRed(buildRows(merged, results), red);
+  const ruleRows = inheritedRows(inherited.rules, results);
   // What a selection's report says is read by red runs only: a passing run shows what it showed before.
   const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ report: _report, signal: _signal, ...rest }) => rest);
   const passed = results.size - failures.length;
@@ -264,6 +271,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     spec: hashes.spec,
     ...(state === undefined ? {} : { state }),
     ...(decisionHashValue === undefined ? {} : { decisions: decisionHashValue }),
+    ...(inherited.sets.length === 0 ? {} : { rules: inherited.hashes }),
     checks: results.size,
     passed,
     failed: failures.length,
@@ -273,7 +281,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   const runs = readRuns(change.dir);
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
-  const shown = { ...evidence, redNote: red.bound || red.recorded, decisions: decisionRows(change, decisions, results) };
+  const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows, decisions: decisionRows(change, decisions, results) };
   writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
   return { ok, issues, rows, run, failures, ...evidence, red };
 }
@@ -418,6 +426,11 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
     const found = commands(parseSpec(spec));
     return found.length === 0 ? { capability, skip: 'no check', commands: found } : { capability, commands: found };
   });
+  // Each rule set once, after the capabilities (inherited-rules).
+  for (const set of projectRuleSets(root)) {
+    const found = set.spec === null ? [] : commands(parseSpec(set.spec));
+    plan.push(set.spec === null ? { capability: set.set, skip: 'no spec', commands: [] } : found.length === 0 ? { capability: set.set, skip: 'no check', commands: [] } : { capability: set.set, commands: found });
+  }
 
   // The checks of every current decision (decision-records), read before any command runs too.
   const decisionPlan = currentDecisions(root).map((p) => {
