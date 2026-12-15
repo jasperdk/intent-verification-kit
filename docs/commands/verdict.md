@@ -1,4 +1,4 @@
-# `ivk verdict <change> [met|partly|missed]`
+# `ivk verdict <change> [met|partly|missed]`, `ivk verdict --all`
 
 Records your judgement of an archived change: whether the result met the intent. Needs
 an interactive terminal. The verdict may be left out; you then pick it from a list.
@@ -49,3 +49,37 @@ else. A later verdict on the same change is appended too; `ledger` uses the late
 
 To fix what a verdict found, open a correcting change with
 `ivk new <id> --corrects <archived-change>`.
+
+## Several in one sitting: `--all`
+
+`ivk verdict --all` asks about every archived change waiting for a verdict, one after
+the other, oldest first. A change waits when it has no verdict and was archived at
+least 7 days ago: the same changes the overview of [`status`](status.md) ends with,
+also those it only counts. It takes no change (`verdict --all takes no change`, exit
+`2`) and needs an interactive terminal, as one verdict does.
+
+Each change is shown as `ivk verdict <change>` shows it, headed `[<n>/<total>]`, with
+a fourth choice:
+
+```
+  1. met: the result does what the intent asked
+  2. partly: some of it fell short
+  3. missed: it does not do what was asked
+  4. skip: nothing is recorded for this change
+Choice (1-4):
+```
+
+`partly` and `missed` then offer the reasons, as above. Nothing is preselected, and no
+name is asked or recorded. After the last answer each verdict is appended as the same
+`v` 3 line one verdict writes, and the sitting is published together: one commit with
+only those lines, on the branch `owner-step/verdict-all`, as one pull request labelled
+`owner-step` (`--no-pr` prints the commands instead). It prints
+`<id>: verdict <verdict> recorded` or `<id>: skipped, nothing recorded` per change.
+
+A sitting where every change was skipped writes and publishes nothing
+(`No verdict recorded: every change was skipped.`), and with no change waiting it says
+`No change waits for a verdict.`; both exit `0`. Answers that end early, or a ledger
+entry shown that changed while you were asked, record nothing for any change (exit
+`1`). An open owner-step pull request that changes the ledger stops the sitting before
+it asks, as it stops one verdict. Nothing waits for a verdict: no gate, exit code or
+other command reads the list.

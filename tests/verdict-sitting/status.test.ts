@@ -44,7 +44,7 @@ test('at most five waiting changes are named, with a count of the rest', () => {
 /** An open change whose intent is approved, beside the ledger `extra` gives. */
 function withOpen(extra: Record<string, string>): string {
   const root = project({ ...flow2Files('c1'), ...extra });
-  approveIntentAs(root, 'c1');
+  approveIntentAs(root, 'c1', 'test:reviewer', NOW);
   return root;
 }
 

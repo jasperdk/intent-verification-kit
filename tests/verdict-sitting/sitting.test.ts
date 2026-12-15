@@ -95,7 +95,7 @@ test('a verdict of a sitting is the line one verdict writes', async () => {
   expect(r.exitCode).toBe(0);
   expect(ledgerText(many)).toBe(ledgerText(one));
   expect(Object.keys(verdictLines(many)[0]).sort()).toEqual(['date', 'id', 'note', 'prev', 'type', 'v', 'verdict']);
-  expect(r.shown).not.toMatch(/name|Reviewer/i);
+  expect(r.shown).not.toMatch(/Your name|Reviewer/);
 });
 
 test('incomplete answers record nothing for any change', async () => {

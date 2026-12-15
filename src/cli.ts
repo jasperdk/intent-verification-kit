@@ -15,7 +15,7 @@ import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
 import { runAccept } from './commands/accept.js';
 import { runVerify } from './commands/verify.js';
-import { runVerdict } from './commands/verdict.js';
+import { runVerdict, runVerdictAll } from './commands/verdict.js';
 import { runLedger } from './commands/ledger.js';
 import { runLoop } from './commands/loop.js';
 import { runGuard } from './commands/guard.js';
@@ -244,12 +244,22 @@ export function buildProgram(): Command {
   program
     .command('verdict')
     .description('Give your verdict on an archived result in use: met, partly or missed (interactive terminal only)')
-    .argument('<change>', 'the archived change ID')
+    .argument('[change]', 'the archived change ID')
     .argument('[verdict]', 'met, partly or missed; left out, you pick it from a list')
+    .option('--all', 'one sitting: ask about every archived change waiting for a verdict, one after the other, with skip')
     .option('--no-pr', 'record the verdict and print the commands that publish it, instead of opening a pull request')
-    .action(async (change: string, verdict: string | undefined, options: { pr: boolean }) => {
+    .action(async (change: string | undefined, verdict: string | undefined, options: { all?: boolean; pr: boolean }) => {
+      const publish = { noPr: !options.pr };
+      if (options.all) {
+        if (change !== undefined) {
+          return finish(usage('verdict --all takes no change: it asks about every change waiting for a verdict', ownerNext('ivk verdict --all, with no change')));
+        }
+        const terminal = createTerminal(process.stdin, process.stdout);
+        return finish(await runVerdictAll({ cwd: process.cwd(), terminal, publish }));
+      }
+      if (change === undefined) return finish(usage('verdict needs an archived change ID, or --all', ownerNext('ivk verdict <change>, or ivk verdict --all')));
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal, publish: { noPr: !options.pr } }));
+      finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal, publish }));
     });
 
   program
