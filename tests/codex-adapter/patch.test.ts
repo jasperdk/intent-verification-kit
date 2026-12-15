@@ -37,9 +37,9 @@ test('each file gets the text the patch leaves', () => {
   expect(leaves('x\ny\nx\ny\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBe('x\ny\nX\ny\n');
   // *** End of File looks for the old lines at the end.
   expect(leaves('k\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBe('k\nK\n');
-  // Trailing, then surrounding whitespace is ignored when the exact lines are not there.
-  expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
-  expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
+  // A hunk that fits only with trailing or surrounding whitespace ignored is not placed.
+  expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
+  expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
   // No old lines: the new lines go at the end.
   expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBe('a\nz\n');
   // A file without a final newline gets one.
@@ -48,13 +48,13 @@ test('each file gets the text the patch leaves', () => {
   expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBe('a\n\nc\n');
 });
 
-test('a hunk marked End of File is looked for at the end only', () => {
-  // Exact in the middle, and only with whitespace ignored at the end: Codex takes the end.
-  expect(leaves('notes:\n# end\napprovals:\n# end \n', P('*** Update File: f', '@@', '-# end', '+  - x', '*** End of File'))).toBe(
-    'notes:\n# end\napprovals:\n  - x\n',
-  );
+test('a hunk marked End of File is placed exactly at the end or not at all', () => {
+  // Exact in the middle, and only with whitespace ignored at the end: not placed.
+  expect(leaves('notes:\n# end\napprovals:\n# end \n', P('*** Update File: f', '@@', '-# end', '+  - x', '*** End of File'))).toBeNull();
   // Old lines that are only in the middle do not fit a hunk marked so.
   expect(leaves('a\nb\nc\n', P('*** Update File: f', '@@', '-a', '+A', '*** End of File'))).toBeNull();
+  // Exactly the last lines: placed there.
+  expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('c\nb\nC\n');
 });
 
 test('text around the patch is ignored', () => {
@@ -65,16 +65,24 @@ test('text around the patch is ignored', () => {
   expect(codexPatch(root, wrapped)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
 });
 
-test('a cd before the patch moves where its paths are judged', () => {
+const PLAIN_ONLY = /only the plain here-document/;
+
+test('a cd before the patch is refused, not followed', () => {
   const root = approvedProject();
   const wrap = (dir: string, ...lines: string[]) => `cd ${dir} && apply_patch <<'EOF'\n${P(...lines)}\nEOF\n`;
-  expect(codexPatch(root, wrap('ivk', '*** Update File: ledger.jsonl', '@@', '+{}'))).toMatch(/ivk\/ledger\.jsonl is the ledger/);
-  expect(codexPatch(root, wrap('.codex', '*** Delete File: hooks.json'))).toMatch(/Intent Verification Kit's hooks/);
-  expect(codexPatch(root, wrap('src', '*** Add File: b.ts', '+export const b = 1;'))).toBeNull();
-  expect(codexPatch(root, wrap("'ivk'", '*** Delete File: ledger.jsonl'))).toMatch(/is the ledger/);
+  for (const text of [
+    wrap('ivk', '*** Update File: ledger.jsonl', '@@', '+{}'),
+    wrap('.codex', '*** Delete File: hooks.json'),
+    wrap('src', '*** Add File: b.ts', '+export const b = 1;'),
+    wrap("'ivk'", '*** Delete File: ledger.jsonl'),
+  ]) {
+    const r = codexPatch(root, text);
+    expect(r, text).toMatch(/could not read its input/);
+    expect(r, text).toMatch(PLAIN_ONLY);
+  }
 });
 
-test("only Codex's wrapper may stand around the patch", () => {
+test('only the plain here-document may stand around the patch', () => {
   const root = approvedProject();
   const inner = P('*** Add File: notes.md', '+hi');
   for (const ok of [inner, `<<EOF\n${inner}\nEOF`, `apply_patch <<"EOF"\n${inner}\nEOF\n`, `apply_patch <<'PATCH'\n${inner}\nPATCH`]) {
@@ -84,14 +92,19 @@ test("only Codex's wrapper may stand around the patch", () => {
   const others = [
     `rm -rf x; apply_patch <<'EOF'\n${inner}\nEOF`,
     `apply_patch <<'EOF'\n${inner}\nEOF && echo hi`,
+    `apply_patch <<'EOF'\n${inner}\nEOF; ls`,
+    `env X=1 apply_patch <<'EOF'\n${inner}\nEOF`,
     `echo hi\n${inner}`,
-    `cd a b && apply_patch <<'EOF'\n${inner}\nEOF`,
-    `cd a && cd b && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `cd a && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `true && apply_patch <<'EOF'\n${inner}\nEOF`,
     `apply_patch <<'EOF'\n${inner}\nEND`,
+    `${inner}\nls`,
   ];
   for (const text of others) {
     expect('error' in reader.parsePatch(text), text).toBe(true);
-    expect(codexPatch(root, text), text).toMatch(/could not read its input/);
+    const r = codexPatch(root, text);
+    expect(r, text).toMatch(/could not read its input/);
+    expect(r, text).toMatch(PLAIN_ONLY);
   }
 });
 

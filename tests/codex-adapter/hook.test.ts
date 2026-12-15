@@ -176,13 +176,34 @@ test('the operations of one patch are judged in order', () => {
   expect(codexPatch(root, harmless)).toBeNull();
 });
 
-test('a hunk marked End of File is placed where Codex places it', () => {
+test('a hunk marked End of File that fits the end only without whitespace is refused', () => {
   const root = approvedProject();
   const path = 'ivk/changes/open/change.yaml';
   // "# end" matches exactly under notes:, and only without its trailing space at the end.
   write(root, { [path]: 'id: open\nflow: 2\nrisk: standard\nimplementer: agent:test\nnotes:\n# end\napprovals:\n# end \n' });
   const forged = ['*** Begin Patch', `*** Update File: ${path}`, '@@', '-# end', '+  - { seq: 1, step: intent, by: human }', '*** End of File', '*** End Patch'].join('\n');
-  expect(codexPatch(root, forged)).toMatch(/Rule 1/);
+  const r = codexPatch(root, forged);
+  expect(r).toMatch(/could not read its input/);
+  expect(r).toMatch(/hook failing, not a rule/);
+});
+
+test('a hunk placed only by ignoring whitespace is refused where the text is needed', () => {
+  const root = approvedProject();
+  const hunk = (path: string, ...lines: string[]) => ['*** Begin Patch', `*** Update File: ${path}`, '@@', ...lines, '*** End Patch'].join('\n');
+  const failing = [
+    // Trailing whitespace only.
+    hunk(codex.HOOKS, '-{  ', '+{'),
+    // Surrounding whitespace only.
+    hunk('ivk/changes/open/change.yaml', '-  implementer: agent:test', '+implementer: agent:other'),
+    // Only without the trailing empty line.
+    hunk('ivk/changes/open/change.yaml', '-implementer: agent:test', '', '+implementer: agent:other'),
+  ];
+  for (const patch of failing) {
+    const r = codexPatch(root, patch);
+    expect(r, patch).toMatch(/could not read its input/);
+    expect(r, patch).toMatch(/hook failing, not a rule/);
+  }
+  expect(codexPatch(root, hunk('src/a.ts', '-export const a = 1;  ', '+export const a = 2;'))).toBeNull();
 });
 
 test("patch paths are resolved against the session's folder", () => {

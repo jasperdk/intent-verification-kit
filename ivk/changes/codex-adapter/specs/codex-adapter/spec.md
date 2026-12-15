@@ -71,21 +71,21 @@ message, when any of them is refused.
 #### Scenario: A hunk at the end of the file
 - GIVEN an open change without an approval whose `change.yaml` holds a line under another key, and the same line with a trailing space as its last line, under `approvals:`
 - WHEN a patch's hunk marked `*** End of File` replaces that line with an approval entry
-- THEN the hunk is placed at the end, where Codex places it, and the patch is refused under rule 1; a hunk marked so whose old lines are only in the middle does not fit
-- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File is placed where Codex places it"`
-- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is looked for at the end only"`
+- THEN the hunk is looked for at the end only and, fitting there only with whitespace ignored, cannot be placed exactly: the patch is refused as a hook failure; a hunk marked so whose old lines are only in the middle does not fit, and one whose old lines are exactly the last lines is placed there
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File that fits the end only without whitespace is refused"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is placed exactly at the end or not at all"`
 
 #### Scenario: The wrapper around a patch
-- GIVEN `apply_patch` texts in Codex's wrapper with a `cd` in front: `cd ivk && apply_patch <<'EOF'` updating `ledger.jsonl`, `cd .codex && apply_patch <<'EOF'` deleting `hooks.json`, and `cd src` adding a file; and texts with anything else before or after the patch, such as another command or a second `&&`
+- GIVEN `apply_patch` texts with nothing around the patch, or in the plain here-document form (`<<EOF`, `apply_patch <<'EOF'` closed by its delimiter); and texts with a `cd` in front, such as `cd ivk && apply_patch <<'EOF'` updating `ledger.jsonl` or `cd src` adding a file, or with `&&`, `;`, `env` or another command before or after the patch
 - WHEN the hook is asked
-- THEN the paths are judged in the folder the `cd` names: the first two are refused for the ledger and the hooks, the third passes; every other text around the patch is refused as a hook failure
-- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch moves where its paths are judged"`
-- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only Codex's wrapper may stand around the patch"`
+- THEN the plain forms are read as patches; every other text is refused as a hook failure whose message says only the plain here-document is read, the `cd` ones included, whatever folder they name
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"`
 
 #### Scenario: The text a patch leaves
-- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, differ from the file only in trailing or surrounding whitespace, insert with no old lines, move, and delete
+- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, insert with no old lines, move, and delete; and hunks whose old lines differ from the file only in trailing or surrounding whitespace
 - WHEN the patch is read
-- THEN each file gets the text Codex would leave
+- THEN each file gets the text Codex would leave, and a hunk that fits only with whitespace ignored is not placed: its text cannot be told
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the text the patch leaves"`
 
 #### Scenario: Paths relative to the session
@@ -110,6 +110,12 @@ patch it cannot read, and a hunk that does not fit a file whose text the rules n
 - WHEN the hook is asked
 - THEN each is refused saying the hook could not read its input
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"`
+
+#### Scenario: A hunk placed only by ignoring whitespace
+- GIVEN hunks whose old lines are in `.codex/hooks.json`, in an open change's `change.yaml` and in an ordinary source file only with trailing or surrounding whitespace ignored, or only without their trailing empty line
+- WHEN the hook is asked
+- THEN the first two are refused as a hook failure, as Codex could place them elsewhere than the hook would, and the third passes: its text is not needed
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only by ignoring whitespace is refused where the text is needed"`
 
 #### Scenario: A hunk that does not fit
 - GIVEN a hunk whose old lines are not in `.codex/hooks.json`, and one whose old lines are not in an ordinary source file
