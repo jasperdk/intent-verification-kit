@@ -231,7 +231,8 @@ file that imports nothing else from it.
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
 - **The hooks have limits of their own.** They bound an agent that cooperates with its harness and are not a
-  security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
+  security boundary, and Codex lets a call run when its hook crashes, times out or is not trusted: see
+  [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
