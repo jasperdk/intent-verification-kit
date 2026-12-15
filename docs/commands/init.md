@@ -51,8 +51,10 @@ prints:
   to add to it, since Claude Code reads `CLAUDE.md`; when there is no `CLAUDE.md`, that
   Claude Code reads only `CLAUDE.md`, and the line to create it with. These notes come
   from the package's `adapters/claude-code/init.json` (`{ "file", "note", "line",
-  "missing" }`): `init` reads the `init.json` of every adapter, so nothing under `src/`
-  names a harness;
+  "missing" }`): `init` reads the `init.json` of every adapter the project chose
+  (`harnesses` in an existing `ivk/config.yaml`; with no choice, the adapters' default,
+  Claude Code; see [Choose the harnesses](../hooks.md#choose-the-harnesses)), so nothing
+  under `src/` names a harness and a harness that is not chosen gets no note;
 - after it has written, the next steps: open a first change with
   `ivk new <id> --capability <name>`, and install the hooks with `ivk hooks install` when
   this version of Intent Verification Kit has that command (otherwise it says hooks are not in this

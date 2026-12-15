@@ -24,9 +24,17 @@ whether or not it is there is the [gate](gate.md), [`verify`](verify.md) and the
 Other harnesses are not covered: a harness gets the skill when its adapter (its folder in
 the package's `adapters/`) has a place for skills.
 
+Both commands cover the harnesses the project chose (`harnesses` in `ivk/config.yaml`; with
+no choice, Claude Code; see [Choose the harnesses](../hooks.md#choose-the-harnesses)). A file
+two chosen harnesses read is written once and listed once, its line naming both in the order
+chosen (`codex, pi ivk-spec`); two that would write different text into it are refused with
+exit `2`, naming the file and both, and nothing is written. The file of a harness that is
+not chosen is left as it is. A choice that names a harness the package has no adapter for is
+exit `2`.
+
 ## `ivk skills install [--dry-run]`
 
-Writes the skill file for every harness covered, and nothing else. It prints one line per
+Writes the skill file for every chosen harness covered, and nothing else. It prints one line per
 file with what was done: `added`, `updated` or `unchanged`. Run again, it changes nothing.
 `--dry-run` prints the same lines (`would add`, `would update`) and writes nothing.
 

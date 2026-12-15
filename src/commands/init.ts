@@ -3,7 +3,8 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EARLIER_BLOCK_BEGIN, EARLIER_BLOCK_END } from '../earlier-names.js';
 import { BLOCK_BEGIN_MARK, BLOCK_END, instructionsBlock } from '../process-rules.js';
-import { type CommandResult, CONFIG_PATH, findProjectRoot, RISKS, usageGuard, UsageError } from '../project.js';
+import { resolvedNames } from '../hooks/harness.js';
+import { type CommandResult, CONFIG_PATH, findProjectRoot, readConfig, RISKS, usageGuard, UsageError } from '../project.js';
 import { agentNext, refused } from '../hints.js';
 
 export interface InitOptions {
@@ -51,10 +52,10 @@ interface InstructionFileNote {
  * The `init.json` of every adapter in `dir`. What a harness reads, and the line that
  * points it to AGENTS.md, is data of its adapter, outside src/: src/ names no harness.
  */
-function instructionFileNotes(dir: string): InstructionFileNote[] {
+function instructionFileNotes(dir: string, chosen: string[]): InstructionFileNote[] {
   if (!existsSync(dir)) return [];
   const notes: InstructionFileNote[] = [];
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of readdirSync(dir).sort().filter((name) => chosen.includes(name))) {
     const file = join(dir, name, 'init.json');
     if (!existsSync(file)) continue;
     const label = `adapters/${relative(dir, file).split('\\').join('/').replace(/^\.\//, '')}`;
@@ -161,7 +162,12 @@ function planInit(opts: InitOptions): Plan {
   const agents = agentsStep(root);
   if (agents) steps.push(agents);
 
-  for (const adapter of instructionFileNotes(opts.adaptersDir ?? ADAPTERS)) {
+  // The notes of the chosen harnesses only; a config that cannot be read is validate's to report.
+  let config: Record<string, unknown> = {};
+  try {
+    if (exists(CONFIG_PATH)) config = readConfig(root);
+  } catch {}
+  for (const adapter of instructionFileNotes(opts.adaptersDir ?? ADAPTERS, resolvedNames(config))) {
     if (exists(adapter.file) && !readText(root, adapter.file).includes(AGENTS)) {
       notes.push(`${adapter.note}\n    ${adapter.line}`);
     } else if (!exists(adapter.file) && adapter.missing) {
