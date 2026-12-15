@@ -155,9 +155,9 @@ is trusted.
 - CHECK: `npx vitest run tests/pi-adapter/install.test.ts -t "install keeps the command prefix"`
 
 #### Scenario: Not chosen
-- GIVEN a project that does not choose `pi`
-- WHEN `ivk hooks install` and `ivk hooks status` run
-- THEN neither writes nor lists the Pi extension
+- GIVEN a project that does not choose `pi`, holding a Pi extension file from before
+- WHEN `ivk hooks install` and `ivk hooks status` run, and an agent removes that file
+- THEN neither command writes nor lists the Pi extension, and the removal is refused all the same
 - CHECK: `npx vitest run tests/pi-adapter/install.test.ts -t "a project that does not choose pi gets no extension"`
 
 ### Criterion: The extension file and the switch that turns it off are protected

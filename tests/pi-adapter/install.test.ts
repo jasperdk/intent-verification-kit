@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { guard } from '../../src/guard/guard.js';
 import { cli } from '../helpers/cli.js';
-import { EXTENSION, fresh, keep, PI_ONLY, read, SETTINGS, write } from './helpers.js';
+import { claudeShell, EXTENSION, fresh, keep, PI_ONLY, read, SETTINGS, write } from './helpers.js';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -73,6 +73,9 @@ test('a project that does not choose pi gets no extension', () => {
   const status = cli(root, ['hooks', 'status']).stdout;
   expect(status).not.toMatch(/\bpi pre-tool-use\b/);
   expect(status).not.toMatch(CANNOT_SEE);
+  // An extension file from before stays protected: protection uses every shipped adapter.
+  write(root, { [EXTENSION]: '// Written by "ivk hooks install": an earlier one\n' });
+  expect(claudeShell(root, `rm ${EXTENSION}`)).not.toBeNull();
 });
 
 test('the guard reports a removed or turned-off extension', () => {
