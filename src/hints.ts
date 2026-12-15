@@ -159,6 +159,9 @@ export const ISSUE_FIXES: Record<string, string> = {
   'risk-statement-unknown': 'name a capability that has a canonical intent, or take the statement out',
   'hook-missing': 'run `ivk hooks install`',
   'hook-out-of-date': 'run `ivk hooks install`',
+  'readme-missing': 'run `ivk init` and commit the project README it writes',
+  'readme-stale': 'run `ivk init` and commit the project README; move a README of your own elsewhere first',
+  'readme-format-old': 'run `ivk init` and commit the project README',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
 };
 

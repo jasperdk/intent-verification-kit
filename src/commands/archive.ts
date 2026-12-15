@@ -11,6 +11,7 @@ import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { followDefaultBranch, startOver } from '../archive/follow.js';
 import { undoArchive } from '../archive/undo.js';
+import { refreshAfterArchive } from '../readme/render.js';
 import { type Runner, shellRunner } from '../verify/run.js';
 import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
 
@@ -60,6 +61,11 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         : { exitCode, stdout: '', stderr: hint === undefined ? text : `${text}\n${hint}` };
     };
     const now = opts.now ?? new Date();
+    /** The project README after the canonical files changed (project-readme): rewritten or left, and why. */
+    const readme = () => {
+      const line = refreshAfterArchive(root);
+      return { data: line === null ? {} : { readme: line }, text: line === null ? '' : `\n${line}` };
+    };
     /** `archived` fires after the ledger line, the canonical files and the archived folder are written. */
     const fireArchived = (change: Change, written: unknown): Fired => {
       // The line as written, with the `prev` the ledger added; the event itself if it cannot be read back.
@@ -87,11 +93,12 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           ),
         );
       }
+      const after = readme();
       return out(
         0,
-        { change: opts.change, undone: true, capabilities },
+        { change: opts.change, undone: true, capabilities, ...after.data },
         `${opts.change}: archive taken back; the change is open again in ivk/changes/${opts.change}, ` +
-          `the canonical files of ${capabilities.join(', ')} and the ledger are as they were before it`,
+          `the canonical files of ${capabilities.join(', ')} and the ledger are as they were before it${after.text}`,
       );
     }
 
@@ -111,18 +118,21 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
       );
     }
     if (follow.outcome === 'followed') {
+      const after = readme();
       return out(
         0,
-        { change: opts.change, archived: true, alreadyArchived: true, followed: true },
-        `${opts.change}: already archived; its ledger line now follows the default branch's`,
+        { change: opts.change, archived: true, alreadyArchived: true, followed: true, ...after.data },
+        `${opts.change}: already archived; its ledger line now follows the default branch's${after.text}`,
       );
     }
 
     if (findEntry(readLedgerFile(ledgerFile(root)), opts.change)) {
+      // After a merge of the default branch the README may be stale: run again, archive rewrites it.
+      const after = readme();
       return out(
         0,
-        { change: opts.change, archived: true, alreadyArchived: true },
-        `${opts.change}: already archived; nothing written`,
+        { change: opts.change, archived: true, alreadyArchived: true, ...after.data },
+        `${opts.change}: already archived; ${after.text === '' ? 'nothing written' : 'nothing else written'}${after.text}`,
       );
     }
 
@@ -142,10 +152,11 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
       );
     }
     const { acceptance } = result;
+    const after = readme();
     const fired = fireArchived(change, event);
     return out(
       0,
-      { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}) },
+      { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}), ...after.data },
       `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); ${
         reused
           ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again`
@@ -154,7 +165,8 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         // A change with an acceptance says whether the files published are those it was made on.
         (acceptance
           ? `\n${afterAcceptanceLine(acceptance)}${acceptance.state === 'changed' && acceptance.files !== null ? ': see fidelity.md' : ''}`
-          : ''),
+          : '') +
+        after.text,
       undefined,
       fired,
     );

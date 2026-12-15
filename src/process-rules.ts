@@ -1,3 +1,4 @@
+import { README_PATH } from './readme/render.js';
 import { ARTEFACTS, instructionsFor } from './templates.js';
 
 /**
@@ -71,6 +72,9 @@ export function instructionsBlock(): string {
     '',
     'First step on every change: run `ivk status <change>`, then `ivk gate <change> intent`. The',
     'first says where the change stands and whose step is next, the second whether you may build.',
+    '',
+    `Read \`${README_PATH}\` before working on a change: what the project is for, its rules, its`,
+    'capabilities and its current decisions. Only `ivk init` and `ivk archive` write it; never edit it by hand.',
     '',
     'A change lives in `ivk/changes/<id>/`. Read its intents before writing code. Write',
     'its spec in `specs/<capability>/spec.md`: criteria, scenarios and checks that show the',
