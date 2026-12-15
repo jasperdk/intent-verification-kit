@@ -1,3 +1,5 @@
+import { contextNames } from '../context/layout.js';
+import { isReservedRuleName, ruleSetContext } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isPerformer } from '../archive/preflight.js';
@@ -113,6 +115,16 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
   }
   const maxRounds = opts.maxRounds === undefined ? loopMaxRounds(root) : Number(opts.maxRounds);
   const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
+  for (const capability of capabilities) {
+    // A name under `rules` is a rule set's: the project's, or that of a context the project has (inherited-rules).
+    const context = ruleSetContext(capability);
+    if (isReservedRuleName(capability) && (context === undefined || (context !== null && !contextNames(root).includes(context)))) {
+      throw new UsageError(
+        `Invalid capability "${capability}": a name reserved for rule sets, and no rule set of this project ("rules", or "rules/<context>" of a context it has)`,
+        agentNext('rename the capability, or name the project rule set "rules" or a context\'s "rules/<context>"'),
+      );
+    }
+  }
   const corrects = [...new Set(opts.corrects ?? [])];
   for (const id of corrects) {
     if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`, agentNext('give --corrects the ID of an archived change: ivk ledger lists them'));

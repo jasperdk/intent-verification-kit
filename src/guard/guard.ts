@@ -1,3 +1,4 @@
+import { ruleSetOfPath } from '../rules/sets.js';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -68,6 +69,8 @@ const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+/** The project rule set (inherited-rules); a context's is under `ivk/contexts/`. */
+const RULES = 'ivk/rules';
 const LEDGER = 'ivk/ledger.jsonl';
 const CONFIG = 'ivk/config.yaml';
 
@@ -333,9 +336,11 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   const newFolders = [...archived.values()];
   /** Canonical files that changed and that no archive of this pull request writes: the flat layout and the contexts. */
-  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS)]);
+  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS), ...files(root, RULES)]);
   const foreign = changed(canonical(base), canonical(head)).filter((path) => {
-    const at = canonicalPathOf(path);
+    // A rule set is written like a capability, from the change's intents/<rule set>/ and specs/<rule set>/ (inherited-rules).
+    const rules = ruleSetOfPath(path);
+    const at = rules !== null ? { context: null, capability: rules.set, name: rules.name } : canonicalPathOf(path);
     if (at === null) return true;
     // `archive` writes a context file from the change's contexts/<context>/context.md (contexts).
     if (at.capability === null) {

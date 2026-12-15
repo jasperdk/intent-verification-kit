@@ -50,7 +50,10 @@ folder: `new` refuses such a path, `validate` reports it as
 `reserved-capability-name` and `archive` refuses a change that touches one. A project
 that already has such a capability must rename it. A capability may also live in a
 **context**, `ivk/contexts/<context>/intents/<capability>/`; it keeps its name there, and
-a name exists once in a project ([contexts.md](contexts.md)). A **change** is a folder under
+a name exists once in a project ([contexts.md](contexts.md)). A **rule set** is a canonical
+intent and spec of constraints only, at `ivk/rules/` for the project and
+`ivk/contexts/<context>/rules/` for a context; `rules` and `rules/…` are reserved for
+them ([rules.md](rules.md)). A **change** is a folder under
 `changes/` that is not in `archive/`.
 
 `config.yaml`:
@@ -555,7 +558,8 @@ recorded.
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
-`ok` true or false; `state`, when present, text; `kind`, when present, `red` or
+`ok` true or false; `state`, when present, text; `rules`, when present, a map from each
+[rule set](rules.md) in scope to a hash of its intent and spec; `kind`, when present, `red` or
 `replay`; `commit`, a full commit id, and `clean`, true or false, only on a red run and only together; `test_side`, when present, text, only on a replay. A run must agree with itself:
 `passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
 check ran and none failed. On a red run `ok` is true exactly when every entry of

@@ -1,4 +1,5 @@
-import { contextOf, placeLabel } from '../context/layout.js';
+import { contextOf, folderLabel } from '../context/layout.js';
+import { ruleSetLabel } from '../rules/sets.js';
 import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { changesDir } from '../change/load.js';
@@ -103,7 +104,11 @@ export function blockedTargets(
   names: readonly string[],
   context: string | null = contextOf(root, capability),
 ): BlockedTarget[] {
-  const segments = [...(context === null ? ['intents'] : ['contexts', context, 'intents']), ...capability.split('/')];
+  const rules = ruleSetLabel(capability);
+  const segments =
+    rules !== undefined
+      ? rules.split('/').slice(1)
+      : [...(context === null ? ['intents'] : ['contexts', context, 'intents']), ...capability.split('/')];
   let nearest = 'ivk';
   let folderExists = true;
   for (let i = 0; i <= segments.length; i++) {
@@ -122,7 +127,7 @@ export function blockedTargets(
     nearest = rel;
   }
 
-  const dir = `${placeLabel(context)}/${capability}`;
+  const dir = folderLabel(context, capability);
   const nearestBlocked = notWritable(join(root, nearest));
   return names.flatMap((name): BlockedTarget[] => {
     const what = `archive cannot write the capability's ${WHAT[name] ?? name} there`;
