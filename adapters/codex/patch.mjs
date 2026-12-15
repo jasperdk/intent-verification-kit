@@ -171,7 +171,7 @@ export function parsePatch(text) {
 
 /**
  * Where `pattern` starts exactly in `lines` at or after `from`; with `eof` at the end only,
- * as Codex looks for it there. -1 when it is not there exactly. Codex also places a hunk by
+ * and not before `from`, as Codex looks for it there. -1 when it is not there exactly. Codex also places a hunk by
  * ignoring whitespace or look-alike punctuation; such a hunk is not placed here, so its text
  * cannot be told and the adapter refuses it where the rules need the text.
  * @param {string[]} lines @param {string[]} pattern @param {number} from @param {boolean} eof
@@ -180,7 +180,8 @@ function seek(lines, pattern, from, eof) {
   if (pattern.length === 0) return from;
   const last = lines.length - pattern.length;
   if (last < 0) return -1;
-  for (let at = eof ? last : from; at <= last; at++) if (pattern.every((p, k) => lines[at + k] === p)) return at;
+  // At the end only, and never before where the hunk before it ended: Codex looks there.
+  for (let at = eof ? Math.max(last, from) : from; at <= last; at++) if (pattern.every((p, k) => lines[at + k] === p)) return at;
   return -1;
 }
 
