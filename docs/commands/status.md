@@ -18,6 +18,15 @@ Tasks done: 2
 Next (owner): ivk accept shift-handover
 ```
 
+An `intent` gate kept open by [carried edits](../workflow.md#carried-edits) says
+`open (approved by <name> at <time>; kept: carried edits from <ids>)`, and one line per
+edit follows it:
+
+```
+  intent: open (approved by A. Reviewer at 2026-12-01T09:00:00.000Z; kept: carried edits from shift-notes)
+    carried from shift-notes: handover: Outcome "The next shift knows what is left": "every" → "each"
+```
+
 The `Classes:` line counts the [classes](../intents-and-specs.md#scenario-classes) of the items of the
 merged specs; a change without a spec yet has none, and no line. For a change with
 `red: required`, or one with a red run on record, a `Red:` line follows:

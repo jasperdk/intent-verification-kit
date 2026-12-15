@@ -202,6 +202,22 @@ without the label `owner-step` and is not among what the label covers. The other
 closed until a person approves it again (see
 [How long a decision lasts](../workflow.md#how-long-a-decision-lasts)).
 
+## Carried edits
+
+An edit of an approved change's intent keeps its gate open when it only
+[carries other archives' edits](../workflow.md#carried-edits). The guard asks the gate on the
+pull request with the base branch's archives, never the pull request's own or its
+`origin/HEAD`, so finding **A** stays where the edit is carried from an archive the base
+branch does not hold. A gate that is closed on the base branch and that the pull request's own
+archives keep open is a finding too:
+
+```text
+error: late-handover: its "intent" gate is open only by edits carried from shift-notes, and an edit counts only from an archive that is on the base branch. …
+```
+
+Carry the edit in a pull request of its own once the archive is merged. Rule **K** judges an
+archived change's gate the same way, with the base branch's archives.
+
 ## Exit codes and the owner's label
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
