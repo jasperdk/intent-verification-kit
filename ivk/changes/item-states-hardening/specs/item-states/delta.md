@@ -54,7 +54,7 @@ Serves: A Serves line names only its own capability's items
 
 ### Criterion: An intent item's promise keeps every line
 Serves: Only a criterion leaves lines out of its promise
-An outcome's or a constraint's promise SHALL keep every line of its text but its heading, whitespace collapsed, also a line that starts with `Serves:`, `- Check:`, `CHECK:`, `BASELINE:` or `REPLAY:`. A criterion's promise SHALL leave those lines out as before. `ivk approve` SHALL show an outcome or a constraint that differs only in such a line as a changed promise.
+An outcome's or a constraint's promise SHALL keep every line of its text but its heading and its `Id:` and `Supersedes:` lines, whitespace collapsed, also a line that starts with `Serves:`, `- Check:`, `CHECK:`, `BASELINE:` or `REPLAY:`. A criterion's promise SHALL leave those lines out as before. `ivk approve` SHALL show an outcome or a constraint that differs only in such a line as a changed promise.
 
 #### Scenario: An outcome whose check-like line changed
 - GIVEN an active outcome whose text has a line `- Check: the owner reads the report`, and a change that modifies the outcome to `- Check: nobody reads the report` and nothing else
