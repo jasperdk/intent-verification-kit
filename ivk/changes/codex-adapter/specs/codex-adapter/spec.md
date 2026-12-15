@@ -82,17 +82,17 @@ message, when any of them is refused.
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"`
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"`
 
-#### Scenario: Mixed line endings
-- GIVEN a project's `ivk/config.yaml` that holds a line ending in a carriage return under another key, `  - codex`, above the same line ending only in a newline under `harnesses:`; and file texts with lines of both endings
-- WHEN a patch replaces `  - codex` with `  - claude-code`, and other patches update a line of either ending
-- THEN the hunk is placed on the line that is exactly the same, as Codex places it, so the patch drops `codex` and is refused; every line keeps its carriage return, and a hunk that matches a carriage-return line only without it does not fit
-- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return keeps a line from matching exactly"`
-- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "carriage returns are kept and compared"`
+#### Scenario: Carriage returns
+- GIVEN a project's `ivk/config.yaml` that holds a line ending in a carriage return under another key, `  - codex`, above the same line ending only in a newline under `harnesses:`; an ordinary source file with a carriage return; and hunks and added files whose lines hold one
+- WHEN a patch replaces `  - codex` with `  - claude-code`, and other patches update or add those files
+- THEN where the file or the patch's lines hold a carriage return the text the patch leaves cannot be told: the `config.yaml` patch and the others on files whose text the rules need are refused as a hook failure, and those on the ordinary file pass
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return leaves the text unknown and refuses where it is needed"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a carriage return in the file or the patch is not placed"`
 
 #### Scenario: The text a patch leaves
-- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, insert with no old lines, move, and delete; and hunks whose old lines differ from the file only in trailing or surrounding whitespace
+- GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, move, and delete; and hunks whose old lines differ from the file only in trailing or surrounding whitespace, hunks with no old lines in a file that is not empty, hunks holding a blank line, and files without a final newline
 - WHEN the patch is read
-- THEN each file gets the text Codex would leave, and a hunk that fits only with whitespace ignored is not placed: its text cannot be told
+- THEN each file gets the text Codex would leave where the reader places every hunk exactly, and the others are not placed: their text cannot be told
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the text the patch leaves"`
 
 #### Scenario: Paths relative to the session
@@ -123,6 +123,12 @@ patch it cannot read, and a hunk that does not fit a file whose text the rules n
 - WHEN the hook is asked
 - THEN the first two are refused as a hook failure, as Codex could place them elsewhere than the hook would, and the third passes: its text is not needed
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only by ignoring whitespace is refused where the text is needed"`
+
+#### Scenario: The lines that shape a patch are read exactly
+- GIVEN patches whose `*** Begin Patch`, `*** End Patch` or file line carries a carriage return or other space around it, whose path has space around it, or whose file line lacks the space after its colon
+- WHEN the hook is asked
+- THEN each is refused as a hook failure
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "the lines that shape a patch are read exactly"`
 
 #### Scenario: A hunk that does not fit
 - GIVEN a hunk whose old lines are not in `.codex/hooks.json`, and one whose old lines are not in an ordinary source file

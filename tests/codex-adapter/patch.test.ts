@@ -40,12 +40,13 @@ test('each file gets the text the patch leaves', () => {
   // A hunk that fits only with trailing or surrounding whitespace ignored is not placed.
   expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
   expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
-  // No old lines: the new lines go at the end.
-  expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBe('a\nz\n');
-  // A file without a final newline gets one.
-  expect(leaves('a', P('*** Update File: f', '@@', '-a', '+b'))).toBe('b\n');
-  // A blank line inside a hunk is a context line.
-  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBe('a\n\nc\n');
+  // No old lines: placed only in an empty file; elsewhere where it goes cannot be told.
+  expect(leaves('', P('*** Update File: f', '@@', '+z'))).toBe('z\n');
+  expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBeNull();
+  // A file without a final newline: what the patch leaves at its end cannot be told.
+  expect(leaves('a', P('*** Update File: f', '@@', '-a', '+b'))).toBeNull();
+  // A blank line inside a hunk is not read as a line of the file.
+  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBeNull();
 });
 
 test('a hunk marked End of File is placed exactly at the end or not at all', () => {
@@ -57,13 +58,36 @@ test('a hunk marked End of File is placed exactly at the end or not at all', () 
   expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('c\nb\nC\n');
 });
 
-test('carriage returns are kept and compared', () => {
-  // Untouched lines keep their carriage return.
-  expect(leaves('a\r\nb\nc\r\n', P('*** Update File: f', '@@', '-b', '+B'))).toBe('a\r\nB\nc\r\n');
-  // A hunk lands on the line that is exactly the same, not on a CR-ended one above it.
-  expect(leaves('x\r\ny\nx\n', P('*** Update File: f', '@@', '-x', '+X'))).toBe('x\r\ny\nX\n');
-  // A line that matches only without its carriage return does not fit.
-  expect(leaves('x\r\ny\n', P('*** Update File: f', '@@', '-x', '+X'))).toBeNull();
+test('a carriage return in the file or the patch is not placed', () => {
+  // In the file.
+  expect(leaves('a\r\nb\n', P('*** Update File: f', '@@', '-b', '+B'))).toBeNull();
+  // In a hunk's old or new lines.
+  expect(leaves('a\nb\n', P('*** Update File: f', '@@', '-b\r', '+B'))).toBeNull();
+  expect(leaves('a\nb\n', P('*** Update File: f', '@@', '-b', '+B\r'))).toBeNull();
+  // In an added file: its text cannot be told.
+  const added = reader.parsePatch(P('*** Add File: x', '+a\r'));
+  expect('files' in added && added.files[0]).toEqual({ op: 'add', path: 'x', text: null });
+});
+
+test('the lines that shape a patch are read exactly', () => {
+  const root = approvedProject();
+  const shaped = [
+    '*** Begin Patch\r\n*** Add File: a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\r\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch\r',
+    ' *** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch ',
+    '*** Begin Patch\n*** Add File:  a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md \n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File:a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Delete File: ivk/ledger.jsonl\t\n*** End Patch',
+    '*** Begin Patch\n*** Update File: src/a.ts\n*** Move to:  b.ts\n@@\n-export const a = 1;\n+x\n*** End Patch',
+  ];
+  for (const text of shaped) {
+    expect('error' in reader.parsePatch(text), JSON.stringify(text)).toBe(true);
+    const r = codexPatch(root, text);
+    expect(r, JSON.stringify(text)).toMatch(/could not read its input/);
+  }
 });
 
 test('text around the patch is ignored', () => {

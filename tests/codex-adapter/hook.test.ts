@@ -206,14 +206,22 @@ test('a hunk placed only by ignoring whitespace is refused where the text is nee
   expect(codexPatch(root, hunk('src/a.ts', '-export const a = 1;  ', '+export const a = 2;'))).toBeNull();
 });
 
-test('a carriage return keeps a line from matching exactly', () => {
+test('a carriage return leaves the text unknown and refuses where it is needed', () => {
   const root = approvedProject();
+  const FAILED_HOOK = /could not read its input/;
   // A CR-ended "  - codex" under foo:, above the LF-ended one under harnesses:.
   write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nfoo:\r\n  - codex\r\nharnesses:\n  - claude-code\n  - codex\n' });
   const drop = ['*** Begin Patch', '*** Update File: ivk/config.yaml', '@@', '-  - codex', '+  - claude-code', '*** End Patch'].join('\n');
-  const r = codexPatch(root, drop);
-  expect(r).not.toBeNull();
-  expect(r).toMatch(/codex/);
+  expect(codexPatch(root, drop)).toMatch(FAILED_HOOK);
+  // A carriage return in a hunk of change.yaml, or in an added config.toml.
+  const hunk = ['*** Begin Patch', '*** Update File: ivk/changes/open/change.yaml', '@@', '-implementer: agent:test', '+implementer: agent:other\r', '*** End Patch'].join('\n');
+  expect(codexPatch(root, hunk)).toMatch(FAILED_HOOK);
+  expect(codexPatch(root, addPatch(codex.CONFIG, 'model = "x"\r\n'))).toMatch(FAILED_HOOK);
+  // An ordinary file: its text is not needed.
+  write(root, { 'src/a.ts': 'export const a = 1;\r\n' });
+  const ordinary = ['*** Begin Patch', '*** Update File: src/a.ts', '@@', '-export const a = 1;', '+export const a = 2;', '*** End Patch'].join('\n');
+  expect(codexPatch(root, ordinary)).toBeNull();
+  expect(codexPatch(root, addPatch('notes/b.md', 'hi\r\n'))).toBeNull();
 });
 
 test("patch paths are resolved against the session's folder", () => {
