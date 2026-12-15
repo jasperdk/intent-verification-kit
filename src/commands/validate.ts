@@ -15,6 +15,7 @@ import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } f
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { guidanceIssues } from '../guidance.js';
+import { adapters, resolvedNames } from '../hooks/harness.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { DEFAULT_POLICY, policyIssues, type RiskPolicy, riskPolicy, sectionKey } from '../risk-policy.js';
@@ -24,6 +25,7 @@ import {
   CONFIG_PATH,
   type CommandResult,
   defaultRisk as projectDefaultRisk,
+  readConfig,
   readYaml,
   requireProjectRoot,
   usageGuard,
@@ -69,7 +71,13 @@ const HOOK_CODES: Record<string, string> = {
  * with no installed hook gets none; `ivk hooks status` reports it.
  */
 export function hookReports(root: string): FileReport[] {
-  const hooks = hookStates(root);
+  // The hooks of the chosen harnesses; a name the package has no adapter for is reported on config.yaml.
+  let config: Record<string, unknown> = {};
+  try {
+    config = readConfig(root);
+  } catch {}
+  const names = resolvedNames(config);
+  const hooks = hookStates(root, adapters().filter((a) => names.includes(a.name)));
   if (hooks.every((h) => h.state === 'missing')) return [];
   const byFile = new Map<string, Issue[]>();
   for (const hook of hooks) {

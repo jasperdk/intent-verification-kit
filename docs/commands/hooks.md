@@ -4,7 +4,12 @@
 
 `ivk hooks install [--command <prefix>] [--ci-command <prefix>] [--pre-push] [--base <ref>] [--dry-run]`
 
-Writes the hooks into the project, merged into what is there:
+Writes the hooks of the harnesses the project chose (`harnesses` in `ivk/config.yaml`;
+[Choose the harnesses](../hooks.md#choose-the-harnesses)), and the guard workflow, into the
+project, merged into what is there. With no choice that is Claude Code's. A file two chosen
+harnesses share is merged and written once; the files of a harness that is not chosen are
+left as they are. A choice that names a harness the package has no adapter for is refused
+with exit `2`, and nothing is written. For Claude Code it writes:
 
 - In `.claude/settings.json`, a `PreToolUse` entry for
   `Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
@@ -73,7 +78,17 @@ otherwise `0`. It ends with the same note as `install` when `ivk` is only on thi
 machine, without changing the exit code. `--json` prints
 `{ "hooks": [{ "id", "file", "state" }], "localOnly": true|false }`.
 
+It lists the hooks of the chosen harnesses only (`harnesses` in `ivk/config.yaml`). Where the
+project names its harnesses, a line after the table says so and what the others rely on, and
+`--json` adds `"harnesses": [...]`:
+
+```text
+Harnesses chosen in ivk/config.yaml: claude-code. An agent of any other harness is checked only by the pre-push hook and the CI guard.
+```
+
+With no choice neither is printed. A choice it cannot read is exit `2`.
+
 In a project that has installed at least one hook, `ivk validate` reports the
-same as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
+same, for the chosen harnesses, as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
 `hooks-disabled`), without changing its exit code. A project with no hook installed
 gets no such warning.

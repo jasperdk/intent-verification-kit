@@ -117,6 +117,7 @@ dotted path.
 | `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
 | `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `override`, `guard` |
 | `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `override`, `guard` |
+| `harnesses` | The [harnesses](hooks.md#choose-the-harnesses) the project's agents run, by adapter name: the hooks, the skill and the notes are written and reported for these only | the adapters' default: `claude-code` | a list of adapter names the package ships; an empty list is no choice | `hooks install`, `hooks status`, `skills install`, `skills status`, `init`, `validate`, the tool-call hook, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
