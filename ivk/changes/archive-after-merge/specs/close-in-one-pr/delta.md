@@ -66,14 +66,29 @@ guard SHALL pass on the second against the first's merge.
 ### Criterion: The job archives queued changes in merge order
 Serves: Main archives what was queued, in merge order
 The archive job SHALL archive every queued change of the default branch in the order their
-merges entered it, one commit per archive, with `ivk` built from the first parent of the
-merge, and SHALL push only when the guard and `ivk ledger --check` pass on its commit.
+merges entered it, one commit per archive. Each change SHALL be archived, guarded and
+ledger-checked only by `ivk` built from the first parent of the commit on the default
+branch's first-parent chain that last added or changed its queue record, whichever run
+archives it, and a change without such a commit SHALL stay queued with the job failing.
+The job SHALL push only when the guard and `ivk ledger --check` pass on its commits.
 
 #### Scenario: Two queued changes
 - GIVEN a default branch where two merges queued two changes
 - WHEN the job runs
 - THEN the ledger gains two chained lines in merge order and `ivk ledger --check` exits `0`
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"`
+
+#### Scenario: Two merges, one run: each change is judged by the tool from before its own merge
+- GIVEN merge M1 queues change A and changes the archive and guard code so that any run of it is seen, and merge M2 then queues change B, and the run for M1 never archived A
+- WHEN one run of the job archives both
+- THEN A is archived by the tool built from M1's first parent and B by the tool built from M2's first parent, and M1's code never runs in the job that pushes
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"`
+
+#### Scenario: No queuing commit, nothing archived
+- GIVEN a queued change whose queue record no commit on the first-parent chain added
+- WHEN the job runs
+- THEN the change stays queued, the job fails naming it, and the other queued changes are still archived
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change without a queuing commit fails closed"`
 
 #### Scenario: The guard fails on the job's commit
 - GIVEN a queued change whose archive the guard would fail
@@ -100,6 +115,7 @@ show the reason and the agent's next step.
 
 ### Constraint: The code of a pull request never runs with write access
 - CHECK: `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"`
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"`
 
 ### Constraint: The chain is unchanged
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"`

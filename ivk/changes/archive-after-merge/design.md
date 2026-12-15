@@ -116,24 +116,50 @@ to the list `notApproved` (rule K/N) judges, as if archived at the head's date, 
 ledger line to compare (rule N compares facts only when a line exists). An archive in the
 pull request keeps working as today, for a project without the job.
 
-### `ivk archive --queued` and the job
+### The job
 
-`ivk archive --queued [--results <dir>]` archives every open change with a `queued.yaml`
-on the current branch, ordered by the first-parent commit that added the record, one
-`archive` each; a refusal leaves that change queued, prints the reason and moves on; exit
-`1` when any refused. `--results` answers test-selection checks from test reports, as
+`ivk archive <id> --results <dir>` answers test-selection checks from test reports, as
 `verify --results` does, so the archive runs no project code.
+
+#### The tool is pinned per queued change, not per run
+
+A run of the job does not archive only what the pushed merge queued. A change queued by
+merge M1 is archived by a later run when M1's run failed (its `results` job can be made to
+fail by a pull request), when the change was refused and stays queued, when a
+non-fast-forward restarts the job, or when the concurrency group replaces a pending run,
+which GitHub does even without `cancel-in-progress`. A tool built from the first parent of
+the *pushed* commit M2 would then contain M1's own `src/archive`, `src/guard`,
+`package-lock.json` and install scripts: the pull request would install, archive and judge
+itself with the push credential.
+
+So the pin is per queued change. Its **queuing commit** is the newest commit on `main`'s
+first-parent chain that added or changed `ivk/changes/<id>/queued.yaml`
+(`git log --first-parent --diff-filter=AM -1 --format=%H -- <path>`; for a merge commit,
+a squash or a rebase alike, that is the commit the pull request landed as). The change is
+archived, guarded and ledger-checked only by `ivk` built, with its own `npm ci`, from the
+first parent of its queuing commit, which never holds the code of the pull request that
+queued it. Re-queuing in a later pull request moves the pin to before that pull request,
+never into it. The tool that runs is always code that was on `main` before the queuing
+pull request merged, the same trust the guard workflow gives the base branch.
+
+The pins and the order are found by the workflow with plain `git`, not by a built `ivk`:
+which tool to trust cannot be decided by a tool that might be the untrusted one. Changes
+are archived in the first-parent order of their queuing commits. It fails closed: a queued
+change without a queuing commit on the first-parent chain, or whose pinned build fails,
+is left queued and the job fails naming it; the next queued change still runs.
 
 `.github/workflows/archive.yml`, on `push` to `main`, concurrency group `archive`, never
 cancelled:
 
 1. job `results` (read-only): `npm ci`, `npm test` with `IVK_TEST_RESULTS`, upload the
    reports. This job runs the merged code and holds no credential.
-2. job `archive` (needs `results`): check out `main` with the push credential; build `ivk`
-   from the first parent of the pushed commit into a separate folder; download the reports;
-   run that `ivk archive --queued --results`; then that `ivk guard <before> --head .` and
-   `ivk ledger --check`; commit (`archive: <id>`) and push. On a non-fast-forward, fetch and
-   start the job again.
+2. job `archive` (needs `results`): check out `main` with the push credential and download
+   the reports. For each queued change, in order: find its queuing commit Q; build `ivk`
+   from `Q^1` into a folder of its own, outside the checkout (cached per pin); run that
+   `ivk archive <id> --results`, then that `ivk guard <commit before> --head .` and
+   `ivk ledger --check`; commit (`archive: <id>`). Push once all are done. On a
+   non-fast-forward, fetch and start the job again: the pins are found anew and are the
+   same.
 
 The workflow is an installed hook (`src/hooks/installed.ts`), so rule E fails a pull
 request that changes or removes it, like `ivk-guard.yml`.
