@@ -129,8 +129,8 @@ sequenceDiagram
 Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in
 [docs/workflow.md](docs/workflow.md).
 
-Capabilities can be grouped into contexts, `ivk/contexts/<context>/` with a `context.md` and the capabilities under
-`intents/`; a project without `ivk/contexts/` sees no difference. See [docs/contexts.md](docs/contexts.md).
+Capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule
+stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
 
 ## Terminology
 

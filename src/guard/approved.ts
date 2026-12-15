@@ -1,3 +1,4 @@
+import { ruleSetLabel } from '../rules/sets.js';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -31,6 +32,7 @@ import { canonicalLabel } from '../context/layout.js';
 const ARCHIVE = 'ivk/changes/archive';
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+const RULES = 'ivk/rules';
 const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 export interface ArchivedChanges {
@@ -52,7 +54,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS]] as const) {
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES]] as const) {
       if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
@@ -233,6 +235,7 @@ function canonicalTree(root: string): string[] {
   };
   walk(INTENTS);
   walk(CONTEXTS);
+  walk(RULES);
   return found;
 }
 
@@ -242,7 +245,7 @@ function canonicalTree(root: string): string[] {
  * one an archive writes; here the capabilities come from what the archives wrote.
  */
 function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, planned: ReadonlySet<string>, foreign: readonly string[]): string[] {
-  const written = new Set([...[...touched].flatMap((capability) => CANONICAL.map((name) => `${INTENTS}/${capability}/${name}`)), ...planned]);
+  const written = new Set([...[...touched].flatMap((capability) => CANONICAL.map((name) => `${ruleSetLabel(capability) ?? `${INTENTS}/${capability}`}/${name}`)), ...planned]);
   return [...new Set([...canonicalTree(base), ...canonicalTree(head)])]
     .filter((path) => !written.has(path) && !foreign.includes(path) && fingerprint(base, path) !== fingerprint(head, path))
     .sort()

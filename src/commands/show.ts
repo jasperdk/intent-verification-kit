@@ -1,3 +1,4 @@
+import { inheritedShowLines, inheritedValue } from '../rules/display.js';
 import { capabilityContextLines, contextsLine, termsOf } from '../context/display.js';
 import { contextOf } from '../context/layout.js';
 import { existsSync } from 'node:fs';
@@ -230,7 +231,9 @@ export function runShow(opts: ShowOptions): CommandResult {
       const contexts = contextsLine(change);
       if (contexts !== null) lines.push(contexts);
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
-      value = { kind: 'change', name, capabilities: blocks };
+      lines.push(...inheritedShowLines(change));
+      const rules = inheritedValue(change);
+      value = { kind: 'change', name, capabilities: blocks, ...(rules === undefined ? {} : { rules }) };
     } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
       const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
       const block: Block2 = {
