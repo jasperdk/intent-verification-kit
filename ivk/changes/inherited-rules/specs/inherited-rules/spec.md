@@ -62,6 +62,12 @@ Serves: A change inherits the rules in scope, A rule only adds
 - THEN every project rule is in scope, each once
 - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "project rules are in scope for every capability, each once"`
 
+#### Scenario: Project rules without contexts
+- GIVEN a project with a project rule set and no contexts
+- WHEN a change touching one of its capabilities is shown
+- THEN the project rules are its inherited rules
+- CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "project rules work without contexts"`
+
 #### Scenario: A placed capability inherits its new context's rules
 - GIVEN a change that places a capability into the context `billing`
 - WHEN the rules in scope of the change are asked for
@@ -85,6 +91,7 @@ Serves: A change inherits the rules in scope, A rule only adds
 - WHEN `ivk validate` runs
 - THEN it reports nothing about it and exits 0
 - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint that repeats a rule with the same text is no issue"`
+- BASELINE: before this change no constraint was compared with a rule, so a repeat was valid; the check keeps it valid once rules are read
 
 #### Scenario: A context's rule under a project rule's name
 - GIVEN a project rule and a context's rule of the same name in another case
@@ -107,12 +114,14 @@ The summary `ivk approve` prints, in full and in its short form, SHALL list each
 - WHEN the words the change asks the owner to read are counted
 - THEN the count is the same
 - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules add no word to the reading limit"`
+- BASELINE: before this change no rule was read, so none was counted; the check keeps the count once rules are
 
 #### Scenario: Approving a rule shows its text
 - GIVEN a change that adds a rule to the project rule set
 - WHEN the approval summary is made
 - THEN the rule's statement is shown in full, and the rule is not listed again as inherited
 - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "a change that adds a rule shows its full text"`
+- BASELINE: the summary shows the constraints of a new intent in full today; the check keeps it so for a rule set, and keeps it out of the inherited list
 
 ### Criterion: The agent is told the rules of its change
 Serves: The agent is told the rules of its change
@@ -189,12 +198,9 @@ The README and the documentation pages SHALL describe the rule sets and where th
 ### Constraint: Without rule sets nothing changes
 - BASELINE: before this change no command reads a rule set; the check keeps every output the same in a project without one
 - CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project without rule sets prints and writes the same"`
-- CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "project rules work without contexts"`
 
 ### Constraint: Decisions already made keep their state
-- BASELINE: before this change no rule text bound an approval or an acceptance; the check keeps it so once rules are read
-- CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule ends no approval and no acceptance"`
-- CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "after a rule is added the archive runs its check"`
+- CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule ends no decision and the archive runs its check"`
 
 ### Constraint: Nothing gets weaker
 - CHECK: `npx vitest run tests/inherited-rules/protect.test.ts -t "the hook refuses an edit of a rule set"`
