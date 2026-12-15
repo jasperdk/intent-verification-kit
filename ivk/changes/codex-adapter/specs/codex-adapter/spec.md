@@ -62,6 +62,12 @@ message, when any of them is refused.
 - THEN the first is refused under rule 1 and the second passes
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk leaves in change.yaml decides"`
 
+#### Scenario: Operations of one patch build on each other
+- GIVEN an open change without an approval, an ordinary file holding a copy of its `change.yaml`, and the change's `change.yaml` holding `approvals: []`
+- WHEN one patch adds an approval to the copy and then moves the copy onto the change's `change.yaml`; another updates the `change.yaml` twice, first to `approvals:` and then adding an entry under it; and a third updates one file twice leaving no approval
+- THEN the first two are refused under rule 1 and the third passes
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of one patch are judged in order"`
+
 #### Scenario: The text a patch leaves
 - GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, differ from the file only in trailing or surrounding whitespace, insert with no old lines, move, and delete
 - WHEN the patch is read

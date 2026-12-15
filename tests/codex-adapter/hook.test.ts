@@ -127,6 +127,55 @@ test('the text a hunk leaves in change.yaml decides', () => {
   expect(codexPatch(root, other)).toBeNull();
 });
 
+test('the operations of one patch are judged in order', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // An approval written into a copy that a later operation moves onto change.yaml.
+  write(root, { 'notes/a.yaml': read(root, path) });
+  const moved = [
+    '*** Begin Patch',
+    '*** Update File: notes/a.yaml',
+    '@@',
+    ' implementer: agent:test',
+    '+approvals: [ { seq: 1, step: intent, by: human } ]',
+    '*** Update File: notes/a.yaml',
+    `*** Move to: ${path}`,
+    '@@',
+    ' id: open',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, moved)).toMatch(/Rule 1/);
+  // Two updates of change.yaml that together write an approval.
+  write(root, { [path]: `${read(root, path)}approvals: []\n` });
+  const twice = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-approvals: []',
+    '+approvals:',
+    `*** Update File: ${path}`,
+    '@@',
+    ' approvals:',
+    '+  - { seq: 1, step: intent, by: human }',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, twice)).toMatch(/Rule 1/);
+  // Two updates that leave no approval pass.
+  const harmless = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-implementer: agent:test',
+    '+implementer: agent:other',
+    `*** Update File: ${path}`,
+    '@@',
+    '-implementer: agent:other',
+    '+implementer: agent:third',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, harmless)).toBeNull();
+});
+
 test("patch paths are resolved against the session's folder", () => {
   const root = approvedProject();
   mkdirSync(join(root, 'src/deep'), { recursive: true });
