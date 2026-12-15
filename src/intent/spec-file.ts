@@ -119,7 +119,8 @@ export function codeNames(text: string): string[] {
 /** A level-1 heading, by the heading rule of `sections.ts`. */
 const TITLE = /^#[ \t]+/;
 
-function toCheck(rest: string, line: number): Check {
+/** One `CHECK:` line's text after `CHECK:` as a check: also read by decisions (`src/decision/`). */
+export function toCheck(rest: string, line: number): Check {
   const text = rest.trim();
   const command = COMMAND.exec(text);
   if (command && command[1].trim() !== '') return { line, command: command[1].trim() };
@@ -261,7 +262,7 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
 
   for (const criterion of spec.criteria) {
-    const serves = servedNames(criterion.servesText, names);
+    const serves = servedNames(criterion.servesText, names, intent.ids);
     if (serves.length === 0) {
       error(
         'criterion-without-serves',

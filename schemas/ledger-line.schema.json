@@ -110,6 +110,11 @@
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/hash" }
         },
+        "decisions": {
+          "description": "Decisions: the SHA-256 of each decision record the archive wrote or marked, by project path. Only when it wrote one.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/hash" }
+        },
         "moves": {
           "description": "Contexts: each capability the archive moved, with the context it left and the one it went to (null: the flat layout). Only when it moved one.",
           "type": "object",

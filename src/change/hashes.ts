@@ -1,4 +1,4 @@
-import { placeOf } from './load.js';
+import { itemReversalsOf, placeOf, reversalsOf } from './load.js';
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -104,7 +104,27 @@ export function approvalHash(change: Change, files: IntentFiles[], contexts: Con
     // And for contexts (`contexts`): a change that places nothing and supplies no context file hashes as before.
     ...(Object.keys(placeOf(change)).length === 0 ? [] : [['place', change.placeValue]]),
     ...(contexts.length === 0 ? [] : [['contexts', contexts.map((c) => [c.context, c.content])]]),
+    // And for decisions (`decision-records`): a change that supersedes and removes no decision hashes as before.
+    ...reversalEntry(change),
+    // And for items (`item-states`): a change that supersedes and removes no item hashes as before.
+    ...itemReversalEntry(change),
   ]);
+}
+
+/** The decisions a change supersedes and removes, as the approval hash holds them: names compared as names are, sorted; none when empty. */
+function reversalEntry(change: Change): unknown[] {
+  const { supersede, remove } = reversalsOf(change);
+  if (supersede.length === 0 && remove.length === 0) return [];
+  const names = (list: string[]) => [...new Set(list.map((n) => n.replace(/\s+/g, ' ').toLowerCase()))].sort();
+  return [['decisions', { supersede: names(supersede), remove: names(remove) }]];
+}
+
+/** The items a change supersedes and removes, as the approval hash holds them: ids, sorted; none when empty. */
+function itemReversalEntry(change: Change): unknown[] {
+  const { supersede, remove } = itemReversalsOf(change);
+  if (supersede.length === 0 && remove.length === 0) return [];
+  const ids = (list: string[]) => [...new Set(list.map((n) => n.replace(/\s+/g, '')))].sort();
+  return [['items', { supersede: ids(supersede), remove: ids(remove) }]];
 }
 
 /** The hash of the canonical intents of some capabilities, as `read` gives them: the `base` of an approval. */

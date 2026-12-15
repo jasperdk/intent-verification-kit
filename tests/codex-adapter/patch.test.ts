@@ -37,15 +37,57 @@ test('each file gets the text the patch leaves', () => {
   expect(leaves('x\ny\nx\ny\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBe('x\ny\nX\ny\n');
   // *** End of File looks for the old lines at the end.
   expect(leaves('k\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBe('k\nK\n');
-  // Trailing, then surrounding whitespace is ignored when the exact lines are not there.
-  expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
-  expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
-  // No old lines: the new lines go at the end.
-  expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBe('a\nz\n');
-  // A file without a final newline gets one.
-  expect(leaves('a', P('*** Update File: f', '@@', '-a', '+b'))).toBe('b\n');
-  // A blank line inside a hunk is a context line.
-  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBe('a\n\nc\n');
+  // A hunk that fits only with trailing or surrounding whitespace ignored is not placed.
+  expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
+  expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
+  // No old lines: placed only in an empty file; elsewhere where it goes cannot be told.
+  expect(leaves('', P('*** Update File: f', '@@', '+z'))).toBe('z\n');
+  expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBeNull();
+  // A file without a final newline: what the patch leaves at its end cannot be told.
+  expect(leaves('a', P('*** Update File: f', '@@', '-a', '+b'))).toBeNull();
+  // A blank line inside a hunk is not read as a line of the file.
+  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBeNull();
+});
+
+test('a hunk marked End of File is placed exactly at the end or not at all', () => {
+  // Exact in the middle, and only with whitespace ignored at the end: not placed.
+  expect(leaves('notes:\n# end\napprovals:\n# end \n', P('*** Update File: f', '@@', '-# end', '+  - x', '*** End of File'))).toBeNull();
+  // Old lines that are only in the middle do not fit a hunk marked so.
+  expect(leaves('a\nb\nc\n', P('*** Update File: f', '@@', '-a', '+A', '*** End of File'))).toBeNull();
+  // Exactly the last lines: placed there.
+  expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('c\nb\nC\n');
+});
+
+test('a carriage return in the file or the patch is not placed', () => {
+  // In the file.
+  expect(leaves('a\r\nb\n', P('*** Update File: f', '@@', '-b', '+B'))).toBeNull();
+  // In a hunk's old or new lines.
+  expect(leaves('a\nb\n', P('*** Update File: f', '@@', '-b\r', '+B'))).toBeNull();
+  expect(leaves('a\nb\n', P('*** Update File: f', '@@', '-b', '+B\r'))).toBeNull();
+  // In an added file: its text cannot be told.
+  const added = reader.parsePatch(P('*** Add File: x', '+a\r'));
+  expect('files' in added && added.files[0]).toEqual({ op: 'add', path: 'x', text: null });
+});
+
+test('the lines that shape a patch are read exactly', () => {
+  const root = approvedProject();
+  const shaped = [
+    '*** Begin Patch\r\n*** Add File: a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\r\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch\r',
+    ' *** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md\n+x\n*** End Patch ',
+    '*** Begin Patch\n*** Add File:  a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File: a.md \n+x\n*** End Patch',
+    '*** Begin Patch\n*** Add File:a.md\n+x\n*** End Patch',
+    '*** Begin Patch\n*** Delete File: ivk/ledger.jsonl\t\n*** End Patch',
+    '*** Begin Patch\n*** Update File: src/a.ts\n*** Move to:  b.ts\n@@\n-export const a = 1;\n+x\n*** End Patch',
+  ];
+  for (const text of shaped) {
+    expect('error' in reader.parsePatch(text), JSON.stringify(text)).toBe(true);
+    const r = codexPatch(root, text);
+    expect(r, JSON.stringify(text)).toMatch(/could not read its input/);
+  }
 });
 
 test('text around the patch is ignored', () => {
@@ -54,6 +96,49 @@ test('text around the patch is ignored', () => {
   expect(reader.parsePatch(wrapped)).toEqual(reader.parsePatch(inner));
   const root = approvedProject();
   expect(codexPatch(root, wrapped)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
+});
+
+const PLAIN_ONLY = /only the plain here-document/;
+
+test('a cd before the patch is refused, not followed', () => {
+  const root = approvedProject();
+  const wrap = (dir: string, ...lines: string[]) => `cd ${dir} && apply_patch <<'EOF'\n${P(...lines)}\nEOF\n`;
+  for (const text of [
+    wrap('ivk', '*** Update File: ledger.jsonl', '@@', '+{}'),
+    wrap('.codex', '*** Delete File: hooks.json'),
+    wrap('src', '*** Add File: b.ts', '+export const b = 1;'),
+    wrap("'ivk'", '*** Delete File: ledger.jsonl'),
+  ]) {
+    const r = codexPatch(root, text);
+    expect(r, text).toMatch(/could not read its input/);
+    expect(r, text).toMatch(PLAIN_ONLY);
+  }
+});
+
+test('only the plain here-document may stand around the patch', () => {
+  const root = approvedProject();
+  const inner = P('*** Add File: notes.md', '+hi');
+  for (const ok of [inner, `<<EOF\n${inner}\nEOF`, `apply_patch <<"EOF"\n${inner}\nEOF\n`, `apply_patch <<'PATCH'\n${inner}\nPATCH`]) {
+    expect('error' in reader.parsePatch(ok), ok).toBe(false);
+    expect(codexPatch(root, ok), ok).toBeNull();
+  }
+  const others = [
+    `rm -rf x; apply_patch <<'EOF'\n${inner}\nEOF`,
+    `apply_patch <<'EOF'\n${inner}\nEOF && echo hi`,
+    `apply_patch <<'EOF'\n${inner}\nEOF; ls`,
+    `env X=1 apply_patch <<'EOF'\n${inner}\nEOF`,
+    `echo hi\n${inner}`,
+    `cd a && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `true && apply_patch <<'EOF'\n${inner}\nEOF`,
+    `apply_patch <<'EOF'\n${inner}\nEND`,
+    `${inner}\nls`,
+  ];
+  for (const text of others) {
+    expect('error' in reader.parsePatch(text), text).toBe(true);
+    const r = codexPatch(root, text);
+    expect(r, text).toMatch(/could not read its input/);
+    expect(r, text).toMatch(PLAIN_ONLY);
+  }
 });
 
 test('a text that is not a patch is refused as a hook failure', () => {
@@ -86,4 +171,39 @@ test('a hunk that does not fit is refused only where the text is needed', () => 
   expect(hooks).toMatch(/could not read its input|cannot be told/);
   expect(hooks).toMatch(/hook failing, not a rule/);
   expect(codexPatch(root, misfit('src/a.ts'))).toBeNull();
+});
+
+/**
+ * Updates recorded with Codex 0.166 (`codex --codex-run-as-apply-patch`): the file before, the
+ * patch lines between Begin and End, and the text Codex left (null: Codex refused the patch).
+ */
+const RECORDED: Array<[string, string[], string | null]> = [
+  ["b\n", ["*** Update File: f","@@","-b","+B","@@","-b","*** End of File"], null],
+  ["\na\n", ["*** Update File: f","@@","-","+A","+A","@@","-","-a","+B","+B","*** End of File"], null],
+  ["a\nb\n", ["*** Update File: f","@@","-a","-b","+A","+N","@@","-a","-b","+N","+N","*** End of File"], null],
+  ["b\n", ["*** Update File: f","@@","-b","@@","-b","+A","+B","*** End of File"], null],
+  ["\na\na\nb\n", ["*** Update File: f","@@","-b","+A","+N","@@","-a","-b","+B","*** End of File"], null],
+  ["b\n\n", ["*** Update File: f","@@","-","@@","-b","-","+B","*** End of File"], null],
+  ["a\nb\nb\n", ["*** Update File: f","@@","-b","+B","@@","-b","-b","+B","+B","*** End of File"], null],
+  ["\n", ["*** Update File: f","@@","-","+N","+A","@@","-","+N","*** End of File"], "N\nA\nN\n"],
+  ["a\nb\n\n", ["*** Update File: f","@@","-b","-","+A","+N","@@","-","*** End of File"], "a\nA\nN\n"],
+  ["a\nb\nb\n", ["*** Update File: f","@@","-a","+B","+B","@@","-b","-b"], "B\nB\n"],
+  ["\nb\nb\na\n", ["*** Update File: f","@@","-","+B","+B","@@","-a","+N","*** End of File"], "B\nB\nb\nb\nN\n"],
+  ["b\n\na\nb\n", ["*** Update File: f","@@","-b","+N","+N","@@","-b","+N","*** End of File"], "N\nN\n\na\nN\n"],
+  ["b\na\n\na\n", ["*** Update File: f","@@","-b","+B","+N","@@","-a","+A","+A","*** End of File"], "B\nN\na\n\nA\nA\n"],
+  ["b\nb\n\n", ["*** Update File: f","@@","-b","-","+B","+B","@@","-","*** End of File"], "b\nB\nB\n"],
+  ["b\na\n\n", ["*** Update File: f","@@","-b","+B","+N","@@","-","+A","+B"], "B\nN\na\nA\nB\n"],
+  ["a\na\n\n\n", ["*** Update File: f","@@","-a","+B","+B","@@","-","+A","*** End of File"], "B\nB\na\n\nA\n"],
+  ["b\nb\n", ["*** Update File: f","@@","-b","+A","@@","-b","+N","+B","*** End of File"], "A\nN\nB\n"],
+  ["a\na\na\n", ["*** Update File: f","@@","-a","+B","@@","-a","+A","*** End of File"], "B\na\nA\n"],
+  ["\na\n\na\n", ["*** Update File: f","@@","-a","@@","-a","+B","*** End of File"], "\n\nB\n"],
+  ["\nb\nb\n", ["*** Update File: f","@@","-","+B","+A","@@","-b"], "B\nA\nb\n"],
+];
+
+test("the reader places every hunk where Codex placed it, or not at all", () => {
+  for (const [before, lines, codexLeft] of RECORDED) {
+    const text = leaves(before, P(...lines));
+    // The reader may leave a text untold; a text it gives is the one Codex left.
+    if (text !== null) expect({ before, lines, text }).toEqual({ before, lines, text: codexLeft });
+  }
 });

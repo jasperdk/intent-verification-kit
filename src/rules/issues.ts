@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Change } from '../change/load.js';
-import { contextNames } from '../context/layout.js';
-import { parseIntentFile } from '../intent/intent-file.js';
+import { canonicalCapabilities, mergedCapabilities } from '../change/capabilities.js';
+import { type Change, readIfExists } from '../change/load.js';
+import { canonicalLabel, capabilityDir, contextNames } from '../context/layout.js';
+import { isOldFormat, parseIntentFile } from '../intent/intent-file.js';
 import { parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
-import { type Rule, type RuleSetText, rulesOf } from './scope.js';
+import { contextAfter, type Rule, type RuleSetText, rulesFor, rulesOf } from './scope.js';
 import { EVERYWHERE_LINE, isReservedRuleName, isRuleSetName, PROJECT_RULES, ruleSetContext } from './sets.js';
 
 /** What `validate` reports about rule sets and inherited rules (inherited-rules). */
@@ -46,13 +47,14 @@ export function ruleSetSpecIssues(text: string): Issue[] {
 
 /**
  * The issues of one rule set's intent against the others: a rule name in two rule sets
- * (reported on the context's rule set, never on the project's), the every-context line
- * in the project rule set, and a context's rule set of a context nobody has.
+ * (on canonical files reported on the context's rule set, never on the project's; in a
+ * change on whichever rule set the change creates or alters), the every-context line in
+ * the project rule set, and a context's rule set of a context nobody has.
  */
 export function ruleSetIntentIssues(set: string, text: string, others: RuleSetText[], change?: Change): Issue[] {
   const issues: Issue[] = [];
   const rules = parseIntentFile(text).constraints;
-  if (set !== PROJECT_RULES) {
+  if (set !== PROJECT_RULES || change !== undefined) {
     const taken = new Map<string, string>();
     for (const other of others) {
       if (other.set === set) continue;
@@ -66,7 +68,8 @@ export function ruleSetIntentIssues(set: string, text: string, others: RuleSetTe
         );
       }
     }
-  } else {
+  }
+  if (set === PROJECT_RULES) {
     for (const rule of rules) {
       if (rule.body.split(/\r?\n/).some((line) => line.trim() === EVERYWHERE_LINE)) {
         issues.push({
@@ -102,6 +105,44 @@ export function inheritedDifferIssues(intentText: string, rules: Rule[]): Issue[
       ),
     ];
   });
+}
+
+/**
+ * The rule set `set` as a change leaves it, against each canonical intent the change keeps
+ * and the rule set is in scope for (rules-hardening): a constraint with the name of one of
+ * its rules and other text, reported on the rule, so that the change is refused before its
+ * archive leaves a canonical intent invalid. An intent the change holds itself, complete or
+ * as a delta, is checked on its own file; one it names only by its spec, `capabilities:`,
+ * `place:` or a risk statement keeps its canonical text and is checked here.
+ */
+export function governedDifferIssues(change: Change, set: string, text: string, sets: RuleSetText[]): Issue[] {
+  const held = new Set(
+    mergedCapabilities(change)
+      .filter((m) => m.intent.source === 'file' || m.intent.source === 'delta')
+      .map((m) => m.capability),
+  );
+  const lines = new Map(parseIntentFile(text).constraints.map((constraint) => [key(constraint.name), constraint.line]));
+  const issues: Issue[] = [];
+  for (const capability of canonicalCapabilities(change.root)) {
+    if (held.has(capability) || isRuleSetName(capability)) continue;
+    const rules = rulesFor([contextAfter(change, capability)], sets).filter((rule) => rule.set === set);
+    if (rules.length === 0) continue;
+    const intent = readIfExists(join(capabilityDir(change.root, capability), 'intent.md'));
+    if (intent === null || isOldFormat(intent)) continue;
+    const byName = new Map(rules.map((rule) => [key(rule.name), rule]));
+    for (const constraint of parseIntentFile(intent).constraints) {
+      const rule = byName.get(key(constraint.name));
+      if (rule === undefined || key(rule.body) === key(constraint.body)) continue;
+      issues.push(
+        error(
+          'inherited-constraint-differs',
+          `The rule "${rule.name}" of the rule set ${set} has other text than the constraint "${constraint.name}" of "${capability}" (${canonicalLabel(change.root, capability)}), which it would govern: give the rule that text, or change "${capability}" in this change.`,
+          lines.get(key(rule.name)),
+        ),
+      );
+    }
+  }
+  return issues;
 }
 
 /** `place:` may not name a rule set: a rule set does not move. */

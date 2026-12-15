@@ -119,6 +119,7 @@ The formats themselves are described in [file-formats.md](file-formats.md).
 | `schemas/json/show.schema.json` | [`show --json`](commands/show.md) |
 | `schemas/json/verify.schema.json` | [`verify --json`](commands/verify.md): the project, `--list`, a change, `--red` and `--replay` |
 | `schemas/json/loop.schema.json` | [`loop --json`](commands/loop.md) |
+| `schemas/json/decisions.schema.json` | [`decisions --json`](commands/decisions.md) |
 | `schemas/json/ledger.schema.json` | [`ledger --json`](commands/ledger.md), with and without `--check` |
 | `schemas/json/archive.schema.json` | [`archive --json`](commands/archive.md), `--undo` included; its `event` is a ledger line |
 | `schemas/json/hooks-status.schema.json` | [`hooks status --json`](commands/hooks.md#ivk-hooks-status---json) |

@@ -4,7 +4,7 @@ import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '
 import { coverageRefusals } from '../change/coverage.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { canonicalDir, type Change, changesDir, EarlierChangeError, loadChange, readIfExists } from '../change/load.js';
+import { canonicalDir, type Change, changesDir, EarlierChangeError, loadChange, readIfExists, reversalsOf } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
@@ -21,7 +21,14 @@ import { type CheckResult, exitNote, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 import { headOf } from './tree.js';
-import { agentNext } from '../hints.js';
+import { agentNext, ownerNext } from '../hints.js';
+import { criteriaLines, itemRefusals } from '../items/change.js';
+import { checkedDecisions, decisionRefusals, decisionsHash, type CheckedDecision, changeDecisions } from '../decision/change.js';
+import { DECISION_ITEM, DECISION_NOT_RED, readRedRuns } from './record.js';
+import type { DecisionRow } from './report.js';
+import { createHash } from 'node:crypto';
+import { currentDecisions } from '../decision/records.js';
+import { nameKey, scopeWords } from '../decision/design.js';
 
 export interface Verification {
   ok: boolean;
@@ -134,6 +141,11 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ...none, issues };
 
+  const decisionIssues = decisionRefusals(change);
+  if (decisionIssues.length > 0) return { ...none, issues, refusal: decisionIssues.join('\n'), hint: decisionHint(change.id) };
+  const itemProblems = itemRefusals(change, merged);
+  if (itemProblems.length > 0) return { ...none, issues, refusal: itemProblems.join('\n'), hint: itemHint(change.id) };
+
   const hashes = changeHashes(change);
   const items = classifyItems(merged).filter(
     (item): item is typeof item & { class: 'new' | 'baseline' } => item.class !== 'regression' && item.commands.length > 0,
@@ -148,8 +160,10 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
   }
   // Before any check runs: the commit and the tree the red is recorded against.
   const head = headOf(change.root, `ivk/changes/${change.id}/verify.yaml`);
+  // The checks of the decisions the change adds (decision-records): run, and never expected to fail.
+  const added = changeDecisions(change).decisions.map((d) => ({ d, commands: commandsOf(d.checks) })).filter((a) => a.commands.length > 0);
   const results = runChangeChecks(
-    [...new Set(items.flatMap((item) => item.commands))],
+    [...new Set([...items.flatMap((item) => item.commands), ...added.flatMap((a) => a.commands)])],
     change.root,
     verifyTimeoutMs(change.root),
     runner,
@@ -176,6 +190,19 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
       red: wrong.length === 0,
     };
   });
+  for (const { d, commands: own } of added) {
+    const red = own.some((c) => results.get(c)!.status !== 'passed');
+    recorded.push({
+      capability: DECISION_ITEM,
+      kind: 'decision',
+      criterion: null,
+      name: d.name,
+      class: 'decision',
+      hash: decisionItemHash(d.checks),
+      red,
+      ...(red ? {} : { reason: DECISION_NOT_RED }),
+    });
+  }
   const failed = [...results.values()].filter((r) => r.status !== 'passed').length;
   const run = appendRun(change.dir, {
     kind: 'red',
@@ -188,7 +215,7 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
     passed: results.size - failed,
     failed,
     unchecked: 0,
-    ok: recorded.every((item) => item.red),
+    ok: recorded.every((item) => item.red || item.class === 'decision'),
     results: [...results.values()].map((result) => {
       const reason = reasons.get(result.command);
       return ofNew.has(result.command) && reason !== null && reason !== undefined ? { ...toRecord(result), not_red: reason } : toRecord(result);
@@ -213,6 +240,10 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ok: false, issues, ...NOTHING };
+  const decisionIssues = decisionRefusals(change);
+  if (decisionIssues.length > 0) return refused(decisionIssues.join('\n'), decisionHint(change.id));
+  const itemProblems = itemRefusals(change, merged);
+  if (itemProblems.length > 0) return refused(itemProblems.join('\n'), itemHint(change.id));
   // Before any command runs: the run records the files its commands came from, even
   // if a check or someone else edits them while it runs.
   const hashes = changeHashes(change);
@@ -221,7 +252,12 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   // The rules in scope run with the change's own checks (inherited-rules), each command once.
   const inherited = changeRules(change, merged);
   const ruleCommands = inherited.rules.flatMap((rule) => rule.checks.flatMap((c) => ('command' in c ? [c.command] : [])));
-  const toRun = [...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...ruleCommands])];
+  // The decisions the change adds and the current ones where it applies (decision-records).
+  const decisions = checkedDecisions(change);
+  const decisionHashValue = decisionsHash(decisions);
+  const toRun = [
+    ...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...ruleCommands, ...decisions.flatMap((d) => commandsOf(d.checks))]),
+  ];
   const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
   const red = redStatus(change, merged);
   const rows = withRed(buildRows(merged, results), red);
@@ -239,6 +275,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     intent: hashes.intent,
     spec: hashes.spec,
     ...(state === undefined ? {} : { state }),
+    ...(decisionHashValue === undefined ? {} : { decisions: decisionHashValue }),
     ...(inherited.sets.length === 0 ? {} : { rules: inherited.hashes }),
     checks: results.size,
     passed,
@@ -249,9 +286,47 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   const runs = readRuns(change.dir);
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
-  const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows };
+  const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows, decisions: decisionRows(change, decisions, results), criteria: criteriaLines(change, merged) };
   writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
   return { ok, issues, rows, run, failures, ...evidence, red };
+}
+
+/** The commands of a decision's checks, each once. */
+const commandsOf = (checks: CheckedDecision['checks']) => [...new Set(checks.flatMap((c) => ('command' in c ? [c.command] : [])))];
+
+/** The hash a decision's red item is recorded with: its checks. */
+const decisionItemHash = (checks: CheckedDecision['checks']) =>
+  createHash('sha256')
+    .update(JSON.stringify(checks.map((c) => ('command' in c ? ['command', c.command] : 'none' in c ? ['none', c.none] : ['malformed', c.malformed]))))
+    .digest('hex');
+
+/** What to do after a refusal for a decision (decision-records). */
+const decisionHint = (id: string) =>
+  agentNext(`correct the decisions of ivk/changes/${id}/design.md as named above (ivk instructions design); a name under decisions: in change.yaml is the owner's to approve`);
+
+/** The rows of the fidelity report's `## Decisions` section. */
+function decisionRows(change: Change, decisions: CheckedDecision[], results: Map<string, CheckResult>): DecisionRow[] {
+  // Newest first: the latest red run that ran the decision with its present checks.
+  const redItems = [...readRedRuns(change.dir)].reverse().flatMap((run) => run.items);
+  return decisions.map((d) => {
+    const own = commandsOf(d.checks);
+    const nones = d.checks.flatMap((c) => ('none' in c ? [c.none] : []));
+    const worst = own.map((c) => results.get(c)?.status ?? 'failed').find((status) => status !== 'passed');
+    const status = own.length === 0 ? `not checkable: ${nones.join('; ')}` : (worst ?? 'passed') + (nones.length > 0 ? `; not checkable: ${nones.join('; ')}` : '');
+    const entry =
+      d.from === 'added'
+        ? redItems.find((i) => i.class === 'decision' && i.name === d.name && i.hash === decisionItemHash(d.checks))
+        : undefined;
+    const red = entry === undefined ? '' : entry.red ? 'red' : `passed at red: ${entry.reason ?? DECISION_NOT_RED}`;
+    return {
+      name: d.name,
+      scope: d.scope,
+      from: d.from,
+      checks: d.checks.map((c) => ('command' in c ? `\`${c.command}\`` : 'none' in c ? `none (${c.none})` : c.malformed)),
+      status,
+      red,
+    };
+  });
 }
 
 export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';
@@ -260,6 +335,8 @@ export interface ProjectVerification {
   /** False only when a capability is `failed`. */
   ok: boolean;
   capabilities: Array<{ capability: string; state: CapabilityState; note?: string }>;
+  /** Each current decision (decision-records), by name and scope; absent when the project has none. */
+  decisions?: Array<{ decision: string; scope: string; state: CapabilityState; note?: string }>;
   /** Every command that did not pass, in the order it ran. */
   failures: CheckResult[];
   /** How many distinct commands ran (or, with test results, were answered or could not be placed). */
@@ -318,6 +395,23 @@ function approvedTouches(root: string): Map<string, string[]> {
   return touched;
 }
 
+/** Decision name (as names compare) → the open changes whose intent gate is open and that supersede or remove it (decision-records). */
+function approvedReversals(root: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const id of openChangeIds(root)) {
+    let change: Change;
+    try {
+      change = loadChange(root, id);
+    } catch {
+      continue;
+    }
+    if (!flowGates(change, changeHashes(change), readRuns(change.dir)).intent.open) continue;
+    const { supersede, remove } = reversalsOf(change);
+    for (const name of [...supersede, ...remove]) out.set(nameKey(name), [...(out.get(nameKey(name)) ?? []), id]);
+  }
+  return out;
+}
+
 /**
  * Run the checks of every canonical `spec.md`, each distinct command once, and write
  * nothing. Old-format capabilities and those without a spec are skipped. A failure in
@@ -343,7 +437,13 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
     plan.push(set.spec === null ? { capability: set.set, skip: 'no spec', commands: [] } : found.length === 0 ? { capability: set.set, skip: 'no check', commands: [] } : { capability: set.set, commands: found });
   }
 
-  const distinct = [...new Set(plan.flatMap((p) => p.commands))];
+  // The checks of every current decision (decision-records), read before any command runs too.
+  const decisionPlan = currentDecisions(root).map((p) => {
+    const own = [...new Set(p.record.checks.flatMap((c) => ('command' in c ? [c.command] : [])))];
+    return { decision: p.record.name, scope: scopeWords(p.record.scope ?? { context: p.context }), commands: own };
+  });
+
+  const distinct = [...new Set([...plan.flatMap((p) => p.commands), ...decisionPlan.flatMap((p) => p.commands)])];
   const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner, runners);
   const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
   const unplaceable = new Set(answered?.summary.unplaceable ?? []);
@@ -356,11 +456,19 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
     const by = own.some((c) => unplaceable.has(c)) ? undefined : touched.get(capability);
     return by ? { capability, state: 'pending' as const, note: by.join(', ') } : { capability, state: 'failed' as const };
   });
-  const ok = capabilities.every((c) => c.state !== 'failed');
-  if (answered === undefined) return { ok, capabilities, failures, checks: results.size };
+  const reversing = decisionPlan.length > 0 && failures.length > 0 ? approvedReversals(root) : new Map<string, string[]>();
+  const decisions = decisionPlan.map(({ decision, scope, commands: own }) => {
+    if (own.length === 0) return { decision, scope, state: 'skipped' as const, note: 'no check can show it' };
+    if (own.every((c) => results.get(c)?.status === 'passed')) return { decision, scope, state: 'passed' as const };
+    const by = own.some((c) => unplaceable.has(c)) ? undefined : reversing.get(nameKey(decision));
+    return by ? { decision, scope, state: 'pending' as const, note: by.join(', ') } : { decision, scope, state: 'failed' as const };
+  });
+  const ok = capabilities.every((c) => c.state !== 'failed') && decisions.every((d) => d.state !== 'failed');
+  const withDecisions = decisions.length === 0 ? {} : { decisions };
+  if (answered === undefined) return { ok, capabilities, ...withDecisions, failures, checks: results.size };
   const { summary } = answered;
   const clean = summary.duplicates.length === 0 && summary.failedTests.length === 0;
-  return { ok: ok && clean, capabilities, failures, checks: results.size, results: summary };
+  return { ok: ok && clean, capabilities, ...withDecisions, failures, checks: results.size, results: summary };
 }
 
 /**
@@ -407,3 +515,7 @@ function answerFromResults(
     },
   };
 }
+
+/** What to do about an item a change supersedes or removes unnamed (`item-states`): the owner approves the names in change.yaml. */
+const itemHint = (id: string) =>
+  `${agentNext(`name each superseded or removed outcome and constraint under items: in ivk/changes/${id}/change.yaml, then run ivk verify ${id} again`)} ${ownerNext(`ivk approve ${id}`)}`;

@@ -1,0 +1,1069 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 38e55d77ea39244b9b1ba0a0a31becedb16f1ce8
+    clean: true
+    at: 2026-12-15T08:50:17.279Z
+    by: verify
+    intent: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979
+    spec: e4a35cc80297d9d98f005cb6e2696d10e1a3e47ef63b5f60fba66625c6e00efa
+    checks: 27
+    passed: 3
+    failed: 24
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: failed
+        exit_code: 1
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: failed
+        exit_code: 1
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: failed
+        exit_code: 1
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: failed
+        exit_code: 1
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: failed
+        exit_code: 1
+        duration_ms: 660
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 668
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: failed
+        exit_code: 1
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: failed
+        exit_code: 1
+        duration_ms: 661
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: failed
+        exit_code: 1
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: failed
+        exit_code: 1
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: failed
+        exit_code: 1
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: failed
+        exit_code: 1
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: failed
+        exit_code: 1
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: failed
+        exit_code: 1
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: failed
+        exit_code: 1
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: failed
+        exit_code: 1
+        duration_ms: 775
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the hook refuses an edit
+          of items.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: failed
+        exit_code: 1
+        duration_ms: 938
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 1157
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 792
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: failed
+        exit_code: 1
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+    items:
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: Ids follow the order of the items
+        class: new
+        hash: ec975c537ed5b2931c8e9e92b789ac2a489e948abe0d2f2b1bbec9d422fbe186
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: A rename keeps the id
+        class: new
+        hash: 39b0cee3361dfa548605197cb256c301a6c16a961ce3f465857e99d87601fb30
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: Serves names an id
+        class: new
+        hash: 2e7503d3f76a642d830ada0440f9dae710332332ce9d53bc020c367fade5a67c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: An old-format capability
+        class: new
+        hash: 5f27940e7cf26197935c7579a764664d40345262e564ac8fcdde1f9cc94fb3a3
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: A removal writes items.yaml
+        class: new
+        hash: 9431e01d3c80912e871d61a4fff6c8b9f061ba6d5d4415b72c391efebf88fc6c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item shows its state
+        name: show prints the state
+        class: new
+        hash: 879da9a6b5a5cf674e9402e061cba80dc510e55b34f7ec8979767780f0c3b253
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item shows its state
+        name: status names what the change does
+        class: new
+        hash: ea9fc6da696af1be77107a8facdcb5f3d34f96b4c7ad75c77e60a945d9136ff8
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A change that keeps an item's promise is a revision without a question
+        name: Rename, whitespace and checks
+        class: new
+        hash: 1ffedc0b94668cb7bdb4dcefc6bcae5ff0ac33bb0a2b7b0cdb876da2ebec0e47
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A change that keeps an item's promise is a revision without a question
+        name: Carried words
+        class: new
+        hash: 279eee776536124aa0629d365694e1c5d743c0bc9f47efe411d5499e002be247
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: An unnamed supersede
+        class: new
+        hash: 616219f5d10978447a52ad96864b5b8c90a2f6283e30f69de8e64e92d31f7479
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: A named id that does not fit
+        class: new
+        hash: cd38ca971548c88743fcb4cfa77ced42d49fcf5d42e6e378a86ea49ca271582e
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: items is approved
+        class: new
+        hash: e9d7e1817597ae6633ae80556026c99ffc397e947b5a5a0bfbf8ae93e3450e6f
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: The approve summary
+        class: new
+        hash: 47d13f379c546e3898e491a672df2f5aaf6f3d59cc39abadb1d70783a890c1de
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Serves changes
+        class: new
+        hash: 658f21d6327cadcff092165e841ff4953424dfff031d15d3f8754949ea8b084d
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Its outcome is superseded
+        class: new
+        hash: b71fcf988ebf062860937f13ff8bcc70424a2a160dfa75f7d0ad5a52d133a98a
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Fidelity lists criteria
+        class: new
+        hash: 982582315fbd49f7e9ccc8f9288fbc9b24b944f4fa49709a136f179962ce1a6e
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An ended item is shown by its id
+        name: A superseded outcome
+        class: new
+        hash: 403e8c7e7ebf942e3b3052383fb124c10b7acd891083bd18ac6388245c50898c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An ended item is shown by its id
+        name: A later archive keeps it
+        class: new
+        hash: 4c5dc13c157e0f7fcfb78ca264867e17ad9376038e5f624861b521226ee460ec
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: The documentation describes ids and states
+        name: The pages
+        class: new
+        hash: 7494d929432a7af074fcd1566b70601b564847930273cc17d947b533a0e90f04
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: No promise changes unseen
+        class: new
+        hash: 7c73804b44dfb890d43bdbe78006421299bf7489d538ba5631b5b197484343c7
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Ids and states change only through archive
+        class: new
+        hash: 69b609c228fe134a878d2ecc17a12cf77069082e5d30d5e8b191a8929d87e4f0
+        red: false
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Ids are never reused
+        class: new
+        hash: 8f5aec840b3d7b536047baf6d3446bb94c6e74993525042661a9950eb09a783f
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Introducing ids decides nothing again
+        class: new
+        hash: 0a0c452cc3f833c510679ab0323d80b0cc4a02d4e199819ff29fb3ef4d474183
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Decisions keep their records
+        class: new
+        hash: 6ae1bff105ee9d64d4113f26e595ca9a082bebda461656fae58424a387b61333
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Records only grow
+        class: new
+        hash: e079908dacd7a5f911a8cb4c50429dafb7797aa80659ec06abd96515d3178511
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Nothing new for a person to do
+        class: baseline
+        hash: 6d0aeda99e6b93bd6eae1f8e99340937ce352b5369bf18d28b031068cd5f29cc
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 60de2eba46be9f47cd3f22bba370690a6f3625303630d3db22cb6c1e263c88c6
+        red: true
+  - n: 2
+    kind: red
+    commit: bb3ae3e4dc78410661ee11835e68d0e683f6fa6b
+    clean: true
+    at: 2026-12-15T08:50:41.760Z
+    by: verify
+    intent: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979
+    spec: 35107ddb2eda8f6cf6b856e5019d7d11adea4e2e59c1a3fd50d1eb6175deddea
+    checks: 26
+    passed: 2
+    failed: 24
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: failed
+        exit_code: 1
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: failed
+        exit_code: 1
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: failed
+        exit_code: 1
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: failed
+        exit_code: 1
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: failed
+        exit_code: 1
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: failed
+        exit_code: 1
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: failed
+        exit_code: 1
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: failed
+        exit_code: 1
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: failed
+        exit_code: 1
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: failed
+        exit_code: 1
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: failed
+        exit_code: 1
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: failed
+        exit_code: 1
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: failed
+        exit_code: 1
+        duration_ms: 620
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: failed
+        exit_code: 1
+        duration_ms: 761
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: failed
+        exit_code: 1
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: failed
+        exit_code: 1
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 606
+        tests: 1
+    items:
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: Ids follow the order of the items
+        class: new
+        hash: ec975c537ed5b2931c8e9e92b789ac2a489e948abe0d2f2b1bbec9d422fbe186
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: A rename keeps the id
+        class: new
+        hash: 39b0cee3361dfa548605197cb256c301a6c16a961ce3f465857e99d87601fb30
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: Serves names an id
+        class: new
+        hash: 2e7503d3f76a642d830ada0440f9dae710332332ce9d53bc020c367fade5a67c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: An old-format capability
+        class: new
+        hash: 5f27940e7cf26197935c7579a764664d40345262e564ac8fcdde1f9cc94fb3a3
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item of a current-format capability has an id that a rename keeps
+        name: A removal writes items.yaml
+        class: new
+        hash: 9431e01d3c80912e871d61a4fff6c8b9f061ba6d5d4415b72c391efebf88fc6c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item shows its state
+        name: show prints the state
+        class: new
+        hash: 879da9a6b5a5cf674e9402e061cba80dc510e55b34f7ec8979767780f0c3b253
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: Each item shows its state
+        name: status names what the change does
+        class: new
+        hash: ea9fc6da696af1be77107a8facdcb5f3d34f96b4c7ad75c77e60a945d9136ff8
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A change that keeps an item's promise is a revision without a question
+        name: Rename, whitespace and checks
+        class: new
+        hash: 1ffedc0b94668cb7bdb4dcefc6bcae5ff0ac33bb0a2b7b0cdb876da2ebec0e47
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A change that keeps an item's promise is a revision without a question
+        name: Carried words
+        class: new
+        hash: 279eee776536124aa0629d365694e1c5d743c0bc9f47efe411d5499e002be247
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: An unnamed supersede
+        class: new
+        hash: 616219f5d10978447a52ad96864b5b8c90a2f6283e30f69de8e64e92d31f7479
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: A named id that does not fit
+        class: new
+        hash: cd38ca971548c88743fcb4cfa77ced42d49fcf5d42e6e378a86ea49ca271582e
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: items is approved
+        class: new
+        hash: e9d7e1817597ae6633ae80556026c99ffc397e947b5a5a0bfbf8ae93e3450e6f
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede or removal of an intent item is named in change.yaml and
+          shown at approve
+        name: The approve summary
+        class: new
+        hash: 47d13f379c546e3898e491a672df2f5aaf6f3d59cc39abadb1d70783a890c1de
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Serves changes
+        class: new
+        hash: 658f21d6327cadcff092165e841ff4953424dfff031d15d3f8754949ea8b084d
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Its outcome is superseded
+        class: new
+        hash: b71fcf988ebf062860937f13ff8bcc70424a2a160dfa75f7d0ad5a52d133a98a
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A criterion follows the item it serves
+        name: Fidelity lists criteria
+        class: new
+        hash: 982582315fbd49f7e9ccc8f9288fbc9b24b944f4fa49709a136f179962ce1a6e
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An ended item is shown by its id
+        name: A superseded outcome
+        class: new
+        hash: 403e8c7e7ebf942e3b3052383fb124c10b7acd891083bd18ac6388245c50898c
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An ended item is shown by its id
+        name: A later archive keeps it
+        class: new
+        hash: 4c5dc13c157e0f7fcfb78ca264867e17ad9376038e5f624861b521226ee460ec
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: The documentation describes ids and states
+        name: The pages
+        class: new
+        hash: 7494d929432a7af074fcd1566b70601b564847930273cc17d947b533a0e90f04
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: No promise changes unseen
+        class: new
+        hash: 7c73804b44dfb890d43bdbe78006421299bf7489d538ba5631b5b197484343c7
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Ids and states change only through archive
+        class: new
+        hash: 742af5bdd2e955f37f035f7ebf0310f3aeea0481516fe0206fbbea61dc803f07
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Ids are never reused
+        class: new
+        hash: 8f5aec840b3d7b536047baf6d3446bb94c6e74993525042661a9950eb09a783f
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Introducing ids decides nothing again
+        class: new
+        hash: 0a0c452cc3f833c510679ab0323d80b0cc4a02d4e199819ff29fb3ef4d474183
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Decisions keep their records
+        class: new
+        hash: 6ae1bff105ee9d64d4113f26e595ca9a082bebda461656fae58424a387b61333
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Records only grow
+        class: new
+        hash: e079908dacd7a5f911a8cb4c50429dafb7797aa80659ec06abd96515d3178511
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: Nothing new for a person to do
+        class: baseline
+        hash: 6d0aeda99e6b93bd6eae1f8e99340937ce352b5369bf18d28b031068cd5f29cc
+        red: true
+      - capability: item-states
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 60de2eba46be9f47cd3f22bba370690a6f3625303630d3db22cb6c1e263c88c6
+        red: true
+  - n: 3
+    at: 2026-12-15T10:05:27.720Z
+    by: verify
+    intent: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979
+    spec: 35107ddb2eda8f6cf6b856e5019d7d11adea4e2e59c1a3fd50d1eb6175deddea
+    state: 0da0f141fe330bf3756d48ccbb1a3c53ecd1fbd87582c55afc1edd7b5518bbc5
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 635
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 643
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 741
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 574
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 656
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 571
+        tests: 1
+  - n: 4
+    at: 2026-12-15T10:16:12.818Z
+    by: verify
+    intent: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979
+    spec: 35107ddb2eda8f6cf6b856e5019d7d11adea4e2e59c1a3fd50d1eb6175deddea
+    state: 958ce852fc3435aae5c0c67298e60ae12d71c30e5c2e54ea37c47d455e4bcd0a
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 1403
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 1306
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1241
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1631
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1496
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 646
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 602
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 795
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 794
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 623
+        tests: 1
+published: 4

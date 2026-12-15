@@ -1,6 +1,7 @@
 import { placeOf } from '../change/load.js';
 import { createHash } from 'node:crypto';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { addedPath, changeDecisions, checkedDecisions, decisionRefusals, decisionsHash } from '../decision/change.js';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
@@ -18,6 +19,7 @@ import { checkedState } from '../verify/state.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
+import { itemRefusals } from '../items/change.js';
 import { verifyChange } from '../verify/verify.js';
 import { missingAdvice, missingLine, noReproduction, redStatus, REPRODUCTION_ADVICE } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -166,7 +168,16 @@ function check(change: Change, now: Date): Checked {
   }
 
   const changeYaml = readBytesIfExists(join(change.dir, 'change.yaml'))?.toString('base64') ?? null;
-  const plan = refusals.length > 0 ? null : publishPlan(change, merged, intents, (capability) => archived.get(capability));
+  // 6. Decisions (`decision-records`): written as the design says, a reversal named in change.yaml.
+  refusals.push(...decisionRefusals(change));
+  // 7. Items (`item-states`): a superseded or removed outcome or constraint is named in change.yaml.
+  refusals.push(...itemRefusals(change, merged));
+  for (const d of changeDecisions(change).decisions) {
+    if (existsSync(join(root, addedPath(d)))) refusals.push(`${addedPath(d)} exists already: decision "${d.name}" would replace a published record`);
+  }
+
+  const plan =
+    refusals.length > 0 ? null : publishPlan(change, merged, intents, (capability) => archived.get(capability), now.toISOString().slice(0, 10));
   const fingerprint = createHash('sha256')
     .update(
       JSON.stringify([
@@ -312,6 +323,8 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     // Contexts (`contexts`): only when the archive writes a context file or moves a capability.
     ...(after.plan !== null && Object.keys(after.plan.contexts).length > 0 ? { contexts: after.plan.contexts } : {}),
     ...(after.plan !== null && Object.keys(after.plan.moves).length > 0 ? { moves: after.plan.moves } : {}),
+    // Decisions (`decision-records`): only when the archive writes or marks a record.
+    ...(after.plan !== null && Object.keys(after.plan.decisions).length > 0 ? { decisions: after.plan.decisions } : {}),
   };
   return { event, ...(accepted ? { accepted } : {}) };
 }
@@ -366,5 +379,7 @@ function reusableRun(change: Change, hashes: Hashes): VerifyRun | undefined {
   const run = latestRun(readRuns(change.dir));
   if (!run || !run.ok || run.checks === 0 || run.state === undefined) return undefined;
   if (run.intent !== hashes.intent || run.spec !== hashes.spec) return undefined;
+  // A run made before a decision in scope was added or changed did not run its checks (decision-records).
+  if (run.decisions !== decisionsHash(checkedDecisions(change))) return undefined;
   return checkedState(change.root, change.id) === run.state ? run : undefined;
 }

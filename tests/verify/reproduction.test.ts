@@ -51,14 +51,14 @@ interface Options {
 }
 
 /** A project with capability `cap` and the archived changes `a` and `b`, and an open change `c1`. */
-function correcting({ spec, intent, corrects = ['a'], bound = true }: Options): string {
+function correcting({ spec, intent, corrects = ['a'], bound = true, extra = '' }: Options & { extra?: string }): string {
   return project({
     'ivk/ledger.jsonl': archived('a') + archived('b'),
     'ivk/intents/cap/intent.md': INTENT_OK,
     'ivk/intents/cap/spec.md': SPEC_S2,
     [`${C}/change.yaml`]:
       'id: c1\nflow: 2\nrisk: standard\nimplementer: agent:test\ncapabilities: [cap]\n' +
-      `${corrects.length > 0 ? `corrects: [${corrects.join(', ')}]\n` : ''}${bound ? 'red: required\n' : ''}`,
+      `${corrects.length > 0 ? `corrects: [${corrects.join(', ')}]\n` : ''}${bound ? 'red: required\n' : ''}${extra}`,
     ...(intent === undefined ? {} : { [`${C}/intents/cap/delta.md`]: intent }),
     ...(spec === undefined ? {} : { [`${C}/specs/cap/delta.md`]: spec }),
   });
@@ -170,6 +170,8 @@ test('a correction that only drops a constraint archives', () => {
   const root = correcting({
     intent: '# Delta: cap\n## REMOVED Constraints\n### Constraint: A\nIt was an over-reach.\n',
     spec: '# Delta: cap\n## REMOVED Constraint Checks\n### Constraint: A\nIts constraint is gone.\n',
+    // A removed constraint is named in change.yaml, which the owner approves (item-states).
+    extra: 'items:\n  remove: [cap#C1]\n',
   });
   approveIntentAs(root, 'c1');
   const v = verify(root);

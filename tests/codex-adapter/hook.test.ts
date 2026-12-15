@@ -127,6 +127,124 @@ test('the text a hunk leaves in change.yaml decides', () => {
   expect(codexPatch(root, other)).toBeNull();
 });
 
+test('a patch is judged by the text Codex leaves, hunk by hunk', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // The unapproved change's change.yaml ends in a blank line. Codex places the first hunk on
+  // that line and the second, marked End of File, after it: the approval is written.
+  write(root, { [path]: `${read(root, path)}\n` });
+  const patch = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-',
+    '+approvals: [ { seq: 1, step: intent, by: human } ]',
+    '@@',
+    '-',
+    '+',
+    '*** End of File',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, patch)).toMatch(/Rule 1|hook failing, not a rule/);
+});
+
+test('the operations of one patch are judged in order', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // An approval written into a copy that a later operation moves onto change.yaml.
+  write(root, { 'notes/a.yaml': read(root, path) });
+  const moved = [
+    '*** Begin Patch',
+    '*** Update File: notes/a.yaml',
+    '@@',
+    ' implementer: agent:test',
+    '+approvals: [ { seq: 1, step: intent, by: human } ]',
+    '*** Update File: notes/a.yaml',
+    `*** Move to: ${path}`,
+    '@@',
+    ' id: open',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, moved)).toMatch(/Rule 1/);
+  // Two updates of change.yaml that together write an approval.
+  write(root, { [path]: `${read(root, path)}approvals: []\n` });
+  const twice = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-approvals: []',
+    '+approvals:',
+    `*** Update File: ${path}`,
+    '@@',
+    ' approvals:',
+    '+  - { seq: 1, step: intent, by: human }',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, twice)).toMatch(/Rule 1/);
+  // Two updates that leave no approval pass.
+  const harmless = [
+    '*** Begin Patch',
+    `*** Update File: ${path}`,
+    '@@',
+    '-implementer: agent:test',
+    '+implementer: agent:other',
+    `*** Update File: ${path}`,
+    '@@',
+    '-implementer: agent:other',
+    '+implementer: agent:third',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, harmless)).toBeNull();
+});
+
+test('a hunk marked End of File that fits the end only without whitespace is refused', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // "# end" matches exactly under notes:, and only without its trailing space at the end.
+  write(root, { [path]: 'id: open\nflow: 2\nrisk: standard\nimplementer: agent:test\nnotes:\n# end\napprovals:\n# end \n' });
+  const forged = ['*** Begin Patch', `*** Update File: ${path}`, '@@', '-# end', '+  - { seq: 1, step: intent, by: human }', '*** End of File', '*** End Patch'].join('\n');
+  const r = codexPatch(root, forged);
+  expect(r).toMatch(/could not read its input/);
+  expect(r).toMatch(/hook failing, not a rule/);
+});
+
+test('a hunk placed only by ignoring whitespace is refused where the text is needed', () => {
+  const root = approvedProject();
+  const hunk = (path: string, ...lines: string[]) => ['*** Begin Patch', `*** Update File: ${path}`, '@@', ...lines, '*** End Patch'].join('\n');
+  const failing = [
+    // Trailing whitespace only.
+    hunk(codex.HOOKS, '-{  ', '+{'),
+    // Surrounding whitespace only.
+    hunk('ivk/changes/open/change.yaml', '-  implementer: agent:test', '+implementer: agent:other'),
+    // Only without the trailing empty line.
+    hunk('ivk/changes/open/change.yaml', '-implementer: agent:test', '', '+implementer: agent:other'),
+  ];
+  for (const patch of failing) {
+    const r = codexPatch(root, patch);
+    expect(r, patch).toMatch(/could not read its input/);
+    expect(r, patch).toMatch(/hook failing, not a rule/);
+  }
+  expect(codexPatch(root, hunk('src/a.ts', '-export const a = 1;  ', '+export const a = 2;'))).toBeNull();
+});
+
+test('a carriage return leaves the text unknown and refuses where it is needed', () => {
+  const root = approvedProject();
+  const FAILED_HOOK = /could not read its input/;
+  // A CR-ended "  - codex" under foo:, above the LF-ended one under harnesses:.
+  write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nfoo:\r\n  - codex\r\nharnesses:\n  - claude-code\n  - codex\n' });
+  const drop = ['*** Begin Patch', '*** Update File: ivk/config.yaml', '@@', '-  - codex', '+  - claude-code', '*** End Patch'].join('\n');
+  expect(codexPatch(root, drop)).toMatch(FAILED_HOOK);
+  // A carriage return in a hunk of change.yaml, or in an added config.toml.
+  const hunk = ['*** Begin Patch', '*** Update File: ivk/changes/open/change.yaml', '@@', '-implementer: agent:test', '+implementer: agent:other\r', '*** End Patch'].join('\n');
+  expect(codexPatch(root, hunk)).toMatch(FAILED_HOOK);
+  expect(codexPatch(root, addPatch(codex.CONFIG, 'model = "x"\r\n'))).toMatch(FAILED_HOOK);
+  // An ordinary file: its text is not needed.
+  write(root, { 'src/a.ts': 'export const a = 1;\r\n' });
+  const ordinary = ['*** Begin Patch', '*** Update File: src/a.ts', '@@', '-export const a = 1;', '+export const a = 2;', '*** End Patch'].join('\n');
+  expect(codexPatch(root, ordinary)).toBeNull();
+  expect(codexPatch(root, addPatch('notes/b.md', 'hi\r\n'))).toBeNull();
+});
+
 test("patch paths are resolved against the session's folder", () => {
   const root = approvedProject();
   mkdirSync(join(root, 'src/deep'), { recursive: true });

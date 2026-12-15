@@ -58,7 +58,9 @@ project exits `2`. The findings:
   under `ivk/`, a zone path or a hook file, or from a folder on the way to one, only in upper
   and lower case or in Unicode form, or lies in a zone only once folded. Only a folder or file
   name that is new on the pull request makes a double, so a project that already holds one
-  is not stuck. The finding names both paths, and the label does not cover it;
+  is not stuck. A path that lies under `ivk/intents/` or `ivk/contexts/` only once folded is
+  a double of that folder even when the base has neither. The finding names both paths, and
+  the label does not cover it;
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
   from the archive and the base, with the code `ivk archive` uses, or is missing. The finding
   names each fact with the value in the line and the value worked out, and the label does
@@ -158,8 +160,16 @@ The guard judges `ivk/contexts/` as it judges `ivk/intents/`: a context file or 
 capability file there that no archive of the pull request writes is a finding (rule C),
 the bench copies the contexts and applies what each archive writes, moves included, and
 compares every path it wrote or removed (rule K), and the ledger line's `contexts`,
-`moves` and `content.<capability>.context` are worked out again (rule N). A change's
+`moves` and `content.<capability>.context` are worked out again (rule N). A capability has
+one canonical place: a copy of an archived capability anywhere but where the bench puts it,
+in the flat layout or in another context, is a finding too. A change's
 `contexts/` is an approved file like its `intents/`. See [contexts](../contexts.md).
+
+[Decision records](../decisions.md) are judged the same way: a record under `ivk/decisions/`
+or a context's `decisions/` that changed is a finding (rule C) unless an archive of the pull
+request writes it (a decision of its `design.md`) or marks it (named under `decisions:` in its
+`change.yaml`); the bench writes the records as `archive` does and compares them (rule K),
+and the ledger line's `decisions` is worked out again (rule N).
 
 ## A move of the project folder
 

@@ -99,6 +99,16 @@ export interface Change {
   place?: Record<string, string | null>;
   /** `place:` as written, for the approval hash; `undefined` when absent. */
   placeValue?: unknown;
+  /**
+   * The decisions the change supersedes and removes, from `decisions:` (`decision-records`):
+   * names as written. Absent or empty when the key is absent.
+   */
+  reversals?: Reversals;
+  /**
+   * The outcomes and constraints the change supersedes and removes, from `items:` (`item-states`):
+   * ids written in full, `<capability>#<id>`. Absent or empty when the key is absent.
+   */
+  itemReversals?: Reversals;
   /** The well-formed risk statements, from `risk_statements:` (stored-risk); absent reads as none. */
   riskStatements?: RiskStatement[];
   /** `risk_statements:` as written, for the approval hash and `validate`; `undefined` when absent. */
@@ -237,6 +247,8 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
     place: flow === 2 ? readPlace(data.place, label) : {},
     placeValue: flow === 2 ? data.place : undefined,
+    reversals: flow === 2 ? readReversals(data.decisions, label) : { supersede: [], remove: [] },
+    itemReversals: flow === 2 ? readReversals(data.items, label, 'items', 'ids, <capability>#<id>') : { supersede: [], remove: [] },
     riskStatements: flow === 2 ? readRiskStatements(data.risk_statements) : [],
     riskStatementsValue: flow === 2 ? data.risk_statements : undefined,
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
@@ -244,6 +256,43 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     red: flow === 2 && data.red !== undefined && data.red !== null ? asText(data.red) : null,
     doc,
   };
+}
+
+/** The decisions a change supersedes and removes (`decisions:` in change.yaml). */
+export interface Reversals {
+  supersede: string[];
+  remove: string[];
+}
+
+/** What a change supersedes and removes; both empty for a change built without `decisions:`. */
+export function reversalsOf(change: Pick<Change, 'reversals'>): Reversals {
+  return change.reversals ?? { supersede: [], remove: [] };
+}
+
+/** What a change supersedes and removes of its items (`items:` in change.yaml, `item-states`); both empty without the key. */
+export function itemReversalsOf(change: Pick<Change, 'itemReversals'>): Reversals {
+  return change.itemReversals ?? { supersede: [], remove: [] };
+}
+
+/**
+ * `decisions:` of a change: a map with `supersede` and `remove`, each a list of decision names;
+ * or, as `items:`, of ids.
+ */
+function readReversals(value: unknown, label: string, field = 'decisions', what = 'decision names'): Reversals {
+  const none: Reversals = { supersede: [], remove: [] };
+  if (value === undefined || value === null) return none;
+  const hint = fileHint(label, `make ${field}: a map with supersede: and remove:, each a list of ${what}`);
+  if (typeof value !== 'object' || Array.isArray(value)) throw new UsageError(`${field}: in ${label} must be a map`, hint);
+  const out: Reversals = { supersede: [], remove: [] };
+  for (const [key, names] of Object.entries(value as Record<string, unknown>)) {
+    if (key !== 'supersede' && key !== 'remove') throw new UsageError(`Unknown key "${key}" under ${field}: in ${label}`, hint);
+    if (names === null || names === undefined) continue;
+    if (!Array.isArray(names) || names.some((n) => typeof n !== 'string' || n.trim() === '')) {
+      throw new UsageError(`${field}.${key} in ${label} must be a list of ${what}`, hint);
+    }
+    out[key] = (names as string[]).map((n) => n.trim());
+  }
+  return out;
 }
 
 /** `place:` of a change: a map from capability name to a context name, or null for the flat layout. */

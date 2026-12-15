@@ -1,4 +1,6 @@
 import { inheritedShowLines, inheritedValue } from '../rules/display.js';
+import { reasonsFor } from '../decision/rules.js';
+import { isRuleSetName } from '../rules/sets.js';
 import { capabilityContextLines, contextsLine, termsOf } from '../context/display.js';
 import { contextOf } from '../context/layout.js';
 import { existsSync } from 'node:fs';
@@ -22,6 +24,9 @@ import {
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { type RiskPolicy, riskPolicy } from '../risk-policy.js';
 import { agentNext } from '../hints.js';
+import { canonicalEntries } from '../change/capabilities.js';
+import { canonicalIds, mergedIds, withIds } from '../items/change.js';
+import { bodyOf, fileItems, type ItemEntry, parseId } from '../items/entries.js';
 import { hintIssue } from '../issue-hints.js';
 
 export interface ShowOptions {
@@ -46,6 +51,23 @@ function capabilityText(root: string, name: string): string | null {
 
 function isOpenChange(root: string, name: string): boolean {
   return isChangeId(name) && existsSync(join(changesDir(root), name, 'change.yaml'));
+}
+
+/**
+ * The lines of a rule set with, after the line of each rule, the current decisions that
+ * give its reason (decision-records): `Reason: decision <name> (ivk decisions --all)`.
+ */
+function withRuleReasons(root: string, set: string, items: Array<{ name: string }>, lines: string[]): string[] {
+  const out = [...lines];
+  for (const item of items) {
+    const reasons = reasonsFor(root, set, item.name);
+    if (reasons.length === 0) continue;
+    const at = out.findIndex((line) => line.trimEnd().replace(/  \[[OCR]\d+, [a-z]+\]$/, '').endsWith(item.name));
+    if (at === -1) continue;
+    const indent = `${/^\s*/.exec(out[at])![0]}  `;
+    out.splice(at + 1, 0, ...reasons.map((p) => `${indent}Reason: decision ${p.record.name} (ivk decisions --all)`));
+  }
+  return out;
 }
 
 /** The outline of an old-format intent, whose items have no marker. */
@@ -96,7 +118,12 @@ function redLabelsOf(status: RedStatus, capability: string): RedLabels {
 }
 
 type ClassedOutlineItem = IntentOutlineItem &
-  Classed & { scenarios: Array<IntentOutlineItem['scenarios'][number] & Classed> };
+  Classed & {
+    scenarios: Array<IntentOutlineItem['scenarios'][number] & Classed>;
+    /** Its id and state, on a canonical capability (`item-states`). */
+    id?: string;
+    state?: string;
+  };
 
 /** A capability of a change, or a canonical capability in the intent-driven format. */
 interface Block2 {
@@ -106,6 +133,8 @@ interface Block2 {
   items: ClassedOutlineItem[];
   /** The project sections of the intent the risk policy names, with their text; absent when there are none. */
   sections?: Array<{ name: string; text: string }>;
+  /** One line per superseded or removed item of a canonical capability (`item-states`). */
+  ended?: string[];
 }
 
 /** `{ sections }` for an intent's project sections, or nothing when it has none. */
@@ -164,7 +193,7 @@ const view = ({ source, file, issues }: MergedFile, root: string): FileView => (
  * cannot be trusted, so the canonical outline is shown unmarked, with the issues; a
  * spec with errors, or none yet, leaves its criteria out and the intent is still shown.
  */
-function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = new Map()): Block2 {
+function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = new Map(), ids?: ReadonlyMap<string, string>): Block2 {
   const policy = riskPolicy(root);
   const canonicalIntent =
     merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
@@ -176,7 +205,7 @@ function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = ne
     : intentChangeOutline(
         { intent: canonicalIntent, spec: specUsable ? canonicalSpec : null },
         {
-          intent: parseIntentFile(merged.intent.text!),
+          intent: withIds(parseIntentFile(merged.intent.text!), ids),
           spec: specUsable ? parseSpec(merged.spec.text!) : null,
         },
       );
@@ -201,12 +230,12 @@ function block2Lines(block: Block2): string[] {
     }),
   ).flat();
   const items = block.items.flatMap((item) => [
-    `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}`,
+    `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}${item.id === undefined ? '' : `  [${item.id}, ${item.state}]`}`,
     ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}${classLabel(s)}`),
   ]);
   const first = (text: string) => (text.split(/\r?\n[ \t]*\r?\n/)[0] ?? '').replace(/\s+/g, ' ').trim();
   const sections = (block.sections ?? []).map((s) => `  Section: ${s.name}: ${first(s.text) || '(empty)'}`);
-  return [block.capability, ...issues, ...items, ...sections];
+  return [block.capability, ...issues, ...items, ...sections, ...(block.ended ?? [])];
 }
 
 /**
@@ -217,6 +246,11 @@ export function runShow(opts: ShowOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
     const name = opts.name;
+    // One item by its id (`item-states`): <capability>#<id>.
+    if (name.includes('#')) {
+      const item = itemByIdLines(root, name);
+      return { exitCode: 0, stdout: opts.json ? JSON.stringify(item.value, null, 2) : item.lines.join('\n'), stderr: '' };
+    }
     const canonical = capabilityText(root, name);
     const lines: string[] = [];
     let value;
@@ -227,7 +261,7 @@ export function runShow(opts: ShowOptions): CommandResult {
       const change = loadChange(root, name);
       const merged = mergedCapabilities(change);
       const red = redStatus(change, merged);
-      const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability)));
+      const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability), mergedIds(change, m)));
       const contexts = contextsLine(change);
       if (contexts !== null) lines.push(contexts);
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
@@ -236,13 +270,15 @@ export function runShow(opts: ShowOptions): CommandResult {
       value = { kind: 'change', name, capabilities: blocks, ...(rules === undefined ? {} : { rules }) };
     } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
       const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
+      const entries = canonicalEntries(root, name);
       const block: Block2 = {
         capability: name,
-        items: intentOutline(parseIntentFile(canonical), spec === null ? null : parseSpec(spec)),
+        items: withEntries(intentOutline(withIds(parseIntentFile(canonical), canonicalIds(root, name)), spec === null ? null : parseSpec(spec)), entries),
         ...sectionsOf(canonical, riskPolicy(root)),
+        ended: endedLines(name, entries),
       };
       const [title, ...rest] = block2Lines(block);
-      lines.push(title, ...capabilityContextLines(root, name), ...rest);
+      lines.push(title, ...capabilityContextLines(root, name), ...(isRuleSetName(name) ? withRuleReasons(root, name, block.items, rest) : rest));
       const context = contextOf(root, name);
       value = {
         kind: 'capability',
@@ -263,4 +299,56 @@ export function runShow(opts: ShowOptions): CommandResult {
 
     return { exitCode: 0, stdout: opts.json ? JSON.stringify(value, null, 2) : lines.join('\n'), stderr: '' };
   });
+}
+
+/** The outline with each item's id and state, where an active entry of its kind has its name (`item-states`). */
+function withEntries(items: IntentOutlineItem[], entries: ItemEntry[]): ClassedOutlineItem[] {
+  return items.map((item) => {
+    const entry = entries.find((e) => e.state === 'active' && e.kind === item.kind && e.name.toLowerCase() === item.name.toLowerCase());
+    return entry === undefined ? item : { ...item, id: entry.id, state: entry.state };
+  });
+}
+
+const ENTRY_LABEL: Record<string, string> = { outcome: 'Outcome', constraint: 'Constraint', criterion: 'Criterion', decision: 'Decision' };
+
+/** One line per superseded or removed item of a capability, with what ended it. */
+function endedLines(capability: string, entries: ItemEntry[]): string[] {
+  return entries
+    .filter((e) => e.state !== 'active')
+    .map((e) => {
+      const why = e.state === 'superseded' ? `superseded by ${capability}#${e.successor ?? '?'}` : 'removed';
+      return `  ${e.id} ${ENTRY_LABEL[e.kind]}: ${e.name}  [${why}${e.ended_by === undefined ? '' : ` in change ${e.ended_by}`}]`;
+    });
+}
+
+/** `show <capability>#<id>`: the item with its state, its text and, once ended, what ended it. */
+function itemByIdLines(root: string, name: string): { lines: string[]; value: unknown } {
+  const at = name.indexOf('#');
+  const capability = name.slice(0, at);
+  const id = parseId(name.slice(at + 1));
+  const intent = capabilityText(root, capability);
+  const entries = intent === null ? [] : canonicalEntries(root, capability);
+  const entry = id === null ? undefined : entries.find((e) => e.id === id.id);
+  if (entry === undefined) {
+    throw new UsageError(
+      `No item "${name}"`,
+      agentNext(`name an item of a canonical capability in the current format as <capability>#<id> (ivk show ${capability || '<capability>'} lists the ids)`),
+    );
+  }
+  const spec = readIfExists(join(canonicalDir(root, capability), 'spec.md'));
+  const text =
+    entry.state === 'active'
+      ? bodyOf(fileItems(intent, spec).find((i) => i.kind === entry.kind && i.name.toLowerCase() === entry.name.toLowerCase())?.text ?? '')
+      : (entry.text ?? '');
+  const successor = entry.successor === undefined ? undefined : entries.find((e) => e.id === entry.successor);
+  const lines = [
+    `${capability}#${entry.id} ${ENTRY_LABEL[entry.kind]}: ${entry.name}`,
+    `State: ${entry.state}`,
+    ...(entry.since === undefined ? [] : [`Since: change ${entry.since}`]),
+    ...(entry.ended_by === undefined ? [] : [`Ended by: change ${entry.ended_by}`]),
+    ...(entry.successor === undefined ? [] : [`Successor: ${capability}#${entry.successor}${successor ? ` "${successor.name}"` : ''}`]),
+    '',
+    text,
+  ];
+  return { lines, value: { item: `${capability}#${entry.id}`, capability, ...entry, text } };
 }
