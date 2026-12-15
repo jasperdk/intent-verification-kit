@@ -1,0 +1,926 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 391b40e8346671863a35bdfbabd9f492f90dd365
+    clean: true
+    at: 2026-12-15T15:24:04.961Z
+    by: verify
+    intent: 130725aa666a4943048917853175bc49fd680cfad57d7accf1d07fcf8ed52a08
+    spec: cf7d7f3784d256e8501889f24f34d45aa43a69267d74cb517b446b6b75a0baac
+    checks: 34
+    passed: 5
+    failed: 29
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the README gives
+          the purpose, the rules, the capabilities by context and the current
+          decisions, in that order"
+        status: failed
+        exit_code: 1
+        duration_ms: 2410
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a superseded
+          decision is not listed"
+        status: failed
+        exit_code: 1
+        duration_ms: 755
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "each entry links
+          to the file it comes from"
+        status: failed
+        exit_code: 1
+        duration_ms: 807
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a capability's
+          line is the first sentence of its intent"
+        status: failed
+        exit_code: 1
+        duration_ms: 738
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a first sentence
+          of 200 characters is kept and a longer one is cut at a word"
+        status: failed
+        exit_code: 1
+        duration_ms: 722
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the purpose is
+          the Intent section of the project rule set, as written"
+        status: failed
+        exit_code: 1
+        duration_ms: 721
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "without a
+          project rule set the README says where the purpose is written"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init creates the
+          README with the other project files"
+        status: failed
+        exit_code: 1
+        duration_ms: 713
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init rewrites a
+          stale README and says so, and leaves a current one"
+        status: failed
+        exit_code: 1
+        duration_ms: 708
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init --dry-run and
+          --json list the README"
+        status: failed
+        exit_code: 1
+        duration_ms: 702
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init leaves a
+          README that ivk did not write"
+        status: failed
+        exit_code: 1
+        duration_ms: 748
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init names the
+          merge=union line when .gitattributes lacks it"
+        status: failed
+        exit_code: 1
+        duration_ms: 692
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive
+          rewrites the README from the canonical files it leaves"
+        status: failed
+        exit_code: 1
+        duration_ms: 785
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive --undo
+          rewrites the README from the canonical files it restores"
+        status: failed
+        exit_code: 1
+        duration_ms: 952
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive leaves
+          a README of another format as it is and says so"
+        status: failed
+        exit_code: 1
+        duration_ms: 810
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/report.test.ts -t "status tells the
+          agent to run init when the README has an older format"
+        status: failed
+        exit_code: 1
+        duration_ms: 796
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/render.test.ts -t "two projects
+          with the same canonical files at different paths and times get the
+          same README"
+        status: failed
+        exit_code: 1
+        duration_ms: 770
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/project-readme/render.test.ts -t "format 1: the
+          README of the fixture project"'
+        status: failed
+        exit_code: 1
+        duration_ms: 777
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate warns
+          about a stale, a missing and an older-format README and names ivk
+          init"
+        status: failed
+        exit_code: 1
+        duration_ms: 820
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate reports
+          nothing about a current README"
+        status: failed
+        exit_code: 1
+        duration_ms: 772
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the hook
+          refuses an edit of the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 825
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a pull request that edits the README by hand"
+        status: failed
+        exit_code: 1
+        duration_ms: 745
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard
+          accepts a README the archive wrote, and one left unchanged"
+        status: failed
+        exit_code: 1
+        duration_ms: 760
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a README the base branch's tool does not write and says to rewrite it
+          after the change is merged"
+        status: failed
+        exit_code: 1
+        duration_ms: 735
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/init.test.ts -t "the instructions
+          block tells agents to read ivk/README.md"
+        status: failed
+        exit_code: 1
+        duration_ms: 680
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/project-readme/docs.test.ts -t "the documentation
+          describes the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "an empty project
+          gets a README that says each part is empty, and validate passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 744
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "writing the
+          README closes no gate and changes no ledger line"
+        status: failed
+        exit_code: 1
+        duration_ms: 821
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/decisions/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 3
+      - command: npx vitest run tests/contexts/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1316
+        tests: 12
+      - command: npx vitest run tests/inherited-rules/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 905
+        tests: 3
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 807
+        tests: 0
+    items:
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: A project with every part
+        class: new
+        hash: 1648f812cb2158a410d6845080b61925a27bde71d10ef50af75f5647775ccaba
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: A superseded decision
+        class: new
+        hash: 7783d2f8bb36008d93ce670b431f959e58c585a0a97729c1ba8e0a94848953aa
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: Links
+        class: new
+        hash: c11ca631c2a7396fd354e8d409b71d13ea5cf59a2c1e2c3eff88c0e4037cca52
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: The first sentence
+        class: new
+        hash: 1b4ab97879301e8cb90e3430115ea616b7d0e0e944a658504f64a0dac5787d76
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: The length limit
+        class: new
+        hash: f9150f054cdbbd155f986af2610603a65f0aec483a4261578b1f2ea6e3d6f5f9
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The purpose is the Intent section of the project rule set
+        name: A project rule set
+        class: new
+        hash: 83cc65f8cedfb6aef36c46b264c3869c95dfc2d04c74109c99d45e882d3ccab0
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The purpose is the Intent section of the project rule set
+        name: No project rule set
+        class: new
+        hash: ab9f7caf545e947c181b63a3e16ba5c190c67cecd159fb2648b10025790971d1
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init in a new folder
+        class: new
+        hash: 03aabb91c37ffdb138d93e45922c323ebdd771bb477cbe8cd0d2d297b521ee25
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init again
+        class: new
+        hash: c44c08a2a755dc472ac5647ee742e34c6d1810f96f98454cb5493de1b06b1b25
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init shows what it would do
+        class: new
+        hash: a416b2706b37fec699a08d2b6a711fd2a933457ed5afd360748b5a79df1d3df4
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: A README ivk did not write
+        class: new
+        hash: 66f8e5940ff2507230f98d0f705e4de9e5cbf63e88815af29686e6b6465e6205
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: The merge line
+        class: new
+        hash: 5b21163480f5a2fb654d680cd298823579ad9237d7616e92a76c9070d4559ef2
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Archive
+        class: new
+        hash: 32d34c21a178d66f0edfe9a2e8b302fa6979e4cde548622bdec16d1a02ab6f67
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Undo
+        class: new
+        hash: 95c08ae7d530e56332369caa1ea2c977c5eee8a9065fc29f28a06ffcd68d1770
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Archive and another format
+        class: new
+        hash: ea6d6afcccae15efc7d04a22fa8b91b7cf9fef7a52c84febb0dec015e8e26260
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: status after a format change
+        class: new
+        hash: d885bc6b9e1b38a0ea9caa19bf74bf3af699197cd4c2d6893414e65b8126e60b
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Nothing of a machine
+        class: new
+        hash: b713206fafccdd52e4b7d8bbf8526163354cdf7c15195af149665e1e653ce1b1
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Format 1
+        class: new
+        hash: 5c9b9eae79c63079022978b8a2a9b587bdcf4ea4ff102a0700a27b7ae8e1b52f
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: validate warns about a README that is not current
+        name: Missing, stale and older
+        class: new
+        hash: 07434a5e96e54da72c72d901fc999d7186f61a1b2d03136a788fa6b30e8da268
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: validate warns about a README that is not current
+        name: Current
+        class: new
+        hash: 680c19eaa6cdfdb113531034943d50adffb67d243babc7f026a3aabea18ea220
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: The hook
+        class: new
+        hash: 82dc1ef55e53a5152ad7718dcdfe220f3280ded97960a5b067189b15746cb5a4
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: A hand edit
+        class: new
+        hash: 148ef758fa416d43c934cabdc25d1ebb07a330249899370ccaa07e1641e7d9c7
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: Written by archive, or left alone
+        class: new
+        hash: 286d44888261603af71828999f593973acefec3b55e769879cfd7d2f846edf9c
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: A newer format
+        class: new
+        hash: c467da29e48dd18395ad93dbcbe80036eea557185502518c803e35ea8797a55a
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The instructions block points agents to the README
+        name: The block
+        class: new
+        hash: 8b0227123c85515fb8e6ea2c2d90b97e9763d152a83f9c753eaa34470e6853f6
+        red: false
+      - capability: project-readme
+        kind: scenario
+        criterion: The documentation describes the README
+        name: The pages
+        class: new
+        hash: b36ef39d67a80d4f663572a15ddd3277745038281d041118381b954592681e64
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: An empty project gets a valid README
+        class: new
+        hash: 86b500727867978562df47bbaa26528eb2b0861185f58d8b979481b6bd7d8cfc
+        red: false
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: No new step for a person
+        class: baseline
+        hash: e44968f69839947b9afe97556ea59beb367872f9c8adbcfed698567c74f6d6cb
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: Decisions already made keep their state
+        class: new
+        hash: 9f7d1e6888d43b7bd3010d38d9bca8ad16a929231500d7d2c54fb3faed845d6b
+        red: false
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: Nothing gets weaker
+        class: baseline
+        hash: 3cc7f59633386c9bda895fdd944721767a6cb06b33411e7d316cdcfbcd583ddd
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: b27c8d095effc7d4c691a69c272eac7f545a183b9ea07561fbe32f72a932f845
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: The project README is derived, never a source
+        class: decision
+        hash: 0df2b4a093e9414427451a59bb9e9f1e05104ad2f16949d0988b8e2511d96c53
+        red: true
+  - n: 2
+    kind: red
+    commit: a3b3e48ebf70c371ae0ba844b34bae31d9c228c3
+    clean: true
+    at: 2026-12-15T15:25:05.570Z
+    by: verify
+    intent: 130725aa666a4943048917853175bc49fd680cfad57d7accf1d07fcf8ed52a08
+    spec: cf7d7f3784d256e8501889f24f34d45aa43a69267d74cb517b446b6b75a0baac
+    checks: 34
+    passed: 5
+    failed: 29
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the README gives
+          the purpose, the rules, the capabilities by context and the current
+          decisions, in that order"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a superseded
+          decision is not listed"
+        status: failed
+        exit_code: 1
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "each entry links
+          to the file it comes from"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a capability's
+          line is the first sentence of its intent"
+        status: failed
+        exit_code: 1
+        duration_ms: 761
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a first sentence
+          of 200 characters is kept and a longer one is cut at a word"
+        status: failed
+        exit_code: 1
+        duration_ms: 1265
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the purpose is
+          the Intent section of the project rule set, as written"
+        status: failed
+        exit_code: 1
+        duration_ms: 1039
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "without a
+          project rule set the README says where the purpose is written"
+        status: failed
+        exit_code: 1
+        duration_ms: 962
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init creates the
+          README with the other project files"
+        status: failed
+        exit_code: 1
+        duration_ms: 825
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init rewrites a
+          stale README and says so, and leaves a current one"
+        status: failed
+        exit_code: 1
+        duration_ms: 835
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init --dry-run and
+          --json list the README"
+        status: failed
+        exit_code: 1
+        duration_ms: 778
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init leaves a
+          README that ivk did not write"
+        status: failed
+        exit_code: 1
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init names the
+          merge=union line when .gitattributes lacks it"
+        status: failed
+        exit_code: 1
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive
+          rewrites the README from the canonical files it leaves"
+        status: failed
+        exit_code: 1
+        duration_ms: 836
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive --undo
+          rewrites the README from the canonical files it restores"
+        status: failed
+        exit_code: 1
+        duration_ms: 828
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive leaves
+          a README of another format as it is and says so"
+        status: failed
+        exit_code: 1
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "status tells the
+          agent to run init when the README has an older format"
+        status: failed
+        exit_code: 1
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "two projects
+          with the same canonical files at different paths and times get the
+          same README"
+        status: failed
+        exit_code: 1
+        duration_ms: 738
+        tests: 1
+      - command: 'npx vitest run tests/project-readme/render.test.ts -t "format 1: the
+          README of the fixture project"'
+        status: failed
+        exit_code: 1
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate warns
+          about a stale, a missing and an older-format README and names ivk
+          init"
+        status: failed
+        exit_code: 1
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate reports
+          nothing about a current README"
+        status: failed
+        exit_code: 1
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the hook
+          refuses an edit of the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a pull request that edits the README by hand"
+        status: failed
+        exit_code: 1
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard
+          accepts a README the archive wrote, and one left unchanged"
+        status: failed
+        exit_code: 1
+        duration_ms: 775
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a README the base branch's tool does not write and says to rewrite it
+          after the change is merged"
+        status: failed
+        exit_code: 1
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "the instructions
+          block tells agents to read ivk/README.md"
+        status: failed
+        exit_code: 1
+        duration_ms: 656
+        tests: 1
+      - command: npx vitest run tests/project-readme/docs.test.ts -t "the documentation
+          describes the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 592
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "an empty project
+          gets a README that says each part is empty, and validate passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "writing the
+          README closes no gate and changes no ledger line"
+        status: failed
+        exit_code: 1
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/decisions/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 857
+        tests: 3
+      - command: npx vitest run tests/contexts/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1219
+        tests: 12
+      - command: npx vitest run tests/inherited-rules/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 795
+        tests: 3
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 793
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: failed
+        exit_code: 1
+        duration_ms: 730
+        tests: 1
+    items:
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: A project with every part
+        class: new
+        hash: 1648f812cb2158a410d6845080b61925a27bde71d10ef50af75f5647775ccaba
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: A superseded decision
+        class: new
+        hash: 7783d2f8bb36008d93ce670b431f959e58c585a0a97729c1ba8e0a94848953aa
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: Links
+        class: new
+        hash: c11ca631c2a7396fd354e8d409b71d13ea5cf59a2c1e2c3eff88c0e4037cca52
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: The first sentence
+        class: new
+        hash: 1b4ab97879301e8cb90e3430115ea616b7d0e0e944a658504f64a0dac5787d76
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The README lists the purpose, the rules, the capabilities and the
+          current decisions
+        name: The length limit
+        class: new
+        hash: f9150f054cdbbd155f986af2610603a65f0aec483a4261578b1f2ea6e3d6f5f9
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The purpose is the Intent section of the project rule set
+        name: A project rule set
+        class: new
+        hash: 83cc65f8cedfb6aef36c46b264c3869c95dfc2d04c74109c99d45e882d3ccab0
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The purpose is the Intent section of the project rule set
+        name: No project rule set
+        class: new
+        hash: ab9f7caf545e947c181b63a3e16ba5c190c67cecd159fb2648b10025790971d1
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init in a new folder
+        class: new
+        hash: 03aabb91c37ffdb138d93e45922c323ebdd771bb477cbe8cd0d2d297b521ee25
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init again
+        class: new
+        hash: c44c08a2a755dc472ac5647ee742e34c6d1810f96f98454cb5493de1b06b1b25
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: init shows what it would do
+        class: new
+        hash: a416b2706b37fec699a08d2b6a711fd2a933457ed5afd360748b5a79df1d3df4
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: A README ivk did not write
+        class: new
+        hash: 66f8e5940ff2507230f98d0f705e4de9e5cbf63e88815af29686e6b6465e6205
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: The merge line
+        class: new
+        hash: 5b21163480f5a2fb654d680cd298823579ad9237d7616e92a76c9070d4559ef2
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Archive
+        class: new
+        hash: 32d34c21a178d66f0edfe9a2e8b302fa6979e4cde548622bdec16d1a02ab6f67
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Undo
+        class: new
+        hash: 95c08ae7d530e56332369caa1ea2c977c5eee8a9065fc29f28a06ffcd68d1770
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Archive and another format
+        class: new
+        hash: ea6d6afcccae15efc7d04a22fa8b91b7cf9fef7a52c84febb0dec015e8e26260
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: status after a format change
+        class: new
+        hash: d885bc6b9e1b38a0ea9caa19bf74bf3af699197cd4c2d6893414e65b8126e60b
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Nothing of a machine
+        class: new
+        hash: b713206fafccdd52e4b7d8bbf8526163354cdf7c15195af149665e1e653ce1b1
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: init, archive and undo write the README and keep it current
+        name: Format 1
+        class: new
+        hash: 5c9b9eae79c63079022978b8a2a9b587bdcf4ea4ff102a0700a27b7ae8e1b52f
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: validate warns about a README that is not current
+        name: Missing, stale and older
+        class: new
+        hash: 07434a5e96e54da72c72d901fc999d7186f61a1b2d03136a788fa6b30e8da268
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: validate warns about a README that is not current
+        name: Current
+        class: new
+        hash: 680c19eaa6cdfdb113531034943d50adffb67d243babc7f026a3aabea18ea220
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: The hook
+        class: new
+        hash: 82dc1ef55e53a5152ad7718dcdfe220f3280ded97960a5b067189b15746cb5a4
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: A hand edit
+        class: new
+        hash: 148ef758fa416d43c934cabdc25d1ebb07a330249899370ccaa07e1641e7d9c7
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: Written by archive, or left alone
+        class: new
+        hash: 286d44888261603af71828999f593973acefec3b55e769879cfd7d2f846edf9c
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: A newer format
+        class: new
+        hash: c467da29e48dd18395ad93dbcbe80036eea557185502518c803e35ea8797a55a
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The instructions block points agents to the README
+        name: The block
+        class: new
+        hash: 8b0227123c85515fb8e6ea2c2d90b97e9763d152a83f9c753eaa34470e6853f6
+        red: true
+      - capability: project-readme
+        kind: scenario
+        criterion: The documentation describes the README
+        name: The pages
+        class: new
+        hash: b36ef39d67a80d4f663572a15ddd3277745038281d041118381b954592681e64
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: An empty project gets a valid README
+        class: new
+        hash: 86b500727867978562df47bbaa26528eb2b0861185f58d8b979481b6bd7d8cfc
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: No new step for a person
+        class: baseline
+        hash: e44968f69839947b9afe97556ea59beb367872f9c8adbcfed698567c74f6d6cb
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: Decisions already made keep their state
+        class: new
+        hash: 9f7d1e6888d43b7bd3010d38d9bca8ad16a929231500d7d2c54fb3faed845d6b
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: Nothing gets weaker
+        class: baseline
+        hash: 3cc7f59633386c9bda895fdd944721767a6cb06b33411e7d316cdcfbcd583ddd
+        red: true
+      - capability: project-readme
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: b27c8d095effc7d4c691a69c272eac7f545a183b9ea07561fbe32f72a932f845
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: The project README is derived, never a source
+        class: decision
+        hash: 0df2b4a093e9414427451a59bb9e9f1e05104ad2f16949d0988b8e2511d96c53
+        red: true
