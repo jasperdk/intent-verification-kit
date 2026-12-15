@@ -12,7 +12,7 @@ compare the result with the file.
 ## What it holds
 
 ```markdown
-<!-- Written by ivk from the canonical files. Do not edit: ivk init rewrites it. -->
+<!-- ivk:readme format 1: written by ivk from the canonical files. Do not edit: ivk init rewrites it. -->
 # <project name: the title of ivk/rules/intent.md, else the folder name>
 
 ## Purpose
@@ -47,7 +47,7 @@ in `…`.
 |---|---|
 | `src/readme/render.ts` (new) | `renderReadme(root)`, `readmeState(root): 'current' \| 'stale' \| 'missing'`. Pure; reads through `context/layout`, `rules/sets`, `decision/records` and `change/load` |
 | `src/commands/init.ts` | `init` creates `ivk/README.md` with the other project files (in a new project it renders the empty overview), and on a later run rewrites it when it is stale: after `AGENTS.md`, the second file `init` updates in place, and the only one it writes whole. The step is listed in the plan, `--dry-run` and `--json` like the others. The `AGENTS.md` block gains one line: read `ivk/README.md` first. `init` still never edits `.gitattributes`: when no line gives `ivk/README.md` `merge=union`, it prints that line beside the `eol=lf` note |
-| `src/archive/verified.ts`, `src/archive/undo.ts` | write the README after publishing, and after restoring |
+| `src/archive/verified.ts`, `src/archive/undo.ts` | write the README after publishing, and after restoring, when its format is this tool's (see "A change to the renderer") |
 | `src/commands/validate.ts` | warning `readme-stale` / `readme-missing`, naming `ivk init` |
 | `src/hooks/rules.ts` | rule 4 path: `ivk/README.md` (case-insensitive, as the other protected paths) |
 | `src/guard/guard.ts` | new finding (below) |
@@ -62,10 +62,45 @@ changes the renderer cannot be judged by its own renderer. The finding is theref
 > renders from the head's canonical files.
 
 So the README may stay unchanged, even if it is stale, or be changed to exactly what the
-tool writes. A hand edit is neither. A pull request that changes the renderer leaves the
-README alone; `validate` then warns on `main`, and the next `ivk init` or `ivk archive`
-rewrites it, which the new base tool accepts. The `owner-step` label does not turn this
-finding into a notice, because no owner step writes the README.
+base tool writes. A hand edit is neither. The `owner-step` label does not turn this finding
+into a notice, because no owner step writes the README.
+
+## A change to the renderer
+
+`archive` runs the head's code. If a change alters what the README looks like, its archive
+would write a README that the base tool cannot reproduce, and the hook refuses putting the
+old one back by hand. Example: `item-states` adding ids to the README. So such a change
+could never be archived in its own pull request. The format line closes that gap:
+
+- The first line of the README names its format:
+  `<!-- ivk:readme format <n>: written by ivk from the canonical files. Do not edit: ivk init rewrites it. -->`.
+  `README_FORMAT` in `src/readme/render.ts` is `1`, and any change to what the renderer
+  writes raises it. A snapshot test of a fixture project is named after the format, so a
+  changed output with an unchanged number fails it.
+- `archive` and `archive --undo` rewrite the README only when the README in the working
+  tree is missing or has the format this tool writes. Otherwise they leave it as it is and
+  print one line: `ivk/README.md is format <n>, and this version writes <m>: left as it is.
+  Once this version is on the default branch, run ivk init to rewrite it.` The archive
+  itself is not refused, and nothing else changes.
+- The closing pull request of a renderer change therefore leaves the README unchanged. The
+  guard passes, and `validate` on `main` warns that the README is stale. The next pull
+  request that runs `ivk init`, or the next archive, rewrites it in the new format, which
+  the new base tool renders the same way, so the guard passes again.
+- `init` always rewrites a stale README, whatever its format: it is the step for after the
+  upgrade. Run in the same pull request as the upgrade, it fails the guard, and the guard
+  says so: `ivk/README.md: not what the base branch's ivk writes from this pull request's
+  canonical files. A hand edit is never allowed. After an upgrade of ivk, rewrite it with
+  ivk init in a pull request after the upgrade is merged.`
+- A project that upgrades the installed ivk works the same way: the upgrade pull request
+  can archive, and the README follows in the next one.
+
+The guard rule is unchanged and stays strict: a README of any format that differs from the
+base and from what the base tool writes fails, so the format line cannot be used to slip a
+hand edit through. No closing-pull-request exception is added to CLAUDE.md, because the
+renderer change archives in its own pull request.
+
+This change's own pull request is the first case: its base tool knows no README, so its
+archive writes format `1` and the base guard has no finding to make.
 
 ## Two archives at once
 
@@ -82,7 +117,7 @@ where the purpose is written. Adding `ivk/rules/` is a separate change for the o
 
 ### Decision: The project README is derived, never a source
 Applies to: project
-Chosen: `ivk/README.md` is rendered only from canonical files, and no command reads it.
+Chosen: `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
 Reason: two sources of truth would drift, and an approval bound to a generated file would close gates on every archive.
 Rejected: an owner-written section inside the README approved by hash; a `purpose.md` file with its own approval.
 - CHECK: `npx vitest run tests/readme/render.test.ts -t "no command reads the project README"`

@@ -28,7 +28,7 @@ Each entry links to the file it comes from. *My call:* a capability's line is th
 The purpose is the `## Intent` section of the project rule set, which the owner approves like any intent. *My call:* this adds no new file and no new approval. When a project has no project rule set, its README says where the purpose is written.
 
 ### Outcome: The tool writes it and keeps it current
-`ivk init` writes the README, and running `init` again rewrites a stale one. `ivk archive` and `ivk archive --undo` rewrite it from the canonical files they leave behind. Its text depends only on the canonical files: it holds no date, no open change and nothing specific to a machine.
+`ivk init` writes the README, and running `init` again rewrites a stale one. `ivk archive` and `ivk archive --undo` rewrite it from the canonical files they leave behind. The README names the format it is written in. When the tool writes a newer format, archive leaves the README as it is and says so, so that a change to the format can archive in its own pull request, and `init` rewrites it once that version is on the default branch. Its text depends only on the canonical files: it holds no date, no open change and nothing specific to a machine.
 
 ### Outcome: A stale README is reported
 `ivk validate` warns when the README is stale or missing, and names the command that rewrites it. *My call:* this is a warning, not an error, so that a new version of the tool that writes the README differently breaks no project.
