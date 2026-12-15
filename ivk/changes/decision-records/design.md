@@ -235,8 +235,9 @@ The archive's `fingerprint` includes the parsed decisions and `change.yaml`'s
 without decisions is byte for byte what it is today:
 `decisions: { "<project path>": "<sha256 of the record>" }` for each record written or
 marked, placed before `content`. Rule N of the guard compares it like the other facts.
-`ledger --check` checks each record against the latest line that names its path, and
-reports a record file that no line names.
+`ledger --check` checks each record against the latest line that names its path. A record
+no line names is not reported, as a canonical file no line names is not: the guard's rule C
+finds one added by hand.
 
 ## Verify
 
@@ -327,7 +328,7 @@ keeps a rule name unique across every rule set. So a rule is named by its name a
 | Guard K (`approved.ts`) | the bench applies the plan with its decision writes, and compares every path; `writtenByNone` walks the decision folders |
 | Guard N | compares the ledger key `decisions` |
 | Guard M | unchanged: covers everything under `ivk/` |
-| `ledger --check` | each record against its latest ledger hash; a record no line names |
+| `ledger --check` | each record against its latest ledger hash |
 
 ## Out of scope
 
