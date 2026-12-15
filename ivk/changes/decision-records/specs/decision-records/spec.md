@@ -168,16 +168,16 @@ A change SHALL supersede or remove a current decision only when its `change.yaml
 
 ### Criterion: A decision can name the rule it gives the reason for
 Serves: A decision can give the reason for a rule
-A decision's `Rule:` line SHALL name a rule of a rule set the change adds or alters, `ivk validate` SHALL report one that names no such rule, the record SHALL keep the line, and where the rule is printed in full the current decisions that name it SHALL be listed with it.
+A decision's `Rule:` line SHALL name a rule of a rule set the change adds or alters, or of a canonical rule set; `ivk validate` SHALL report one that names no such rule, the record SHALL keep the line, and where the rule is printed in full the current decisions that name it SHALL be listed with it.
 
 #### Scenario: A decision names a rule
 - GIVEN a change that adds a rule to the project rule set and a decision that names it
 - WHEN it is archived and the rule set is shown
-- THEN the record holds the `Rule:` line and the rule is listed with the decision
+- THEN the record holds the `Rule:` line with its rule set, the approve summary names the decision under the rule, and `ivk show rules` lists the decision with the rule
 - CHECK: `npx vitest run tests/decisions/rules.test.ts -t "a decision that names a rule of the change is listed with the rule"`
 
 #### Scenario: An unknown rule
-- GIVEN a decision whose `Rule:` names no rule the change adds or alters
+- GIVEN a decision whose `Rule:` names no rule of the change or of a canonical rule set
 - WHEN `ivk validate` runs
 - THEN it reports `decision-unknown-rule`
 - CHECK: `npx vitest run tests/decisions/rules.test.ts -t "validate reports a decision that names an unknown rule"`

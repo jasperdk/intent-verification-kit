@@ -78,7 +78,7 @@ page for decisions, so they do not stay only in this file.
 
 # How it is built
 
-Written on `main` at 5ef1706c, against the design of `contexts` (draft, branch
+Written on `main` at 5ef1706c, against the designs of `contexts` and `inherited-rules` (draft, branch
 `orchestrator/change-contexts/contexts-build`). The build starts once `contexts` is merged
 into `main`; it reuses that change's layout (`src/context/layout.ts`), its archive plan
 (`src/archive/plan.ts`), the `paths:` of `before.yaml` and its approach to optional
@@ -111,7 +111,7 @@ Rejected: js-yaml, which gives no line numbers without a second pass; a hand par
 | `Rejected:` | yes | what was rejected; `none` is allowed with a reason, never empty |
 | `CHECK:` | at least one | as in a spec: a command in backticks, or `none (<reason>)` |
 | `Supersedes:` | no | the name of a current decision this one replaces; one per line, several lines allowed |
-| `Rule:` | no | the name of a rule of a rule set (`inherited-rules`) the change adds or alters |
+| `Rule:` | no | the name of a rule (a constraint of a rule set of `inherited-rules`): of a rule set the change adds or alters, or of a canonical one |
 
 `src/decision/design.ts` parses it (pure, never throws; `parseSections` cannot be used
 because `design.md` has no schema: it scans headings with the fence tracker of
@@ -136,7 +136,7 @@ name's slug: lowercase, every run of characters outside `[a-z0-9]` one `-`, trim
 | `decision-not-current` | `Supersedes:` or a name under `decisions:` in `change.yaml` is no current record |
 | `decision-unnamed` | a decision supersedes a record that `change.yaml` does not name under `decisions.supersede` |
 | `decision-named-unused` | `decisions.supersede` names a record no decision of the change supersedes |
-| `decision-unknown-rule` | `Rule:` names no rule of a rule set the change adds or alters |
+| `decision-unknown-rule` | `Rule:` names no rule of a rule set the change touches or of a canonical rule set |
 
 `ivk instructions design` gains a section on decisions: the format above, when a choice is
 a decision and when it is a rule or a spec item (the comparison at the top of this file),
@@ -294,12 +294,29 @@ any decision is in scope: `Decisions: <n> current where it applies; adds <a>; su
 
 ## Rules (the outcome "A decision can give the reason for a rule")
 
-`Rule: <name>` names a rule (a constraint) of a rule set the change adds or alters, as the
-change `inherited-rules` defines them. The record keeps the `Rule:` line, and wherever a
-rule is printed in full (`ivk show` of a rule set) the current decisions that name it are
-listed after it: `Reason: decision <name> (ivk decisions --all)`. This needs
-`inherited-rules` on `main`; it is built in this change only once that is merged. Until
-then `Rule:` is reported by `validate` as `decision-unknown-rule` in every change.
+Aligned with the design of `inherited-rules` (branch `orchestrator/openintend-180/inherited-rules`
+at 090f3dd3), which is built before this change: a rule set is a capability with the
+reserved name `rules` (the project's, `ivk/rules/`) or `rules/<context>`
+(`ivk/contexts/<context>/rules/`), a rule is one of its constraints, and `rule-name-twice`
+keeps a rule name unique across every rule set. So a rule is named by its name alone.
+
+- `Rule: <name>` names a constraint of a rule set. It resolves against the merged rule
+  sets the change touches (it holds `intents/rules/…`) first, then the canonical rule sets
+  (`ruleSets(root)` of `src/rules/sets.ts`), names compared case-insensitively. *My call:*
+  a canonical rule counts too, so a later change can supersede the reason for a rule
+  without altering the rule; the intent's case, a decision in the change that adds the
+  rule, is the first of the two.
+- No such rule: `decision-unknown-rule`, an error.
+- The record keeps the line with the rule set it resolved to:
+  `Rule: <name> (rules/platform)`.
+- **Listed with the rule.** `ivk show rules` and `ivk show rules/<context>` (a rule set is
+  shown like a capability) print after each constraint the current decisions that name
+  it: `Reason: decision <name> (ivk decisions --all)`. `ivk decisions` prints
+  `rule <name> (<rule set>)` on the line of such a decision. The approve summary, which
+  shows a rule's full text when the rule itself is approved, adds
+  `Reason given by decision: <name>` under a rule a decision of the same change names.
+- **Scope.** For "where a change applies", a touched rule set counts by its context:
+  `rules` brings only the project's decisions, `rules/<context>` that context's too.
 
 ## Protection
 
