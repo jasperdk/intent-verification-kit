@@ -128,6 +128,18 @@ absent. An archive that publishes fires `archived` after the ledger line, the ca
 files and the archived folder are written; `--undo` and an archive of an archived change
 fire nothing.
 
+## Contexts
+
+A change that places capabilities (`place:` in `change.yaml`) or supplies context files
+(`contexts/<context>/context.md`) publishes them too: archive writes each capability at
+its place, moves a capability whose place changes (its files as they were, then removed
+at the old place), writes each context file, and records `contexts`, `moves` and the
+context of each capability on the ledger line. It refuses a `place:` to a context neither
+the project nor the change has, of a capability that is neither canonical nor in the
+change, and a capability that lives in two places. `before.yaml` then also keeps every
+path the archive wrote or removed (`paths:`), so that `--undo` puts each back. See
+[contexts](../contexts.md).
+
 ## Files changed after an acceptance
 
 An acceptance says which state of the files it was made on (its accepted state, see

@@ -81,7 +81,7 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
    `reviews:` entries into a `change.yaml` by hand, or append a verdict line to the
    ledger. When a step needs the owner, stop and say which command they need to run.
 2. **Never edit approved files of an open change.** In `ivk/changes/<id>/`
-   these are `change.yaml` and everything under `intents/`. They are approved by hash;
+   these are `change.yaml` and everything under `intents/` and `contexts/`. They are approved by hash;
    any edit closes the gate. The change's `specs/`, `design.md` and `tasks.md` are yours
    to write and change. If an approved file looks wrong, stop and say so (in the issue or
    to the user) instead of fixing it. One exception: when a moved item closed its `intent` gate
@@ -91,8 +91,8 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
    closes no gate and ends no acceptance.
 3. **Check the gate before implementing.** `node bin/ivk.js gate <change> intent`
    must exit `0`. If it does not, stop.
-4. **Never edit by hand:** `ivk/ledger.jsonl`, `ivk/intents/**` (canonical
-   intents and specs are written only by `ivk archive`),
+4. **Never edit by hand:** `ivk/ledger.jsonl`, `ivk/intents/**` and `ivk/contexts/**` (canonical
+   intents, specs and context files are written only by `ivk archive`),
    `ivk/changes/archive/**` and `ivk/changes/<id>/loop.yaml` (the record
    of a change's loop, written only by `ivk loop` and `ivk block`).
 5. **Where a change has a `design.md` and a task description differs from it, the

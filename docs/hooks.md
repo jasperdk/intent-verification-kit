@@ -83,6 +83,10 @@ outside the product's own code: nothing in `src/` names a harness, so the loop a
 every other command are the same whatever the harness, and a test holds `src/` to
 that.
 
+Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
+is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
+change's `contexts/<context>/context.md` once the change is approved by rule 2.
+
 ## Choose the harnesses
 
 A project names the harnesses its agents run under `harnesses` in `ivk/config.yaml`, by

@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { contextReports, hasContextLanguage } from '../context/checks.js';
+import { contextNames, placeDir } from '../context/layout.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
@@ -167,7 +169,7 @@ function whyNotAFile(file: string): string {
 }
 
 function projectIntentFiles(root: string): string[] {
-  const files = intentFilesUnder(join(root, 'ivk', 'intents'));
+  const files = [null, ...contextNames(root)].flatMap((context) => intentFilesUnder(placeDir(root, context)));
   const changes = join(root, 'ivk', 'changes');
   if (existsSync(changes)) {
     for (const entry of readdirSync(changes, { withFileTypes: true })) {
@@ -190,7 +192,7 @@ function projectIntentFiles(root: string): string[] {
 function placeOf(
   relativePath: string,
 ): { change: string | null; folder: 'intents' | 'specs'; capability: string; name: string } | null {
-  const canonical = /^ivk\/intents\/(.+)\/([^/]+)$/.exec(relativePath);
+  const canonical = /^ivk\/(?:intents|contexts\/[^/]+\/intents)\/(.+)\/([^/]+)$/.exec(relativePath);
   if (canonical) return { change: null, folder: 'intents', capability: canonical[1], name: canonical[2] };
   const inChange = /^ivk\/changes\/([^/]+)\/(intents|specs)\/(.+)\/([^/]+)$/.exec(relativePath);
   if (inChange && inChange[1] !== 'archive') {
@@ -276,7 +278,7 @@ export function validateFiles(
   const riskFor = (relativePath: string): Risk => {
     if (risk) return risk;
     // A canonical capability keeps the risk it was archived with.
-    if (relativePath.startsWith('ivk/intents/')) {
+    if (/^ivk\/(?:intents|contexts\/[^/]+\/intents)\//.test(relativePath)) {
       const label = relativePath.replace(/(intent|spec)\.md$/, 'capability.yaml');
       const file = join(root, label);
       if (existsSync(file)) {
@@ -372,7 +374,8 @@ export function validateFiles(
       reports.push({ path, risk: fileRisk, issues: [{ level: 'warning', code: 'old-format', message: OLD_FORMAT_MESSAGE, line: 1 }] });
       continue;
     }
-    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, check(place !== null)) });
+    const language = place !== null && hasContextLanguage(root, place.capability);
+    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language }) });
   }
   for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
@@ -401,7 +404,7 @@ export function validateFiles(
         .filter((m) => !inChange(m.intent) && !inChange(m.spec))
         .flatMap((m) => {
           const capabilityRisk = risk ?? storedRisk(change, m.capability, m.exists);
-          return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true, policy)];
+          return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true, policy, hasContextLanguage(root, m.capability, change))];
         }),
     ];
     // The length is the change's, so it is reported whichever of its intent files is validated.
@@ -430,14 +433,14 @@ export function validateFiles(
  * canonical spec it keeps, against that intent. Nothing for an old-format intent,
  * whose issues `mergedCapabilities` already gives.
  */
-function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boolean, policy: RiskPolicy): Issue[] {
+function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boolean, policy: RiskPolicy, contextLanguage = false): Issue[] {
   const { intent, spec } = capability;
   if (intent.source !== 'canonical' || intent.text === null || capability.oldFormat || hasErrors(intent.issues)) {
     return [];
   }
   const intentFile = parseIntentFile(intent.text, policy);
   // A canonical intent is settled: it may no longer be edited.
-  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true }), MERGED);
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }
@@ -446,7 +449,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
 
 /** A canonical `spec.md`: validated against the new-format `intent.md` beside it. */
 function canonicalSpecReport(root: string, capability: string, path: string, text: string, risk: Risk): FileReport {
-  const intent = readIfExists(join(root, 'ivk', 'intents', ...capability.split('/'), INTENT_FILE));
+  const intent = readIfExists(join(root, dirname(path), INTENT_FILE));
   if (intent === null) {
     return {
       path,
@@ -487,7 +490,7 @@ function changeFileReport(
   const capability = capabilities.get(place.capability);
   const parse = (markdown: string) => parseIntentFile(markdown, policy);
   // An approved intent may no longer be edited: what the policy newly requires of it is a warning.
-  const check = { policy, settled: stricter && intentApproved(change) };
+  const check = { policy, settled: stricter && intentApproved(change), contextLanguage: hasContextLanguage(change.root, place.capability, change) };
   // A folder the change's capabilities do not include, such as a link to a folder.
   if (!capability) {
     throw new UsageError(
@@ -539,7 +542,7 @@ function changeFileReport(
   // The spec. The intent's issues are reported here when the change has no intent file.
   const intent = capability.intent;
   const intentInChange = intent.source === 'file' || intent.source === 'delta';
-  if (!intentInChange) issues.push(...intent.issues, ...inheritedIssues(capability, fileRisk, false, policy));
+  if (!intentInChange) issues.push(...intent.issues, ...inheritedIssues(capability, fileRisk, false, policy, check.contextLanguage));
   const spec = capability.spec;
   const fileIssues = place.name === DELTA_FILE || spec.file === path ? spec.issues : [];
   issues.push(...fileIssues);
@@ -601,7 +604,11 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     }
 
     const validated = validateFiles(root, files, opts.risk);
-    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
+    const contexts =
+      opts.path === undefined
+        ? contextReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
+        : [];
+    const extra = opts.path === undefined ? [...contexts, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

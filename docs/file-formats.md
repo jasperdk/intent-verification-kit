@@ -19,6 +19,9 @@ ivk/
     <capability>/intent.md          the source of truth: what a person asked for
     <capability>/spec.md            what the agent derived from it; replaced at archive
     <capability>/capability.yaml    the risk the capability is stored at
+  contexts/                         optional: capabilities grouped by area (see contexts.md)
+    <context>/context.md            the context's purpose, language and paths
+    <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
   changes/
     <change>/
       change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
@@ -26,6 +29,7 @@ ivk/
       intents/<capability>/delta.md    what changes in an existing capability's intent
       specs/<capability>/spec.md       the spec as this change wants it, or
       specs/<capability>/delta.md      what changes in an existing capability's spec
+      contexts/<context>/context.md    optional: a context file this change creates or replaces; approved
       design.md                     optional: how the change will be built; not approved
       tasks.md                      optional: the tasks of a change that is split; not approved
       progress.md                   optional: which of those tasks are done; not approved
@@ -44,7 +48,9 @@ capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, 
 any case (`Intent.md` too), the files Intent Verification Kit reads or writes in a capability
 folder: `new` refuses such a path, `validate` reports it as
 `reserved-capability-name` and `archive` refuses a change that touches one. A project
-that already has such a capability must rename it. A **change** is a folder under
+that already has such a capability must rename it. A capability may also live in a
+**context**, `ivk/contexts/<context>/intents/<capability>/`; it keeps its name there, and
+a name exists once in a project ([contexts.md](contexts.md)). A **change** is a folder under
 `changes/` that is not in `archive/`.
 
 `config.yaml`:
@@ -289,6 +295,8 @@ implementer: agent:claude     # "human" or "agent:<name>", never a person's name
 created: 2026-12-01
 corrects: [shift-handover-old] # optional: archived changes this change corrects
 capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
+place:                        # optional: where capabilities live after the archive (approved with it)
+  invoices: billing           #   a context name, or null for the flat layout; see contexts.md
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high
@@ -702,6 +710,12 @@ Lines are only ever appended.
   ([Carried edits](workflow.md#carried-edits)): one `{"from","capability","item"}` per archived
   change, capability and item, where `item` is `Outcome "<name>"`, `Constraint "<name>"` or
   `intent.md`. A line without it carried nothing, or was written before edits could be carried.
+- `contexts` and `moves`, written after `carried` and only when not empty, record
+  what the archive did to [contexts](contexts.md): `contexts` the SHA-256 of each context
+  file it wrote, by context, and `moves` each capability it moved, as
+  `{"from": <context or null>, "to": <context or null>}` (`null` is the flat layout). Under
+  `content`, a capability that lives in a context has `"context": "<context>"` beside its
+  hashes. A line without these keys is read as before: the flat layout, no context file.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them.

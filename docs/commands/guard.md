@@ -152,6 +152,15 @@ approval or acceptance added in the pull request opens the gate, and that added 
 what the label covers (finding **B**). Archiving work the owner approved, unchanged, reports
 nothing.
 
+## Contexts
+
+The guard judges `ivk/contexts/` as it judges `ivk/intents/`: a context file or a
+capability file there that no archive of the pull request writes is a finding (rule C),
+the bench copies the contexts and applies what each archive writes, moves included, and
+compares every path it wrote or removed (rule K), and the ledger line's `contexts`,
+`moves` and `content.<capability>.context` are worked out again (rule N). A change's
+`contexts/` is an approved file like its `intents/`. See [contexts](../contexts.md).
+
 ## A move of the project folder
 
 A project of a version before the change `full-rename` keeps its files in a folder under the

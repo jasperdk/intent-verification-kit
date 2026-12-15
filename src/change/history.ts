@@ -31,6 +31,21 @@ const commitsOf = (root: string, paths: string[]): string[] =>
   (git(root, ['log', '--format=%H', 'HEAD', '--', ...paths]) ?? '').split('\n').filter(Boolean);
 
 const canonicalPath = (capability: string) => `ivk/intents/${capability}/intent.md`;
+/** The same intent in any context (`contexts`), as a git pathspec. */
+const inContexts = (capability: string) => `:(glob)ivk/contexts/*/intents/${capability.replace(/[*?[\]]/g, '\\$&')}/intent.md`;
+
+/** A capability's canonical intent at a commit, in the flat layout or the context that held it then. */
+function canonicalAt(root: string, commit: string, capability: string): DigestContent | null {
+  const flat = contentAt(root, commit, canonicalPath(capability));
+  if (flat !== null) return flat;
+  const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', 'ivk/contexts/']);
+  const wanted = `/intents/${capability}/intent.md`;
+  const path = (listed ?? '')
+    .split('\0')
+    .filter((p) => /^ivk\/contexts\/[^/]+\/intents\//.test(p) && p.endsWith(wanted) && p.split('/').length === 4 + capability.split('/').length + 1)
+    .sort()[0];
+  return path === undefined ? null : contentAt(root, commit, path);
+}
 const foundCanonical = new Map<string, Map<string, DigestContent | null> | null>();
 
 /**
@@ -43,8 +58,8 @@ export function canonicalInHistory(root: string, base: string, capabilities: str
   const known = foundCanonical.get(key);
   if (known !== undefined) return known;
   let result: Map<string, DigestContent | null> | null = null;
-  for (const commit of capabilities.length === 0 ? [] : commitsOf(root, capabilities.map(canonicalPath))) {
-    const contents = new Map(capabilities.map((capability) => [capability, contentAt(root, commit, canonicalPath(capability))]));
+  for (const commit of capabilities.length === 0 ? [] : commitsOf(root, capabilities.flatMap((c) => [canonicalPath(c), inContexts(c)]))) {
+    const contents = new Map(capabilities.map((capability) => [capability, canonicalAt(root, commit, capability)]));
     if (baseHash(capabilities, (capability) => contents.get(capability) ?? null) === base) {
       result = contents;
       break;
@@ -84,7 +99,15 @@ export function approvedChange(change: Change, approval: Approval, history: stri
     const capabilities = [...new Set(paths.map((path) => path.slice(dir.length + '/intents/'.length, path.lastIndexOf('/'))))].sort();
     const at = (capability: string, name: string) => contentAt(root, commit, `${dir}/intents/${capability}/${name}`);
     const files = capabilities.map((capability) => ({ capability, intent: at(capability, 'intent.md'), delta: at(capability, 'delta.md') }));
-    if (approvalHash(then, files) === approval.digest) return { change: then, files };
+    const contextPaths = (git(root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', `./${dir}/contexts/`]) ?? '')
+      .split('\0')
+      .filter((path) => new RegExp(`^${dir}/contexts/[^/]+/context\\.md$`).test(path))
+      .sort();
+    const contexts = contextPaths.flatMap((path) => {
+      const content = contentAt(root, commit, path);
+      return content === null ? [] : [{ context: path.slice(`${dir}/contexts/`.length, -'/context.md'.length), content }];
+    });
+    if (approvalHash(then, files, contexts) === approval.digest) return { change: then, files };
   }
   return null;
 }

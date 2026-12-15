@@ -113,11 +113,16 @@ export interface IntentCheck {
    * file may no longer be edited.
    */
   settled?: boolean;
+  /**
+   * The capability lives, or is placed, in a context whose file has a language
+   * (`contexts`): that language meets the requirement for Domain Context.
+   */
+  contextLanguage?: boolean;
 }
 
 /** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
-  const { policy = DEFAULT_POLICY, settled = false } = check;
+  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false } = check;
   const { doc } = file;
   const issues: Issue[] = [];
   const add = (level: Issue['level'], code: string, message: string, line?: number) =>
@@ -130,6 +135,7 @@ export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCh
 
   const today = new Set(DEFAULT_POLICY[risk].sections.map(sectionKey));
   for (const name of policy[risk].sections) {
+    if (contextLanguage && sectionKey(name) === sectionKey('Domain Context')) continue;
     const level = settled && !today.has(sectionKey(name)) ? 'warning' : 'error';
     const found = section(doc, name);
     if (!found) {
