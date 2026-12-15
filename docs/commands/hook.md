@@ -37,11 +37,14 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
   `cwd`. Only the plain here-document (`apply_patch <<'EOF'` … `EOF`) may stand around the
   patch; any other text, a `cd` included, is refused as unreadable. The lines that shape the patch
-  are read exactly. A hunk is placed only where its old lines are exactly in the file, at or after
-  the end of the hunk before it, as Codex places it, and no
-  text is trimmed or changed before it is compared: where Codex would decide by rules of its
-  own (whitespace, a carriage return, a blank line in a hunk, a hunk with no old lines in a file
-  that is not empty, a file without a final newline), what the patch leaves cannot be told,
+  are read exactly. A hunk is placed only where its old lines, and its `@@` context line if it
+  has one, each occur exactly once in the file, exactly as written, and where Codex looks for
+  them: the context line at or after the end of the hunk before it, the old lines after that
+  context line and at or after the end of the hunk before it. No text is trimmed or changed
+  before it is compared: where Codex would decide by rules of its own (lines that occur more
+  than once, whitespace, a `@@` line that is `@@ ` followed by nothing or only whitespace,
+  which Codex reads as a hunk with no context, a carriage return, a blank line in a hunk, a hunk
+  with no old lines in a file that is not empty, a file without a final newline), what the patch leaves cannot be told,
   and the patch is refused where the rules need the file's text. Input it cannot read (not JSON, no tool name, a call without a
   string `command`, text that is not a patch, a hunk that does not fit a file whose text the
   rules need) and a failure while it decides are exit `2`, with the message of a hook that
