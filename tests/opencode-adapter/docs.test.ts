@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { REPO } from '../helpers/build.js';
 import { repoFile, section } from '../helpers/docs.js';
+import { fresh, host, withPlugin } from './helpers.js';
 
 const words = (text: string) => text.replace(/\s+/g, ' ');
 
@@ -31,7 +32,12 @@ test('the documentation names opencode, its version and its limits', () => {
   expect(repoFile('README.md')).toMatch(/opencode/);
 });
 
-test('the opencode tests start no opencode and use no network', () => {
+test('the opencode tests start no opencode and use no network', async () => {
+  // The plugin is run against the stand-in for opencode's plugin interface, not opencode.
+  const root = fresh();
+  await withPlugin(root);
+  const plugin = await host(root);
+  expect([...plugin.hooks.keys()]).toEqual(['execute.before']);
   const dir = join(REPO, 'tests/opencode-adapter');
   for (const name of readdirSync(dir)) {
     const text = readFileSync(join(dir, name), 'utf8');
