@@ -1,6 +1,6 @@
 # Fidelity: item-states
 
-Verified: run 3 at 2026-12-15T10:05:27.720Z, 26 of 26 checks passed
+Verified: run 4 at 2026-12-15T10:16:12.818Z, 26 of 26 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -58,32 +58,32 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/items/ids.test.ts -t "show prints the id of each item, in the order of the canonical files"` | passed | 0 | 631 ms | 1 |
-| `npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"` | passed | 0 | 729 ms | 1 |
-| `npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome by its id"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/items/ids.test.ts -t "an old-format capability has no ids"` | passed | 0 | 635 ms | 1 |
-| `npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml when the order no longer gives the ids"` | passed | 0 | 706 ms | 1 |
-| `npx vitest run tests/items/states.test.ts -t "show prints the state of each item"` | passed | 0 | 698 ms | 1 |
-| `npx vitest run tests/items/states.test.ts -t "status names the items the change proposes, revises, supersedes and removes"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and a changed check keep the promise"` | passed | 0 | 666 ms | 1 |
-| `npx vitest run tests/items/promise.test.ts -t "words carried from another archive do not change the promise"` | passed | 0 | 654 ms | 1 |
-| `npx vitest run tests/items/supersede.test.ts -t "a supersede or removal not named in change.yaml is refused"` | passed | 0 | 743 ms | 1 |
-| `npx vitest run tests/items/supersede.test.ts -t "validate reports a named id that is not active or not used"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/items/supersede.test.ts -t "items in change.yaml are part of what the owner approves"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/items/supersede.test.ts -t "the approve summary shows each supersede, removal and revision"` | passed | 0 | 643 ms | 1 |
-| `npx vitest run tests/items/criteria.test.ts -t "a criterion that serves another item is superseded"` | passed | 0 | 702 ms | 1 |
-| `npx vitest run tests/items/criteria.test.ts -t "a criterion whose outcome is superseded is superseded"` | passed | 0 | 704 ms | 1 |
-| `npx vitest run tests/items/criteria.test.ts -t "the fidelity report lists revised and superseded criteria"` | passed | 0 | 671 ms | 1 |
-| `npx vitest run tests/items/readable.test.ts -t "show prints a superseded item by its id"` | passed | 0 | 701 ms | 1 |
-| `npx vitest run tests/items/readable.test.ts -t "a later archive keeps the entries of ended items"` | passed | 0 | 741 ms | 1 |
-| `npx vitest run tests/items/docs.test.ts -t "the README and the pages describe ids and states"` | passed | 0 | 574 ms | 1 |
-| `npx vitest run tests/items/protect.test.ts -t "the guard accepts the items.yaml an archive writes and flags one no archive writes"` | passed | 0 | 752 ms | 1 |
-| `npx vitest run tests/items/ids.test.ts -t "a new item never gets the id of an ended one"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/items/gates.test.ts -t "an archive that writes items.yaml closes no unrelated gate"` | passed | 0 | 702 ms | 1 |
-| `npx vitest run tests/items/gates.test.ts -t "superseding an item another change names closes its gate"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/items/decisions.test.ts -t "decision ids are kept beside the records, which stay unchanged"` | passed | 0 | 739 ms | 1 |
-| `npx vitest run tests/items/person.test.ts -t "no command or option is added"` | passed | 0 | 656 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 571 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "show prints the id of each item, in the order of the canonical files"` | passed | 0 | 692 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"` | passed | 0 | 1403 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome by its id"` | passed | 0 | 1306 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "an old-format capability has no ids"` | passed | 0 | 1241 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml when the order no longer gives the ids"` | passed | 0 | 1631 ms | 1 |
+| `npx vitest run tests/items/states.test.ts -t "show prints the state of each item"` | passed | 0 | 1496 ms | 1 |
+| `npx vitest run tests/items/states.test.ts -t "status names the items the change proposes, revises, supersedes and removes"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and a changed check keep the promise"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/items/promise.test.ts -t "words carried from another archive do not change the promise"` | passed | 0 | 683 ms | 1 |
+| `npx vitest run tests/items/supersede.test.ts -t "a supersede or removal not named in change.yaml is refused"` | passed | 0 | 748 ms | 1 |
+| `npx vitest run tests/items/supersede.test.ts -t "validate reports a named id that is not active or not used"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/items/supersede.test.ts -t "items in change.yaml are part of what the owner approves"` | passed | 0 | 666 ms | 1 |
+| `npx vitest run tests/items/supersede.test.ts -t "the approve summary shows each supersede, removal and revision"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/items/criteria.test.ts -t "a criterion that serves another item is superseded"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/items/criteria.test.ts -t "a criterion whose outcome is superseded is superseded"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/items/criteria.test.ts -t "the fidelity report lists revised and superseded criteria"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/items/readable.test.ts -t "show prints a superseded item by its id"` | passed | 0 | 739 ms | 1 |
+| `npx vitest run tests/items/readable.test.ts -t "a later archive keeps the entries of ended items"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/items/docs.test.ts -t "the README and the pages describe ids and states"` | passed | 0 | 602 ms | 1 |
+| `npx vitest run tests/items/protect.test.ts -t "the guard accepts the items.yaml an archive writes and flags one no archive writes"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/items/ids.test.ts -t "a new item never gets the id of an ended one"` | passed | 0 | 794 ms | 1 |
+| `npx vitest run tests/items/gates.test.ts -t "an archive that writes items.yaml closes no unrelated gate"` | passed | 0 | 759 ms | 1 |
+| `npx vitest run tests/items/gates.test.ts -t "superseding an item another change names closes its gate"` | passed | 0 | 762 ms | 1 |
+| `npx vitest run tests/items/decisions.test.ts -t "decision ids are kept beside the records, which stay unchanged"` | passed | 0 | 815 ms | 1 |
+| `npx vitest run tests/items/person.test.ts -t "no command or option is added"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 623 ms | 1 |
 
 ## Dropped checks
 

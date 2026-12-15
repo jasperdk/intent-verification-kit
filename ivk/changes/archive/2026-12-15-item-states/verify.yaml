@@ -899,3 +899,171 @@ runs:
         exit_code: 0
         duration_ms: 571
         tests: 1
+  - n: 4
+    at: 2026-12-15T10:16:12.818Z
+    by: verify
+    intent: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979
+    spec: 35107ddb2eda8f6cf6b856e5019d7d11adea4e2e59c1a3fd50d1eb6175deddea
+    state: 958ce852fc3435aae5c0c67298e60ae12d71c30e5c2e54ea37c47d455e4bcd0a
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 1403
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 1306
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1241
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1631
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1496
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 646
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 602
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 795
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 794
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 623
+        tests: 1
+published: 4
