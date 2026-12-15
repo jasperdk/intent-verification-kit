@@ -68,7 +68,8 @@ test('nothing new is asked of a person: the commands of a decision have the opti
   };
   expect(options('approve')).toEqual(['--all', '--no-pr']);
   expect(options('accept')).toEqual(['--no-pr']);
-  expect(options('verdict')).toEqual(['--no-pr']);
+  // verdict-sitting, whose approved intent asks for it, adds --all: one sitting for the verdicts that wait.
+  expect(options('verdict')).toEqual(['--all', '--no-pr']);
   expect(options('archive')).toEqual(['--fresh', '--json', '--undo']);
   expect(options('guard')).toEqual(['--head']);
 });

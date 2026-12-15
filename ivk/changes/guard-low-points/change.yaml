@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-14"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-14T20:32:49.363Z, digest: d57979a97625df8145854dc56b866860025fbb03c207bbd86a1de7612bdca13b, base: 60261e81dd7ccbccc0bacb14d8ec1967935d9dabb2448cacc30b2a701bfbfed1, bound: { 'guard-coverage: Outcome "A renamed program is read by its place"': null, 'guard-coverage: Outcome "A bare folder is an address"': null, "guard-coverage: Outcome \"The guard's git starts nothing else\"": null } } ]

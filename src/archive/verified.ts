@@ -8,7 +8,7 @@ import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { archivedRisk, storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
-import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
+import { type AcceptingAnswer, type ArchiveEvent3, appendLine, type CarriedFrom, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
@@ -307,11 +307,21 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
     red: red.seen,
     red_to_baseline: red.turnedBaseline,
+    ...carriedFacts(change),
     // Contexts (`contexts`): only when the archive writes a context file or moves a capability.
     ...(after.plan !== null && Object.keys(after.plan.contexts).length > 0 ? { contexts: after.plan.contexts } : {}),
     ...(after.plan !== null && Object.keys(after.plan.moves).length > 0 ? { moves: after.plan.moves } : {}),
   };
   return { event, ...(accepted ? { accepted } : {}) };
+}
+
+/** The `carried` fact of a ledger line: each archive, capability and item an edit was carried from, once; absent when none was. */
+function carriedFacts(change: Change): { carried?: CarriedFrom[] } {
+  const gate = flowGates(change, changeHashes(change), []).intent;
+  if (!gate.open || gate.carried === undefined) return {};
+  const seen = new Map<string, CarriedFrom>();
+  for (const { from, capability, item } of gate.carried) seen.set(JSON.stringify([from, capability, item]), { from, capability, item });
+  return { carried: [...seen.values()] };
 }
 
 /**

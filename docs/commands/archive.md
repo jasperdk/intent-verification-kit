@@ -78,7 +78,8 @@ nothing. Otherwise it:
 3. appends one `v` 3 archive line to `ivk/ledger.jsonl`, with that run as `run`
    and who made it as `run_by`, `removed`: how many criteria, scenarios and
    constraint checks of the canonical specs the change removed (a removal is shown,
-   never refused and never asks for an acceptance), and `red` and `red_to_baseline`
+   never refused and never asks for an acceptance), `red` and `red_to_baseline`, and
+   `carried` when the approval was kept by [carried edits](../workflow.md#carried-edits)
    (see [the ledger](../file-formats.md#the-ledger)). Archive never publishes on a red run.
 
 For a change published with an acceptance (the acceptance that opened the `accept`

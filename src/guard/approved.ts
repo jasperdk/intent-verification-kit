@@ -63,7 +63,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
       const at = `${ARCHIVE}/${folder}`;
       const back = `take the archive back with ivk archive ${id} --undo, put what the owner decided on back as it is on the base branch, and archive again`;
       try {
-        const change = onBench(bench, head, id, at);
+        const change = onBench(bench, head, id, at, base);
         for (const { what, owner } of closedGates(change)) {
           found.push(`${at}: archived, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
         }
@@ -154,13 +154,14 @@ function refuseLinks(dir: string, prefix = ''): void {
 }
 
 /** The archived change as an open change of the bench. One of the earlier workflow is refused there, as everywhere. */
-function onBench(bench: string, head: string, id: string, at: string): Change {
+function onBench(bench: string, head: string, id: string, at: string, base: string): Change {
   refuseLinks(join(head, at));
   const dir = join(changesDir(bench), id);
   mkdirSync(dirname(dir), { recursive: true });
   cpSync(join(head, at), dir, { recursive: true });
   // The bench has no git history: an approval without a binding is looked up in the pull request's.
-  return { ...loadChange(bench, id), history: head };
+  // An edit is carried only from the base branch's archives (carried-edits).
+  return { ...loadChange(bench, id), history: head, archives: base };
 }
 
 /** The decisions an archive needs that the change does not hold, and the owner's way to give each. */

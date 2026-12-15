@@ -217,7 +217,8 @@ A change has three gates:
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
-  hash. An edit to either closes the `intent` gate (`stale`).
+  hash. An edit to either closes the `intent` gate (`stale`), unless the edit only
+  carries other archives' edits word for word ([Carried edits](#carried-edits)).
 - It also covers the round budget, `loop.max_rounds`, of a change that has one. So the
   budget is the owner's: an agent that changes it closes the gate. A change without
   the key hashes as it did before the key existed, so approvals recorded earlier hold.
@@ -250,7 +251,7 @@ acceptance are each asked once, and again only when that text changed:
 
 | Decision | Ends when |
 |---|---|
-| An approval (`approve`) | `change.yaml` or a file under `intents/` was edited; another archive altered, added or removed a named item of the change's intents; an acceptance answered `revise-intent` |
+| An approval (`approve`) | `change.yaml` or a file under `intents/` was edited, other than to carry another archive's edit word for word ([Carried edits](#carried-edits)); another archive altered, added or removed a named item of the change's intents and the change does not carry that edit; an acceptance answered `revise-intent` |
 | An acceptance (`accept`) | the change's own files (everything under its `intents/` and `specs/`) changed; another archive altered, added or removed a named item, now also one of the specs; a row that was not unchecked in the same words when the person answered is unchecked |
 
 A *named item* is one that a delta of the change adds, modifies or removes; a complete
@@ -268,9 +269,41 @@ When another archive moved an item an approved change names:
 2. The agent may then correct the files under `intents/` of that change to fit the new text, in
    a pull request of its own after the archive is merged. `change.yaml` stays protected, and so
    do the intents of a change whose gate is open or closed for another reason.
-3. A person approves again, for every waiting change in one sitting with
-   `ivk approve --all`. They see the summary of each, and directly above the question each
-   person who is asked again is shown what differs from what was decided before.
+3. When the corrected files only carry the archive's edits word for word, the approval is
+   kept and nobody is asked ([Carried edits](#carried-edits)). Otherwise a person approves
+   again, for every waiting change in one sitting with `ivk approve --all`. They see the
+   summary of each, and directly above the question each person who is asked again is
+   shown what differs from what was decided before.
+
+### Carried edits
+
+An approval stays valid when the change's intent files differ from what the owner
+approved only by the edits of other archives, each carried word for word, and nothing
+else changed. Whether an edit is carried is decided by comparing text; no setting widens
+it and nothing a change says counts:
+
+- **Only the owner's own edits.** An edit counts when it came from an archive of a
+  `flow: 2` change with an intent approval, on the default branch (`origin/HEAD`, read
+  from git; nothing is fetched). An archive made in the same branch does not count until
+  it is merged. Without a default branch no edit counts. The chain of archives is read
+  from each archive's `before.yaml` and the `content` hashes of its ledger line.
+- **Word for word.** Text is compared as words and runs of whitespace. Each archive edit,
+  as the diff from the canonical text before it to the one after it, is applied to the
+  change's text: to each item a delta adds or modifies, or to a complete `intent.md` as
+  a whole. An edit is carried only when the change left it and the nearest word on
+  either side of it as they were. The change's files must then equal the result byte for
+  byte. A reflow is carried only as the archive made it.
+- **Anything else asks again.** A word of the change's own, a fact of `change.yaml`, an
+  edit in other words, other whitespace or only in part, an item the archive added,
+  removed or renamed, a removed item or replaced section the archive changed: the gate
+  closes as `stale`, as before.
+
+`gate` and `status` then print `open (approved by <name> at <time>; kept: carried edits
+from <ids>)`, and `status` lists each edit as `carried from <id>: <capability>: <item>:
+"<removed>" → "<added>"`. `approve` says `nothing to approve` and lists them. The ledger
+line `archive` writes records them under `carried`. In CI the [guard](commands/guard.md)
+judges with the base branch's archives, so an edit carried from the pull request's own
+archive is a finding.
 
 What to do on a branch that archived when the default branch moved is on the page of
 [`archive`](commands/archive.md#following-the-default-branch-after-an-archive).

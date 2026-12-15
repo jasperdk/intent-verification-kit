@@ -104,7 +104,9 @@ sequenceDiagram
 
 - **Before work starts**, you run `ivk approve <change>` in a terminal. It opens a pull request. Merge it and pull:
   then the agent can start. That approval covers the intent and the
-  change settings that affect the gate.
+  change settings that affect the gate. When another change's archive edits the text it was written
+  against and the agent takes that edit over word for word, the approval is kept and you are not asked
+  again: `status` names each [carried edit](docs/workflow.md#carried-edits).
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
   runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
@@ -119,7 +121,8 @@ sequenceDiagram
   change, unless an acceptance is asked or the intent gate is closed. `ivk archive <change> --undo` comes before a
   later fix; after a merge of the default branch, run `archive` again. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
-  judgment alongside the history of the work. For example, start a correction with
+  judgment alongside the history of the work. After a week in use a change without one is named at the end
+  of `ivk status`, and `ivk verdict --all` asks about each in one sitting and one pull request. For example, start a correction with
   `ivk new handover-fix --capability shift-handover --corrects shift-handover`.
   A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
@@ -168,7 +171,7 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
-| [`verdict`](docs/commands/verdict.md) | Judge an archived result in use | a person |
+| [`verdict`](docs/commands/verdict.md) | Judge an archived result in use; `--all` asks about each waiting one in one sitting | a person |
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](docs/commands/hooks.md#ivk-hooks-install), [`hooks status`](docs/commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
