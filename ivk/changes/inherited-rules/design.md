@@ -85,7 +85,8 @@ alters is read as it will be after the archive, every other one as it is on disk
 ## A change inherits (Outcome: A change inherits the rules in scope)
 
 - **validate.** For a canonical intent, and for the merged intent of each capability a change
-  touches, a constraint whose name is a rule in scope and whose text differs (`sameText`):
+  touches, a constraint whose name is a rule in scope and whose text differs (compared with
+  all whitespace collapsed, so other line breaks are the same text):
   `inherited-constraint-differs`, an error, naming the rule set. The same name with the same
   text is no issue: the 50 repeats in this repository's intents stay valid until the later
   change removes them. An intent that does not repeat a rule needs nothing.
@@ -98,10 +99,10 @@ alters is read as it will be after the archive, every other one as it is on disk
 ## Inherited checks (Outcome: Inherited checks run with the change)
 
 `verifyChange` adds the commands of every rule in scope to the commands it runs (each
-distinct command still runs once), and `buildRows` gets the rules beside the merged
-capabilities. Each rule gives one `VRow` with `kind: 'constraint'`, `capability` the rule
-set, `from: 'inherited'`, `changed: false`, `class: ''`, and the worst status of its
-commands, or `unchecked` for `CHECK: none`.
+distinct command still runs once). The rules do not become rows of the change: each gives
+an `InheritedRow` (`src/verify/report.ts`) with its rule set, its checks and the worst
+status of its commands, or `unchecked` for `CHECK: none`, kept apart from the change's
+`VRow`s so that nothing that reads the change's rows (acceptance, binding, counts) sees them.
 
 - **fidelity.md** gets a section `## Inherited rules` after the change's own rows, only when
   a rule is in scope: one row per rule, `| Rule set | Constraint | Checks | Status |`. An
@@ -150,8 +151,8 @@ change, and at `when-unchecked` an acceptance is asked, as for any capability.
 - **status** (Outcome: The agent is told the rules of its change) prints one line
   `Rules: rules, rules/platform` after the `Contexts:` line of `contexts`, only when a rule
   set is in scope.
-- **show <change>** prints `## Inherited rules`, then per rule set its name and each rule in
-  scope as `### Constraint: <name>` with its body, and its checks. Rules that are not in
+- **show <change>** ends with `Inherited rules`, then per rule set its name and each rule in
+  scope as `Constraint: <name>` with its body and its `CHECK:` lines; `--json` gets `rules`. Rules that are not in
   scope, and rule sets with none, are not printed.
 - **show rules**, **show rules/<context>** show a rule set like a capability.
 
