@@ -105,9 +105,12 @@ shell command (`Bash`, `PowerShell`) and file edit. The hook is an early warning
 guard in CI is the check that binds. The hook fails closed: input it cannot read, or a
 failure while it decides, refuses the call with a message that says the hook failed,
 not a rule; say so and stop, do not work around it. The one exception: when the hook
-cannot load its own code (a stale `dist/`, as after merging `main` without a rebuild),
-`scripts/claude-hook.mjs` lets exactly `npm run build`, `npm ci` and
-`npm ci && npm run build` through and refuses every other call; run one of them. Nothing under `src/` may name a harness: harness code goes
+cannot load its own code (a stale `dist/`, as after merging `main` without a rebuild, or
+conflict markers in the adapter) or fails while it decides, `scripts/claude-hook.mjs`
+lets exactly the recovery commands through and refuses every other call: `git status`,
+`git diff`, `git merge --abort`, `git checkout -- <path>` (plain paths outside `ivk/`,
+`.claude/`, `.github/`, `.git/` and `hooks/pre-push`), `npm ci`, `npm run build` and
+`npm ci && npm run build`. Look, go back, rebuild. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
 `ivk approve`, `ivk accept`, `ivk verdict`, `ivk override` (and two commands only
 [older versions](docs/earlier-workflow.md#commands-that-are-gone) have), and edits or writes to the ledger, canonical intents,

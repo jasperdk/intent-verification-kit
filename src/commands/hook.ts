@@ -22,13 +22,15 @@ export function runHook(opts: HookOptions): CommandResult {
     return answer(opts);
   } catch (error) {
     // A hook that cannot do its job refuses: exit 2, which harnesses read as a refusal.
-    // The agent cannot rebuild while the hook refuses its calls: the repair is the owner's.
-    return usage(
+    // Marked, so that the repository's hook script can let its recovery commands through.
+    const message =
       `Refused: Intent Verification Kit's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
-        'so it cannot tell whether the call keeps the rules. This is the hook failing, not a rule being broken: ' +
-        'check the hook ("npm run build", "ivk hooks status") and say so.',
-      ownerNext('run npm run build in this worktree (or ivk hooks status to see what is wrong), so the hook loads again'),
-    );
+      'so it cannot tell whether the call keeps the rules. This is the hook failing, not a rule being broken: ' +
+      'check the hook ("npm run build", "ivk hooks status") and say so.';
+    return {
+      ...usage(message, ownerNext('run npm run build in this worktree (or ivk hooks status to see what is wrong), so the hook loads again')),
+      failedWhileDeciding: true,
+    };
   }
 }
 

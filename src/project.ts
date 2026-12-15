@@ -42,6 +42,11 @@ export interface CommandResult {
   /** For a refusal or usage error: the message without the hint, and the hint. */
   message?: string;
   hint?: string;
+  /**
+   * A tool-call hook's refusal because it failed while deciding, not because a rule was
+   * broken. The repository's hook script lets only its recovery commands through then.
+   */
+  failedWhileDeciding?: true;
 }
 
 /** The nearest folder at or above `cwd` that contains `ivk/config.yaml`. */

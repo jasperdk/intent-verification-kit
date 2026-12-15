@@ -264,6 +264,9 @@ function git(cwd: string, ...args: string[]) {
 test('hook-recovery: conflict markers are undone through the recovery commands', () => {
   const copy = hookCopy();
   const adapter = join(copy, 'adapters', 'claude-code', 'index.mjs');
+  // The real adapter loads its launcher too: with it, the copy's hook works before the merge.
+  copyFileSync(join(REPO, 'adapters', 'claude-code', 'launcher.mjs'), join(copy, 'adapters', 'claude-code', 'launcher.mjs'));
+  expect(ask(copy, bash('npm test')).exitCode).toBe(0);
   writeFileSync(join(copy, '.gitignore'), 'dist/\nnode_modules\n');
   git(copy, 'init', '-q', '-b', 'main');
   git(copy, 'add', '-A');
@@ -285,7 +288,8 @@ test('hook-recovery: conflict markers are undone through the recovery commands',
   }
   expect(readFileSync(adapter, 'utf8')).not.toContain('<<<<<<<');
   // The hook loads and decides again.
-  expect(ask(copy, bash('npm test')).exitCode).toBe(0);
+  const after = ask(copy, bash('npm test'));
+  expect(after.exitCode, after.stderr).toBe(0);
   const approve = ask(copy, bash('ivk approve x'));
   expect(approve.exitCode).toBe(2);
   expect(approve.stderr).not.toMatch(STALE);
