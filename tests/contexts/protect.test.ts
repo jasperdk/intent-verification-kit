@@ -11,7 +11,7 @@ import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { checkLedger } from '../../src/ledger-check.js';
 import { REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { archiveFolder, change, context, contextFile, copy, flat, inContext } from './fixture.js';
 
@@ -140,4 +140,82 @@ test('records written before contexts read as before', () => {
   const root = project(flow2Files('c1'));
   expect(changeHashes(loadChange(root, 'c1')).approval).toBe('acdb8686a65cc9ffe76d8b374dfce10a631fad73009e4e726a0b45634754bdb3');
   expect(checkLedger(REPO).problems).toEqual([]);
+});
+
+// contexts-hardening (#483): a capability has one canonical place, and the layout folders are named exactly.
+
+/** True when the guard names a file under `folder`. */
+const names = (violations: string[], folder: string) => violations.some((v) => v.startsWith(`${folder}/`));
+
+test('the guard reports a flat copy of a capability that an archive places in a context', () => {
+  const base = ready();
+  const head = copy(base);
+  archive(head);
+  write(head, flat('invoices', 'low', INTENT_OK.replace('## Outcomes', '## Outcomes\n### Outcome: Loose\nAnything goes.\n')));
+  const { violations } = guard({ base, head });
+  expect(names(violations, 'ivk/intents/invoices'), violations.join('\n')).toBe(true);
+});
+
+/** A project with `invoices` in the context `billing` and an approved, verified change `c2` that alters its intent and spec without moving it. */
+function living(): string {
+  const root = project({
+    ...context('billing'),
+    ...inContext('billing', 'invoices'),
+    ...change('c2', '', {
+      'intents/invoices/delta.md': '# Delta: invoices\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
+      'specs/invoices/spec.md': SPEC_OK.replace('# Spec: cap', '# Spec: invoices').replace('It SHALL work.', 'It SHALL work, always.'),
+    }),
+  });
+  makeVerified(root, 'c2');
+  return root;
+}
+
+test('the guard reports a flat copy of a capability that lives in a context', () => {
+  const base = living();
+  const head = copy(base);
+  const r = runArchive({ cwd: head, change: 'c2', runner: passingRunner });
+  expect(r.exitCode, r.stderr + r.stdout).toBe(0);
+  write(head, flat('invoices', 'low'));
+  const { violations } = guard({ base, head });
+  expect(names(violations, 'ivk/intents/invoices'), violations.join('\n')).toBe(true);
+});
+
+test('the guard reports a copy in a second context in an archiving pull request', () => {
+  const placed = ready();
+  const placedHead = copy(placed);
+  archive(placedHead);
+  write(placedHead, inContext('aaa', 'invoices', 'low'));
+
+  const lives = living();
+  const livesHead = copy(lives);
+  expect(runArchive({ cwd: livesHead, change: 'c2', runner: passingRunner }).exitCode).toBe(0);
+  write(livesHead, inContext('aaa', 'invoices', 'low'));
+
+  for (const [what, base, head] of [['placed', placed, placedHead], ['lives', lives, livesHead]] as const) {
+    const { violations } = guard({ base, head });
+    expect(names(violations, 'ivk/contexts/aaa/intents/invoices'), `${what}: ${violations.join('\n')}`).toBe(true);
+  }
+});
+
+test('the guard reports a contexts folder in another case without one on the base', () => {
+  const base = project({ ...flat('old') });
+  const head = copy(base);
+  write(head, { 'ivk/Contexts/billing/context.md': contextFile('billing'), ...capabilityIn('ivk/Contexts/billing/intents', 'newcap') });
+  const { violations } = guard({ base, head });
+  expect(names(violations, 'ivk/Contexts/billing'), violations.join('\n')).toBe(true);
+});
+
+test('the guard reports an intents folder in another case without either on the base', () => {
+  const base = project({});
+  const head = copy(base);
+  write(head, capabilityIn('ivk/Intents', 'newcap'));
+  const { violations } = guard({ base, head });
+  expect(names(violations, 'ivk/Intents/newcap'), violations.join('\n')).toBe(true);
+});
+
+/** The canonical files of a capability under any folder, written as given. */
+const capabilityIn = (folder: string, capability: string) => ({
+  [`${folder}/${capability}/intent.md`]: INTENT_OK,
+  [`${folder}/${capability}/spec.md`]: SPEC_OK.replace('# Spec: cap', `# Spec: ${capability}`),
+  [`${folder}/${capability}/capability.yaml`]: 'risk: standard\n',
 });
