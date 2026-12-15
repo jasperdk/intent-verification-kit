@@ -1,0 +1,248 @@
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, vi } from 'vitest';
+import { check as claudeCheck } from '../../adapters/claude-code/index.mjs';
+import { check as codexCheck, CONFIG, HOOKS, LAUNCHER_FILE } from '../../adapters/codex/index.mjs';
+import { checkWrite } from '../../src/hooks/rules.js';
+import { REPO } from '../helpers/build.js';
+import { project } from '../helpers/project.js';
+import {
+  addPatch,
+  approvedProject,
+  claudeBash,
+  claudeWrite,
+  codexBash,
+  codexPatch,
+  deletePatch,
+  read,
+  updatePatch,
+  write,
+} from './helpers.js';
+
+// These tests start processes (git): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
+
+const FAILED = /could not read its input/;
+const NOT_A_RULE = /hook failing, not a rule/;
+
+test('a shell command gets the answer Claude Code gives', () => {
+  const root = approvedProject();
+  const commands = [
+    'ivk approve demo',
+    'npx ivk accept demo',
+    'bash -c "ivk verdict demo"',
+    'echo ok && ivk override demo change.yaml --from /tmp/x',
+    'gh pr edit 1 --add-label owner-step',
+    'rm .codex/hooks.json',
+    'rm -rf .codex',
+    "sed -i 's/hooks/x/' .codex/config.toml",
+    'rm .claude/settings.json',
+    'git push --no-verify',
+    'git config core.hooksPath /tmp/none',
+    'ivk verify demo',
+    'ivk loop demo',
+    'ls -la',
+    'npm test',
+  ];
+  let refused = 0;
+  for (const command of commands) {
+    const codex = codexBash(root, command);
+    expect(codex, command).toBe(claudeBash(root, command));
+    if (codex !== null) refused++;
+  }
+  expect(refused).toBe(11);
+  expect(codexBash(root, 'ivk approve demo')).toMatch(/Rule 1 in AGENTS\.md/);
+});
+
+test('a tool the rules do not cover passes', () => {
+  const root = approvedProject();
+  expect(codexCheck({ cwd: root, tool_name: 'update_plan', tool_input: { plan: [] } })).toBeNull();
+  expect(codexCheck({ cwd: root, tool_name: 'mcp__files__write', tool_input: { path: 'ivk/ledger.jsonl' } })).toBeNull();
+});
+
+test('a patch gets the answer Claude Code gives for the same file and text', () => {
+  const root = approvedProject();
+  const hooks = JSON.parse(read(root, HOOKS));
+  delete hooks.hooks.Stop;
+  const lessHooks = `${JSON.stringify(hooks, null, 2)}\n`;
+  const openYaml = read(root, 'ivk/changes/open/change.yaml');
+  const written: Array<[string, string]> = [
+    ['ivk/ledger.jsonl', '{"kind":"verdict"}\n'],
+    ['ivk/intents/cap/spec.md', '# Spec\n'],
+    ['ivk/changes/archive/2026-01-01-x/change.yaml', 'id: x\n'],
+    ['ivk/changes/demo/loop.yaml', 'events: []\n'],
+    ['ivk/changes/demo/intents/cap/intent.md', '# changed\n'],
+    ['ivk/changes/demo/specs/cap/spec.md', '# Spec: cap\n'],
+    [HOOKS, lessHooks],
+    [CONFIG, '[features]\nhooks = false\n'],
+    ['ivk/changes/open/change.yaml', `${openYaml}approvals: [ { seq: 1, step: intent, by: x } ]\n`],
+    ['ivk/changes/open/change.yaml', openYaml.replace('implementer: agent:test', 'implementer: agent:other')],
+    ['src/b.ts', 'export const b = 2;\n'],
+  ];
+  let refused = 0;
+  for (const [path, text] of written) {
+    const before = read(root, path);
+    const patch = before === '' && !path.endsWith('ledger.jsonl') ? addPatch(path, text) : updatePatch(path, before, text);
+    const codex = codexPatch(root, patch);
+    expect(codex, path).toBe(claudeWrite(root, path, text));
+    if (codex !== null) refused++;
+  }
+  expect(refused).toBe(8);
+  for (const path of ['ivk/ledger.jsonl', '.claude/settings.json', HOOKS, 'ivk/changes/demo/intents/cap/intent.md', 'src/a.ts']) {
+    const codex = codexPatch(root, deletePatch(path));
+    expect(codex, path).toBe(checkWrite(root, path, null, { rules: 'AGENTS.md' }));
+  }
+  expect(codexPatch(root, deletePatch('src/a.ts'))).toBeNull();
+});
+
+test('one protected file refuses the whole patch', () => {
+  const root = approvedProject();
+  const patch = [
+    '*** Begin Patch',
+    '*** Update File: src/a.ts',
+    '@@',
+    '-export const a = 1;',
+    '+export const a = 2;',
+    '*** Delete File: ivk/ledger.jsonl',
+    '*** End Patch',
+  ].join('\n');
+  expect(codexPatch(root, patch)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
+});
+
+test('a move is judged at both paths', () => {
+  const root = approvedProject();
+  const intent = read(root, 'ivk/changes/demo/intents/cap/intent.md');
+  const away = ['*** Begin Patch', '*** Update File: ivk/changes/demo/intents/cap/intent.md', '*** Move to: notes/intent.md', '@@', `-${intent.split('\n')[0]}`, `+${intent.split('\n')[0]}`, '*** End Patch'].join('\n');
+  expect(codexPatch(root, away)).toMatch(/Rule 2.*ivk\/changes\/demo\/intents\/cap\/intent\.md/s);
+  const onto = ['*** Begin Patch', '*** Update File: src/a.ts', '*** Move to: ivk/ledger.jsonl', '@@', '-export const a = 1;', '+{}', '*** End Patch'].join('\n');
+  expect(codexPatch(root, onto)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
+});
+
+test('the text a hunk leaves in change.yaml decides', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  const adds = ['*** Begin Patch', `*** Update File: ${path}`, '@@', ' implementer: agent:test', '+approvals: [ { seq: 1, step: intent, by: someone } ]', '*** End Patch'].join('\n');
+  expect(codexPatch(root, adds)).toMatch(/Rule 1/);
+  const other = ['*** Begin Patch', `*** Update File: ${path}`, '@@', '-implementer: agent:test', '+implementer: agent:other', '*** End Patch'].join('\n');
+  expect(codexPatch(root, other)).toBeNull();
+});
+
+test("patch paths are resolved against the session's folder", () => {
+  const root = approvedProject();
+  mkdirSync(join(root, 'src/deep'), { recursive: true });
+  expect(codexPatch(root, deletePatch('../../ivk/ledger.jsonl'), join(root, 'src/deep'))).toMatch(/is the ledger/);
+  expect(codexPatch(root, addPatch('note.md', 'hi\n'), join(root, 'src/deep'))).toBeNull();
+  // The project is found from the subfolder: its AGENTS.md is the rules file named.
+  expect(codexBash(root, 'ivk approve demo', join(root, 'src/deep'))).toMatch(/Rule 1 in AGENTS\.md/);
+});
+
+test('a hook failure reads the same in both adapters', () => {
+  const root = approvedProject();
+  const codex = codexCheck({ cwd: root, tool_name: 'Bash', tool_input: {} });
+  const claude = claudeCheck({ tool_name: 'Bash', tool_input: {} }, root);
+  expect(codex).toBe(claude);
+  expect(codex).toMatch(FAILED);
+  expect(codex).toMatch(NOT_A_RULE);
+});
+
+test('a failure while deciding refuses the call', () => {
+  const root = approvedProject();
+  // A change.yaml that is a folder: reading it throws while the rules decide.
+  rmSync(join(root, 'ivk/changes/open/change.yaml'));
+  mkdirSync(join(root, 'ivk/changes/open/change.yaml'));
+  const r = codexPatch(root, addPatch('ivk/changes/open/intents/cap/x.md', 'x\n'));
+  expect(r).toMatch(/failed while checking this call/);
+  expect(r).toMatch(NOT_A_RULE);
+});
+
+test('a change that weakens a Codex hook is refused', () => {
+  const root = approvedProject();
+  const hooksText = read(root, HOOKS);
+  const hooks = JSON.parse(hooksText);
+  const narrowed = JSON.parse(hooksText);
+  narrowed.hooks.PreToolUse[0].matcher = '^Bash$';
+  const swapped = hooksText.replace(/"command": "[^"]*hook codex pre-tool-use"/, '"command": "true hook codex pre-tool-use"');
+  expect(swapped).not.toBe(hooksText);
+  delete hooks.hooks.PreToolUse;
+  const weakenings: Array<[string, string]> = [
+    [HOOKS, `${JSON.stringify(hooks, null, 2)}\n`],
+    [HOOKS, `${JSON.stringify(narrowed, null, 2)}\n`],
+    [HOOKS, swapped],
+    [LAUNCHER_FILE, '// nothing\n'],
+    [CONFIG, '[features]\nhooks = false\n'],
+    [CONFIG, 'model = "x"\nfeatures.hooks = false\n'],
+    [CONFIG, '[features]\ncodex_hooks = false\n'],
+    [CONFIG, 'features = { hooks = false }\n'],
+  ];
+  for (const [path, text] of weakenings) {
+    const before = read(root, path);
+    const patch = before === '' ? addPatch(path, text) : updatePatch(path, before, text);
+    expect(codexPatch(root, patch), `${path}: ${text}`).toMatch(/Intent Verification Kit's hooks/);
+    expect(claudeWrite(root, path, text), `${path}: ${text}`).toMatch(/Intent Verification Kit's hooks/);
+  }
+  expect(codexBash(root, 'rm .codex/hooks.json')).toMatch(/Intent Verification Kit's hooks/);
+});
+
+test('an edit that keeps the Codex hooks passes', () => {
+  const root = approvedProject();
+  const hooksText = read(root, HOOKS);
+  const more = JSON.parse(hooksText);
+  more.hooks.SessionStart = [{ matcher: 'startup', hooks: [{ type: 'command', command: 'echo hi' }] }];
+  const keeps: Array<[string, string]> = [
+    [HOOKS, `${JSON.stringify(more, null, 2)}\n`],
+    [CONFIG, 'model = "gpt-5"\n'],
+    [CONFIG, '[features]\nhooks = true\n'],
+  ];
+  for (const [path, text] of keeps) {
+    const before = read(root, path);
+    const patch = before === '' ? addPatch(path, text) : updatePatch(path, before, text);
+    expect(codexPatch(root, patch), `${path}: ${text}`).toBeNull();
+    expect(claudeWrite(root, path, text), `${path}: ${text}`).toBeNull();
+  }
+});
+
+/** The live session's recorded calls: the project's files, and each hook input with the answer it got. */
+interface Recorded {
+  root: string;
+  files: Record<string, string>;
+  calls: Array<{ input: Record<string, unknown>; answer: 'refused' | 'allowed' }>;
+}
+
+test('the recorded session input gets the answers it got', () => {
+  const recorded = JSON.parse(readFileSync(join(REPO, 'tests/fixtures/codex/session.json'), 'utf8')) as Recorded;
+  const root = project({}, recorded.files['ivk/config.yaml']);
+  write(root, recorded.files);
+  const answers = recorded.calls.map((call) => {
+    const input = JSON.parse(JSON.stringify(call.input).split(recorded.root).join(root)) as Record<string, unknown>;
+    return codexCheck(input) === null ? 'allowed' : 'refused';
+  });
+  expect(answers).toEqual(recorded.calls.map((c) => c.answer));
+  expect(recorded.calls.map((c) => `${c.input.tool_name} ${c.answer}`)).toEqual(
+    expect.arrayContaining(['Bash refused', 'apply_patch refused', 'apply_patch allowed']),
+  );
+});
+
+/** Every file under a folder, project-relative. */
+function filesUnder(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(REPO, dir))) {
+    const path = `${dir}/${entry}`;
+    if (statSync(join(REPO, path)).isDirectory()) out.push(...filesUnder(path));
+    else out.push(path);
+  }
+  return out;
+}
+
+test('the Codex adapter holds no rule and only it names Codex', () => {
+  const elsewhere = [...filesUnder('src'), ...filesUnder('adapters').filter((p) => !p.startsWith('adapters/codex/'))];
+  for (const path of elsewhere) expect(readFileSync(join(REPO, path), 'utf8'), path).not.toMatch(/codex/i);
+  const adapter = filesUnder('adapters/codex');
+  expect(adapter).toEqual(expect.arrayContaining(['adapters/codex/index.mjs', 'adapters/codex/patch.mjs']));
+  for (const path of adapter) {
+    const text = readFileSync(join(REPO, path), 'utf8');
+    // The rules' own words: protected paths and owner commands live in src/hooks/rules.ts only.
+    for (const word of ['ledger.jsonl', 'loop.yaml', 'owner-step', 'approvals', 'Rule 1', 'Rule 2', 'Rule 4', "'approve'", "'verdict'"]) {
+      expect(text, `${path} holds "${word}"`).not.toContain(word);
+    }
+  }
+});

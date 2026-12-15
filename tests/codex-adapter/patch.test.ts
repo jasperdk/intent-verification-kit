@@ -1,0 +1,90 @@
+import { expect, test, vi } from 'vitest';
+import { check as codexCheck } from '../../adapters/codex/index.mjs';
+import { applyHunks, parsePatch } from '../../adapters/codex/patch.mjs';
+import { approvedProject, codexPatch, read } from './helpers.js';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+/** The text an update leaves, or null when a hunk does not fit. */
+function leaves(before: string, patch: string): string | null {
+  const parsed = parsePatch(patch);
+  if ('error' in parsed) throw new Error(parsed.error);
+  const [file] = parsed.files;
+  if (file.op !== 'update') throw new Error(`not an update: ${file.op}`);
+  return applyHunks(before, file.hunks);
+}
+
+const P = (...lines: string[]) => ['*** Begin Patch', ...lines, '*** End Patch'].join('\n');
+
+test('each file gets the text the patch leaves', () => {
+  // Add, delete and move.
+  const parsed = parsePatch(
+    P('*** Add File: a/new.txt', '+one', '+two', '*** Delete File: old.txt', '*** Update File: x.txt', '*** Move to: y.txt', '@@', '-a', '+b'),
+  );
+  expect(parsed).toEqual({
+    files: [
+      { op: 'add', path: 'a/new.txt', text: 'one\ntwo\n' },
+      { op: 'delete', path: 'old.txt' },
+      { op: 'update', path: 'x.txt', moveTo: 'y.txt', hunks: [{ context: null, old: ['a'], new: ['b'], eof: false }] },
+    ],
+  });
+  // An empty added file.
+  expect(parsePatch(P('*** Add File: empty.txt'))).toEqual({ files: [{ op: 'add', path: 'empty.txt', text: '' }] });
+
+  const file = 'a\nb\nc\nd\ne\nf\n';
+  // Several hunks, in order.
+  expect(leaves(file, P('*** Update File: f', '@@', ' a', '-b', '+B', '@@', ' e', '-f', '+F'))).toBe('a\nB\nc\nd\ne\nF\n');
+  // An @@ context line moves the search past it.
+  expect(leaves('x\ny\nx\ny\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBe('x\ny\nX\ny\n');
+  // *** End of File looks for the old lines at the end.
+  expect(leaves('k\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBe('k\nK\n');
+  // Trailing, then surrounding whitespace is ignored when the exact lines are not there.
+  expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
+  expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBe('A\nb\n');
+  // No old lines: the new lines go at the end.
+  expect(leaves('a\n', P('*** Update File: f', '@@', '+z'))).toBe('a\nz\n');
+  // A file without a final newline gets one.
+  expect(leaves('a', P('*** Update File: f', '@@', '-a', '+b'))).toBe('b\n');
+  // A blank line inside a hunk is a context line.
+  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBe('a\n\nc\n');
+});
+
+test('text around the patch is ignored', () => {
+  const inner = P('*** Delete File: ivk/ledger.jsonl');
+  const wrapped = `apply_patch <<'EOF'\n${inner}\nEOF\n`;
+  expect(parsePatch(wrapped)).toEqual(parsePatch(inner));
+  const root = approvedProject();
+  expect(codexPatch(root, wrapped)).toMatch(/ivk\/ledger\.jsonl is the ledger/);
+});
+
+test('a text that is not a patch is refused as a hook failure', () => {
+  const root = approvedProject();
+  const broken = [
+    'just some text',
+    P('*** Rename File: a.txt'),
+    P('*** Update File: src/a.ts', '@@', '~export const a = 1;'),
+    P('*** Add File: '),
+    P('*** Add File: a.txt', 'no plus'),
+    '*** Begin Patch\n*** Add File: a.txt\n+x',
+  ];
+  for (const patch of broken) {
+    expect('error' in parsePatch(patch), patch).toBe(true);
+    const r = codexPatch(root, patch);
+    expect(r, patch).toMatch(/could not read its input/);
+    expect(r, patch).toMatch(/hook failing, not a rule/);
+  }
+  const noCommand = codexPatchInput(root, {});
+  expect(noCommand).toMatch(/could not read its input/);
+});
+
+const codexPatchInput = (root: string, tool_input: Record<string, unknown>) => codexCheck({ cwd: root, tool_name: 'apply_patch', tool_input });
+
+test('a hunk that does not fit is refused only where the text is needed', () => {
+  const root = approvedProject();
+  expect(read(root, '.codex/hooks.json')).not.toBe('');
+  const misfit = (path: string) => P(`*** Update File: ${path}`, '@@', '-no such line here', '+x');
+  const hooks = codexPatch(root, misfit('.codex/hooks.json'));
+  expect(hooks).toMatch(/could not read its input|cannot be told/);
+  expect(hooks).toMatch(/hook failing, not a rule/);
+  expect(codexPatch(root, misfit('src/a.ts'))).toBeNull();
+});
