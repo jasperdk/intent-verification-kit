@@ -1,6 +1,6 @@
 # Fidelity: decision-records
 
-Verified: run 4 at 2026-12-15T03:11:32.573Z, 39 of 39 checks passed
+Verified: run 5 at 2026-12-15T07:01:08.493Z, 39 of 39 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -75,45 +75,45 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/decisions/design.test.ts -t "a decision in design.md is read with its choice, reason, rejected, scope and checks"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision without a reason, a rejected choice, a scope or a check"` | passed | 0 | 714 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision for a context the project and the change do not have"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision name that is used twice or by a published record"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "a decision heading inside a fence is not read"` | passed | 0 | 687 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "instructions design describes how a decision is written"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/decisions/archive.test.ts -t "archive writes each decision as its own record with the change and the date"` | passed | 0 | 711 ms | 1 |
-| `npx vitest run tests/decisions/archive.test.ts -t "two archives that add decisions write no shared file"` | passed | 0 | 766 ms | 1 |
-| `npx vitest run tests/decisions/archive.test.ts -t "the ledger line holds the hash of every record the archive wrote"` | passed | 0 | 746 ms | 1 |
-| `npx vitest run tests/decisions/archive.test.ts -t "archive --undo removes the records it wrote and restores those it marked"` | passed | 0 | 951 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "verify of a change runs the checks of the decisions it adds and of the current decisions where it applies"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "a failing decision check fails verify of the change"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "verify of a change skips decisions that are superseded or that it supersedes"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "verify without a change runs the checks of every current decision"` | passed | 0 | 654 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "a decision that no check can show gives its reason"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "archive does not reuse a run made before a decision was added"` | passed | 0 | 712 ms | 1 |
-| `npx vitest run tests/decisions/red.test.ts -t "a decision check that passes in a red run is recorded with its reason"` | passed | 0 | 1338 ms | 1 |
-| `npx vitest run tests/decisions/red.test.ts -t "a decision check that never failed does not stop the change and the fidelity report shows it"` | passed | 0 | 2103 ms | 1 |
-| `npx vitest run tests/decisions/red.test.ts -t "replay does not ask a decision check to fail at red"` | passed | 0 | 1885 ms | 1 |
-| `npx vitest run tests/decisions/reversal.test.ts -t "a supersede not named in change.yaml is refused by validate and archive"` | passed | 0 | 721 ms | 1 |
-| `npx vitest run tests/decisions/reversal.test.ts -t "validate reports a named decision that is not current or not superseded"` | passed | 0 | 696 ms | 1 |
-| `npx vitest run tests/decisions/reversal.test.ts -t "decisions in change.yaml are part of what the owner approves"` | passed | 0 | 784 ms | 1 |
-| `npx vitest run tests/decisions/reversal.test.ts -t "the approve summary shows one line for each decision the change supersedes or removes"` | passed | 0 | 737 ms | 1 |
-| `npx vitest run tests/decisions/reversal.test.ts -t "archive marks a superseded record with its successor and a removed one with the change"` | passed | 0 | 811 ms | 1 |
-| `npx vitest run tests/decisions/rules.test.ts -t "a decision that names a rule of the change is listed with the rule"` | passed | 0 | 714 ms | 1 |
-| `npx vitest run tests/decisions/rules.test.ts -t "validate reports a decision that names an unknown rule"` | passed | 0 | 692 ms | 1 |
-| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the current decisions and with --all a superseded one with its successor"` | passed | 0 | 970 ms | 1 |
-| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the decisions of a context and of a change"` | passed | 0 | 1472 ms | 1 |
-| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses an unknown context or change"` | passed | 0 | 909 ms | 1 |
-| `npx vitest run tests/decisions/list.test.ts -t "status names the current decisions where the change applies"` | passed | 0 | 680 ms | 1 |
-| `npx vitest run tests/decisions/docs.test.ts -t "the README and the pages describe how a decision is written, published, checked, superseded and found"` | passed | 0 | 616 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "adding a decision keeps the approval and asks no acceptance"` | passed | 0 | 723 ms | 1 |
-| `npx vitest run tests/decisions/verify.test.ts -t "a decision check runs any command as a spec check does"` | passed | 0 | 1020 ms | 1 |
-| `npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an edit of a decision record"` | passed | 0 | 669 ms | 1 |
-| `npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a decision record changed outside an archive and accepts one an archive wrote"` | passed | 0 | 803 ms | 1 |
-| `npx vitest run tests/decisions/protect.test.ts -t "ledger --check reports a decision record that differs from its ledger line"` | passed | 0 | 742 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "a design without decisions is valid and archives as before"` | passed | 0 | 737 ms | 1 |
-| `npx vitest run tests/decisions/archive.test.ts -t "a decision record names its change and no person"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/decisions/design.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "a decision in design.md is read with its choice, reason, rejected, scope and checks"` | passed | 0 | 781 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision without a reason, a rejected choice, a scope or a check"` | passed | 0 | 674 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision for a context the project and the change do not have"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision name that is used twice or by a published record"` | passed | 0 | 747 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "a decision heading inside a fence is not read"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "instructions design describes how a decision is written"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/decisions/archive.test.ts -t "archive writes each decision as its own record with the change and the date"` | passed | 0 | 876 ms | 1 |
+| `npx vitest run tests/decisions/archive.test.ts -t "two archives that add decisions write no shared file"` | passed | 0 | 877 ms | 1 |
+| `npx vitest run tests/decisions/archive.test.ts -t "the ledger line holds the hash of every record the archive wrote"` | passed | 0 | 765 ms | 1 |
+| `npx vitest run tests/decisions/archive.test.ts -t "archive --undo removes the records it wrote and restores those it marked"` | passed | 0 | 1071 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "verify of a change runs the checks of the decisions it adds and of the current decisions where it applies"` | passed | 0 | 743 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "a failing decision check fails verify of the change"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "verify of a change skips decisions that are superseded or that it supersedes"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "verify without a change runs the checks of every current decision"` | passed | 0 | 656 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "a decision that no check can show gives its reason"` | passed | 0 | 674 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "archive does not reuse a run made before a decision was added"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/decisions/red.test.ts -t "a decision check that passes in a red run is recorded with its reason"` | passed | 0 | 1300 ms | 1 |
+| `npx vitest run tests/decisions/red.test.ts -t "a decision check that never failed does not stop the change and the fidelity report shows it"` | passed | 0 | 1946 ms | 1 |
+| `npx vitest run tests/decisions/red.test.ts -t "replay does not ask a decision check to fail at red"` | passed | 0 | 1819 ms | 1 |
+| `npx vitest run tests/decisions/reversal.test.ts -t "a supersede not named in change.yaml is refused by validate and archive"` | passed | 0 | 691 ms | 1 |
+| `npx vitest run tests/decisions/reversal.test.ts -t "validate reports a named decision that is not current or not superseded"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/decisions/reversal.test.ts -t "decisions in change.yaml are part of what the owner approves"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/decisions/reversal.test.ts -t "the approve summary shows one line for each decision the change supersedes or removes"` | passed | 0 | 661 ms | 1 |
+| `npx vitest run tests/decisions/reversal.test.ts -t "archive marks a superseded record with its successor and a removed one with the change"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/decisions/rules.test.ts -t "a decision that names a rule of the change is listed with the rule"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/decisions/rules.test.ts -t "validate reports a decision that names an unknown rule"` | passed | 0 | 826 ms | 1 |
+| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the current decisions and with --all a superseded one with its successor"` | passed | 0 | 1126 ms | 1 |
+| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the decisions of a context and of a change"` | passed | 0 | 2038 ms | 1 |
+| `npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses an unknown context or change"` | passed | 0 | 1230 ms | 1 |
+| `npx vitest run tests/decisions/list.test.ts -t "status names the current decisions where the change applies"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/decisions/docs.test.ts -t "the README and the pages describe how a decision is written, published, checked, superseded and found"` | passed | 0 | 747 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "adding a decision keeps the approval and asks no acceptance"` | passed | 0 | 2029 ms | 1 |
+| `npx vitest run tests/decisions/verify.test.ts -t "a decision check runs any command as a spec check does"` | passed | 0 | 1208 ms | 1 |
+| `npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an edit of a decision record"` | passed | 0 | 828 ms | 1 |
+| `npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a decision record changed outside an archive and accepts one an archive wrote"` | passed | 0 | 851 ms | 1 |
+| `npx vitest run tests/decisions/protect.test.ts -t "ledger --check reports a decision record that differs from its ledger line"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "a design without decisions is valid and archives as before"` | passed | 0 | 758 ms | 1 |
+| `npx vitest run tests/decisions/archive.test.ts -t "a decision record names its change and no person"` | passed | 0 | 955 ms | 1 |
+| `npx vitest run tests/decisions/design.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 955 ms | 1 |
 
 ## Dropped checks
 
