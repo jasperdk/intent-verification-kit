@@ -26,6 +26,11 @@
       "additionalProperties": { "type": "string" }
     },
     "capabilities": { "description": "Flow 2: capabilities the change touches beyond its intents/ and specs/.", "$ref": "#/$defs/capabilities" },
+    "place": {
+      "description": "Flow 2: where the change places capabilities (contexts): capability name to context name, or null for the flat layout. Approved with the change.",
+      "type": ["object", "null"],
+      "additionalProperties": { "oneOf": [{ "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }, { "type": "null" }] }
+    },
     "risk_statements": {
       "description": "Flow 2: the stored risks this change sets, approved with it (stored-risk). to is no higher than from.",
       "type": ["array", "null"],

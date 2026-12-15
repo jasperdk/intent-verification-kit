@@ -105,6 +105,24 @@
         "no_progress_stops": { "$ref": "#/$defs/tally" },
         "red": { "$ref": "#/$defs/tally" },
         "red_to_baseline": { "$ref": "#/$defs/tally" },
+        "contexts": {
+          "description": "Contexts: the SHA-256 of each context file the archive wrote, by context. Only when it wrote one.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/hash" }
+        },
+        "moves": {
+          "description": "Contexts: each capability the archive moved, with the context it left and the one it went to (null: the flat layout). Only when it moved one.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": ["string", "null"] },
+              "to": { "type": ["string", "null"] }
+            }
+          }
+        },
         "content": {
           "description": "The canonical files the change published, per capability.",
           "type": "object",
@@ -114,7 +132,8 @@
             "required": ["intent", "spec"],
             "properties": {
               "intent": { "oneOf": [{ "$ref": "#/$defs/hash" }, { "type": "null" }] },
-              "spec": { "$ref": "#/$defs/hash" }
+              "spec": { "$ref": "#/$defs/hash" },
+              "context": { "description": "The context the capability lives in; absent for the flat layout.", "type": "string" }
             }
           }
         },

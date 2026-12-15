@@ -1,3 +1,4 @@
+import { contextsLine } from '../context/display.js';
 import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,11 +32,14 @@ import { replayOwed } from '../verify/replay-owed.js';
 import { itemName, redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
+import { waitingForVerdict, waitingLines } from '../verdicts-waiting.js';
 
 export interface StatusOptions {
   cwd: string;
   change?: string;
   json?: boolean;
+  /** The day the overview counts the days a change is in use from; today by default. */
+  now?: Date;
 }
 
 /** What `status` has read about a change. */
@@ -291,6 +295,8 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
     );
     if (step === 'intent') lines.push(...carriedLines(gate).map((line) => `    ${line}`));
   }
+  const contexts = contextsLine(change);
+  if (contexts !== null) lines.push(contexts);
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
   if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));
@@ -345,13 +351,15 @@ export function runStatus(opts: StatusOptions): CommandResult {
         const s = statusOf(change);
         return { id, risk: s.change.risk, state: s.change.risk, next: s.next };
       });
+      const open =
+        all.length === 0
+          ? ['No open changes.']
+          : all.map((s) => `${s.id}  ${s.state}  ${s.next.who}: ${s.next.command}${s.risk === null ? ` (${s.next.note})` : ''}`);
+      // The owner's list ends the human overview only: no next step and no JSON names it (verdict-sitting).
+      const waiting = opts.json ? [] : waitingLines(waitingForVerdict(root, opts.now ?? new Date()));
       return print(
         { changes: all.map((s) => ({ change: s.id, risk: s.risk, next: nextJson(s.next) })) },
-        all.length === 0
-          ? 'No open changes.'
-          : all
-              .map((s) => `${s.id}  ${s.state}  ${s.next.who}: ${s.next.command}${s.risk === null ? ` (${s.next.note})` : ''}`)
-              .join('\n'),
+        [...open, ...(waiting.length > 0 ? ['', ...waiting] : [])].join('\n'),
       );
     }
 

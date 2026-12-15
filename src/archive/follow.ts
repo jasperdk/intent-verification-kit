@@ -1,3 +1,4 @@
+import { canonicalLabel } from '../context/layout.js';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { writeAtomic } from '../atomic.js';
@@ -155,7 +156,7 @@ export function followDefaultBranch(root: string, id: string): Follow {
     if (shared.has(key(capability))) continue;
     for (const name of ['intent', 'spec'] as const) {
       if (sha(readBytesIfExists(join(canonicalDir(root, capability), `${name}.md`))) !== content[name]) {
-        refusals.push(`ivk/intents/${capability}/${name}.md is not what this branch published`);
+        refusals.push(`${canonicalLabel(root, capability)}/${name}.md is not what this branch published`);
       }
     }
   }

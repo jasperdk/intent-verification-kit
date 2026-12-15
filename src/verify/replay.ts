@@ -340,6 +340,17 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
         }
       });
 
+  /** Where the base holds a capability's spec: the flat layout, or the context that held it there (contexts). */
+  const contextPaths = (git(root, ['ls-tree', '-r', '-z', '--name-only', base, '--', `${folder}/contexts/`]) ?? '').split('\0').filter(Boolean);
+  const specAtBase = (capability: string): string | null => {
+    const flat = atBase(`${folder}/intents/${capability}/spec.md`);
+    if (flat !== null) return flat;
+    const path = contextPaths
+      .filter((p) => p === `${folder}/contexts/${p.split('/')[2]}/intents/${capability}/spec.md`)
+      .sort()[0];
+    return path === undefined ? null : atBase(path);
+  };
+
   const newArchives = all.filter((p) => p.archived !== null && !files.some((path) => path.startsWith(`${folder}/changes/archive/${p.archived}/`)));
   const befores = new Map(newArchives.map((p) => [p.archived, readBeforeFile(join(changesDir(root), 'archive', p.archived!, BEFORE))]));
 
@@ -350,7 +361,7 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
     for (const { capability } of before.capabilities) {
       // Two archives of one branch build on each other; the base then knows only the first.
       const others = [...befores].some(([folder, other]) => folder !== place.archived && other?.capabilities.some((c) => c.capability === capability));
-      if (!others && textOf(before, capability, 'spec.md') !== atBase(`${folder}/intents/${capabilityAtBase(capability)}/spec.md`)) {
+      if (!others && textOf(before, capability, 'spec.md') !== specAtBase(capabilityAtBase(capability))) {
         return `${BEFORE} does not hold the spec of ${capability} that ${ref} has: archive the change again`;
       }
     }

@@ -83,6 +83,10 @@ outside the product's own code: nothing in `src/` names a harness, so the loop a
 every other command are the same whatever the harness, and a test holds `src/` to
 that.
 
+Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
+is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
+change's `contexts/<context>/context.md` once the change is approved by rule 2.
+
 ## Install the CLI in a project
 
 <!-- not-on-npm: when `ivk` is published, replace this section with `npm install --save-dev ivk`, and remove every other `not-on-npm` note under docs/. -->

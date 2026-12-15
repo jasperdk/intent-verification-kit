@@ -1,3 +1,4 @@
+import { canonicalLabel } from './context/layout.js';
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -716,21 +717,22 @@ export class OwnerStep {
 }
 
 /**
- * The canonical folders a decision on a change is bound to: `ivk/intents/<cap>`
+ * The canonical folders a decision on a change is bound to: `ivk/intents/<cap>`, or the context's folder,
  * (its `intent.md`, `spec.md` and `capability.yaml`) for every capability the change
  * touches. The approval's base, the acceptance's merged hashes and an archive approval
  * cover them, so they too must be the same on the default branch.
  */
 export function canonicalFolders(change: Change): string[] {
-  return touchedCapabilities(change).map((capability) => `ivk/intents/${capability}`);
+  return touchedCapabilities(change).map((capability) => canonicalLabel(change.root, capability));
 }
 
 /**
  * Whether a file of a change folder is one the intent approval hashes (`changeHashes`):
- * the `intent.md` or `delta.md` of a capability folder under `intents/`. Any other file
- * there was not approved and is not published.
+ * the `intent.md` or `delta.md` of a capability folder under `intents/`, or a context file
+ * under `contexts/` (contexts). Any other file there was not approved and is not published.
  */
 function approvedIntentFile(folder: string, path: string): boolean {
+  if (new RegExp(`^${folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/contexts/[^/]+/context\\.md$`).test(path)) return true;
   if (!path.startsWith(`${folder}/intents/`)) return false;
   const parts = path.slice(`${folder}/intents/`.length).split('/');
   return parts.length >= 2 && (CAPABILITY_FILES as readonly string[]).includes(parts[parts.length - 1]);
