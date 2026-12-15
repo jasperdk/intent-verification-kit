@@ -1,6 +1,6 @@
 # Fidelity: hook-recovery
 
-Verified: run 4 at 2026-12-15T16:01:10.463Z, 37 of 37 checks passed
+Verified: run 5 at 2026-12-15T16:49:34.006Z, 38 of 38 checks passed
 Removed: 1 item(s), in the rows marked removed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -78,6 +78,12 @@ Removed: 1 item(s), in the rows marked removed
 
 A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing. Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; a red run alone was never replayed.
 
+## Decisions
+
+| Decision | Applies to | From | Checks | Status | Red |
+|---|---|---|---|---|---|
+| The project README is derived, never a source | project | current | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed |  |
+
 ## Criteria
 
 The criteria this change revises or supersedes. The agent decides a revision; a criterion that serves other items is superseded.
@@ -97,43 +103,44 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/judge.test.ts -t "workflow"` | passed | 0 | 1278 ms | 4 |
-| `npx vitest run tests/guard/judge.test.ts -t "judge"` | passed | 0 | 1741 ms | 2 |
-| `npx vitest run tests/guard/judge.test.ts -t "head option"` | passed | 0 | 1248 ms | 1 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "owner steps"` | passed | 0 | 1048 ms | 12 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"` | passed | 0 | 897 ms | 7 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "output"` | passed | 0 | 1389 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"` | passed | 0 | 2948 ms | 9 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"` | passed | 0 | 848 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "not built"` | passed | 0 | 936 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"` | passed | 0 | 661 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "matcher"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"` | passed | 0 | 884 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts` | passed | 0 | 639 ms | 6 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the build passes"` | passed | 0 | 1662 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: everything else is refused"` | passed | 0 | 1578 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a dist that throws on load"` | passed | 0 | 1050 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: unreadable input"` | passed | 0 | 1022 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: a deciding failure lets the recovery through"` | passed | 0 | 1385 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: nothing widens"` | passed | 0 | 823 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the message names the fix"` | passed | 0 | 815 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the deciding message names the route"` | passed | 0 | 898 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: stop"` | passed | 0 | 826 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts -t "hook-recovery"` | passed | 0 | 618 ms | 2 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|canonical text the archive did not write\|the label does not turn an edited change"` | passed | 0 | 4641 ms | 3 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason\|change.yaml stays protected\|an agent cannot open the door"` | passed | 0 | 1233 ms | 3 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "added and archived"` | passed | 0 | 879 ms | 2 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "altered or removed"` | passed | 0 | 1198 ms | 6 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "approval after an undo"` | passed | 0 | 1408 ms | 1 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "not on the base"` | passed | 0 | 816 ms | 2 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "behind a link"` | passed | 0 | 734 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: conflict markers are undone"` | passed | 0 | 1582 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: plain paths pass"` | passed | 0 | 1356 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: nothing hides behind a recovery command"` | passed | 0 | 2080 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: protected paths are refused"` | passed | 0 | 3158 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the rest stays refused"` | passed | 0 | 2181 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 615 ms | 1 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "needs no label"` | passed | 0 | 1574 ms | 3 |
+| `npx vitest run tests/guard/judge.test.ts -t "workflow"` | passed | 0 | 2278 ms | 4 |
+| `npx vitest run tests/guard/judge.test.ts -t "judge"` | passed | 0 | 1621 ms | 2 |
+| `npx vitest run tests/guard/judge.test.ts -t "head option"` | passed | 0 | 1334 ms | 1 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "owner steps"` | passed | 0 | 1801 ms | 12 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"` | passed | 0 | 2185 ms | 7 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "output"` | passed | 0 | 3578 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"` | passed | 0 | 7985 ms | 9 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"` | passed | 0 | 1794 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "not built"` | passed | 0 | 1385 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"` | passed | 0 | 952 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "matcher"` | passed | 0 | 861 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"` | passed | 0 | 863 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts` | passed | 0 | 705 ms | 6 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the build passes"` | passed | 0 | 2158 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: everything else is refused"` | passed | 0 | 1844 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a dist that throws on load"` | passed | 0 | 1296 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: unreadable input"` | passed | 0 | 1131 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: a deciding failure lets the recovery through"` | passed | 0 | 1467 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: nothing widens"` | passed | 0 | 1254 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the message names the fix"` | passed | 0 | 987 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the deciding message names the route"` | passed | 0 | 1020 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: stop"` | passed | 0 | 965 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts -t "hook-recovery"` | passed | 0 | 640 ms | 2 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|canonical text the archive did not write\|the label does not turn an edited change"` | passed | 0 | 6103 ms | 3 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason\|change.yaml stays protected\|an agent cannot open the door"` | passed | 0 | 1619 ms | 3 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "added and archived"` | passed | 0 | 1146 ms | 2 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "altered or removed"` | passed | 0 | 1257 ms | 6 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "approval after an undo"` | passed | 0 | 1544 ms | 1 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "not on the base"` | passed | 0 | 863 ms | 2 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "behind a link"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: conflict markers are undone"` | passed | 0 | 1796 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: plain paths pass"` | passed | 0 | 1551 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: nothing hides behind a recovery command"` | passed | 0 | 2490 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: protected paths are refused"` | passed | 0 | 3534 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the rest stays refused"` | passed | 0 | 2276 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 680 ms | 1 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "needs no label"` | passed | 0 | 1702 ms | 3 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 785 ms | 1 |
 
 ## Dropped checks
 
