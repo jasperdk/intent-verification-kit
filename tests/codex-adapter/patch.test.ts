@@ -33,10 +33,12 @@ test('each file gets the text the patch leaves', () => {
   const file = 'a\nb\nc\nd\ne\nf\n';
   // Several hunks, in order.
   expect(leaves(file, P('*** Update File: f', '@@', ' a', '-b', '+B', '@@', ' e', '-f', '+F'))).toBe('a\nB\nc\nd\ne\nF\n');
-  // An @@ context line moves the search past it.
-  expect(leaves('x\ny\nx\ny\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBe('x\ny\nX\ny\n');
-  // *** End of File looks for the old lines at the end.
-  expect(leaves('k\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBe('k\nK\n');
+  // An @@ context line moves the search past it; old lines that also occur before it are not placed.
+  expect(leaves('w\ny\nx\nz\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBe('w\ny\nX\nz\n');
+  expect(leaves('x\ny\nx\ny\n', P('*** Update File: f', '@@ y', '-x', '+X'))).toBeNull();
+  // *** End of File looks for the old lines at the end; lines that repeat are not placed.
+  expect(leaves('j\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBe('j\nK\n');
+  expect(leaves('k\nk\n', P('*** Update File: f', '@@', '-k', '+K', '*** End of File'))).toBeNull();
   // A hunk that fits only with trailing or surrounding whitespace ignored is not placed.
   expect(leaves('a  \nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
   expect(leaves('   a\nb\n', P('*** Update File: f', '@@', '-a', '+A'))).toBeNull();
@@ -54,8 +56,9 @@ test('a hunk marked End of File is placed exactly at the end or not at all', () 
   expect(leaves('notes:\n# end\napprovals:\n# end \n', P('*** Update File: f', '@@', '-# end', '+  - x', '*** End of File'))).toBeNull();
   // Old lines that are only in the middle do not fit a hunk marked so.
   expect(leaves('a\nb\nc\n', P('*** Update File: f', '@@', '-a', '+A', '*** End of File'))).toBeNull();
-  // Exactly the last lines: placed there.
-  expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('c\nb\nC\n');
+  // Exactly the last lines, and nowhere else: placed there.
+  expect(leaves('a\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('a\nb\nC\n');
+  expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBeNull();
 });
 
 test('a carriage return in the file or the patch is not placed', () => {
