@@ -176,8 +176,12 @@ test('a hunk that does not fit is refused only where the text is needed', () => 
 /**
  * Updates recorded with Codex 0.166 (`codex --codex-run-as-apply-patch`): the file before, the
  * patch lines between Begin and End, and the text Codex left (null: Codex refused the patch).
+ * UNTOLD marks a patch Codex placed whose text the reader leaves untold: a hunk with an empty
+ * context, lines that occur more than once in the file, or one exact copy that lies before
+ * where Codex looks for it.
  */
-const RECORDED: Array<[string, string[], string | null]> = [
+const UNTOLD = 'untold';
+const RECORDED: Array<[string, string[], string | null, typeof UNTOLD?]> = [
   ["b\n", ["*** Update File: f","@@","-b","+B","@@","-b","*** End of File"], null],
   ["\na\n", ["*** Update File: f","@@","-","+A","+A","@@","-","-a","+B","+B","*** End of File"], null],
   ["a\nb\n", ["*** Update File: f","@@","-a","-b","+A","+N","@@","-a","-b","+N","+N","*** End of File"], null],
@@ -185,25 +189,66 @@ const RECORDED: Array<[string, string[], string | null]> = [
   ["\na\na\nb\n", ["*** Update File: f","@@","-b","+A","+N","@@","-a","-b","+B","*** End of File"], null],
   ["b\n\n", ["*** Update File: f","@@","-","@@","-b","-","+B","*** End of File"], null],
   ["a\nb\nb\n", ["*** Update File: f","@@","-b","+B","@@","-b","-b","+B","+B","*** End of File"], null],
-  ["\n", ["*** Update File: f","@@","-","+N","+A","@@","-","+N","*** End of File"], "N\nA\nN\n"],
-  ["a\nb\n\n", ["*** Update File: f","@@","-b","-","+A","+N","@@","-","*** End of File"], "a\nA\nN\n"],
+  ["\n", ["*** Update File: f","@@","-","+N","+A","@@","-","+N","*** End of File"], "N\nA\nN\n", UNTOLD],
+  ["a\nb\n\n", ["*** Update File: f","@@","-b","-","+A","+N","@@","-","*** End of File"], "a\nA\nN\n", UNTOLD],
   ["a\nb\nb\n", ["*** Update File: f","@@","-a","+B","+B","@@","-b","-b"], "B\nB\n"],
   ["\nb\nb\na\n", ["*** Update File: f","@@","-","+B","+B","@@","-a","+N","*** End of File"], "B\nB\nb\nb\nN\n"],
-  ["b\n\na\nb\n", ["*** Update File: f","@@","-b","+N","+N","@@","-b","+N","*** End of File"], "N\nN\n\na\nN\n"],
-  ["b\na\n\na\n", ["*** Update File: f","@@","-b","+B","+N","@@","-a","+A","+A","*** End of File"], "B\nN\na\n\nA\nA\n"],
-  ["b\nb\n\n", ["*** Update File: f","@@","-b","-","+B","+B","@@","-","*** End of File"], "b\nB\nB\n"],
+  ["b\n\na\nb\n", ["*** Update File: f","@@","-b","+N","+N","@@","-b","+N","*** End of File"], "N\nN\n\na\nN\n", UNTOLD],
+  ["b\na\n\na\n", ["*** Update File: f","@@","-b","+B","+N","@@","-a","+A","+A","*** End of File"], "B\nN\na\n\nA\nA\n", UNTOLD],
+  ["b\nb\n\n", ["*** Update File: f","@@","-b","-","+B","+B","@@","-","*** End of File"], "b\nB\nB\n", UNTOLD],
   ["b\na\n\n", ["*** Update File: f","@@","-b","+B","+N","@@","-","+A","+B"], "B\nN\na\nA\nB\n"],
-  ["a\na\n\n\n", ["*** Update File: f","@@","-a","+B","+B","@@","-","+A","*** End of File"], "B\nB\na\n\nA\n"],
-  ["b\nb\n", ["*** Update File: f","@@","-b","+A","@@","-b","+N","+B","*** End of File"], "A\nN\nB\n"],
-  ["a\na\na\n", ["*** Update File: f","@@","-a","+B","@@","-a","+A","*** End of File"], "B\na\nA\n"],
-  ["\na\n\na\n", ["*** Update File: f","@@","-a","@@","-a","+B","*** End of File"], "\n\nB\n"],
-  ["\nb\nb\n", ["*** Update File: f","@@","-","+B","+A","@@","-b"], "B\nA\nb\n"],
+  ["a\na\n\n\n", ["*** Update File: f","@@","-a","+B","+B","@@","-","+A","*** End of File"], "B\nB\na\n\nA\n", UNTOLD],
+  ["b\nb\n", ["*** Update File: f","@@","-b","+A","@@","-b","+N","+B","*** End of File"], "A\nN\nB\n", UNTOLD],
+  ["a\na\na\n", ["*** Update File: f","@@","-a","+B","@@","-a","+A","*** End of File"], "B\na\nA\n", UNTOLD],
+  ["\na\n\na\n", ["*** Update File: f","@@","-a","@@","-a","+B","*** End of File"], "\n\nB\n", UNTOLD],
+  ["\nb\nb\n", ["*** Update File: f","@@","-","+B","+A","@@","-b"], "B\nA\nb\n", UNTOLD],
+  ["a\n\nb\n\nc\n", ["*** Update File: f","@@ ","-","+X"], "a\nX\nb\n\nc\n", UNTOLD],
+  ["a\n\nb\n\nc\n", ["*** Update File: f","@@  \t","-","+X"], "a\nX\nb\n\nc\n", UNTOLD],
+  ["a\n\nb\n\nc\n", ["*** Update File: f","@@","-","+X"], "a\nX\nb\n\nc\n", UNTOLD],
+  ["x\nk\nz\nx \n", ["*** Update File: f","@@","-k","+K","@@","-x","+X"], "x\nK\nz\nX\n", UNTOLD],
+  ["x\nk\nz\n", ["*** Update File: f","@@","-k","+K","@@","-x","+X"], null],
+  ["x\nh\nz\nx \n", ["*** Update File: f","@@ h","-x","+X"], "x\nh\nz\nX\n", UNTOLD],
+  ["a\nb\na\n", ["*** Update File: f","@@","-a","+A"], "A\nb\na\n", UNTOLD],
+  ["h\na\nh\nb\n", ["*** Update File: f","@@ h","-b","+B"], "h\na\nh\nB\n", UNTOLD],
+  ["h\na\nb\n", ["*** Update File: f","@@ h","-b","+B"], "h\na\nB\n"],
 ];
 
-test("the reader places every hunk where Codex placed it, or not at all", () => {
-  for (const [before, lines, codexLeft] of RECORDED) {
+test("the reader gives Codex's text for every recorded patch it does not leave untold by name", () => {
+  for (const [before, lines, codexLeft, mark] of RECORDED) {
     const text = leaves(before, P(...lines));
-    // The reader may leave a text untold; a text it gives is the one Codex left.
-    if (text !== null) expect({ before, lines, text }).toEqual({ before, lines, text: codexLeft });
+    // Codex refused the patch, or it is marked: no text. Otherwise Codex's text, never none.
+    const expected = codexLeft === null || mark === UNTOLD ? null : codexLeft;
+    expect({ before, lines, text }).toEqual({ before, lines, text: expected });
   }
+});
+
+test('a hunk with an empty context is not placed', () => {
+  const before = 'a\n\nb\n\nc\n';
+  // "@@ " with nothing, or only spaces and tabs, after it: Codex reads a hunk with no context.
+  for (const header of ['@@ ', '@@  ', '@@ \t', '@@  \t ']) {
+    expect({ header, text: leaves(before, P('*** Update File: f', header, '-', '+y')) }).toEqual({ header, text: null });
+  }
+  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@ ', '-b', '+B'))).toBeNull();
+  // A bare "@@" stays a hunk without context and is placed.
+  expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', '-', '+X'))).toBe('a\nX\nb\n');
+  expect(leaves('a\nb\n', P('*** Update File: f', '@@', '-b', '+B'))).toBe('a\nB\n');
+});
+
+test('a hunk is placed only where its lines occur exactly once', () => {
+  const at = (before: string, ...lines: string[]) => leaves(before, P('*** Update File: f', ...lines));
+  // The old lines occur twice, as a block or as single lines.
+  expect(at('a\nb\na\n', '@@', '-a', '+A')).toBeNull();
+  expect(at('a\nb\nc\na\nb\n', '@@', '-a', '-b', '+X')).toBeNull();
+  // The context line occurs twice.
+  expect(at('h\na\nh\nb\n', '@@ h', '-b', '+B')).toBeNull();
+  // The one exact copy lies before the hunk before it, or before the hunk's own context line;
+  // Codex looks only after them, and there finds a copy with a trailing space.
+  expect(at('x\nk\nz\nx \n', '@@', '-k', '+K', '@@', '-x', '+X')).toBeNull();
+  expect(at('x\nh\nz\nx \n', '@@ h', '-x', '+X')).toBeNull();
+  // The context line's one copy lies before the hunk before it.
+  expect(at('h\nk\nb\n', '@@', '-k', '+K', '@@ h', '-b', '+B')).toBeNull();
+  // Once each, where Codex looks: placed.
+  expect(at('h\na\nb\n', '@@ h', '-b', '+B')).toBe('h\na\nB\n');
+  expect(at('x\nk\nz\n', '@@', '-x', '+X', '@@', '-z', '+Z')).toBe('X\nk\nZ\n');
+  expect(at('a\nb\nc\n', '@@', '-c', '+C', '*** End of File')).toBe('a\nb\nC\n');
 });
