@@ -6,7 +6,7 @@ The owner asked: "intents, requirements and decisions should have ids and states
 
 Today an outcome, a constraint or a criterion is known only by its name. Rename it and it is a different item; change what it promises under the same name and nothing records that the promise changed. A removed item leaves no trace in the canonical files, and nothing says what replaced it. A person or an agent reading a capability cannot tell an item that has held since the first archive from one rewritten yesterday, and a link to an item breaks when its name changes.
 
-Success is that every intent, requirement and decision has an id that never changes and a state that says whether it holds, that an item whose promise changed is superseded by a new one instead of rewritten in place, and that the old one stays readable and names its successor.
+Success is that every intent, requirement and decision in the current format has an id that never changes and a state that says whether it holds, that an item whose promise changed is superseded by a new one instead of rewritten in place, and that the old one stays readable and names its successor.
 
 ## Domain Context
 
@@ -21,7 +21,7 @@ Success is that every intent, requirement and decision has an id that never chan
 ## Outcomes
 
 ### Outcome: Every item has an id
-`ivk archive` gives each new item an id, and `ivk show` prints the id beside the item. Items already canonical get theirs when this change is archived. A rename keeps the id. `Serves:` and the operations of a delta may name an item by its id as well as by its name.
+`ivk archive` gives each new item an id, and `ivk show` prints the id beside the item. Items already canonical in the current format get theirs when this change is archived; an old-format intent gets them when a change replaces it. A rename keeps the id. `Serves:` and the operations of a delta may name an item by its id as well as by its name.
 
 ### Outcome: Every item has a state
 `ivk show` prints each item's state, and `ivk status <change>` names the items the change proposes, revises, supersedes and removes.
