@@ -59,7 +59,6 @@ None yet.
 - [project-config](intents/project-config/intent.md): `openintend/config.yaml` holds a project's settings, but nothing checks it as a whole.
 - [project-guidance](intents/project-guidance/intent.md): What an agent is told about each file is compiled into the tool: the templates `new` writes and the text `openintend instructions` prints.
 - [project-init](intents/project-init/intent.md): A project adopts Intent Verification Kit today by reading the README and creating files by hand: the `openintend/` folder, `config.yaml`, an empty ledger, and whatever it tells its agents.
-- [project-readme](intents/project-readme/intent.md): A person or an agent who opens `ivk/` finds intents, contexts, rule sets, decision records, changes and a ledger, and nothing that says what the project is for or how those parts fit together.
 - [public-interfaces](intents/public-interfaces/intent.md): Other tools can drive the CLI through `--json`, but they cannot use OpenIntend's parsers, and nothing states the shape of its files or of that JSON.
 - [record-hardening](intents/record-hardening/intent.md): Intent Verification Kit decides from plain files, and three small weaknesses in how it reads, writes and describes them let wrong states through.
 - [red-before-green](intents/red-before-green/intent.md): A check counts today when it exits `0`, and nothing shows that it could ever have failed.
@@ -78,4 +77,4 @@ None yet.
 
 ## Decisions
 
-- [The project README is derived, never a source](decisions/the-project-readme-is-derived-never-a-source.md) (project): `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
+None yet.
