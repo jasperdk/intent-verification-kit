@@ -1,6 +1,6 @@
 # Fidelity: verdict-sitting
 
-Verified: run 3 at 2026-12-15T01:04:42.328Z, 17 of 17 checks passed
+Verified: run 4 at 2026-12-15T01:13:18.660Z, 17 of 17 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -47,23 +47,23 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verdict-sitting/status.test.ts -t "the overview ends with the changes waiting for a verdict, oldest first"` | passed | 0 | 758 ms | 1 |
-| `npx vitest run tests/verdict-sitting/status.test.ts -t "at most five waiting changes are named, with a count of the rest"` | passed | 0 | 683 ms | 1 |
-| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing waiting the overview is as without a ledger"` | passed | 0 | 701 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting change is asked about in turn, and a skipped one gets no line"` | passed | 0 | 735 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting asks about the changes the list counts, and no other"` | passed | 0 | 716 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing waiting the sitting writes nothing"` | passed | 0 | 786 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all with a change is wrong usage"` | passed | 0 | 872 ms | 1 |
-| `npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts of a sitting are one commit and one pull request"` | passed | 0 | 1304 ms | 1 |
-| `npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that records nothing publishes nothing"` | passed | 0 | 1021 ms | 1 |
-| `npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes change no exit code and no other answer"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a terminal the sitting exits 2 and writes nothing"` | passed | 0 | 848 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a sitting is the line one verdict writes"` | passed | 0 | 873 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete answers record nothing for any change"` | passed | 0 | 1007 ms | 1 |
-| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger changed while the owner was asked records nothing"` | passed | 0 | 985 ms | 1 |
-| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook refuses a sitting to an agent"` | passed | 0 | 783 ms | 1 |
-| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard reports each verdict line of a sitting"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for the owner and no agent's answer names it"` | passed | 0 | 769 ms | 1 |
+| `npx vitest run tests/verdict-sitting/status.test.ts -t "the overview ends with the changes waiting for a verdict, oldest first"` | passed | 0 | 2008 ms | 1 |
+| `npx vitest run tests/verdict-sitting/status.test.ts -t "at most five waiting changes are named, with a count of the rest"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "with nothing waiting the overview is as without a ledger"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "each waiting change is asked about in turn, and a skipped one gets no line"` | passed | 0 | 686 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "the sitting asks about the changes the list counts, and no other"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "with nothing waiting the sitting writes nothing"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "verdict --all with a change is wrong usage"` | passed | 0 | 836 ms | 1 |
+| `npx vitest run tests/verdict-sitting/publish.test.ts -t "the verdicts of a sitting are one commit and one pull request"` | passed | 0 | 1145 ms | 1 |
+| `npx vitest run tests/verdict-sitting/publish.test.ts -t "a sitting that records nothing publishes nothing"` | passed | 0 | 954 ms | 1 |
+| `npx vitest run tests/verdict-sitting/status.test.ts -t "waiting changes change no exit code and no other answer"` | passed | 0 | 767 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "without a terminal the sitting exits 2 and writes nothing"` | passed | 0 | 838 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "a verdict of a sitting is the line one verdict writes"` | passed | 0 | 748 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "incomplete answers record nothing for any change"` | passed | 0 | 875 ms | 1 |
+| `npx vitest run tests/verdict-sitting/sitting.test.ts -t "a ledger changed while the owner was asked records nothing"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the hook refuses a sitting to an agent"` | passed | 0 | 760 ms | 1 |
+| `npx vitest run tests/verdict-sitting/unchanged.test.ts -t "the guard reports each verdict line of a sitting"` | passed | 0 | 765 ms | 1 |
+| `npx vitest run tests/verdict-sitting/status.test.ts -t "the list is for the owner and no agent's answer names it"` | passed | 0 | 906 ms | 1 |
 
 ## Dropped checks
 
