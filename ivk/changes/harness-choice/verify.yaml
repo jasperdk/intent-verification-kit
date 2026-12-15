@@ -314,3 +314,154 @@ runs:
         class: baseline
         hash: 71d19262a0e462264ffa564e9388cbb21b54cb59651ccc11619b9a3a477f336e
         red: true
+  - n: 2
+    at: 2026-12-15T01:55:54.562Z
+    by: verify
+    intent: 69d6df8f98075757d6f56dc376c4dac7d9beb32e2c8c1b29fe5b09d3d471f8e2
+    spec: 46b7035482057dfa4b84eadea3704ea5e6439a86d283b1e73adce3d2fd6c2f46
+    state: 8be69ad2451bf58ea7eb42d3358d5fc1fb9fff75e7d8dc86d460a097a144b136
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the adapters
+          named in config.yaml are the ones acted on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1573
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate reports
+          a name the package has no adapter for"
+        status: passed
+        exit_code: 0
+        duration_ms: 3592
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate refuses
+          a value that is not a list of names"
+        status: passed
+        exit_code: 0
+        duration_ms: 1897
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a command that
+          acts on the choice refuses one it cannot read and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1896
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status
+          lists the hooks of chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1332
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "skills install
+          and status cover chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1209
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate warns
+          about the hooks of chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1323
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "init notes only
+          the instruction files of chosen harnesses"
+        status: passed
+        exit_code: 0
+        duration_ms: 1113
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status
+          names the chosen harnesses and what the others rely on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the default comes
+          from the adapters"
+        status: passed
+        exit_code: 0
+        duration_ms: 957
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "an empty list is
+          no choice"
+        status: passed
+        exit_code: 0
+        duration_ms: 1834
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "without a choice
+          the hooks, skill and notes are those of today"
+        status: passed
+        exit_code: 0
+        duration_ms: 3637
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a hook file two
+          chosen harnesses share holds the hooks of both"
+        status: passed
+        exit_code: 0
+        duration_ms: 1863
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a skill file two
+          chosen harnesses share is written once and listed once"
+        status: passed
+        exit_code: 0
+        duration_ms: 1268
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "two chosen
+          harnesses that disagree on a shared skill file are refused and nothing
+          is written"
+        status: passed
+        exit_code: 0
+        duration_ms: 1289
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hook refuses
+          an edit that drops a chosen harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hook fails
+          closed on a config.yaml edit it cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the guard reports
+          a branch that drops a chosen harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the files of a
+          harness that is not chosen stay protected"
+        status: passed
+        exit_code: 0
+        duration_ms: 932
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "install leaves
+          the files of a harness that is no longer chosen"
+        status: passed
+        exit_code: 0
+        duration_ms: 1452
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hooks page,
+          the command pages and the file formats describe the choice"
+        status: passed
+        exit_code: 0
+        duration_ms: 755
+        tests: 1
+      - command: npx vitest run tests/loop/no-harness.test.ts -t "no file under src/
+          names a harness or reads its environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: 'npx vitest run tests/scripts.test.ts -t "dependencies: the runtime
+          dependencies are commander and yaml only"'
+        status: passed
+        exit_code: 0
+        duration_ms: 685
+        tests: 1
