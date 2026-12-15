@@ -11,6 +11,7 @@ import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './lo
 import { storedRisk } from './merged.js';
 import { fileHint } from '../hints.js';
 import { isCanonical } from './risk-statements.js';
+import { contextNames, placeDir } from '../context/layout.js';
 
 /**
  * What one file of a capability (its intent or its spec) will be once a `flow: 2`
@@ -50,6 +51,7 @@ export function touchedCapabilities(change: Change): string[] {
     ...capabilitiesUnder(join(change.dir, 'intents')),
     ...capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']),
     ...change.capabilities,
+    ...Object.keys(change.place),
     ...(change.riskStatements ?? []).map((s) => s.capability).filter((capability) => isCanonical(change.root, capability)),
   ]);
 }
@@ -70,12 +72,15 @@ export function isEmptyChange(change: Change): boolean {
 export const emptyReason = (id: string) => `${id} changes nothing: ${EMPTY_WHAT}.`;
 
 /**
- * Every folder under `ivk/intents` that holds an `intent.md` file, sorted. No
+ * Every capability folder that holds an `intent.md` file, in the flat layout and in each context, sorted. No
  * `ivk/intents` folder means none; a folder that cannot be listed is a broken
  * project: a UsageError naming it.
  */
 export function canonicalCapabilities(root: string): string[] {
-  const top = join(root, 'ivk', 'intents');
+  return [...new Set([null, ...contextNames(root)].flatMap((context) => capabilitiesAt(root, placeDir(root, context))))].sort();
+}
+
+function capabilitiesAt(root: string, top: string): string[] {
   try {
     if (!statSync(top).isDirectory()) return [];
   } catch (cause) {

@@ -24,6 +24,8 @@ import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from 
 import { ledgerFile } from './publish.js';
 import { readBefore, writeBefore } from './undo.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
+import { contextOf, placeLabel, placesOf } from '../context/layout.js';
+import { applyPlan, placeRefusals, publishPlan, type PublishPlan } from './plan.js';
 
 export interface VerifiedArchive {
   refusals: string[];
@@ -54,6 +56,8 @@ interface Checked {
   hashes: Hashes;
   /** Everything archive publishes from, in one value: compared before and after the checks run. */
   fingerprint: string;
+  /** What archive writes and removes (`plan.ts`); null while a refusal stands. */
+  plan: PublishPlan | null;
 }
 
 /**
@@ -95,13 +99,21 @@ function check(change: Change, now: Date): Checked {
 
   // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
+  refusals.push(...placeRefusals(change, intents));
+  for (const m of merged) {
+    const places = placesOf(root, m.capability);
+    if (places.length > 1) {
+      refusals.push(`${m.capability} lives in two places: ${places.map((p) => `${placeLabel(p)}/${m.capability}`).join(' and ')}`);
+    }
+  }
   const stored = new Map<string, Risk>();
   const archived = new Map<string, Risk>();
   const riskUnreadable: string[] = [];
   let known: Risk = change.risk;
   for (const m of merged) {
     const names = [...(intents.has(m.capability) ? ['intent.md'] : []), 'spec.md', 'capability.yaml'];
-    const blocked = blockedTargets(root, m.capability, names);
+    const target = Object.hasOwn(change.place, m.capability) ? change.place[m.capability] : contextOf(root, m.capability);
+    const blocked = blockedTargets(root, m.capability, names, target);
     for (const { refusal } of blocked) refusals.push(refusal);
     if (blocked.some(({ name, unreadable }) => unreadable && (name === undefined || name === 'capability.yaml'))) {
       riskUnreadable.push(m.capability);
@@ -153,10 +165,21 @@ function check(change: Change, now: Date): Checked {
   }
 
   const changeYaml = readBytesIfExists(join(change.dir, 'change.yaml'))?.toString('base64') ?? null;
+  const plan = refusals.length > 0 ? null : publishPlan(change, merged, intents, (capability) => archived.get(capability));
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify([changeYaml, hashes, risk, [...stored], [...archived], merged.map((m) => [m.intent.text, m.spec.text])]))
+    .update(
+      JSON.stringify([
+        changeYaml,
+        hashes,
+        risk,
+        [...stored],
+        [...archived],
+        merged.map((m) => [m.intent.text, m.spec.text]),
+        plan === null ? null : [plan.writes.map((w) => [w.path, w.bytes.toString('base64')]), plan.removes],
+      ]),
+    )
     .digest('hex');
-  return { refusals, merged, intents, stored, archived, risk, performers, hashes, fingerprint };
+  return { refusals, merged, intents, stored, archived, risk, performers, hashes, fingerprint, plan };
 }
 
 /**
@@ -218,14 +241,9 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   const { event, accepted } = lineFacts(change, after, run, now);
 
   // What is replaced, kept for `archive --undo`; read before anything is written.
-  const replaced = readBefore(change, after.merged.map((m) => m.capability));
-  for (const m of after.merged) {
-    const dir = canonicalDir(change.root, m.capability);
-    mkdirSync(dir, { recursive: true });
-    if (after.intents.has(m.capability)) writeFileSync(join(dir, 'intent.md'), m.intent.text ?? '');
-    writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
-    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.archived.get(m.capability)}\n`);
-  }
+  const plan = after.plan!;
+  const replaced = readBefore(change, after.merged.map((m) => m.capability), plan);
+  applyPlan(change.root, plan);
   event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
   recordPublished(change.dir, run.n);
   if (accepted) {
@@ -289,6 +307,9 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
     red: red.seen,
     red_to_baseline: red.turnedBaseline,
+    // Contexts (`contexts`): only when the archive writes a context file or moves a capability.
+    ...(after.plan !== null && Object.keys(after.plan.contexts).length > 0 ? { contexts: after.plan.contexts } : {}),
+    ...(after.plan !== null && Object.keys(after.plan.moves).length > 0 ? { moves: after.plan.moves } : {}),
   };
   return { event, ...(accepted ? { accepted } : {}) };
 }
@@ -314,9 +335,11 @@ export function publishedContent(root: string, capabilities: string[]): Record<s
   const content: Record<string, PublishedContent> = {};
   for (const capability of capabilities) {
     const dir = canonicalDir(root, capability);
+    const context = contextOf(root, capability);
     content[capability] = {
       intent: hash(readBytesIfExists(join(dir, 'intent.md'))),
       spec: hash(readBytesIfExists(join(dir, 'spec.md'))) ?? '',
+      ...(context === null ? {} : { context }),
     };
   }
   return content;

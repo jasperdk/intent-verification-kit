@@ -82,7 +82,15 @@ export function approvedChange(change: Change, approval: Approval): ApprovedChan
     const capabilities = [...new Set(paths.map((path) => path.slice(dir.length + '/intents/'.length, path.lastIndexOf('/'))))].sort();
     const at = (capability: string, name: string) => contentAt(root, commit, `${dir}/intents/${capability}/${name}`);
     const files = capabilities.map((capability) => ({ capability, intent: at(capability, 'intent.md'), delta: at(capability, 'delta.md') }));
-    if (approvalHash(then, files) === approval.digest) return { change: then, files };
+    const contextPaths = (git(root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', `./${dir}/contexts/`]) ?? '')
+      .split('\0')
+      .filter((path) => new RegExp(`^${dir}/contexts/[^/]+/context\\.md$`).test(path))
+      .sort();
+    const contexts = contextPaths.flatMap((path) => {
+      const content = contentAt(root, commit, path);
+      return content === null ? [] : [{ context: path.slice(`${dir}/contexts/`.length, -'/context.md'.length), content }];
+    });
+    if (approvalHash(then, files, contexts) === approval.digest) return { change: then, files };
   }
   return null;
 }

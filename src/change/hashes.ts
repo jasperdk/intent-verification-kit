@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { CONTEXT_FILE } from '../context/context-file.js';
 import { type MergedFile, mergedCapabilities } from './capabilities.js';
 import { type DigestContent, readDigestContent } from './digest.js';
 import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
@@ -51,8 +53,33 @@ export function intentFiles(change: Pick<Change, 'dir'>): IntentFiles[] {
   });
 }
 
-/** What a person approves, as one hash: the facts of `change.yaml` and the intent files. */
-export function approvalHash(change: Change, files: IntentFiles[]): string {
+/** A context file a change supplies, under its `contexts/<context>/context.md`, as a digest reads it. */
+export interface ContextFileContent {
+  context: string;
+  content: DigestContent;
+}
+
+/** The context files under a change's `contexts/` as they are on disk, sorted by context. */
+export function changeContextFiles(change: Pick<Change, 'dir'>): ContextFileContent[] {
+  const dir = join(change.dir, 'contexts');
+  let names: string[];
+  try {
+    names = readdirSync(dir).sort();
+  } catch {
+    return [];
+  }
+  return names.flatMap((context) => {
+    const content = readDigestContent(join(dir, context, CONTEXT_FILE));
+    return content === null ? [] : [{ context, content }];
+  });
+}
+
+/**
+ * What a person approves, as one hash: the facts of `change.yaml`, the intent files and
+ * the context files. `contexts` is read from the change folder unless given, as `history.ts`
+ * gives those of an earlier commit.
+ */
+export function approvalHash(change: Change, files: IntentFiles[], contexts: ContextFileContent[] = changeContextFiles(change)): string {
   const intents = files.flatMap(({ capability, intent, delta }) => [
     ...(intent === null ? [] : [{ key: capability, entry: [capability, intent] }]),
     ...(delta === null ? [] : [{ key: `${capability}/delta.md\u0000delta`, entry: [`${capability}/delta.md`, delta, 'delta'] }]),
@@ -73,6 +100,9 @@ export function approvalHash(change: Change, files: IntentFiles[]): string {
     (Array.isArray(change.riskStatementsValue) && change.riskStatementsValue.length === 0)
       ? []
       : [['risk_statements', change.riskStatementsValue]]),
+    // And for contexts (`contexts`): a change that places nothing and supplies no context file hashes as before.
+    ...(Object.keys(change.place).length === 0 ? [] : [['place', change.placeValue]]),
+    ...(contexts.length === 0 ? [] : [['contexts', contexts.map((c) => [c.context, c.content])]]),
   ]);
 }
 

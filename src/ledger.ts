@@ -105,6 +105,16 @@ export interface ArchiveEvent3 {
   red?: number;
   red_to_baseline?: number;
   /**
+   * Contexts (`contexts`): the SHA-256 of each context file the archive wrote, by context.
+   * Written only when it wrote one; absent is none.
+   */
+  contexts?: Record<string, string>;
+  /**
+   * The capabilities the archive moved, each with the context it left and the one it went
+   * to (`null`: the flat layout). Written only when it moved one; absent is none.
+   */
+  moves?: Record<string, { from: string | null; to: string | null }>;
+  /**
    * The canonical files the change published, per capability: the SHA-256 of
    * `intent.md` (`null` when the capability has none) and of `spec.md` as they stand
    * once `archive` wrote them. Absent on lines written before content was hashed.
@@ -121,6 +131,8 @@ export interface ArchiveEvent3 {
 export interface PublishedContent {
   intent: string | null;
   spec: string;
+  /** The context the capability lives in; absent for the flat layout (`contexts`). */
+  context?: string;
 }
 
 /** A person's judgement of an archived change. Key order is the order on disk. */
@@ -241,6 +253,8 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.no_progress_stops === undefined ? {} : { no_progress_stops: event.no_progress_stops }),
     ...(event.red === undefined ? {} : { red: event.red }),
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
+    ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
+    ...(event.moves === undefined ? {} : { moves: event.moves }),
     ...(event.content === undefined ? {} : { content: event.content }),
     ...prevOf(event),
   };
