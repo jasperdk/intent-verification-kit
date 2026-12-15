@@ -1,0 +1,1286 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: decision-records
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 7eb0f4d1bc36436a87c83e4fec5a04e8eb5297a5
+      clean: true
+      at: 2026-12-15T01:37:57.328Z
+      by: verify
+      intent: 3acfa9f6928b8750825ef4bd42d8cb6389eef9700bc174f678c7bf79f2700d1f
+      spec: 9871f7b58f554eede069fae01cd4ddd689c51634a9de3236a02f4c60047931d3
+      checks: 39
+      passed: 2
+      failed: 37
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision in
+            design.md is read with its choice, reason, rejected, scope and checks"
+          status: failed
+          exit_code: 1
+          duration_ms: 877
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision without a reason, a rejected choice, a scope or a check"
+          status: failed
+          exit_code: 1
+          duration_ms: 846
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision for a context the project and the change do not have"
+          status: failed
+          exit_code: 1
+          duration_ms: 779
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision name that is used twice or by a published record"
+          status: failed
+          exit_code: 1
+          duration_ms: 736
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision heading
+            inside a fence is not read"
+          status: failed
+          exit_code: 1
+          duration_ms: 839
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "instructions design
+            describes how a decision is written"
+          status: failed
+          exit_code: 1
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive writes each
+            decision as its own record with the change and the date"
+          status: failed
+          exit_code: 1
+          duration_ms: 821
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "two archives that
+            add decisions write no shared file"
+          status: failed
+          exit_code: 1
+          duration_ms: 848
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "the ledger line
+            holds the hash of every record the archive wrote"
+          status: failed
+          exit_code: 1
+          duration_ms: 752
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive --undo
+            removes the records it wrote and restores those it marked"
+          status: failed
+          exit_code: 1
+          duration_ms: 775
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            runs the checks of the decisions it adds and of the current decisions
+            where it applies"
+          status: failed
+          exit_code: 1
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a failing decision
+            check fails verify of the change"
+          status: failed
+          exit_code: 1
+          duration_ms: 742
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            skips decisions that are superseded or that it supersedes"
+          status: failed
+          exit_code: 1
+          duration_ms: 792
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify without a
+            change runs the checks of every current decision"
+          status: failed
+          exit_code: 1
+          duration_ms: 788
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision that no
+            check can show gives its reason"
+          status: failed
+          exit_code: 1
+          duration_ms: 719
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "archive does not
+            reuse a run made before a decision was added"
+          status: failed
+          exit_code: 1
+          duration_ms: 761
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            passes in a red run is recorded with its reason"
+          status: failed
+          exit_code: 1
+          duration_ms: 1303
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            never failed does not stop the change and the fidelity report shows
+            it"
+          status: failed
+          exit_code: 1
+          duration_ms: 1899
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "replay does not ask a
+            decision check to fail at red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1324
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "a supersede not
+            named in change.yaml is refused by validate and archive"
+          status: failed
+          exit_code: 1
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "validate reports a
+            named decision that is not current or not superseded"
+          status: failed
+          exit_code: 1
+          duration_ms: 744
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "decisions in
+            change.yaml are part of what the owner approves"
+          status: failed
+          exit_code: 1
+          duration_ms: 738
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "the approve summary
+            shows one line for each decision the change supersedes or removes"
+          status: failed
+          exit_code: 1
+          duration_ms: 726
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "archive marks a
+            superseded record with its successor and a removed one with the
+            change"
+          status: failed
+          exit_code: 1
+          duration_ms: 792
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "a decision that names
+            a rule of the change is listed with the rule"
+          status: failed
+          exit_code: 1
+          duration_ms: 839
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "validate reports a
+            decision that names an unknown rule"
+          status: failed
+          exit_code: 1
+          duration_ms: 775
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            current decisions and with --all a superseded one with its successor"
+          status: failed
+          exit_code: 1
+          duration_ms: 870
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            decisions of a context and of a change"
+          status: failed
+          exit_code: 1
+          duration_ms: 855
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses
+            an unknown context or change"
+          status: failed
+          exit_code: 1
+          duration_ms: 825
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "status names the
+            current decisions where the change applies"
+          status: failed
+          exit_code: 1
+          duration_ms: 752
+          tests: 1
+        - command: npx vitest run tests/decisions/docs.test.ts -t "the README and the
+            pages describe how a decision is written, published, checked,
+            superseded and found"
+          status: failed
+          exit_code: 1
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "adding a decision
+            keeps the approval and asks no acceptance"
+          status: failed
+          exit_code: 1
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision check runs
+            any command as a spec check does"
+          status: failed
+          exit_code: 1
+          duration_ms: 826
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an
+            edit of a decision record"
+          status: failed
+          exit_code: 1
+          duration_ms: 729
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a
+            decision record changed outside an archive and accepts one an archive
+            wrote"
+          status: failed
+          exit_code: 1
+          duration_ms: 781
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "ledger --check
+            reports a decision record that differs from its ledger line"
+          status: failed
+          exit_code: 1
+          duration_ms: 802
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a design without
+            decisions is valid and archives as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 782
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "a decision record
+            names its change and no person"
+          status: failed
+          exit_code: 1
+          duration_ms: 740
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "the runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 674
+          tests: 1
+      items:
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A decision is read
+          class: new
+          hash: f5e989b9e84d1e38fe02faf7f334a84a1d7851d8869c1d9f218e4e3c99becb90
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A decision without a required line
+          class: new
+          hash: f3ca7742a6e43a85d6a281ba9b0f8d2b101c7709bfb7a73a340406d74e0ab919
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: An unknown context
+          class: new
+          hash: 74374c46454ba16c0b6593d09e788ab41f1f5881ec40aed4b065843f5cd156bd
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A name used twice
+          class: new
+          hash: e28b394e4d384f1d1421f718d9185048d643e0fcbb1430fa2cbf508d35559b75
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A heading in a fence
+          class: new
+          hash: 459887b715c66e51a30a4711323469dfb039960570ef0e9fa1c965dcae071c00
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: The instructions
+          class: new
+          hash: af63ec57b4d30fd2abfef18ebcf79b85f0f270f8a634807966b1d2ba1e63894f
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: A project decision and a context decision
+          class: new
+          hash: 33e00e673fb22a97e7d5d28dc29dbf31f45b67910378281e6751174f76883428
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: Two archives write no shared file
+          class: new
+          hash: 9b01af6e590301fcd18a07d832ee6969ce725c2c81639154ab74f034c4b9ae74
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: The ledger line
+          class: new
+          hash: 795d026c1824f121e990079788dc50323f429156c4a7af7ccee85a71ef3add1e
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: Undo
+          class: new
+          hash: 750707f871febc90654fbf15de8029b6866d004b5321e20fb3b9cc64bef80ce5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: The decisions a change runs
+          class: new
+          hash: 2bbdd4fb1ff1a384173eb7e22184b8c002e3ada3bc9289935d77b07979d2dd25
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A failing decision check
+          class: new
+          hash: 40da9ac8eeee4daab0811fb3d114e4482d044953ab9402ca47f866f798942fb3
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A superseded decision is not run
+          class: new
+          hash: e867a9a55b279f5bb77278458750f85b69872e6f8ab18a52c8184c184acf7cd5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: The project
+          class: new
+          hash: 3b3802d3b78168fcc202fcbb08d5f43ebfe720cc7be6d2657e99a3da7209333e
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A decision no check can show
+          class: new
+          hash: b2c134096281a81c330f1f991ba82e23d668cb4a93c84bc50234d349919086a5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A decision added after the run
+          class: new
+          hash: 3670d160a29424718d39efec095f8b55c63883184aec57ff6b06f8261ea3a2e1
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: The red run
+          class: new
+          hash: a03b5f4af77fcbc206d709f1903f0f2bda3d6c09237085549c11e4b99367b42d
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: Archive is not stopped
+          class: new
+          hash: 9632d7757ecea43278bec623ba9d417914acca6455af1bb6912479b0dc694841
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: Replay
+          class: new
+          hash: 03790c08e9caa42d196f9ff88206eba40583f2667827e1f2e60928ab365f3bec
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: Unnamed supersede
+          class: new
+          hash: cdd1d055993099832040fe1f8f5cea187964c0e8dbea21ea15fe297bc028bd08
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: A name that is wrong
+          class: new
+          hash: 7b520e32d0bf2ac1c8d308f492f04a8fa3c8d0dbcdb77753eb4807b6fa9e79de
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: The owner approves the names
+          class: new
+          hash: 7a5b46cebf57dcbebf831f55b249d707c98422368a2cc4e1df1e100d4ded85aa
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: The approve summary
+          class: new
+          hash: c7503e95b0007622b58c525c2aa5a9f36ee4995a697618411b672eaf2cca5f88
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: Marked records
+          class: new
+          hash: cfec4a60b72b3ea3896aa711d1da6242dd10a3c0753db1231568f7d4e80e5bcb
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision can name the rule it gives the reason for
+          name: A decision names a rule
+          class: new
+          hash: 58757eef7cd0687f5993fb9a3fbb800ef34b801c2b9506892c0a3d71b42f249f
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision can name the rule it gives the reason for
+          name: An unknown rule
+          class: new
+          hash: 5cf25637b90644b6884265e48856d029c2b66e5150fdce51c2c643cdff3db3c3
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: The list of the project
+          class: new
+          hash: 4d378e3949356a7087b7b21791efc39cb258d8d36cfd2731b34809a92714fcb2
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: A context and a change
+          class: new
+          hash: e3769f1806452c8d0fe31aeb3717a1049c132c9c54abdde92e99813532ab78c9
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: Unknown names
+          class: new
+          hash: 76bd5acaeea9aacc83e24263e8e0562a5ae22508092a237bc2050f1f01c94148
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: Status
+          class: new
+          hash: 0bef5722968bb7d05b98b973b6899646ebdc8975b2b254ae0cc88c17d16434f8
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The documentation describes decisions
+          name: The pages
+          class: new
+          hash: 78baeedd03a474f850ca9ceec2ec6b919c7f8c4d9c004ec94abc3c140cede815
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Adding a decision asks nothing of a person
+          class: new
+          hash: 57f19c7bbfdd49889d4946279027a56ccd1e04c86e5a0bc1c271332c85e73f77
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: The tool runs checks, not an architecture tool
+          class: new
+          hash: f03a22715628da6608418076d8d19e64cf3388c8638774be86fa59069f1961dc
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Published records change only through archive
+          class: new
+          hash: 63c1fa23297d9c1e8aa5f84e5a6a022096827bf8fe4bfaaacbabf9be0a321fdf
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Existing designs stay valid
+          class: baseline
+          hash: 57ca0e7ab958a740426769282353a9155136365d2af54c9934087a22f85cc2ac
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Nobody is named
+          class: new
+          hash: c511ce5b2d92d0e8384cc1d1f77fbb022bd4834941d007b488efb0c87873ae3d
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: No new runtime dependency
+          class: baseline
+          hash: 5adcc7c33c886bf3bc32e770e2b0934d07c059701a949127db03c879542985d6
+          red: true
+    - n: 2
+      kind: red
+      commit: 5dd55791eea3ce432cce0ad1f4df6bad9498a97a
+      clean: true
+      at: 2026-12-15T01:40:27.643Z
+      by: verify
+      intent: 3acfa9f6928b8750825ef4bd42d8cb6389eef9700bc174f678c7bf79f2700d1f
+      spec: 4a3a29f4c97e1fdf1d25fa03111fa20afc9d201ad1e4c535cfbcb3727e960075
+      checks: 39
+      passed: 2
+      failed: 37
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision in
+            design.md is read with its choice, reason, rejected, scope and checks"
+          status: failed
+          exit_code: 1
+          duration_ms: 1871
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision without a reason, a rejected choice, a scope or a check"
+          status: failed
+          exit_code: 1
+          duration_ms: 729
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision for a context the project and the change do not have"
+          status: failed
+          exit_code: 1
+          duration_ms: 826
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision name that is used twice or by a published record"
+          status: failed
+          exit_code: 1
+          duration_ms: 827
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision heading
+            inside a fence is not read"
+          status: failed
+          exit_code: 1
+          duration_ms: 765
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "instructions design
+            describes how a decision is written"
+          status: failed
+          exit_code: 1
+          duration_ms: 676
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive writes each
+            decision as its own record with the change and the date"
+          status: failed
+          exit_code: 1
+          duration_ms: 722
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "two archives that
+            add decisions write no shared file"
+          status: failed
+          exit_code: 1
+          duration_ms: 773
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "the ledger line
+            holds the hash of every record the archive wrote"
+          status: failed
+          exit_code: 1
+          duration_ms: 739
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive --undo
+            removes the records it wrote and restores those it marked"
+          status: failed
+          exit_code: 1
+          duration_ms: 793
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            runs the checks of the decisions it adds and of the current decisions
+            where it applies"
+          status: failed
+          exit_code: 1
+          duration_ms: 824
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a failing decision
+            check fails verify of the change"
+          status: failed
+          exit_code: 1
+          duration_ms: 803
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            skips decisions that are superseded or that it supersedes"
+          status: failed
+          exit_code: 1
+          duration_ms: 768
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify without a
+            change runs the checks of every current decision"
+          status: failed
+          exit_code: 1
+          duration_ms: 765
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision that no
+            check can show gives its reason"
+          status: failed
+          exit_code: 1
+          duration_ms: 776
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "archive does not
+            reuse a run made before a decision was added"
+          status: failed
+          exit_code: 1
+          duration_ms: 825
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            passes in a red run is recorded with its reason"
+          status: failed
+          exit_code: 1
+          duration_ms: 1236
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            never failed does not stop the change and the fidelity report shows
+            it"
+          status: failed
+          exit_code: 1
+          duration_ms: 1777
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "replay does not ask a
+            decision check to fail at red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1207
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "a supersede not
+            named in change.yaml is refused by validate and archive"
+          status: failed
+          exit_code: 1
+          duration_ms: 784
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "validate reports a
+            named decision that is not current or not superseded"
+          status: failed
+          exit_code: 1
+          duration_ms: 846
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "decisions in
+            change.yaml are part of what the owner approves"
+          status: failed
+          exit_code: 1
+          duration_ms: 829
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "the approve summary
+            shows one line for each decision the change supersedes or removes"
+          status: failed
+          exit_code: 1
+          duration_ms: 780
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "archive marks a
+            superseded record with its successor and a removed one with the
+            change"
+          status: failed
+          exit_code: 1
+          duration_ms: 768
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "a decision that names
+            a rule of the change is listed with the rule"
+          status: failed
+          exit_code: 1
+          duration_ms: 738
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "validate reports a
+            decision that names an unknown rule"
+          status: failed
+          exit_code: 1
+          duration_ms: 736
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            current decisions and with --all a superseded one with its successor"
+          status: failed
+          exit_code: 1
+          duration_ms: 871
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            decisions of a context and of a change"
+          status: failed
+          exit_code: 1
+          duration_ms: 839
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses
+            an unknown context or change"
+          status: failed
+          exit_code: 1
+          duration_ms: 892
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "status names the
+            current decisions where the change applies"
+          status: failed
+          exit_code: 1
+          duration_ms: 766
+          tests: 1
+        - command: npx vitest run tests/decisions/docs.test.ts -t "the README and the
+            pages describe how a decision is written, published, checked,
+            superseded and found"
+          status: failed
+          exit_code: 1
+          duration_ms: 648
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "adding a decision
+            keeps the approval and asks no acceptance"
+          status: failed
+          exit_code: 1
+          duration_ms: 783
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision check runs
+            any command as a spec check does"
+          status: failed
+          exit_code: 1
+          duration_ms: 860
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an
+            edit of a decision record"
+          status: failed
+          exit_code: 1
+          duration_ms: 790
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a
+            decision record changed outside an archive and accepts one an archive
+            wrote"
+          status: failed
+          exit_code: 1
+          duration_ms: 894
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "ledger --check
+            reports a decision record that differs from its ledger line"
+          status: failed
+          exit_code: 1
+          duration_ms: 947
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a design without
+            decisions is valid and archives as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 757
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "a decision record
+            names its change and no person"
+          status: failed
+          exit_code: 1
+          duration_ms: 756
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "the runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 667
+          tests: 1
+      items:
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A decision is read
+          class: new
+          hash: f5e989b9e84d1e38fe02faf7f334a84a1d7851d8869c1d9f218e4e3c99becb90
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A decision without a required line
+          class: new
+          hash: ab2c9905208d537644572cfabab6cd6d074d0c4b2db889665a92672ea2d1961f
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: An unknown context
+          class: new
+          hash: 74374c46454ba16c0b6593d09e788ab41f1f5881ec40aed4b065843f5cd156bd
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A name used twice
+          class: new
+          hash: e28b394e4d384f1d1421f718d9185048d643e0fcbb1430fa2cbf508d35559b75
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: A heading in a fence
+          class: new
+          hash: 459887b715c66e51a30a4711323469dfb039960570ef0e9fa1c965dcae071c00
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision is written in design.md and checked there
+          name: The instructions
+          class: new
+          hash: af63ec57b4d30fd2abfef18ebcf79b85f0f270f8a634807966b1d2ba1e63894f
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: A project decision and a context decision
+          class: new
+          hash: 33e00e673fb22a97e7d5d28dc29dbf31f45b67910378281e6751174f76883428
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: Two archives write no shared file
+          class: new
+          hash: 9b01af6e590301fcd18a07d832ee6969ce725c2c81639154ab74f034c4b9ae74
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: The ledger line
+          class: new
+          hash: 795d026c1824f121e990079788dc50323f429156c4a7af7ccee85a71ef3add1e
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Archive writes one record per decision
+          name: Undo
+          class: new
+          hash: 750707f871febc90654fbf15de8029b6866d004b5321e20fb3b9cc64bef80ce5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: The decisions a change runs
+          class: new
+          hash: 2bbdd4fb1ff1a384173eb7e22184b8c002e3ada3bc9289935d77b07979d2dd25
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A failing decision check
+          class: new
+          hash: 40da9ac8eeee4daab0811fb3d114e4482d044953ab9402ca47f866f798942fb3
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A superseded decision is not run
+          class: new
+          hash: e867a9a55b279f5bb77278458750f85b69872e6f8ab18a52c8184c184acf7cd5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: The project
+          class: new
+          hash: 3b3802d3b78168fcc202fcbb08d5f43ebfe720cc7be6d2657e99a3da7209333e
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A decision no check can show
+          class: new
+          hash: b2c134096281a81c330f1f991ba82e23d668cb4a93c84bc50234d349919086a5
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: Decision checks run with verify
+          name: A decision added after the run
+          class: new
+          hash: 3670d160a29424718d39efec095f8b55c63883184aec57ff6b06f8261ea3a2e1
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: The red run
+          class: new
+          hash: a03b5f4af77fcbc206d709f1903f0f2bda3d6c09237085549c11e4b99367b42d
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: Archive is not stopped
+          class: new
+          hash: 9632d7757ecea43278bec623ba9d417914acca6455af1bb6912479b0dc694841
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision check that passes at red is recorded, not stopped
+          name: Replay
+          class: new
+          hash: 03790c08e9caa42d196f9ff88206eba40583f2667827e1f2e60928ab365f3bec
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: Unnamed supersede
+          class: new
+          hash: cdd1d055993099832040fe1f8f5cea187964c0e8dbea21ea15fe297bc028bd08
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: A name that is wrong
+          class: new
+          hash: 7b520e32d0bf2ac1c8d308f492f04a8fa3c8d0dbcdb77753eb4807b6fa9e79de
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: The owner approves the names
+          class: new
+          hash: 7a5b46cebf57dcbebf831f55b249d707c98422368a2cc4e1df1e100d4ded85aa
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: The approve summary
+          class: new
+          hash: c7503e95b0007622b58c525c2aa5a9f36ee4995a697618411b672eaf2cca5f88
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A reversal is named in change.yaml and shown to the owner
+          name: Marked records
+          class: new
+          hash: cfec4a60b72b3ea3896aa711d1da6242dd10a3c0753db1231568f7d4e80e5bcb
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision can name the rule it gives the reason for
+          name: A decision names a rule
+          class: new
+          hash: 58757eef7cd0687f5993fb9a3fbb800ef34b801c2b9506892c0a3d71b42f249f
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: A decision can name the rule it gives the reason for
+          name: An unknown rule
+          class: new
+          hash: 5cf25637b90644b6884265e48856d029c2b66e5150fdce51c2c643cdff3db3c3
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: The list of the project
+          class: new
+          hash: 4d378e3949356a7087b7b21791efc39cb258d8d36cfd2731b34809a92714fcb2
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: A context and a change
+          class: new
+          hash: e3769f1806452c8d0fe31aeb3717a1049c132c9c54abdde92e99813532ab78c9
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: Unknown names
+          class: new
+          hash: 76bd5acaeea9aacc83e24263e8e0562a5ae22508092a237bc2050f1f01c94148
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The current decisions can be listed
+          name: Status
+          class: new
+          hash: 0bef5722968bb7d05b98b973b6899646ebdc8975b2b254ae0cc88c17d16434f8
+          red: true
+        - capability: decision-records
+          kind: scenario
+          criterion: The documentation describes decisions
+          name: The pages
+          class: new
+          hash: 78baeedd03a474f850ca9ceec2ec6b919c7f8c4d9c004ec94abc3c140cede815
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Adding a decision asks nothing of a person
+          class: new
+          hash: 57f19c7bbfdd49889d4946279027a56ccd1e04c86e5a0bc1c271332c85e73f77
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: The tool runs checks, not an architecture tool
+          class: new
+          hash: f03a22715628da6608418076d8d19e64cf3388c8638774be86fa59069f1961dc
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Published records change only through archive
+          class: new
+          hash: 63c1fa23297d9c1e8aa5f84e5a6a022096827bf8fe4bfaaacbabf9be0a321fdf
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Existing designs stay valid
+          class: baseline
+          hash: 57ca0e7ab958a740426769282353a9155136365d2af54c9934087a22f85cc2ac
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: Nobody is named
+          class: new
+          hash: c511ce5b2d92d0e8384cc1d1f77fbb022bd4834941d007b488efb0c87873ae3d
+          red: true
+        - capability: decision-records
+          kind: constraint
+          criterion: null
+          name: No new runtime dependency
+          class: baseline
+          hash: 5adcc7c33c886bf3bc32e770e2b0934d07c059701a949127db03c879542985d6
+          red: true
+    - n: 3
+      at: 2026-12-15T03:09:26.090Z
+      by: verify
+      intent: 3acfa9f6928b8750825ef4bd42d8cb6389eef9700bc174f678c7bf79f2700d1f
+      spec: 4a3a29f4c97e1fdf1d25fa03111fa20afc9d201ad1e4c535cfbcb3727e960075
+      state: 42836777ca5a426fd1bd49cf6278777517d7160339e560032db3de4649a2b792
+      checks: 39
+      passed: 39
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision in
+            design.md is read with its choice, reason, rejected, scope and checks"
+          status: passed
+          exit_code: 0
+          duration_ms: 732
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision without a reason, a rejected choice, a scope or a check"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision for a context the project and the change do not have"
+          status: passed
+          exit_code: 0
+          duration_ms: 728
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+            decision name that is used twice or by a published record"
+          status: passed
+          exit_code: 0
+          duration_ms: 718
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a decision heading
+            inside a fence is not read"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "instructions design
+            describes how a decision is written"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive writes each
+            decision as its own record with the change and the date"
+          status: passed
+          exit_code: 0
+          duration_ms: 709
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "two archives that
+            add decisions write no shared file"
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "the ledger line
+            holds the hash of every record the archive wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "archive --undo
+            removes the records it wrote and restores those it marked"
+          status: passed
+          exit_code: 0
+          duration_ms: 950
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            runs the checks of the decisions it adds and of the current decisions
+            where it applies"
+          status: passed
+          exit_code: 0
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a failing decision
+            check fails verify of the change"
+          status: passed
+          exit_code: 0
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+            skips decisions that are superseded or that it supersedes"
+          status: passed
+          exit_code: 0
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "verify without a
+            change runs the checks of every current decision"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision that no
+            check can show gives its reason"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "archive does not
+            reuse a run made before a decision was added"
+          status: passed
+          exit_code: 0
+          duration_ms: 741
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            passes in a red run is recorded with its reason"
+          status: passed
+          exit_code: 0
+          duration_ms: 1386
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+            never failed does not stop the change and the fidelity report shows
+            it"
+          status: passed
+          exit_code: 0
+          duration_ms: 2124
+          tests: 1
+        - command: npx vitest run tests/decisions/red.test.ts -t "replay does not ask a
+            decision check to fail at red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1899
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "a supersede not
+            named in change.yaml is refused by validate and archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 717
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "validate reports a
+            named decision that is not current or not superseded"
+          status: passed
+          exit_code: 0
+          duration_ms: 687
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "decisions in
+            change.yaml are part of what the owner approves"
+          status: passed
+          exit_code: 0
+          duration_ms: 681
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "the approve summary
+            shows one line for each decision the change supersedes or removes"
+          status: passed
+          exit_code: 0
+          duration_ms: 648
+          tests: 1
+        - command: npx vitest run tests/decisions/reversal.test.ts -t "archive marks a
+            superseded record with its successor and a removed one with the
+            change"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "a decision that names
+            a rule of the change is listed with the rule"
+          status: passed
+          exit_code: 0
+          duration_ms: 722
+          tests: 1
+        - command: npx vitest run tests/decisions/rules.test.ts -t "validate reports a
+            decision that names an unknown rule"
+          status: passed
+          exit_code: 0
+          duration_ms: 674
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            current decisions and with --all a superseded one with its successor"
+          status: passed
+          exit_code: 0
+          duration_ms: 944
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+            decisions of a context and of a change"
+          status: passed
+          exit_code: 0
+          duration_ms: 1528
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses
+            an unknown context or change"
+          status: passed
+          exit_code: 0
+          duration_ms: 940
+          tests: 1
+        - command: npx vitest run tests/decisions/list.test.ts -t "status names the
+            current decisions where the change applies"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 1
+        - command: npx vitest run tests/decisions/docs.test.ts -t "the README and the
+            pages describe how a decision is written, published, checked,
+            superseded and found"
+          status: passed
+          exit_code: 0
+          duration_ms: 609
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "adding a decision
+            keeps the approval and asks no acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/decisions/verify.test.ts -t "a decision check runs
+            any command as a spec check does"
+          status: passed
+          exit_code: 0
+          duration_ms: 1019
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an
+            edit of a decision record"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a
+            decision record changed outside an archive and accepts one an archive
+            wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 796
+          tests: 1
+        - command: npx vitest run tests/decisions/protect.test.ts -t "ledger --check
+            reports a decision record that differs from its ledger line"
+          status: passed
+          exit_code: 0
+          duration_ms: 718
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "a design without
+            decisions is valid and archives as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 725
+          tests: 1
+        - command: npx vitest run tests/decisions/archive.test.ts -t "a decision record
+            names its change and no person"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: npx vitest run tests/decisions/design.test.ts -t "the runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
