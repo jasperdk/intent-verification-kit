@@ -171,7 +171,9 @@ function seek(lines, pattern, from, eof) {
  * @returns {string | null}
  */
 export function applyHunks(text, hunks) {
-  const lines = text === '' ? [] : text.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+  // Split on newlines only, as Codex does: a carriage return stays part of its line, so a
+  // line that ends in one never matches a patch line exactly.
+  const lines = text === '' ? [] : text.replace(/\n$/, '').split('\n');
   /** @type {Array<[number, number, string[]]>} */
   const edits = [];
   let at = 0;
