@@ -6,8 +6,9 @@
 Serves: Every hunk is placed where Codex places it, Compared with Codex itself
 For every update of a patch, the reader SHALL place each hunk where Codex places it, at or after
 the end of the hunk before it, or SHALL leave the file's text untold, so the hook refuses the
-patch as a hook failure where the rules need the text. A hunk whose `@@` line holds only
-whitespace after the `@@` SHALL leave the text untold.
+patch as a hook failure where the rules need the text. A hunk whose `@@` line is `@@ `
+followed by nothing or only spaces and tabs SHALL leave the text untold; a bare `@@` stays a hunk
+without context.
 
 #### Scenario: Hunks Codex places by its own rules
 - GIVEN an unapproved change's `change.yaml` and a patch of several hunks that, as Codex applies it, adds an `approvals:` entry to it
