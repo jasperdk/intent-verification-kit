@@ -102,16 +102,24 @@ The grammar Codex documents for `apply_patch`:
 *** End Patch
 ```
 
-The reader fails closed rather than copy every case of Codex's own parser, after three
-review rounds each found a case where the copy and Codex differed. Around the patch only the
-plain here-document may stand (`<<'EOF'` or `apply_patch <<'EOF'`, closed by its delimiter
-right after `*** End Patch`); any other text, a `cd`, `&&`, `;` or `env` included, makes the
-patch unreadable, so it is refused. A hunk is placed only where Codex would place it exactly:
-after its `@@` context line, if any, its old lines (context and `-`) are looked for exactly
-from the end of the previous hunk; with `*** End of File` exactly at the end; with no old
-lines the new lines go at the end. Codex also places a hunk by ignoring whitespace, a trailing
-empty line or look-alike punctuation; such a hunk is not placed here, its text cannot be told,
-and it is refused where the rules need the text (a file that is not protected passes). They are replaced by the new lines
+The reader fails closed rather than copy every case of Codex's own parser, after review
+rounds each found a case where the copy and Codex differed. It changes no text before it
+compares it: the patch and the file are split on newlines only, and nothing is trimmed,
+normalised or added.
+
+- **The lines that shape the patch are read exactly.** `*** Begin Patch` and `*** End Patch`
+  as written; each file line with one space after its colon and no space or carriage return
+  around the path. Around the patch only the plain here-document may stand (`<<'EOF'` or
+  `apply_patch <<'EOF'`, closed by its delimiter right after `*** End Patch`); any other text,
+  a `cd`, `&&`, `;` or `env` included, makes the patch unreadable, so it is refused.
+- **A hunk is placed only where it can be told exactly.** After its `@@` context line, if any,
+  its old lines (context and `-`) are looked for exactly from the end of the previous hunk;
+  with `*** End of File` exactly at the end. Everything Codex resolves by rules of its own
+  leaves the text unknown: a hunk Codex would place by ignoring whitespace, a trailing empty
+  line or look-alike punctuation; a carriage return in the file, in a hunk or in an added
+  file; a blank line in a hunk; a hunk with no old lines in a file that is not empty; a file
+  without a final newline. Unknown text is refused where the rules need it, and passes on a
+  file whose text they do not need. They are replaced by the new lines
 (context and `+`). The text keeps a final newline.
 
 ## The stop hook

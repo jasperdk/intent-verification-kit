@@ -11,16 +11,26 @@
 //   *** End of File             optional, after a hunk
 //   *** End Patch
 //
-// The reader fails closed instead of copying every case of Codex's own parser. Around the
-// patch only the plain here-document may stand (`<<'EOF'` or `apply_patch <<'EOF'`, closed
-// by its delimiter); a `cd`, `&&`, `;`, `env` or any other command is not read. A hunk is
-// placed only where its old lines are exactly in the file; where Codex would place it only
-// by ignoring whitespace, its text cannot be told, and the adapter refuses it where the
-// rules need the text. Nothing here knows a rule: the adapter asks the rules about each file.
+// The reader fails closed instead of copying every case of Codex's own parser, and it
+// changes no text before it compares it:
+// - The lines that shape the patch are read exactly: `*** Begin Patch`, `*** End Patch` and
+//   each file line as written, with a single space after the colon, no space or carriage
+//   return around the path. Around the patch only the plain here-document may stand
+//   (`<<'EOF'` or `apply_patch <<'EOF'`, closed by its delimiter); a `cd`, `&&`, `;`, `env`
+//   or any other command is not read. Anything else is not a patch.
+// - Where the text a file is left with depends on a case Codex resolves by its own rules, it
+//   is left unknown (null), and the adapter refuses it where the rules need the text: a hunk
+//   that is not exactly in the file (Codex would also ignore whitespace, a trailing empty line
+//   or look-alike punctuation), a carriage return in the file or in the patch's lines, a
+//   blank line in a hunk, a hunk with no old lines in a file that is not empty, and a file
+//   without a final newline.
+// Nothing here knows a rule: the adapter asks the rules about each file.
 
-/** @typedef {{ context: string | null, old: string[], new: string[], eof: boolean }} Hunk */
+/** @typedef {{ context: string | null, old: string[], new: string[], eof: boolean, loose?: true }} Hunk */
 /**
- * @typedef {{ op: 'add', path: string, text: string }
+ * `text` of an added file is null when it cannot be told (a line holds a carriage return);
+ * `loose` marks a hunk with a blank line, which is not placed.
+ * @typedef {{ op: 'add', path: string, text: string | null }
  *   | { op: 'delete', path: string }
  *   | { op: 'update', path: string, moveTo: string | null, hunks: Hunk[] }} PatchFile
  */
@@ -34,7 +44,7 @@ const MOVE = '*** Move to: ';
 const EOF_MARK = '*** End of File';
 
 /** The plain here-document before a patch: `<<EOF`, `<<'EOF'` or `<<"EOF"`, optionally after `apply_patch`. */
-const PLAIN = /^(?:(?:apply_patch|applypatch)\s*)?<<-?\s*(['"]?)([A-Za-z_]\w*)\1$/;
+const PLAIN = /^(?:(?:apply_patch|applypatch)[ \t]*)?<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1$/;
 
 const NOT_PLAIN =
   "only the plain here-document (apply_patch <<'EOF' ... EOF) is read around a patch; a cd, &&, ;, env or any other command before or after it is not";
@@ -56,48 +66,59 @@ function wrapper(before, after) {
  * @returns {{ files: PatchFile[] } | { error: string }}
  */
 export function parsePatch(text) {
-  const all = text.replace(/\r\n/g, '\n').split('\n');
-  const begin = all.findIndex((line) => line.trim() === BEGIN);
-  if (begin === -1) return { error: `it has no "${BEGIN}" line` };
-  const end = all.findIndex((line, i) => i > begin && line.trim() === END);
-  if (end === -1) return { error: `it has no "${END}" line` };
-  const around = wrapper(all.slice(0, begin).join('\n').trim(), all.slice(end + 1).join('\n').trim());
+  // Split on newlines only: a carriage return stays in its line and is never taken away.
+  const all = text.split('\n');
+  const begin = all.findIndex((line) => line === BEGIN);
+  if (begin === -1) return { error: `it has no "${BEGIN}" line, exactly so` };
+  const end = all.findIndex((line, i) => i > begin && line === END);
+  if (end === -1) return { error: `it has no "${END}" line, exactly so` };
+  // Only the empty lines that end a text are dropped around the patch.
+  const outside = (/** @type {string[]} */ part) => part.join('\n').replace(/^\n+|\n+$/g, '');
+  const around = wrapper(outside(all.slice(0, begin)), outside(all.slice(end + 1)));
   if ('error' in around) return around;
   const lines = all.slice(begin + 1, end);
   /** @type {PatchFile[]} */
   const files = [];
-  /** @param {string} line @param {string} head */
-  const pathOf = (line, head) => line.slice(head.length).trim();
+  /**
+   * The path of a file line, as written: none when it is empty or has space or a carriage
+   * return around it.
+   * @param {string} line @param {string} head
+   */
+  const pathOf = (line, head) => {
+    const path = line.slice(head.length);
+    return path !== '' && path === path.trim() ? path : null;
+  };
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    if (line.startsWith(ADD.trimEnd())) {
-      const path = pathOf(line, ADD.trimEnd());
-      if (path === '') return { error: 'an added file has no path' };
+    if (line.startsWith(ADD)) {
+      const path = pathOf(line, ADD);
+      if (path === null) return { error: `the file line "${line.slice(0, 60)}" has no path written exactly` };
       const added = [];
       for (i++; i < lines.length && !lines[i].startsWith('*** '); i++) {
         if (!lines[i].startsWith('+')) return { error: `a line of the added file ${path} does not start with "+"` };
         added.push(lines[i].slice(1));
       }
-      files.push({ op: 'add', path, text: added.length === 0 ? '' : `${added.join('\n')}\n` });
+      const text = added.length === 0 ? '' : `${added.join('\n')}\n`;
+      files.push({ op: 'add', path, text: text.includes('\r') ? null : text });
       continue;
     }
-    if (line.startsWith(DELETE.trimEnd())) {
-      const path = pathOf(line, DELETE.trimEnd());
-      if (path === '') return { error: 'a deleted file has no path' };
+    if (line.startsWith(DELETE)) {
+      const path = pathOf(line, DELETE);
+      if (path === null) return { error: `the file line "${line.slice(0, 60)}" has no path written exactly` };
       files.push({ op: 'delete', path });
       i++;
       continue;
     }
-    if (line.startsWith(UPDATE.trimEnd())) {
-      const path = pathOf(line, UPDATE.trimEnd());
-      if (path === '') return { error: 'an updated file has no path' };
+    if (line.startsWith(UPDATE)) {
+      const path = pathOf(line, UPDATE);
+      if (path === null) return { error: `the file line "${line.slice(0, 60)}" has no path written exactly` };
       i++;
       /** @type {string | null} */
       let moveTo = null;
       if (i < lines.length && lines[i].startsWith(MOVE.trimEnd())) {
-        moveTo = pathOf(lines[i], MOVE.trimEnd());
-        if (moveTo === '') return { error: `the move of ${path} has no path` };
+        moveTo = lines[i].startsWith(MOVE) ? pathOf(lines[i], MOVE) : null;
+        if (moveTo === null) return { error: `the line "${lines[i].slice(0, 60)}" has no path written exactly` };
         i++;
       }
       /** @type {Hunk[]} */
@@ -122,10 +143,9 @@ export function parsePatch(text) {
           hunk = { context: null, old: [], new: [], eof: false };
           hunks.push(hunk);
         }
-        // A blank line is a context line whose text is empty.
+        // A blank line: Codex may read it as an empty context line; the hunk is not placed.
         if (l === '') {
-          hunk.old.push('');
-          hunk.new.push('');
+          hunk.loose = true;
           continue;
         }
         const rest = l.slice(1);
@@ -140,7 +160,7 @@ export function parsePatch(text) {
       files.push({ op: 'update', path, moveTo, hunks });
       continue;
     }
-    if (line.trim() === '') {
+    if (line === '') {
       i++;
       continue;
     }
@@ -165,15 +185,18 @@ function seek(lines, pattern, from, eof) {
 }
 
 /**
- * The text an update's hunks leave in a file, or null when a hunk does not fit it (Codex
- * would fail the patch).
+ * The text an update's hunks leave in a file, or null when it cannot be told: a hunk is not
+ * exactly in the file (Codex would fail the patch, or place it by rules of its own), the file
+ * or a hunk holds a carriage return, a hunk holds a blank line, a hunk with no old lines meets
+ * a file that is not empty, or the file does not end in a newline.
  * @param {string} text @param {Hunk[]} hunks
  * @returns {string | null}
  */
 export function applyHunks(text, hunks) {
-  // Split on newlines only, as Codex does: a carriage return stays part of its line, so a
-  // line that ends in one never matches a patch line exactly.
-  const lines = text === '' ? [] : text.replace(/\n$/, '').split('\n');
+  if (text.includes('\r') || (text !== '' && !text.endsWith('\n'))) return null;
+  const inHunk = (/** @type {Hunk} */ h) => [h.context ?? '', ...h.old, ...h.new].some((line) => line.includes('\r'));
+  if (hunks.some((h) => h.loose || inHunk(h))) return null;
+  const lines = text === '' ? [] : text.slice(0, -1).split('\n');
   /** @type {Array<[number, number, string[]]>} */
   const edits = [];
   let at = 0;
@@ -183,8 +206,10 @@ export function applyHunks(text, hunks) {
       if (found === -1) return null;
       at = found + 1;
     }
+    // No old lines: only one such hunk, into an empty file, goes in a place that can be told.
     if (hunk.old.length === 0) {
-      edits.push([lines.length, 0, hunk.new]);
+      if (lines.length > 0 || hunks.length > 1) return null;
+      edits.push([0, 0, hunk.new]);
       continue;
     }
     // Codex also tries again without a trailing empty line; that hunk is not placed here.

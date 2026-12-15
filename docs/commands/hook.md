@@ -36,9 +36,12 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   Codex applies it: each operation is judged on what the earlier ones left, so a file changed and
   then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
   `cwd`. Only the plain here-document (`apply_patch <<'EOF'` … `EOF`) may stand around the
-  patch; any other text, a `cd` included, is refused as unreadable. A hunk is placed only where
-  its old lines are exactly in the file: one Codex would place only by ignoring whitespace is
-  refused where the rules need the file's text. Input it cannot read (not JSON, no tool name, a call without a
+  patch; any other text, a `cd` included, is refused as unreadable. The lines that shape the patch
+  are read exactly. A hunk is placed only where its old lines are exactly in the file, and no
+  text is trimmed or changed before it is compared: where Codex would decide by rules of its
+  own (whitespace, a carriage return, a blank line in a hunk, a hunk with no old lines in a file
+  that is not empty, a file without a final newline), what the patch leaves cannot be told,
+  and the patch is refused where the rules need the file's text. Input it cannot read (not JSON, no tool name, a call without a
   string `command`, text that is not a patch, a hunk that does not fit a file whose text the
   rules need) and a failure while it decides are exit `2`, with the message of a hook that
   failed. Other tools pass. A refusal names `AGENTS.md` when it holds the block `ivk init`

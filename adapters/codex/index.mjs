@@ -144,9 +144,11 @@ function checkPatch(patch, cwd, root, rules) {
   for (const file of parsed.files) {
     const abs = at(file.path);
     if (file.op === 'add') {
-      const refusal = checkWrite(root, abs, leaves(abs, file.text), rules);
+      const text = file.text === null ? UNKNOWN : file.text;
+      if (text === UNKNOWN && needsText(root, abs)) return unreadable(`what the patch adds as ${file.path} cannot be told`);
+      const refusal = checkWrite(root, abs, leaves(abs, text), rules);
       if (refusal) return refusal;
-      written.set(abs, file.text);
+      written.set(abs, text);
       continue;
     }
     if (file.op === 'delete') {
