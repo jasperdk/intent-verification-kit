@@ -1,6 +1,6 @@
 # Fidelity: opencode-adapter
 
-Verified: run 9 at 2026-12-15T18:13:51.403Z, 38 of 38 checks passed
+Verified: run 10 at 2026-12-15T18:51:27.467Z, 38 of 38 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -86,44 +86,44 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 918 ms | 1 |
-| `npx vitest run tests/opencode-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 839 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "the recorded session calls get the answers they got"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit, a write and a patch get the answer Claude Code gives for the same file and text"` | passed | 0 | 1045 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "one protected file refuses the whole patch"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a move is judged at both paths"` | passed | 0 | 706 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "the text an edit leaves in change.yaml decides"` | passed | 0 | 689 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "paths are resolved against the session's location"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "path forms opencode resolves are judged where they land"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/opencode-adapter/patch.test.ts -t "each file gets the text the patch leaves"` | passed | 0 | 565 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "another tool is judged by every path it names"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "read-only tools and execute pass"` | passed | 0 | 643 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a Code Mode call is judged as a direct call"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/opencode-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1456 ms | 1 |
-| `npx vitest run tests/opencode-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"` | passed | 0 | 660 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a result that cannot be told is refused only where the text is needed"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a hook failure reads as it does in Claude Code"` | passed | 0 | 656 ms | 1 |
-| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin rejects what the CLI refuses and lets the rest run"` | passed | 0 | 1130 ms | 1 |
-| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin fails closed when the CLI cannot answer"` | passed | 0 | 2305 ms | 1 |
-| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin runs the prefix it was installed with"` | passed | 0 | 894 ms | 1 |
-| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin holds no rule and only the adapter names opencode"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "install writes the plugin once"` | passed | 0 | 904 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "install leaves a plugin file that is not its own"` | passed | 0 | 761 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "status lists the opencode hook and its state"` | passed | 0 | 1473 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "the config turns the plugin off as opencode reads it"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "a config or plugin that may turn the plugin off reads as off"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a change that weakens the opencode plugin is refused"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit that keeps the opencode plugin passes"` | passed | 0 | 695 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a weakened opencode plugin"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a config or plugin in a subfolder that turns the plugin off is refused"` | passed | 0 | 889 ms | 1 |
-| `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a subfolder config or plugin that turns the plugin off"` | passed | 0 | 801 ms | 1 |
-| `npx vitest run tests/opencode-adapter/skills.test.ts -t "skills install writes the opencode skill and status reports it"` | passed | 0 | 1014 ms | 1 |
-| `npx vitest run tests/opencode-adapter/skills.test.ts -t "the opencode skill is Claude Code's text at the agents path"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/opencode-adapter/session.test.ts -t "the session record shows the calls and the version"` | passed | 0 | 568 ms | 1 |
-| `npx vitest run tests/opencode-adapter/docs.test.ts -t "the documentation names opencode, its version and its limits"` | passed | 0 | 566 ms | 1 |
-| `npx vitest run tests/opencode-adapter/docs.test.ts -t "the opencode tests start no opencode and use no network"` | passed | 0 | 633 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 584 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 641 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 983 ms | 1 |
+| `npx vitest run tests/opencode-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 961 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "the recorded session calls get the answers they got"` | passed | 0 | 730 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit, a write and a patch get the answer Claude Code gives for the same file and text"` | passed | 0 | 1122 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "one protected file refuses the whole patch"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a move is judged at both paths"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "the text an edit leaves in change.yaml decides"` | passed | 0 | 844 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "paths are resolved against the session's location"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "path forms opencode resolves are judged where they land"` | passed | 0 | 702 ms | 1 |
+| `npx vitest run tests/opencode-adapter/patch.test.ts -t "each file gets the text the patch leaves"` | passed | 0 | 601 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "another tool is judged by every path it names"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "read-only tools and execute pass"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a Code Mode call is judged as a direct call"` | passed | 0 | 678 ms | 1 |
+| `npx vitest run tests/opencode-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1520 ms | 1 |
+| `npx vitest run tests/opencode-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"` | passed | 0 | 651 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a result that cannot be told is refused only where the text is needed"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a hook failure reads as it does in Claude Code"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin rejects what the CLI refuses and lets the rest run"` | passed | 0 | 1161 ms | 1 |
+| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin fails closed when the CLI cannot answer"` | passed | 0 | 2329 ms | 1 |
+| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin runs the prefix it was installed with"` | passed | 0 | 913 ms | 1 |
+| `npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin holds no rule and only the adapter names opencode"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "install writes the plugin once"` | passed | 0 | 942 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "install leaves a plugin file that is not its own"` | passed | 0 | 837 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "status lists the opencode hook and its state"` | passed | 0 | 1542 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "the config turns the plugin off as opencode reads it"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "a config or plugin that may turn the plugin off reads as off"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a change that weakens the opencode plugin is refused"` | passed | 0 | 787 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit that keeps the opencode plugin passes"` | passed | 0 | 730 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a weakened opencode plugin"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/opencode-adapter/hook.test.ts -t "a config or plugin in a subfolder that turns the plugin off is refused"` | passed | 0 | 925 ms | 1 |
+| `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a subfolder config or plugin that turns the plugin off"` | passed | 0 | 846 ms | 1 |
+| `npx vitest run tests/opencode-adapter/skills.test.ts -t "skills install writes the opencode skill and status reports it"` | passed | 0 | 1054 ms | 1 |
+| `npx vitest run tests/opencode-adapter/skills.test.ts -t "the opencode skill is Claude Code's text at the agents path"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/opencode-adapter/session.test.ts -t "the session record shows the calls and the version"` | passed | 0 | 597 ms | 1 |
+| `npx vitest run tests/opencode-adapter/docs.test.ts -t "the documentation names opencode, its version and its limits"` | passed | 0 | 590 ms | 1 |
+| `npx vitest run tests/opencode-adapter/docs.test.ts -t "the opencode tests start no opencode and use no network"` | passed | 0 | 648 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 631 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 748 ms | 1 |
 
 ## Dropped checks
 

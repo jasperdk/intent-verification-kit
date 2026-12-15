@@ -2822,3 +2822,246 @@ runs:
         exit_code: 0
         duration_ms: 641
         tests: 1
+  - n: 10
+    at: 2026-12-15T18:51:27.467Z
+    by: verify
+    intent: 4f06b3ff58db24e579f5f9979943c19153166ad6864e75ec9d0d121c822f0160
+    spec: 3a5ef8de6e09358e7bd35f94b0cc653775d397f21f53a2e98c9f49f72d0166ae
+    state: 1fe7bab535a949d03c756e823b67d6bf32f8eaf85351a4da1f4339d8fea435ad
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 38
+    passed: 38
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a shell command
+          gets the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 983
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/cli.test.ts -t "pre-tool-use
+          exits 2 on a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 961
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "the recorded
+          session calls get the answers they got"
+        status: passed
+        exit_code: 0
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit, a write
+          and a patch get the answer Claude Code gives for the same file and
+          text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1122
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "one protected
+          file refuses the whole patch"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a move is judged
+          at both paths"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "the text an edit
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 844
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "paths are
+          resolved against the session's location"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "path forms
+          opencode resolves are judged where they land"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/patch.test.ts -t "each file gets
+          the text the patch leaves"
+        status: passed
+        exit_code: 0
+        duration_ms: 601
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "another tool is
+          judged by every path it names"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "read-only tools
+          and execute pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a Code Mode call
+          is judged as a direct call"
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/cli.test.ts -t "unreadable input
+          is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1520
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/patch.test.ts -t "a text that is
+          not a patch is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a result that
+          cannot be told is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 764
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a hook failure
+          reads as it does in Claude Code"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          rejects what the CLI refuses and lets the rest run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1161
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          fails closed when the CLI cannot answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 2329
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          runs the prefix it was installed with"
+        status: passed
+        exit_code: 0
+        duration_ms: 913
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          holds no rule and only the adapter names opencode"
+        status: passed
+        exit_code: 0
+        duration_ms: 640
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "install
+          writes the plugin once"
+        status: passed
+        exit_code: 0
+        duration_ms: 942
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "install
+          leaves a plugin file that is not its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "status lists
+          the opencode hook and its state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1542
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the config
+          turns the plugin off as opencode reads it"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "a config or
+          plugin that may turn the plugin off reads as off"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a change that
+          weakens the opencode plugin is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit that
+          keeps the opencode plugin passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the guard
+          reports a weakened opencode plugin"
+        status: passed
+        exit_code: 0
+        duration_ms: 843
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a config or
+          plugin in a subfolder that turns the plugin off is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 925
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the guard
+          reports a subfolder config or plugin that turns the plugin off"
+        status: passed
+        exit_code: 0
+        duration_ms: 846
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/skills.test.ts -t "skills install
+          writes the opencode skill and status reports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1054
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/skills.test.ts -t "the opencode
+          skill is Claude Code's text at the agents path"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/session.test.ts -t "the session
+          record shows the calls and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 597
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/docs.test.ts -t "the
+          documentation names opencode, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 590
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/docs.test.ts -t "the opencode
+          tests start no opencode and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 648
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+published: 10
