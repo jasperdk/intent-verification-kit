@@ -1,6 +1,6 @@
 # Fidelity: inherited-rules
 
-Verified: run 3 at 2026-12-15T02:20:39.933Z, 33 of 33 checks passed
+Verified: run 4 at 2026-12-15T02:22:29.255Z, 33 of 33 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -74,39 +74,39 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/inherited-rules/sets.test.ts -t "an archive creates the project rule set"` | passed | 0 | 744 ms | 1 |
-| `npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters a context's rule set by a delta"` | passed | 0 | 747 ms | 1 |
-| `npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with an outcome, a criterion or no constraint is reported"` | passed | 0 | 696 ms | 1 |
-| `npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set names are reserved"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule is in scope for its own context only"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/inherited-rules/sets.test.ts -t "an archive creates the project rule set"` | passed | 0 | 755 ms | 1 |
+| `npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters a context's rule set by a delta"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with an outcome, a criterion or no constraint is reported"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set names are reserved"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule is in scope for its own context only"` | passed | 0 | 656 ms | 1 |
 | `npx vitest run tests/inherited-rules/scope.test.ts -t "a rule that applies to every context is in scope everywhere"` | passed | 0 | 665 ms | 1 |
-| `npx vitest run tests/inherited-rules/scope.test.ts -t "the every-context line in the project rule set is a warning"` | passed | 0 | 693 ms | 1 |
-| `npx vitest run tests/inherited-rules/scope.test.ts -t "project rules are in scope for every capability, each once"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "project rules work without contexts"` | passed | 0 | 711 ms | 1 |
-| `npx vitest run tests/inherited-rules/scope.test.ts -t "a placed capability inherits the rules of the context it is placed in"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the change alters is read as the change leaves it"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint with a rule's name and other text is an error"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint that repeats a rule with the same text is no issue"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name in two rule sets is an error"` | passed | 0 | 880 ms | 1 |
-| `npx vitest run tests/inherited-rules/shown.test.ts -t "the approval summary names the inherited rules without their text"` | passed | 0 | 891 ms | 1 |
-| `npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules add no word to the reading limit"` | passed | 0 | 829 ms | 1 |
-| `npx vitest run tests/inherited-rules/shown.test.ts -t "a change that adds a rule shows its full text"` | passed | 0 | 783 ms | 1 |
-| `npx vitest run tests/inherited-rules/shown.test.ts -t "status names the rule sets in scope"` | passed | 0 | 727 ms | 1 |
-| `npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the rules in scope in full and no other"` | passed | 0 | 727 ms | 1 |
-| `npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a row for each inherited rule with its rule set"` | passed | 0 | 733 ms | 1 |
-| `npx vitest run tests/inherited-rules/verify.test.ts -t "a failing inherited check fails verify and refuses the archive"` | passed | 0 | 796 ms | 1 |
-| `npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared with a rule runs once"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/inherited-rules/verify.test.ts -t "verify without a change runs every rule set once"` | passed | 0 | 698 ms | 1 |
-| `npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked rule asks for an acceptance in the change that adds it"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited unchecked rule is listed and asks nothing"` | passed | 0 | 812 ms | 1 |
-| `npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation describes rule sets, scope and what the commands show"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project without rule sets prints and writes the same"` | passed | 0 | 775 ms | 1 |
-| `npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule ends no decision and the archive runs its check"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/inherited-rules/protect.test.ts -t "the hook refuses an edit of a rule set"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/inherited-rules/protect.test.ts -t "the guard finds a rule set changed other than by an archive"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check finds a rule set that differs from its ledger line"` | passed | 0 | 780 ms | 1 |
-| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command, option or question is added"` | passed | 0 | 704 ms | 1 |
-| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime dependencies stay commander and yaml"` | passed | 0 | 705 ms | 1 |
+| `npx vitest run tests/inherited-rules/scope.test.ts -t "the every-context line in the project rule set is a warning"` | passed | 0 | 666 ms | 1 |
+| `npx vitest run tests/inherited-rules/scope.test.ts -t "project rules are in scope for every capability, each once"` | passed | 0 | 647 ms | 1 |
+| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "project rules work without contexts"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/inherited-rules/scope.test.ts -t "a placed capability inherits the rules of the context it is placed in"` | passed | 0 | 648 ms | 1 |
+| `npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the change alters is read as the change leaves it"` | passed | 0 | 757 ms | 1 |
+| `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint with a rule's name and other text is an error"` | passed | 0 | 739 ms | 1 |
+| `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint that repeats a rule with the same text is no issue"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name in two rule sets is an error"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/inherited-rules/shown.test.ts -t "the approval summary names the inherited rules without their text"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules add no word to the reading limit"` | passed | 0 | 673 ms | 1 |
+| `npx vitest run tests/inherited-rules/shown.test.ts -t "a change that adds a rule shows its full text"` | passed | 0 | 651 ms | 1 |
+| `npx vitest run tests/inherited-rules/shown.test.ts -t "status names the rule sets in scope"` | passed | 0 | 656 ms | 1 |
+| `npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the rules in scope in full and no other"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a row for each inherited rule with its rule set"` | passed | 0 | 682 ms | 1 |
+| `npx vitest run tests/inherited-rules/verify.test.ts -t "a failing inherited check fails verify and refuses the archive"` | passed | 0 | 704 ms | 1 |
+| `npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared with a rule runs once"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/inherited-rules/verify.test.ts -t "verify without a change runs every rule set once"` | passed | 0 | 729 ms | 1 |
+| `npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked rule asks for an acceptance in the change that adds it"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited unchecked rule is listed and asks nothing"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation describes rule sets, scope and what the commands show"` | passed | 0 | 593 ms | 1 |
+| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project without rule sets prints and writes the same"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule ends no decision and the archive runs its check"` | passed | 0 | 722 ms | 1 |
+| `npx vitest run tests/inherited-rules/protect.test.ts -t "the hook refuses an edit of a rule set"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/inherited-rules/protect.test.ts -t "the guard finds a rule set changed other than by an archive"` | passed | 0 | 760 ms | 1 |
+| `npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check finds a rule set that differs from its ledger line"` | passed | 0 | 706 ms | 1 |
+| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command, option or question is added"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime dependencies stay commander and yaml"` | passed | 0 | 681 ms | 1 |
 
 ## Dropped checks
 
