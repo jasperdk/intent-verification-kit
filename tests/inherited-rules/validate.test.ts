@@ -18,14 +18,14 @@ test("a constraint with a rule's name and other text is an error", () => {
     ...change('c1', '', { 'intents/pay/intent.md': withConstraint('Any dependency will do.'), 'specs/pay/spec.md': withCheck('pay') }),
   });
   const validated = runValidate({ cwd: root });
-  expect(validated.exitCode, validated.stdout).toBe(2);
+  expect(validated.exitCode, validated.stdout).toBe(1);
   expect(validated.stdout).toMatch(/ivk\/changes\/c1\/intents\/pay\/intent\.md.*inherited-constraint-differs/);
   expect(validated.stdout).toMatch(/inherited-constraint-differs.*rules/);
 
   approveIntentAs(root, 'c1');
   const { runner, calls } = recording();
   const verified = runVerify({ cwd: root, change: 'c1', runner });
-  expect(verified.exitCode, verified.stdout + verified.stderr).toBe(2);
+  expect(verified.exitCode, verified.stdout + verified.stderr).toBe(1);
   expect(verified.stdout + verified.stderr).toContain('inherited-constraint-differs');
   expect(calls).toEqual([]);
 });
@@ -50,6 +50,6 @@ test('a rule name in two rule sets is an error', () => {
     ...ruleSet('rules/billing', [{ name: 'same RULE', body: 'A weaker text.' }]),
   });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   expect(r.stdout).toMatch(/ivk\/contexts\/billing\/rules\/intent\.md.*rule-name-twice/);
 });

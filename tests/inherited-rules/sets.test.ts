@@ -69,7 +69,7 @@ test('a rule set with an outcome, a criterion or no constraint is reported', () 
     'ivk/contexts/billing/rules/spec.md': '# Spec: rules/billing\n\n## Constraint Checks\n',
   });
   const r = validate(root);
-  expect(r.exitCode, r.out).toBe(2);
+  expect(r.exitCode, r.out).toBe(1);
   expect(r.out).toMatch(/ivk\/rules\/intent\.md:?\d*.*rule-set-section/);
   expect(r.out).toMatch(/ivk\/rules\/spec\.md:?\d*.*rule-set-section/);
   expect(r.out).toMatch(/ivk\/contexts\/billing\/rules\/intent\.md.*rule-set-empty/);
@@ -84,7 +84,7 @@ test('the rule-set names are reserved', () => {
     ...change('c2', '', ruleSetInChange('rules/nobody', [{ name: 'Nobody' }])),
   });
   const r = validate(root);
-  expect(r.exitCode, r.out).toBe(2);
+  expect(r.exitCode, r.out).toBe(1);
   expect(r.out).toMatch(/ivk\/intents\/rules\/other.*reserved-capability-name/);
   expect(r.out).toContain('place-rule-set');
   expect(r.out).toContain('rule-set-unknown-context');

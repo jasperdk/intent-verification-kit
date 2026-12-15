@@ -1,5 +1,5 @@
 // inherited-rules (#466): the hooks, the guard and the ledger check protect a rule set like a canonical intent and spec.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
@@ -36,7 +36,10 @@ test('the guard finds a rule set changed other than by an archive', () => {
   const base = project({ ...flat('old'), ...context('billing'), ...inContext('billing', 'invoices'), ...ruleSet('rules', RULES) });
   const edits: Array<[string, (head: string) => void, string]> = [
     ['a project rule', (head) => writeFileSync(join(head, 'ivk/rules/spec.md'), ruleSpec('rules', [{ name: 'Logs have a time', checks: ['true'] }])), 'ivk/rules/spec.md'],
-    ['a context rule by hand', (head) => writeFileSync(join(head, 'ivk/contexts/billing/rules/intent.md'), '# rules/billing\n'), 'ivk/contexts/billing/rules/intent.md'],
+    ['a context rule by hand', (head) => {
+      mkdirSync(join(head, 'ivk/contexts/billing/rules'), { recursive: true });
+      writeFileSync(join(head, 'ivk/contexts/billing/rules/intent.md'), '# rules/billing\n');
+    }, 'ivk/contexts/billing/rules/intent.md'],
   ];
   for (const [what, edit, path] of edits) {
     const head = copy(base);

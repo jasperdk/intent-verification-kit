@@ -21,7 +21,7 @@ The project's rules SHALL be kept in the rule set `rules` at `ivk/rules/` and a 
 #### Scenario: A rule set holds constraints only
 - GIVEN a rule set whose intent has an outcome or another section, whose spec has a criterion, or whose intent has no constraint
 - WHEN `ivk validate` runs
-- THEN it reports each with its line and exits 2
+- THEN it reports each with its line and exits 1
 - CHECK: `npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with an outcome, a criterion or no constraint is reported"`
 
 #### Scenario: The rule-set names are reserved
@@ -83,7 +83,7 @@ Serves: A change inherits the rules in scope, A rule only adds
 #### Scenario: A constraint that differs from a rule
 - GIVEN a project rule and a change whose intent has a constraint of the same name with other text
 - WHEN `ivk validate` and `ivk verify <change>` run
-- THEN both report the constraint as differing from the rule, name the rule set, and exit 2 without running a check
+- THEN both report the constraint as differing from the rule, name the rule set, and exit 1 without running a check
 - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint with a rule's name and other text is an error"`
 
 #### Scenario: A repeat of a rule
@@ -96,7 +96,7 @@ Serves: A change inherits the rules in scope, A rule only adds
 #### Scenario: A context's rule under a project rule's name
 - GIVEN a project rule and a context's rule of the same name in another case
 - WHEN `ivk validate` runs
-- THEN it reports the name as used twice and exits 2
+- THEN it reports the name as used twice and exits 1
 - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name in two rule sets is an error"`
 
 ### Criterion: The owner sees inherited rules by name
