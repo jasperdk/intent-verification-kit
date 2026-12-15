@@ -1,7 +1,8 @@
+import { canonicalLabel } from '../context/layout.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Issue, Risk } from '../intent/types.js';
-import { asRisk, defaultRisk, higherRisk, PROJECT_FOLDER, readYaml, RISKS } from '../project.js';
+import { asRisk, defaultRisk, higherRisk, readYaml, RISKS } from '../project.js';
 import { canonicalDir, isCapabilityPath } from './load.js';
 
 /**
@@ -48,7 +49,7 @@ export const isCanonical = (root: string, capability: string) => existsSync(join
  * default when none is stored. It leaves out the risk of any change.
  */
 export function currentRisk(root: string, capability: string): Risk {
-  const label = `${PROJECT_FOLDER}/intents/${capability}/capability.yaml`;
+  const label = `${canonicalLabel(root, capability)}/capability.yaml`;
   const file = join(canonicalDir(root, capability), 'capability.yaml');
   const value = existsSync(file) ? readYaml(file, label).risk : undefined;
   return value === undefined ? defaultRisk(root) : asRisk(value, label);

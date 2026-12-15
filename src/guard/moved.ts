@@ -6,6 +6,7 @@ import { canonicalDir, capabilitiesUnder, changesDir, loadArchived, loadChange, 
 import { STORED_RISK_MOVED } from '../change/gates.js';
 import { movedStatements } from '../change/risk-statements.js';
 import { touchedCapabilities } from '../change/capabilities.js';
+import { canonicalPathOf } from '../context/layout.js';
 
 /**
  * The one closed gate the guard lets through: the intent gate of an open change that
@@ -41,6 +42,12 @@ function sameTree(a: string, b: string): boolean {
   return x.size === y.size && [...x].every(([path, content]) => y.get(path) === content);
 }
 
+/** Whether a canonical path, of the flat layout or a context, is a file of the capability or of one nested in it. */
+function isOf(path: string, capability: string): boolean {
+  const at = canonicalPathOf(path)?.capability ?? null;
+  return at !== null && (at === capability || at.startsWith(`${capability}/`));
+}
+
 export interface ClosedGate {
   base: string;
   head: string;
@@ -65,7 +72,7 @@ export function closedByArchive(gate: ClosedGate): { by: string[]; moved: string
   try {
     if (!sameTree(folder(base, id), folder(head, id))) return null;
     const bound = capabilitiesUnder(join(folder(head, id), 'intents'));
-    if (foreign.some((path) => bound.some((capability) => path.startsWith(`ivk/intents/${capability}/`)))) return null;
+    if (foreign.some((path) => bound.some((capability) => isOf(path, capability)))) return null;
 
     // The merge again, from the base branch's text: each archived change on the one before it.
     const text = new Map<string, string | null>();
@@ -117,7 +124,7 @@ function movedRiskByArchive({ base, head, id, reason, archived, foreign }: Close
     const change = loadChange(head, id);
     const moved = (change.riskStatements ?? []).filter((s) => movedStatements(head, [s]).length > 0).map((s) => s.capability);
     if (moved.length === 0) return null;
-    if (foreign.some((path) => moved.some((capability) => path.startsWith(`ivk/intents/${capability}/`)))) return null;
+    if (foreign.some((path) => moved.some((capability) => isOf(path, capability)))) return null;
     const by = archived
       .filter((one) => {
         const done = loadArchived(head, one.id, one.folder);

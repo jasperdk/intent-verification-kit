@@ -15,6 +15,7 @@ import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { readRiskStatements } from '../change/risk-statements.js';
+import { canonicalPathOf } from '../context/layout.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -63,6 +64,7 @@ import { readRiskStatements } from '../change/risk-statements.js';
 const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'ivk/intents';
+const CONTEXTS = 'ivk/contexts';
 const LEDGER = 'ivk/ledger.jsonl';
 const CONFIG = 'ivk/config.yaml';
 
@@ -169,8 +171,9 @@ function addedDetail(base: string, head: string, id: string, key: string, at: st
   const now = list(head, at, key) ?? [];
   const field = (entry: unknown, name: string) => String((entry as Record<string, unknown> | null)?.[name] ?? 'unknown');
   const who = now.slice(was.length).map((entry) => `by "${field(entry, 'by')}" at ${field(entry, 'at')}`);
-  const before = new Map([...files(base, `${CHANGES}/${id}/intents`)].map(([path, text]) => [`${CHANGES}/${at}${path.slice(`${CHANGES}/${id}`.length)}`, text]));
-  const beside = changed(before, files(head, `${CHANGES}/${at}/intents`));
+  const approvedOf = (root: string, folder: string) => new Map([...files(root, `${CHANGES}/${folder}/intents`), ...files(root, `${CHANGES}/${folder}/contexts`)]);
+  const before = new Map([...approvedOf(base, id)].map(([path, text]) => [`${CHANGES}/${at}${path.slice(`${CHANGES}/${id}`.length)}`, text]));
+  const beside = changed(before, approvedOf(head, at));
   // `at` is a path under the changes folder, an archive folder included, as `rest` takes it.
   const other = rest(base, id) === rest(head, at) ? [] : [`${CHANGES}/${at}/change.yaml (other than its records)`];
   const approved = [...beside, ...other];
@@ -200,7 +203,7 @@ function ownerStepEdit(base: string, head: string, id: string): boolean {
   const before = files(base, dir);
   const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
   const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
-  if (paths.length === 1 && /^(change\.yaml|intents\/.+)$/.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  if (paths.length === 1 && /^(change\.yaml|intents\/.+|contexts\/.+)$/.test(paths[0]) && same('approvals') && same('reviews')) return true;
   if (!grew(base, head, id, 'reviews')) return false;
   return paths.every(
     (p) =>
@@ -319,28 +322,31 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   }
 
   const newFolders = [...archived.values()];
-  /** Canonical files that changed and that no archive of this pull request writes. */
-  const foreign = changed(files(base, INTENTS), files(head, INTENTS)).filter((path) => {
-    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and
+  /** Canonical files that changed and that no archive of this pull request writes: the flat layout and the contexts. */
+  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS)]);
+  const foreign = changed(canonical(base), canonical(head)).filter((path) => {
+    const at = canonicalPathOf(path);
+    if (at === null) return true;
+    // `archive` writes a context file from the change's contexts/<context>/context.md (contexts).
+    if (at.capability === null) {
+      return !(at.name === 'context.md' && newFolders.some((folder) => existsSync(join(head, folder, 'contexts', at.context!, 'context.md'))));
+    }
+    // It writes <capability>/intent.md and <capability>/capability.yaml, and
     // <capability>/spec.md, from the change's intents/ and specs/.
-    const name = path.slice(path.lastIndexOf('/') + 1);
-    const capability = ['intent.md', 'spec.md', 'capability.yaml'].includes(name)
-      ? path.slice(INTENTS.length + 1, -(name.length + 1))
-      : null;
+    const { capability, name } = at;
+    if (!['intent.md', 'spec.md', 'capability.yaml'].includes(name)) return true;
     const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
-    return !(
-      capability !== null &&
-      newFolders.some(
-        (folder) =>
-          sources.some((dir) =>
-            [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
-              existsSync(join(head, folder, dir, capability, file)),
-            ),
-          ) ||
-          // A risk statement makes archive write the capability.yaml it names (stored-risk);
-          // rule K checks that it holds what the approved statement gives.
-          (name === 'capability.yaml' && statedIn(head, folder).includes(capability)),
-      )
+    return !newFolders.some(
+      (folder) =>
+        sources.some((dir) =>
+          [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) => existsSync(join(head, folder, dir, capability, file))),
+        ) ||
+        // A risk statement makes archive write the capability.yaml it names (stored-risk);
+        // rule K checks that it holds what the approved statement gives.
+        (name === 'capability.yaml' && statedIn(head, folder).includes(capability)) ||
+        // A change that places a capability writes its files at the new place and removes them at the old one (contexts);
+        // rule K checks that they are what the archive gives.
+        placedIn(head, folder).includes(capability),
     );
   });
   const before = read(base, LEDGER);
@@ -450,12 +456,13 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     // is rule A's, which the label covers for an owner step such as an override.
     const approvedSince = (c: string) => (list(tip, c, 'approvals') ?? []).length > (list(base, c, 'approvals') ?? []).length;
     for (const id of openChanges(tip).filter(approvedSince)) {
-      const approvedFiles = (root: string) => JSON.stringify([...files(root, `${CHANGES}/${id}/intents`)].sort(), null) + rest(root, id);
+      const approvedFiles = (root: string) =>
+        JSON.stringify([...files(root, `${CHANGES}/${id}/intents`), ...files(root, `${CHANGES}/${id}/contexts`)].sort(), null) + rest(root, id);
       const [start, now, there] = [approvedFiles(base), approvedFiles(head), approvedFiles(tip)];
       if (now === start || now === there) continue;
       found.push(
         `${CHANGES}/${id}: the default branch has approved it since this branch started, and this pull request changes its ` +
-          'approved files (change.yaml or intents/). ' +
+          'approved files (change.yaml, intents/ or contexts/). ' +
           agentNext(`merge the default branch, and leave the approved files of "${id}" as they are there`),
       );
     }
@@ -736,6 +743,17 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   return allowOwnerStep
     ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep, closedGates }
     : { violations: found, notices: [], ownerStep, closedGates };
+}
+
+/** The capabilities the `place:` of an archived change names (contexts), read without trusting the file. */
+function placedIn(head: string, folder: string): string[] {
+  try {
+    const data = parse(readFileSync(join(head, folder, 'change.yaml'), 'utf8')) as { place?: unknown } | null;
+    const place = data?.place;
+    return place !== null && typeof place === 'object' && !Array.isArray(place) ? Object.keys(place) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** The capabilities the risk statements of an archived change name, read without trusting the file. */

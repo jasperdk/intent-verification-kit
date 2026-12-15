@@ -58,7 +58,7 @@ export function fileHint(label: string, fix: string): string {
   if (/(^|\/)loop\.yaml$/.test(label)) {
     return ownerNext(`repair ${label} (${fix}): the loop record is written only by ivk loop and ivk block`);
   }
-  if (label === 'ivk/ledger.jsonl' || label.startsWith('ivk/intents/') || label.startsWith('ivk/changes/archive/')) {
+  if (label === 'ivk/ledger.jsonl' || label.startsWith('ivk/intents/') || label.startsWith('ivk/contexts/') || label.startsWith('ivk/changes/archive/')) {
     return ownerNext(`repair ${label} (${fix}): it is written only by ivk archive`);
   }
   return agentNext(`${fix} in ${label}`);
