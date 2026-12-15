@@ -54,9 +54,10 @@ The live session checks them against the `pi` it runs (its version is recorded t
 | `adapters/pi/index.mjs` | New. The adapter: `check`, `events` (`pre-tool-use`, `stop`), `files`, `dirs`, `seen`, `install`, `skillFile`, `statusNotes`. Everything that names Pi, apart from the files below |
 | `adapters/pi/extension.mjs` | New. The text of the extension file, `extensionText(command)` |
 | `adapters/pi/settings.mjs` | New. Whether `.pi/settings.json` turns the extension off: the `extensions` entries and a small glob matcher |
-| `tests/pi-adapter/` (`hook`, `extension`, `cli`, `install`, `settings`, `skills`, `session`, `docs`), `tests/fixtures/pi/` | Tests, the stand-in for Pi's extension interface, and the recorded tool calls |
+| `tests/pi-adapter/` (`hook`, `extension`, `cli`, `install`, `settings`, `skills`, `session`, `docs`), `tests/fixtures/pi/`, `tests/hooks/harness.test.ts` (the shipped adapters) | Tests, the stand-in for Pi's extension interface, and the recorded tool calls |
 | `ivk/changes/pi-adapter/pi-session.md` | The live session's record (outcome "Tried once against Pi itself") |
-| `docs/hooks.md`, `docs/commands/hooks.md`, `docs/commands/hook.md`, `docs/commands/skills.md`, `README.md` | Pi listed as covered, its version, the trust note and the limits |
+| `docs/hooks.md`, `docs/commands/hooks.md`, `docs/commands/hook.md`, `docs/commands/skills.md` | Pi listed as covered, its version, the trust note and the limits. The README names no single harness and is unchanged |
+| `site/page.html`, `site/claims.json`, `site/public/index.html` | The page's sentence on which harnesses have a tool-call hook, which quotes `docs/hooks.md` |
 
 `adapters/pi/` ships no `init.json`: Pi reads `AGENTS.md` itself (out of scope).
 
@@ -116,7 +117,7 @@ export default function (pi) {
 - **Fails closed (stop).** When the stop check cannot get an answer (the same failures), the
   extension keeps the agent working with a message that says the stop check failed and why, and
   that the agent should run `ivk loop <change>` itself. *My call:* at most **3 failed stop checks
-  in a row**; at the third it lets the agent stop and says so (`ctx.ui.notify` where there is a
+  in a row** keep it working; the fourth lets the agent stop and says so (`ctx.ui.notify` where there is a
   UI, and in the message). This holds both constraints: a failing check keeps the agent working
   and says so, and a loop whose CLI is broken cannot run forever, since without the CLI nobody can
   count its rounds. A stop check that answers resets the count.
@@ -204,7 +205,7 @@ bytes as Codex's and opencode's, grouped into one report by `skills status`.
 
 No test starts Pi or uses a network (constraint "Tests need no Pi").
 
-- **The stand-in** (`tests/pi-adapter/host.ts`): a `pi` whose `on` records handlers, a `ctx`
+- **The stand-in** (`host` in `tests/pi-adapter/helpers.ts`): a `pi` whose `on` records handlers, a `ctx`
   with `cwd`, `hasUI` and a `ui.notify` that records, and `toolCall(event)` / `beforeSettle(event)`
   that await the handlers as `runner.ts` does (first block wins; a throw counts as a block;
   boundary results chained). The extension file install writes is imported from a temporary
