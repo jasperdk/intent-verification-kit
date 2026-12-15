@@ -104,7 +104,9 @@ sequenceDiagram
 
 - **Before work starts**, you run `ivk approve <change>` in a terminal. It opens a pull request. Merge it and pull:
   then the agent can start. That approval covers the intent and the
-  change settings that affect the gate.
+  change settings that affect the gate. When another change's archive edits the text it was written
+  against and the agent takes that edit over word for word, the approval is kept and you are not asked
+  again: `status` names each [carried edit](docs/workflow.md#carried-edits).
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
   runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
