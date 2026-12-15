@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { hookStates, installHooks, WORKFLOW, workflowPrefix, workflowText } from
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
+import * as moved from '../full-rename/fixture.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -110,4 +111,35 @@ test('head option: a folder that is not a project is a usage error, ordinary wor
   const ok = judge(root);
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout).toContain('Workflow guard: ok');
+});
+
+// guard-low-points: the guard's git on the pull request's checkout applies no filter of the
+// machine's git configuration. `git status` reads the moved folder only when the folder moves.
+test('judge: no filter of the machine runs on the pull request', () => {
+  const root = moved.repository(flow2Files('demo'));
+  moved.move(root);
+  write(root, { '.gitattributes': '* filter=mark\n' });
+  moved.commit(root, 'move');
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-filter-')));
+  const mark = join(outside, 'ran');
+  const config = join(outside, 'gitconfig');
+  writeFileSync(config, `[filter "mark"]\n\tclean = "touch '${mark}' && cat"\n`);
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: config, GITHUB_ACTIONS: '', GUARD_ALLOW_OWNER_STEP: '' };
+  // A file whose time differs from the index, so git reads it again, through the filter.
+  let second = 0;
+  const touched = () => {
+    const at = new Date(Date.now() + 60_000 * ++second);
+    utimesSync(join(root, 'ivk', 'config.yaml'), at, at);
+  };
+
+  touched();
+  spawnSync('git', ['status', '--porcelain', '--', 'ivk'], { cwd: root, env, encoding: 'utf8' });
+  expect(existsSync(mark), 'the filter runs for git outside the guard').toBe(true);
+  rmSync(mark);
+
+  touched();
+  const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-judge-')));
+  const r = spawnSync('node', [BIN, 'guard', 'main', '--head', root], { cwd: elsewhere, env, encoding: 'utf8' });
+  expect(r.stdout + r.stderr).toContain('Workflow guard: ok');
+  expect(existsSync(mark), 'the guard started the filter').toBe(false);
 });
