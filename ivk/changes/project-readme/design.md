@@ -13,7 +13,7 @@ compare the result with the file.
 
 ```markdown
 <!-- ivk:readme format 1: written by ivk from the canonical files. Do not edit: ivk init rewrites it. -->
-# <project name: the title of ivk/rules/intent.md, else the folder name>
+# Project overview
 
 ## Purpose
 <the ## Intent section of ivk/rules/intent.md, verbatim>
@@ -134,7 +134,7 @@ Applies to: project
 Chosen: `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
 Reason: two sources of truth would drift, and an approval bound to a generated file would close gates on every archive.
 Rejected: an owner-written section inside the README approved by hash; a `purpose.md` file with its own approval.
-- CHECK: `npx vitest run tests/readme/render.test.ts -t "no command reads the project README"`
+- CHECK: `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"`
 
 ## Out of scope
 
