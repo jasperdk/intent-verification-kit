@@ -1,6 +1,6 @@
 # Fidelity: contexts-hardening
 
-Verified: run 5 at 2026-12-15T08:36:24.799Z, 42 of 42 checks passed
+Verified: run 7 at 2026-12-15T08:43:17.147Z, 42 of 42 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -61,7 +61,7 @@ Removed: none
 | contexts | scenario | An intents folder in another case | `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an intents folder in another case without either on the base"` | passed | yes | new | run 1, replayed |
 | contexts | criterion | Undo refuses the default branch's record in a context | The default branch holds the same record, An archive of a rule set is taken back | passed | yes |  |  |
 | contexts | scenario | The default branch holds the same record | `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"` | passed | yes | new | run 1, replayed |
-| contexts | scenario | An archive of a rule set is taken back | `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"` | passed | yes | new | run 4 |
+| contexts | scenario | An archive of a rule set is taken back | `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"` | passed | yes | new | run 4, replayed |
 | contexts | criterion | Archive refuses an invalid context file | A context file under an invalid name, An incomplete context file | passed | yes |  |  |
 | contexts | scenario | A context file under an invalid name | `npx vitest run tests/contexts/archive.test.ts -t "archive refuses a context file under an invalid name"` | passed | yes | new | run 1, replayed |
 | contexts | scenario | An incomplete context file | `npx vitest run tests/contexts/archive.test.ts -t "archive refuses an incomplete context file"` | passed | yes | new | run 1, replayed |
@@ -85,48 +85,48 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/contexts/layout.test.ts -t "a capability in a context is shown and its checks run"` | passed | 0 | 780 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a capability where it lives"` | passed | 0 | 797 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "both layouts in one project"` | passed | 0 | 766 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a context file it cannot read or that is incomplete"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a path two contexts claim"` | passed | 0 | 739 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "contexts with separate paths pass"` | passed | 0 | 728 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a capability name that exists twice"` | passed | 0 | 757 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "a change names a capability by its name wherever it lives"` | passed | 0 | 774 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a place to an unknown context or capability"` | passed | 0 | 774 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "a change creates a context and places a new capability in it"` | passed | 0 | 762 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "a change alters a context file"` | passed | 0 | 747 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text and the stored risk"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "context files and place are approved files"` | passed | 0 | 712 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "the ledger line records the context files, the moves and where each capability lives"` | passed | 0 | 758 ms | 1 |
-| `npx vitest run tests/contexts/show.test.ts -t "the approval summary shows the context files and the moves"` | passed | 0 | 777 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes back a move and a context file"` | passed | 0 | 1053 ms | 1 |
-| `npx vitest run tests/contexts/show.test.ts -t "show gives the language of a capability's context"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/contexts/show.test.ts -t "the approval summary gives the language of the context"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "a capability in a context needs no Domain Context of its own"` | passed | 0 | 811 ms | 1 |
-| `npx vitest run tests/contexts/validate.test.ts -t "a flat capability still needs its Domain Context"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/contexts/show.test.ts -t "status and show of a change name the context of each capability"` | passed | 0 | 717 ms | 1 |
-| `npx vitest run tests/contexts/docs.test.ts -t "the documentation describes contexts"` | passed | 0 | 635 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an edit under ivk/contexts"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an edit of an approved change's context file"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports context files changed outside an archive"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard passes an archive that creates a context and moves a capability"` | passed | 0 | 779 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an archive that differs from what the change gives"` | passed | 0 | 817 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "ledger --check reports context files and capabilities in contexts that differ"` | passed | 0 | 726 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that an archive places in a context"` | passed | 0 | 769 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that lives in a context"` | passed | 0 | 829 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a copy in a second context in an archiving pull request"` | passed | 0 | 898 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a contexts folder in another case without one on the base"` | passed | 0 | 700 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an intents folder in another case without either on the base"` | passed | 0 | 677 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"` | passed | 0 | 1049 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"` | passed | 0 | 1206 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "archive refuses a context file under an invalid name"` | passed | 0 | 691 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "archive refuses an incomplete context file"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "a project without contexts writes and prints what it did before"` | passed | 0 | 742 ms | 1 |
-| `npx vitest run tests/contexts/archive.test.ts -t "a move ends no decision of another open change"` | passed | 0 | 774 ms | 1 |
-| `npx vitest run tests/contexts/protect.test.ts -t "records written before contexts read as before"` | passed | 0 | 677 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "no command, option or question is added"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 670 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "a capability in a context is shown and its checks run"` | passed | 0 | 816 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a capability where it lives"` | passed | 0 | 823 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "both layouts in one project"` | passed | 0 | 769 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a context file it cannot read or that is incomplete"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a path two contexts claim"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "contexts with separate paths pass"` | passed | 0 | 748 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a capability name that exists twice"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "a change names a capability by its name wherever it lives"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "validate reports a place to an unknown context or capability"` | passed | 0 | 853 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "a change creates a context and places a new capability in it"` | passed | 0 | 750 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "a change alters a context file"` | passed | 0 | 892 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text and the stored risk"` | passed | 0 | 819 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "context files and place are approved files"` | passed | 0 | 780 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "the ledger line records the context files, the moves and where each capability lives"` | passed | 0 | 918 ms | 1 |
+| `npx vitest run tests/contexts/show.test.ts -t "the approval summary shows the context files and the moves"` | passed | 0 | 1371 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes back a move and a context file"` | passed | 0 | 1414 ms | 1 |
+| `npx vitest run tests/contexts/show.test.ts -t "show gives the language of a capability's context"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/contexts/show.test.ts -t "the approval summary gives the language of the context"` | passed | 0 | 854 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "a capability in a context needs no Domain Context of its own"` | passed | 0 | 938 ms | 1 |
+| `npx vitest run tests/contexts/validate.test.ts -t "a flat capability still needs its Domain Context"` | passed | 0 | 988 ms | 1 |
+| `npx vitest run tests/contexts/show.test.ts -t "status and show of a change name the context of each capability"` | passed | 0 | 1321 ms | 1 |
+| `npx vitest run tests/contexts/docs.test.ts -t "the documentation describes contexts"` | passed | 0 | 1015 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an edit under ivk/contexts"` | passed | 0 | 1170 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an edit of an approved change's context file"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports context files changed outside an archive"` | passed | 0 | 758 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard passes an archive that creates a context and moves a capability"` | passed | 0 | 977 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an archive that differs from what the change gives"` | passed | 0 | 979 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "ledger --check reports context files and capabilities in contexts that differ"` | passed | 0 | 754 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that an archive places in a context"` | passed | 0 | 820 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that lives in a context"` | passed | 0 | 827 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a copy in a second context in an archiving pull request"` | passed | 0 | 857 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a contexts folder in another case without one on the base"` | passed | 0 | 790 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an intents folder in another case without either on the base"` | passed | 0 | 711 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"` | passed | 0 | 1472 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"` | passed | 0 | 1956 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "archive refuses a context file under an invalid name"` | passed | 0 | 784 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "archive refuses an incomplete context file"` | passed | 0 | 728 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "a project without contexts writes and prints what it did before"` | passed | 0 | 785 ms | 1 |
+| `npx vitest run tests/contexts/archive.test.ts -t "a move ends no decision of another open change"` | passed | 0 | 792 ms | 1 |
+| `npx vitest run tests/contexts/protect.test.ts -t "records written before contexts read as before"` | passed | 0 | 818 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "no command, option or question is added"` | passed | 0 | 846 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 758 ms | 1 |
 
 ## Dropped checks
 
