@@ -54,12 +54,11 @@ a violation, and SHALL say which findings the label covered.
 
 ### Criterion: The tool-call hook fails closed
 Serves: A hook that cannot do its job refuses, Never an agent-settable bypass
-`ivk hook claude-code pre-tool-use` and `scripts/claude-hook.mjs` SHALL exit `2` with a
-message that says the hook failed, not that a rule was broken, when the input is not
-JSON, names no tool, or lacks the command or file the tool needs, and when checking the
-call fails. When the hook's code cannot be loaded, or `scripts/claude-hook.mjs` is told
-that checking failed, the criterion "A stale build lets only the build through" decides
-instead.
+`openintend hook claude-code pre-tool-use` and `scripts/claude-hook.mjs` SHALL exit
+`2` with a message that says the hook failed, not that a rule was broken, when the
+input is not JSON, names no tool, lacks the command or file the tool needs, or when
+checking the call fails. When the hook's code cannot be loaded, the criterion "A stale
+build lets only the build through" decides instead.
 
 #### Scenario: Input the hook cannot read
 - GIVEN empty input, text that is not JSON, JSON with no tool name, and a `Bash` call with no command
@@ -127,9 +126,11 @@ service.
 ### Criterion: A stale build lets only the build through
 Serves: A stale build does not lock the agent out, A hook that cannot do its job refuses, The exception cannot be widened, No finding is lost
 When the hook's code (the built CLI's hook command or the harness adapter) throws
-while `scripts/claude-hook.mjs` loads it, or loads and then throws while deciding, the
-script SHALL exit `0` for a `Bash` or `PowerShell` call that is a recovery command, and
-SHALL exit `2` for every other `pre-tool-use` call and for input it cannot read.
+while `scripts/claude-hook.mjs` loads it, the script SHALL exit `0` for a `Bash` or
+`PowerShell` call whose command, without leading and trailing spaces, is exactly
+`npm run build`, `npm ci` or `npm ci && npm run build`, and SHALL exit `2` for every
+other `pre-tool-use` call and for input it cannot read. A hook whose code loads and
+then fails while deciding SHALL refuse the build commands as well.
 
 #### Scenario: The fault of #323
 - GIVEN a copy of the hook script whose adapter imports an export its `dist/hooks/rules.js` lacks
@@ -155,11 +156,11 @@ SHALL exit `2` for every other `pre-tool-use` call and for input it cannot read.
 - THEN it exits `2` saying the hook could not read its input
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: unreadable input"`
 
-#### Scenario: A hook that loads and then fails lets the recovery through
+#### Scenario: A hook that loads and then fails still refuses the build
 - GIVEN a copy whose adapter loads and throws while it checks a call
-- WHEN it is asked about `npm run build`, `git merge --abort` and `npm test`
-- THEN the first two exit `0` and `npm test` exits `2` saying the hook failed while checking the call
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: a deciding failure lets the recovery through"`
+- WHEN it is asked about `npm run build`
+- THEN it exits `2` saying the hook failed while checking the call
+- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a deciding failure refuses the build"`
 
 #### Scenario: Nothing widens the build commands
 - GIVEN the copy whose adapter cannot load, an environment variable and a file in the copy that each name `npm test`
@@ -169,22 +170,16 @@ SHALL exit `2` for every other `pre-tool-use` call and for input it cannot read.
 
 ### Criterion: The stale-build refusal names the fix
 Serves: The refusal names the fix
-A refusal because the hook's code cannot be loaded, or its rules failed, SHALL say
-which of the two happened, quote the error, list every recovery command as it passes
-with the route (look, go back, rebuild), and say that the hook failed, not a rule. The
-`stop` event in the same state SHALL exit `0` and print the same text.
+A refusal because the hook's code cannot be loaded SHALL say that the build is stale or
+broken, quote the load error, name `npm run build` as the command that passes, and say
+that the hook failed, not a rule. The `stop` event in the same state SHALL exit `0`
+and print the same fix.
 
 #### Scenario: The message
 - GIVEN the copy whose adapter imports a missing export
 - WHEN it refuses `npm test`
-- THEN its message says the hook cannot load its own code, holds the import error, names `git status`, `git diff`, `git merge --abort`, `git checkout -- <path>`, `npm ci` and `npm run build`, and says this is the hook failing, not a rule being broken
+- THEN its message says the hook cannot load its own code, holds the import error, names `npm run build`, and says this is the hook failing, not a rule being broken
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the message names the fix"`
-
-#### Scenario: The message of a deciding failure
-- GIVEN a copy whose adapter loads and throws while it checks a call
-- WHEN it refuses `npm test`
-- THEN its message says the hook failed while checking, holds the error, and lists the same recovery commands, and its `stop` event exits `0` and prints the same text
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the deciding message names the route"`
 
 #### Scenario: Stopping
 - GIVEN the same copy
@@ -194,14 +189,15 @@ with the route (look, go back, rebuild), and say that the hook failed, not a rul
 
 ### Criterion: The documentation describes the build exception
 Serves: The README and CLAUDE.md describe the exception
-`README.md` and `CLAUDE.md` SHALL say that the hook lets only the recovery commands
-through while its code cannot load or its rules fail, and name each of them.
+`README.md` and `CLAUDE.md` SHALL say that the hook lets only the build commands
+through while its code cannot load, and name `npm run build`, `npm ci` and
+`npm ci && npm run build`.
 
 #### Scenario: The texts
 - GIVEN `README.md` and `CLAUDE.md`
 - WHEN they are read
-- THEN each describes the exception and names `git status`, `git diff`, `git merge --abort`, `git checkout -- <path>`, `npm ci`, `npm run build` and `npm ci && npm run build`
-- CHECK: `npx vitest run tests/guard/docs.test.ts -t "hook-recovery"`
+- THEN each describes the stale-build exception and names the three build commands
+- CHECK: `npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"`
 
 ### Criterion: An archive and a moved item are the only exceptions
 Serves: No finding is lost, Never an agent-settable bypass
@@ -263,52 +259,6 @@ The guard SHALL treat a change folder that is a symbolic link to a folder with a
 - WHEN the guard compares it with its base, without and with the label
 - THEN without the label it fails naming the added approval, and with it the finding is a notice
 - CHECK: `npx vitest run tests/guard/archived-approvals.test.ts -t "behind a link"`
-
-### Criterion: A broken merge is undone through the recovery commands
-Serves: A broken merge can be undone without a person, A stale build does not lock the agent out
-While the hook's code cannot load or its rules fail, `scripts/claude-hook.mjs` SHALL
-exit `0` for a `Bash` or `PowerShell` call whose command, without leading and trailing
-spaces, is exactly `git status`, `git diff`, `git merge --abort`, `npm ci`,
-`npm run build` or `npm ci && npm run build`, or is `git checkout -- ` followed by one
-or more plain paths, each outside the protected paths.
-
-#### Scenario: Conflict markers in the adapter
-- GIVEN a repository in the middle of a merge whose `adapters/claude-code/index.mjs` holds conflict markers, with the hook script wired to it
-- WHEN it is asked about `git status`, `git diff`, `git merge --abort` and `npm run build`, and the git commands are run once they pass
-- THEN each exits `0`, and after the abort the hook loads and decides again: it lets `npm test` through and refuses `ivk approve x` by its rule
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: conflict markers are undone"`
-
-#### Scenario: Plain paths outside the protected ones
-- GIVEN the copy whose adapter cannot load
-- WHEN it is asked about `git checkout -- adapters/claude-code/index.mjs` and `git checkout -- src/hooks/rules.ts README.md`
-- THEN each exits `0`
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: plain paths pass"`
-
-### Criterion: The recovery commands cannot hide another call
-Serves: The exception cannot be widened, The recovery set trades reach for safety, Never an agent-settable bypass
-While the hook's code cannot load or its rules fail, every call that is not exactly a
-recovery command SHALL exit `2`, also when it starts with one.
-
-#### Scenario: Chained, piped, redirected or substituted
-- GIVEN the copy whose adapter cannot load
-- WHEN it is asked about `git status; ivk approve x`, `git status && rm -rf ivk`, `git diff | sh`, `git diff > ivk/ledger.jsonl`, `git status $(ivk approve x)`, `` git status `x` ``, `(git merge --abort)`, `git diff --output=ivk/ledger.jsonl` and `git merge --abort --no-verify`
-- THEN each exits `2`
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: nothing hides behind a recovery command"`
-- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass
-
-#### Scenario: Paths that reach the protected ones
-- GIVEN the same copy
-- WHEN it is asked about `git checkout -- .`, `git checkout -- ivk/ledger.jsonl`, `git checkout -- IVK/x`, `git checkout -- src/../ivk/x`, `git checkout -- .claude/settings.json`, `git checkout -- .github/workflows/ivk-guard.yml`, `git checkout -- ':(top)ivk'`, `git checkout -- 'src/*'`, `git checkout -- -f`, `git checkout HEAD -- src/x.ts` and `git checkout --`
-- THEN each exits `2`
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: protected paths are refused"`
-- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass
-
-#### Scenario: What stays a person's
-- GIVEN the same copy
-- WHEN it is asked about `git reset --hard HEAD~1`, `git rebase --abort`, `git stash`, and an `Edit` and a `Write` of `adapters/claude-code/index.mjs`
-- THEN each exits `2`
-- CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the rest stays refused"`
-- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass
 
 ## Constraint Checks
 
