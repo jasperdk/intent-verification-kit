@@ -688,12 +688,6 @@ Lines are only ever appended.
   a new check that passed before the code, or an item edited after its red, turned into
   a baseline with a reason. `ledger` shows them as `red <n>` and `red to baseline <n>`.
   A line written before they were counted has neither: unknown, shown as `-`, not `0`.
-- `contexts` and `moves`, written after `red_to_baseline` and only when not empty, record
-  what the archive did to [contexts](contexts.md): `contexts` the SHA-256 of each context
-  file it wrote, by context, and `moves` each capability it moved, as
-  `{"from": <context or null>, "to": <context or null>}` (`null` is the flat layout). Under
-  `content`, a capability that lives in a context has `"context": "<context>"` beside its
-  hashes. A line without these keys is read as before: the flat layout, no context file.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: at a class whose acceptance rule in the [risk policy](workflow.md#the-risk-policy)
   is `never` (by default every class below `high`), and wherever no acceptance was asked. When an acceptance
@@ -715,6 +709,12 @@ Lines are only ever appended.
   ([Carried edits](workflow.md#carried-edits)): one `{"from","capability","item"}` per archived
   change, capability and item, where `item` is `Outcome "<name>"`, `Constraint "<name>"` or
   `intent.md`. A line without it carried nothing, or was written before edits could be carried.
+- `contexts` and `moves`, written after `carried` and only when not empty, record
+  what the archive did to [contexts](contexts.md): `contexts` the SHA-256 of each context
+  file it wrote, by context, and `moves` each capability it moved, as
+  `{"from": <context or null>, "to": <context or null>}` (`null` is the flat layout). Under
+  `content`, a capability that lives in a context has `"context": "<context>"` beside its
+  hashes. A line without these keys is read as before: the flat layout, no context file.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them.
