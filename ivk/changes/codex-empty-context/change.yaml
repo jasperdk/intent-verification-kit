@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["codex-adapter"]
-approvals: []
+corrects: [ "codex-adapter" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-15T14:53:02.889Z, digest: 59f4e54cc1bb847f86a422a3d9233381cacd6438c6039928e3f689248cab0a6f, base: d1a96878c9af32feb144efcd2d80a992c83ca7204beddb54b2b534e6b83aa090, bound: { 'codex-adapter: Outcome "Every hunk is placed where Codex places it"': 4284a3bf754a455769d45aff03a3b00e809aab6775a107a062e642e1ac26d9e2 } } ]
