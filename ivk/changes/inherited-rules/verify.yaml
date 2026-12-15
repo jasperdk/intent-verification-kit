@@ -859,3 +859,213 @@ runs:
         class: baseline
         hash: 11089b3072db9d787d00656bae224394e64d406a72477ff25a1f0f3038c365fa
         red: true
+  - n: 3
+    at: 2026-12-15T02:20:39.933Z
+    by: verify
+    intent: a0ae9536bc81dd9f29434e7851c8f90c84807906e89ca2a5de4bf044a8421497
+    spec: e051d03288d10004cb08f91f68da620ddcb340b53b94e707b4bd785eceb2170f
+    state: 8b9f62aa354c82ef45d93f68a550305fa43bb48795db2a68445711fc7ffa57a7
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive
+          creates the project rule set"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters
+          a context's rule set by a delta"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with
+          an outcome, a criterion or no constraint is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set
+          names are reserved"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule
+          is in scope for its own context only"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule that
+          applies to every context is in scope everywhere"
+        status: passed
+        exit_code: 0
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "the
+          every-context line in the project rule set is a warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "project rules
+          are in scope for every capability, each once"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "project
+          rules work without contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a placed
+          capability inherits the rules of the context it is placed in"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the
+          change alters is read as the change leaves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+          with a rule's name and other text is an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+          that repeats a rule with the same text is no issue"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name
+          in two rule sets is an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 880
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "the approval
+          summary names the inherited rules without their text"
+        status: passed
+        exit_code: 0
+        duration_ms: 891
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules
+          add no word to the reading limit"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "a change that
+          adds a rule shows its full text"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "status names the
+          rule sets in scope"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the
+          rules in scope in full and no other"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a
+          row for each inherited rule with its rule set"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a failing
+          inherited check fails verify and refuses the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared
+          with a rule runs once"
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "verify without
+          a change runs every rule set once"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked
+          rule asks for an acceptance in the change that adds it"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited
+          unchecked rule is listed and asks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation
+          describes rule sets, scope and what the commands show"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project
+          without rule sets prints and writes the same"
+        status: passed
+        exit_code: 0
+        duration_ms: 775
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule
+          ends no decision and the archive runs its check"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the hook
+          refuses an edit of a rule set"
+        status: passed
+        exit_code: 0
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the guard
+          finds a rule set changed other than by an archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check
+          finds a rule set that differs from its ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command,
+          option or question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime
+          dependencies stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
