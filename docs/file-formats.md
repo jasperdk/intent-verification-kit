@@ -22,6 +22,8 @@ ivk/
   contexts/                         optional: capabilities grouped by area (see contexts.md)
     <context>/context.md            the context's purpose, language and paths
     <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
+    <context>/decisions/<slug>.md   a decision record of the context (see decisions.md)
+  decisions/<slug>.md               a decision record of the project, written by archive (see decisions.md)
   changes/
     <change>/
       change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
@@ -30,7 +32,7 @@ ivk/
       specs/<capability>/spec.md       the spec as this change wants it, or
       specs/<capability>/delta.md      what changes in an existing capability's spec
       contexts/<context>/context.md    optional: a context file this change creates or replaces; approved
-      design.md                     optional: how the change will be built; not approved
+      design.md                     optional: how the change will be built, and its decisions; not approved
       tasks.md                      optional: the tasks of a change that is split; not approved
       progress.md                   optional: which of those tasks are done; not approved
       issues.yaml                   optional: per-task issue data; not approved
@@ -50,7 +52,10 @@ folder: `new` refuses such a path, `validate` reports it as
 `reserved-capability-name` and `archive` refuses a change that touches one. A project
 that already has such a capability must rename it. A capability may also live in a
 **context**, `ivk/contexts/<context>/intents/<capability>/`; it keeps its name there, and
-a name exists once in a project ([contexts.md](contexts.md)). A **change** is a folder under
+a name exists once in a project ([contexts.md](contexts.md)). A **rule set** is a canonical
+intent and spec of constraints only, at `ivk/rules/` for the project and
+`ivk/contexts/<context>/rules/` for a context; `rules` and `rules/…` are reserved for
+them ([rules.md](rules.md)). A **change** is a folder under
 `changes/` that is not in `archive/`.
 
 `config.yaml`:
@@ -114,6 +119,7 @@ dotted path.
 | `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
 | `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `override`, `guard` |
 | `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `override`, `guard` |
+| `harnesses` | The [harnesses](hooks.md#choose-the-harnesses) the project's agents run, by adapter name: the hooks, the skill and the notes are written and reported for these only | the adapters' default: `claude-code` | a list of adapter names the package ships; an empty list is no choice | `hooks install`, `hooks status`, `skills install`, `skills status`, `init`, `validate`, the tool-call hook, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
@@ -296,6 +302,9 @@ corrects: [shift-handover-old] # optional: archived changes this change corrects
 capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
 place:                        # optional: where capabilities live after the archive (approved with it)
   invoices: billing           #   a context name, or null for the flat layout; see contexts.md
+decisions:                    # optional: decisions this change reverses (approved with it); see decisions.md
+  supersede: [Parse YAML by hand] #   current decisions a decision of design.md supersedes
+  remove: [Keep a changelog]    #   current decisions it removes without a successor
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high
@@ -555,7 +564,8 @@ recorded.
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
-`ok` true or false; `state`, when present, text; `kind`, when present, `red` or
+`ok` true or false; `state`, when present, text; `rules`, when present, a map from each
+[rule set](rules.md) in scope to a hash of its intent and spec; `kind`, when present, `red` or
 `replay`; `commit`, a full commit id, and `clean`, true or false, only on a red run and only together; `test_side`, when present, text, only on a replay. A run must agree with itself:
 `passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
 check ran and none failed. On a red run `ok` is true exactly when every entry of
@@ -715,6 +725,9 @@ Lines are only ever appended.
   `{"from": <context or null>, "to": <context or null>}` (`null` is the flat layout). Under
   `content`, a capability that lives in a context has `"context": "<context>"` beside its
   hashes. A line without these keys is read as before: the flat layout, no context file.
+- `decisions`, written after `moves` and only when the archive wrote or marked a
+  [decision record](decisions.md), holds the SHA-256 of each such record by its project path.
+  A line without it published no decision.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them.

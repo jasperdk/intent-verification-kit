@@ -17,6 +17,7 @@ import { runAccept } from './commands/accept.js';
 import { runVerify } from './commands/verify.js';
 import { runVerdict, runVerdictAll } from './commands/verdict.js';
 import { runLedger } from './commands/ledger.js';
+import { runDecisions } from './commands/decisions.js';
 import { runLoop } from './commands/loop.js';
 import { runGuard } from './commands/guard.js';
 import { runHook } from './commands/hook.js';
@@ -289,6 +290,17 @@ export function buildProgram(): Command {
     .option('--check', 'check the chain of lines and the canonical files against the ledger; exit 1 on any finding')
     .action((options: { json?: boolean; check?: boolean }) => {
       finish(runLedger({ cwd: process.cwd(), json: options.json, check: options.check }));
+    });
+
+  program
+    .command('decisions')
+    .description('List the current decisions of the project, of a context or of a change, as archive published them; reads only')
+    .option('--context <context>', "the decisions that apply in a context: its own and the project's")
+    .option('--change <change>', 'what an open change adds, supersedes and removes, and the current decisions where it applies')
+    .option('--all', 'also superseded and removed decisions, each with its successor or the change that removed it')
+    .option('--json', 'print as JSON')
+    .action((options: { context?: string; change?: string; all?: boolean; json?: boolean }) => {
+      finish(runDecisions({ cwd: process.cwd(), ...options }));
     });
 
   program

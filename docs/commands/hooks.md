@@ -4,7 +4,12 @@
 
 `ivk hooks install [--command <prefix>] [--ci-command <prefix>] [--pre-push] [--base <ref>] [--dry-run]`
 
-Writes the hooks into the project, merged into what is there:
+Writes the hooks of the harnesses the project chose (`harnesses` in `ivk/config.yaml`;
+[Choose the harnesses](../hooks.md#choose-the-harnesses)), and the guard workflow, into the
+project, merged into what is there. With no choice that is Claude Code's. A file two chosen
+harnesses share is merged and written once; the files of a harness that is not chosen are
+left as they are. A choice that names a harness the package has no adapter for is refused
+with exit `2`, and nothing is written. For Claude Code it writes:
 
 - In `.claude/settings.json`, a `PreToolUse` entry for
   `Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
@@ -13,6 +18,15 @@ Writes the hooks into the project, merged into what is there:
   that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
   order. An Intent Verification Kit entry that is out of date is replaced where it is. A settings
   file that is not a JSON object is named and left unchanged.
+- For a project that chooses Codex, in `.codex/hooks.json`, a `PreToolUse` entry for
+  `^(Bash|apply_patch)$` that runs `<prefix> hook codex pre-tool-use` and a `Stop` entry
+  that runs `<prefix> hook codex stop`, both with a timeout of 30 seconds (Codex lets a call
+  run when its hook times out, so the limit is generous). Every other key and entry is kept,
+  in order; a hooks file that is not a JSON object, or whose `hooks` is not one, is named and
+  left unchanged. `.codex/config.toml` is read, never written. Whenever it adds or updates a
+  Codex hook or its launcher, install ends with a note: Codex skips a new or changed hook
+  until the person trusts it (start Codex in the project, run `/hooks`, review and trust
+  both); a hook nobody trusted does not run.
 - `.github/workflows/ivk-guard.yml`, which runs on `pull_request_target`: it
   checks out the base branch (the judge) and the pull request's head into
   `.ivk-pr`, both without keeping credentials, runs `npm ci` in the base
@@ -41,8 +55,13 @@ Writes the hooks into the project, merged into what is there:
   command and edit with exit `2` and says what to install; only a shell command that is exactly `npm ci`
   passes. The stop hook then lets the agent stop and says the same.
 
+- `.codex/ivk-hook.mjs`, the launcher the Codex entries run by default, written whenever an entry
+  runs it. It works as the Claude Code launcher does and runs `ivk hook codex <event>`.
+
 `<prefix>` is how the hooks run the CLI. By default the Claude Code entries run the launcher
-(`node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs"`), the pre-push hook looks `ivk` up as above,
+(`node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs"`), the Codex entries run theirs from the repository's top folder
+(`node "$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs"`, as Codex runs a hook in the session's folder;
+a project that is not at the top of its repository passes `--command`), the pre-push hook looks `ivk` up as above,
 and the guard workflow runs `npx --no-install ivk` after its `npm ci`. A prefix already installed is
 kept, with two exceptions it replaces: one that runs the command by its earlier name, and the earlier
 default `npx --no-install ivk` of the Claude Code entries and the pre-push hook, which asked a registry
@@ -74,13 +93,27 @@ One line per hook, as `current`, `out of date` (it differs from what `install` w
 for the same prefix, its launcher differs, or its prefix is one `install` replaces: the
 command's earlier name, or the earlier default `npx --no-install ivk`), `missing` or `disabled` (`"disableAllHooks": true` in
 `.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
-off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
+off; `hooks = false` or `codex_hooks = false` under `[features]` in `.codex/config.toml` turns
+both Codex hooks off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
 one of the first three is not current, or the pre-push hook is there and not current;
 otherwise `0`. It ends with the same note as `install` when `ivk` is only on this
 machine, without changing the exit code. `--json` prints
 `{ "hooks": [{ "id", "file", "state" }], "localOnly": true|false }`.
 
+It lists the hooks of the chosen harnesses only (`harnesses` in `ivk/config.yaml`). Where the
+project names its harnesses, a line after the table says so and what the others rely on, and
+`--json` adds `"harnesses": [...]`:
+
+```text
+Harnesses chosen in ivk/config.yaml: claude-code. An agent of any other harness is checked only by the pre-push hook and the CI guard.
+```
+
+With no choice neither is printed. A choice it cannot read is exit `2`.
+
+For Codex it adds a note: it cannot see whether Codex trusts the hooks, and Codex skips a
+hook nobody trusted; `/hooks` in Codex shows it.
+
 In a project that has installed at least one hook, `ivk validate` reports the
-same as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
+same, for the chosen harnesses, as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
 `hooks-disabled`), without changing its exit code. A project with no hook installed
 gets no such warning.

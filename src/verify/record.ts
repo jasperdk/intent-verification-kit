@@ -8,18 +8,30 @@ import { fileHint } from '../hints.js';
 
 /** One item of a red run: what its checks did against what its class expects. */
 export interface RedItem {
+  /** For a decision (`kind: decision`): `(decision)`, which is no capability name. */
   capability: string;
-  kind: 'scenario' | 'constraint';
-  /** The criterion of a scenario; `null` for a constraint check entry. */
+  kind: 'scenario' | 'constraint' | 'decision';
+  /** The criterion of a scenario; `null` for a constraint check entry and a decision. */
   criterion: string | null;
   name: string;
-  /** `new`: every check is expected to fail; `baseline`: every check is expected to pass. */
-  class: 'new' | 'baseline';
+  /**
+   * `new`: every check is expected to fail; `baseline`: every check is expected to pass;
+   * `decision`: a check of a decision the change adds (decision-records), expected to pass,
+   * which never counts against the run.
+   */
+  class: 'new' | 'baseline' | 'decision';
   /** `itemHash` of the item as the run found it: its text and CHECK lines, BASELINE lines left out. */
   hash: string;
-  /** The item did what its class says: for `new`, every check failed; for `baseline`, every check passed. */
+  /** The item did what its class says: for `new`, every check failed; for `baseline`, every check passed; for `decision`, a check failed. */
   red: boolean;
+  /** A decision whose checks all passed: why that does not stop the change. */
+  reason?: string;
 }
+
+/** The capability field of a decision's red item: no capability is named so. */
+export const DECISION_ITEM = '(decision)';
+/** Why a decision check that passes at red does not stop the change (decision-records). */
+export const DECISION_NOT_RED = 'guards what is built later';
 
 /** What a replay found for one item; every result but `passed` has a reason. */
 export const REPLAY_RESULTS = ['passed', 'failed', 'not replayed', 'cannot replay'] as const;
@@ -62,6 +74,16 @@ export interface VerifyRun {
    * before `archive` could reuse a run have none, and are never reused.
    */
   state?: string;
+  /**
+   * The hash of the decisions whose checks the run ran (decision-records): present only when a
+   * decision was in scope. `archive` reuses a run only when it is the hash of the decisions now.
+   */
+  decisions?: string;
+  /**
+   * The rule sets in scope for the change (inherited-rules): each with the sha256 of its
+   * intent and spec as the run read them. Present only when a rule was in scope.
+   */
+  rules?: Record<string, string>;
   /**
    * A replay: the hash of the test side and replay settings it ran (`testSideHash`),
    * when they were the same before and after the checks ran.
@@ -110,6 +132,15 @@ function itemFault(value: unknown, kind: 'red' | 'replay'): string | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'must be a map';
   const i = value as Record<string, unknown>;
   if (!isText(i.capability)) return 'needs capability';
+  if (kind === 'red' && i.class === 'decision') {
+    // A check of a decision the change adds (decision-records).
+    if (i.kind !== 'decision' || i.capability !== DECISION_ITEM || i.criterion !== null) return `a decision needs kind: decision, capability: "${DECISION_ITEM}" and criterion: null`;
+    if (!isText(i.name)) return 'needs name';
+    if (!isText(i.hash)) return 'needs hash';
+    if (typeof i.red !== 'boolean') return 'needs red, true or false';
+    if (i.red === false && !isText(i.reason)) return 'needs reason: a decision check that passed';
+    return null;
+  }
   if (i.kind !== 'scenario' && i.kind !== 'constraint') return 'needs kind: scenario or constraint';
   if (!(i.criterion === null || isText(i.criterion))) return 'needs criterion, a name or null';
   if (!isText(i.name)) return 'needs name';
@@ -163,6 +194,13 @@ function runFault(value: unknown): string | null {
   if (!isText(run.intent)) return `${name} needs intent, a hash`;
   if (!isText(run.spec)) return `${name} needs spec, a hash`;
   if (run.state !== undefined && !isText(run.state)) return `${name}: state must be a hash`;
+  if (run.decisions !== undefined && !isText(run.decisions)) return `${name}: decisions must be a hash`;
+  if (run.rules !== undefined) {
+    const rules = run.rules;
+    if (rules === null || typeof rules !== 'object' || Array.isArray(rules) || !Object.values(rules).every(isText)) {
+      return `${name}: rules must map each rule set to a hash`;
+    }
+  }
   if (run.test_side !== undefined) {
     if (run.kind !== 'replay') return `${name}: only a replay has test_side`;
     if (!isText(run.test_side)) return `${name}: test_side must be a hash`;
@@ -186,7 +224,7 @@ function runFault(value: unknown): string | null {
     }
     const done =
       kind === 'red'
-        ? run.items.every((item: RedItem) => item.red)
+        ? run.items.every((item: RedItem) => item.red || item.class === 'decision')
         : run.items.every((item: ReplayItem) => item.replay === 'passed' || item.replay === 'not replayed');
     if (run.ok !== done) {
       return run.ok ? `${name}: ok is true but an item did not do what its class says` : `${name}: ok is false but every item did what its class says`;

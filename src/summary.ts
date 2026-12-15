@@ -1,3 +1,6 @@
+import { decisionSummaryLines, decisionsForRule } from './decision/summary.js';
+import { isRuleSetName } from './rules/sets.js';
+import { inheritedSummaryLines } from './rules/display.js';
 import { contextSummaryLines } from './context/display.js';
 import { join } from 'node:path';
 import { changeSummary } from './approval-changes.js';
@@ -100,7 +103,7 @@ export function addedWords(change: Change): Array<{ capability: string; words: n
  * and the path to the full text. The lines are wrapped to `width`.
  */
 export function intentBrief(change: Change, width: number): string[] {
-  const lines: string[] = [];
+  const lines: string[] = decisionSummaryLines(change).map((line) => (line === '' ? line : `  ${line}`));
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     const file = m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`;
@@ -123,6 +126,8 @@ export function intentBrief(change: Change, width: number): string[] {
       `    Full text: ${file}`,
     );
   }
+  // The rules the change inherits, by name only (inherited-rules).
+  lines.push(...inheritedSummaryLines(change, '  '));
   return wrapLines(lines, width);
 }
 
@@ -136,7 +141,8 @@ export function intentBrief(change: Change, width: number): string[] {
  */
 export function intentSummary(change: Change, width: number): string[] {
   // What the change does to contexts first (contexts): the context files, the moves, the language.
-  const lines: string[] = [...contextSummaryLines(change)];
+  // Then the decisions it supersedes or removes (decision-records), which the owner approves.
+  const lines: string[] = [...contextSummaryLines(change), ...decisionSummaryLines(change)];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     if (m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null) {
@@ -156,9 +162,12 @@ export function intentSummary(change: Change, width: number): string[] {
       lines.push(`  ${title}`);
       of.forEach((item, i) => {
         const number = `${i + 1}. `;
+        // A rule a decision of the change gives the reason for (decision-records).
+        const reasons = kind === 'constraint' && isRuleSetName(m.capability) ? decisionsForRule(change, item.name) : [];
         lines.push(
           `    ${number}${item.name}`,
           `    ${' '.repeat(number.length)}${item.statement}`,
+          ...reasons.map((name) => `    ${' '.repeat(number.length)}Reason given by decision: ${name}`),
           ...(item.comment ? [hidden(`    ${' '.repeat(number.length)}`)] : []),
           '',
         );
@@ -178,6 +187,8 @@ export function intentSummary(change: Change, width: number): string[] {
     if (elsewhere) lines.push('  The intent holds a comment, in a part not shown here, that is not shown.', '');
     lines.push(`  Full text: ${m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
+  // The rules the change inherits, by name only (inherited-rules): their text was approved once.
+  lines.push(...inheritedSummaryLines(change));
   return wrapLines(lines, width);
 }
 

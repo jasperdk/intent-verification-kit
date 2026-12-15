@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { chosenAdapters, chosenNames } from '../hooks/harness.js';
 import { hookStates, installHooks, type InstallOptions } from '../hooks/installed.js';
-import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
+import { type CommandResult, readConfig, requireProjectRoot, usageGuard } from '../project.js';
 
 export interface HooksInstallOptions extends InstallOptions {
   cwd: string;
@@ -49,17 +50,29 @@ export interface HooksStatusOptions {
 export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
-    const hooks = hookStates(root);
+    const chosen = chosenAdapters(root);
+    const hooks = hookStates(root, chosen);
+    // Only a project that names its harnesses is told: without a choice the output is as it was.
+    const named = chosenNames(readConfig(root)) === null ? null : chosen.map((a) => a.name);
     const failing = hooks.filter((h) => h.state !== 'current' && !(h.id === 'git pre-push' && h.state === 'missing'));
     const exitCode = failing.length > 0 ? 1 : 0;
     const local = localOnly(root);
-    if (opts.json) return { exitCode, stdout: JSON.stringify({ hooks, localOnly: local }, null, 2), stderr: '' };
+    if (opts.json) {
+      return { exitCode, stdout: JSON.stringify({ hooks, localOnly: local, ...(named === null ? {} : { harnesses: named }) }, null, 2), stderr: '' };
+    }
     const width = Math.max(...hooks.map((h) => h.id.length));
     const lines = hooks.map((h) => {
       const state = h.id === 'git pre-push' && h.state === 'missing' ? 'not installed (optional)' : h.state;
       return `${h.id.padEnd(width)}  ${state}  (${h.file})`;
     });
+    if (named !== null) {
+      lines.push(
+        `Harnesses chosen in ivk/config.yaml: ${named.join(', ')}. An agent of any other harness is checked only by the pre-push hook and the CI guard.`,
+      );
+    }
     if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
+    // What each chosen harness's hooks cannot show, such as whether the harness trusts them.
+    lines.push(...chosen.flatMap((a) => a.statusNotes ?? []));
     if (local) lines.push(LOCAL_ONLY_NOTE);
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });

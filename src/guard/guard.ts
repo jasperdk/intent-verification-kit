@@ -1,8 +1,11 @@
+import { archiveWritesRecord, recordPathOf } from '../decision/protect.js';
+import { ruleSetOfPath } from '../rules/sets.js';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
+import { resolvedNames } from '../hooks/harness.js';
 import { hookConfigFiles, readHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -40,6 +43,8 @@ import { canonicalPathOf } from '../context/layout.js';
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `ivk hooks install` writes, passes; or
+ *   E2. takes a harness out of the choice (`harnesses` in config.yaml; no choice is the
+ *      adapters' default): the owner's to do, with the label; or
  *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
  *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
@@ -68,6 +73,10 @@ const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+/** The project's decision records (`decision-records`); a context's are under `ivk/contexts`. */
+const DECISIONS = 'ivk/decisions';
+/** The project rule set (inherited-rules); a context's is under `ivk/contexts/`. */
+const RULES = 'ivk/rules';
 const LEDGER = 'ivk/ledger.jsonl';
 const CONFIG = 'ivk/config.yaml';
 
@@ -278,6 +287,16 @@ export interface GuardOptions {
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
 
+/** The harnesses a project chooses, the default when it names none; null when config.yaml does not parse. */
+function choiceIn(root: string): string[] | null {
+  try {
+    const config = parse(read(root, CONFIG)) ?? {};
+    return resolvedNames(typeof config === 'object' && !Array.isArray(config) ? (config as Record<string, unknown>) : {});
+  } catch {
+    return null;
+  }
+}
+
 /** The defaults a weaker value of lets more through: the default risk, and whether replays are required. */
 function defaultsOf(root: string): { risk: string; replays: boolean } | null {
   try {
@@ -333,9 +352,13 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   const newFolders = [...archived.values()];
   /** Canonical files that changed and that no archive of this pull request writes: the flat layout and the contexts. */
-  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS)]);
+  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS), ...files(root, RULES), ...files(root, DECISIONS)]);
   const foreign = changed(canonical(base), canonical(head)).filter((path) => {
-    const at = canonicalPathOf(path);
+    // A decision record is written or marked only by an archive of this pull request (decision-records).
+    if (recordPathOf(path) !== null) return !newFolders.some((folder) => archiveWritesRecord(join(head, folder), base, path));
+    // A rule set is written like a capability, from the change's intents/<rule set>/ and specs/<rule set>/ (inherited-rules).
+    const rules = ruleSetOfPath(path);
+    const at = rules !== null ? { context: null, capability: rules.set, name: rules.name } : canonicalPathOf(path);
     if (at === null) return true;
     // `archive` writes a context file from the change's contexts/<context>/context.md (contexts).
     if (at.capability === null) {
@@ -572,7 +595,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   for (const path of foreign) {
     found.push(
-      `${path}: changed outside an archive. Canonical intents and specs are written only by "ivk archive". ` +
+      `${path}: changed outside an archive. Canonical intents and specs, and decision records, are written only by "ivk archive". ` +
         putBack(path, 'a canonical file changes through a change and its archive'),
     );
   }
@@ -593,6 +616,25 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         'Agents never weaken the hooks; "ivk hooks install" adds or updates them. ' +
           putBack(file, 'or run ivk hooks install to bring the hooks up to date'),
+    );
+  }
+
+  // E2. A harness is taken out of the choice (`harnesses` in config.yaml) only by the owner. No
+  // choice counts as the adapters' default. Against the tip too, but only when the pull request
+  // changed the choice: being behind is no finding. A choice that cannot be read drops all.
+  const [baseChoice, headChoice] = [choiceIn(base), choiceIn(head)];
+  const tipChoice = tip === undefined ? null : choiceIn(tip);
+  const choiceChanged = JSON.stringify(headChoice) !== JSON.stringify(baseChoice);
+  const dropped = [
+    ...new Set(
+      [...(baseChoice ?? []), ...(choiceChanged ? (tipChoice ?? []) : [])].filter((name) => headChoice === null || !headChoice.includes(name)),
+    ),
+  ];
+  for (const name of dropped) {
+    byOwner(
+      `${CONFIG}: the harness "${name}" was dropped from harnesses${headChoice === null ? ' (the file does not parse)' : ''}. ` +
+        'An agent of a harness that is not chosen is checked only by the pre-push hook and the CI guard, so only the owner ' +
+        `takes one out of the choice, with the label "owner-step". ${putBack(CONFIG, 'the owner changes the harnesses chosen')} ${OWNER_LABEL}`,
     );
   }
 

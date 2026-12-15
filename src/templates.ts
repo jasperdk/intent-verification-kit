@@ -417,11 +417,17 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     purpose:
       'design.md is optional. It says how the change will meet its intents. Whether one is worth ' +
       'writing depends on the size of the change and its risk, and the agent decides. It is not ' +
-      'approved, and editing it closes no gate.',
+      'approved, and editing it closes no gate. It may hold decisions, which archive publishes as records.',
     contains: [
       'The approach, and what is in and out of scope.',
       'The modules and files it touches, and the interfaces between them.',
       'Decisions a reader would otherwise have to guess, such as error codes, formats and names.',
+      'Decisions that should outlast the change, each written as "### Decision: <name>" with these ' +
+        'lines: "Applies to: project" or "Applies to: context <name>"; "Chosen:" what was chosen; ' +
+        '"Reason:" why; "Rejected:" what was rejected; and at least one "- CHECK:" line, a command ' +
+        'in backticks as in a spec, or "none (<reason>)" when no check can show it. Optional: ' +
+        '"Supersedes: <name>" of a current decision it replaces, one per line, and "Rule: <name>" of a ' +
+        'rule it gives the reason for.',
     ],
     rules: [
       'Write one when the change touches several modules, adds an interface, a file format or an ' +
@@ -429,7 +435,17 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Write one at high risk unless the change is trivial: a reviewer of a large or high-risk ' +
         'change without one has nothing that explains the approach.',
       'A small change needs none. A change without a design is built from its intent and spec, ' +
-        'and nothing is missing: no gate, check or archive reads design.md.',
+        'and nothing is missing: no gate reads design.md, and without a decision no check or archive does.',
+      'A decision is a choice about how the software is built that no intent asked for and that ' +
+        'could have gone another way. A check that serves an outcome or a constraint belongs in the ' +
+        'spec; a rule the owner must choose (a cloud provider, a language) belongs in a rule set, ' +
+        'and a decision can give its reason.',
+      'Adding a decision asks nothing of the owner: archive publishes it as ivk/decisions/<slug>.md, ' +
+        'or ivk/contexts/<name>/decisions/<slug>.md, and verify runs its checks from then on. A name ' +
+        'is never used again.',
+      'Superseding or removing a current decision is the owner\'s to see: name it in change.yaml under ' +
+        '"decisions:" with "supersede: [<name>]" or "remove: [<name>]", which the owner approves. ' +
+        'A decision\'s checks change only that way. "ivk decisions" lists the current ones.',
       '"ivk new" does not write it: create design.md from the template below when you decide to.',
       'Where it and the approved intent differ, the intent wins. Where a task description differs ' +
         'from it, the design wins.',

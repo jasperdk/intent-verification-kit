@@ -1,7 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { contextReports, hasContextLanguage } from '../context/checks.js';
+import { decisionReports } from '../decision/validate.js';
 import { contextNames, placeDir } from '../context/layout.js';
+import { inheritedDifferIssues, notARuleSet, placeRuleSetIssues, reservedRuleIssue, ruleSetIntentIssues, ruleSetSpecIssues } from '../rules/issues.js';
+import { capabilityRules, changeRuleSets, contextAfter, possibleRuleSets, projectRuleSets, rulesFor } from '../rules/scope.js';
+import { isRuleSetName, ruleSetDir, ruleSetOfPath } from '../rules/sets.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
@@ -12,6 +16,7 @@ import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } f
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { guidanceIssues } from '../guidance.js';
+import { adapters, resolvedNames } from '../hooks/harness.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { DEFAULT_POLICY, policyIssues, type RiskPolicy, riskPolicy, sectionKey } from '../risk-policy.js';
@@ -21,6 +26,7 @@ import {
   CONFIG_PATH,
   type CommandResult,
   defaultRisk as projectDefaultRisk,
+  readConfig,
   readYaml,
   requireProjectRoot,
   usageGuard,
@@ -66,7 +72,13 @@ const HOOK_CODES: Record<string, string> = {
  * with no installed hook gets none; `ivk hooks status` reports it.
  */
 export function hookReports(root: string): FileReport[] {
-  const hooks = hookStates(root);
+  // The hooks of the chosen harnesses; a name the package has no adapter for is reported on config.yaml.
+  let config: Record<string, unknown> = {};
+  try {
+    config = readConfig(root);
+  } catch {}
+  const names = resolvedNames(config);
+  const hooks = hookStates(root, adapters().filter((a) => names.includes(a.name)));
   if (hooks.every((h) => h.state === 'missing')) return [];
   const byFile = new Map<string, Issue[]>();
   for (const hook of hooks) {
@@ -162,6 +174,8 @@ function whyNotAFile(file: string): string {
 
 function projectIntentFiles(root: string): string[] {
   const files = [null, ...contextNames(root)].flatMap((context) => intentFilesUnder(placeDir(root, context)));
+  // The rule sets: the project's and each context's (inherited-rules).
+  for (const set of possibleRuleSets(root)) files.push(...intentFilesUnder(ruleSetDir(root, set)!));
   const changes = join(root, 'ivk', 'changes');
   if (existsSync(changes)) {
     for (const entry of readdirSync(changes, { withFileTypes: true })) {
@@ -183,7 +197,9 @@ function projectIntentFiles(root: string): string[] {
  */
 function placeOf(
   relativePath: string,
-): { change: string | null; folder: 'intents' | 'specs'; capability: string; name: string } | null {
+): { change: string | null; folder: 'intents' | 'specs'; capability: string; name: string; ruleSet?: true } | null {
+  const rules = ruleSetOfPath(relativePath);
+  if (rules) return { change: null, folder: 'intents', capability: rules.set, name: rules.name, ruleSet: true };
   const canonical = /^ivk\/(?:intents|contexts\/[^/]+\/intents)\/(.+)\/([^/]+)$/.exec(relativePath);
   if (canonical) return { change: null, folder: 'intents', capability: canonical[1], name: canonical[2] };
   const inChange = /^ivk\/changes\/([^/]+)\/(intents|specs)\/(.+)\/([^/]+)$/.exec(relativePath);
@@ -270,7 +286,7 @@ export function validateFiles(
   const riskFor = (relativePath: string): Risk => {
     if (risk) return risk;
     // A canonical capability keeps the risk it was archived with.
-    if (/^ivk\/(?:intents|contexts\/[^/]+\/intents)\//.test(relativePath)) {
+    if (/^ivk\/(?:intents|rules|contexts\/[^/]+\/(?:intents|rules))\//.test(relativePath)) {
       const label = relativePath.replace(/(intent|spec)\.md$/, 'capability.yaml');
       const file = join(root, label);
       if (existsSync(file)) {
@@ -367,7 +383,8 @@ export function validateFiles(
       continue;
     }
     const language = place !== null && hasContextLanguage(root, place.capability);
-    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language }) });
+    const ruleSet = place?.ruleSet === true;
+    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet }) });
   }
   for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
@@ -392,6 +409,8 @@ export function validateFiles(
           ]
         : []),
       ...change.capabilities.flatMap((capability) => reservedIssue(capability) ?? []),
+      ...change.capabilities.filter(notARuleSet).flatMap((capability) => reservedRuleIssue(capability) ?? []),
+      ...placeRuleSetIssues(change),
       ...[...capabilities.values()]
         .filter((m) => !inChange(m.intent) && !inChange(m.spec))
         .flatMap((m) => {
@@ -406,6 +425,7 @@ export function validateFiles(
       reports.push({ path, risk: risk ?? effectiveRisk(change), issues });
     }
   }
+  reports.forEach((report) => report.issues.push(...ruleIssues(root, report.path, changes)));
   // A capability named like a file of a capability folder: an error on each of its files.
   for (const report of reports) {
     const place = placeOf(report.path);
@@ -421,6 +441,43 @@ export function validateFiles(
 }
 
 /**
+ * What `validate` reports about rules on one file (inherited-rules): of a rule set, its
+ * spec's sections, a rule name used twice, the every-context line in the project rule
+ * set and a context nobody has; of a capability, a name reserved for rule sets and a
+ * constraint that has an inherited rule's name and other text.
+ */
+function ruleIssues(root: string, path: string, changes: Map<string, { change: Change; capabilities: Map<string, MergedCapability> }>): Issue[] {
+  const place = placeOf(path);
+  if (place === null || (place.name !== INTENT_FILE && place.name !== SPEC_FILE && place.name !== DELTA_FILE)) return [];
+  const { capability } = place;
+  if (place.change === null) {
+    const text = readIfExists(join(root, path));
+    if (text === null) return [];
+    if (place.ruleSet) {
+      if (place.name === SPEC_FILE) return ruleSetSpecIssues(text);
+      return place.name === INTENT_FILE ? ruleSetIntentIssues(capability, text, projectRuleSets(root)) : [];
+    }
+    const reserved = reservedRuleIssue(capability);
+    if (reserved) return [reserved];
+    if (place.name !== INTENT_FILE || isOldFormat(text)) return [];
+    return inheritedDifferIssues(text, capabilityRules(root, capability));
+  }
+  const loaded = changes.get(place.change);
+  const m = loaded?.capabilities.get(capability);
+  if (loaded === undefined || m === undefined) return [];
+  if (notARuleSet(capability)) return [reservedRuleIssue(capability)!];
+  const { change } = loaded;
+  // Each file of the merged rule set or intent once: on its complete file, or on its delta.
+  if (place.folder === 'specs') {
+    return isRuleSetName(capability) && m.spec.text !== null && path === (m.spec.file ?? path) ? ruleSetSpecIssues(m.spec.text) : [];
+  }
+  if (m.intent.text === null || path !== (m.intent.file ?? path)) return [];
+  if (isRuleSetName(capability)) return ruleSetIntentIssues(capability, m.intent.text, changeRuleSets(change), change);
+  if (isOldFormat(m.intent.text)) return [];
+  return inheritedDifferIssues(m.intent.text, rulesFor([contextAfter(change, capability)], changeRuleSets(change)));
+}
+
+/**
  * A canonical intent the change keeps, checked at `risk`, and with `withSpec` the
  * canonical spec it keeps, against that intent. Nothing for an old-format intent,
  * whose issues `mergedCapabilities` already gives.
@@ -432,7 +489,8 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   }
   const intentFile = parseIntentFile(intent.text, policy);
   // A canonical intent is settled: it may no longer be edited.
-  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage }), MERGED);
+  const ruleSet = isRuleSetName(capability.capability);
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }
@@ -482,7 +540,12 @@ function changeFileReport(
   const capability = capabilities.get(place.capability);
   const parse = (markdown: string) => parseIntentFile(markdown, policy);
   // An approved intent may no longer be edited: what the policy newly requires of it is a warning.
-  const check = { policy, settled: stricter && intentApproved(change), contextLanguage: hasContextLanguage(change.root, place.capability, change) };
+  const check = {
+    policy,
+    settled: stricter && intentApproved(change),
+    contextLanguage: hasContextLanguage(change.root, place.capability, change),
+    ruleSet: isRuleSetName(place.capability),
+  };
   // A folder the change's capabilities do not include, such as a link to a folder.
   if (!capability) {
     throw new UsageError(
@@ -600,7 +663,11 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       opts.path === undefined
         ? contextReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
         : [];
-    const extra = opts.path === undefined ? [...contexts, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
+    const decisions =
+      opts.path === undefined
+        ? decisionReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
+        : [];
+    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

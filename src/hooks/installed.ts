@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
-import { adapters, type HookState, type SeenHook } from './harness.js';
+import { adapters, chosenAdapters, type HarnessAdapter, type HookState, type SeenHook } from './harness.js';
 
 export { movedCommand };
 
@@ -178,11 +178,14 @@ function own(
   return { state: current(text) ? 'current' : 'out of date', text, prefix };
 }
 
-/** Every hook as these files hold them, in the order `hooks status` lists them. */
-function seen(files: HookFiles): SeenHook[] {
+/**
+ * Every hook as these files hold them, in the order `hooks status` lists them: those of the
+ * given harnesses, every shipped one by default, then the guard workflow and the pre-push hook.
+ */
+function seen(files: HookFiles, harnesses: HarnessAdapter[] = adapters()): SeenHook[] {
   const prePush = files.prePush;
   return [
-    ...adapters().flatMap((a) => a.seen(files.files)),
+    ...harnesses.flatMap((a) => a.seen(files.files)),
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
@@ -266,10 +269,10 @@ function prePushShown(root: string): string {
   return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
 }
 
-/** The state of every hook in a project. */
-export function hookStates(root: string): HookReport[] {
+/** The state of every hook of the chosen harnesses, the guard workflow and the pre-push hook. */
+export function hookStates(root: string, harnesses: HarnessAdapter[] = chosenAdapters(root)): HookReport[] {
   // The workflow under its earlier name is listed only where it is there.
-  return seen(readHookFiles(root)).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state }) => ({
+  return seen(readHookFiles(root), harnesses).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state }) => ({
     id,
     file: id === PRE_PUSH_ID ? prePushShown(root) : file,
     state,
@@ -285,6 +288,8 @@ export interface InstallOptions {
   /** The ref the pre-push hook compares with; defaults to `origin/<default branch>`. */
   base?: string;
   dryRun?: boolean;
+  /** The harnesses to install for; the project's chosen ones by default. */
+  harnesses?: HarnessAdapter[];
 }
 
 export interface InstallResult {
@@ -316,17 +321,23 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
   const verb = (action: 'added' | 'updated' | 'unchanged') =>
     action === 'unchanged' ? 'unchanged' : opts.dryRun ? `would ${action === 'added' ? 'add' : 'update'}` : action;
   const files = readHookFiles(root);
+  const harnesses = opts.harnesses ?? chosenAdapters(root);
 
-  // Each harness's own settings.
-  for (const harness of adapters()) {
-    const result = harness.install(files.files, { command: opts.command, defaultCommand: DEFAULT_COMMAND, rename: movedCommand });
+  // Each chosen harness's own settings. A file two of them share is merged: each sees the
+  // text the ones before it left, and the file is written once.
+  const texts = { ...files.files };
+  const writes: Record<string, string> = {};
+  for (const harness of harnesses) {
+    const result = harness.install(texts, { command: opts.command, defaultCommand: DEFAULT_COMMAND, rename: movedCommand });
     for (const line of result.lines) {
       lines.push(`${line.file}: ${verb(line.action)} ${line.id}${line.action === 'unchanged' || !line.detail ? '' : ` (${line.detail})`}`);
     }
     lines.push(...result.notes);
     refused.push(...result.refused);
-    if (!opts.dryRun) for (const [path, text] of Object.entries(result.writes)) writeFile(join(root, path), text);
+    Object.assign(texts, result.writes);
+    Object.assign(writes, result.writes);
   }
+  if (!opts.dryRun) for (const [path, text] of Object.entries(writes)) writeFile(join(root, path), text);
 
   // The CI guard workflow; one under its earlier name that is the tool's own is replaced.
   const workflow = files.files[WORKFLOW] ?? null;

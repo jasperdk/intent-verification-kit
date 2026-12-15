@@ -2,7 +2,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CommandResult } from '../project.js';
+import { agentNext } from '../hints.js';
+import { asText, type CommandResult, readConfig, UsageError } from '../project.js';
 
 /**
  * What Intent Verification Kit needs from a harness adapter, and where adapters are found. Nothing
@@ -57,6 +58,8 @@ export type HookHandler = (input: string, env: NodeJS.ProcessEnv, cwd: string) =
 
 export interface HarnessAdapter {
   name: string;
+  /** Chosen when a project names no harness (`harnesses` in config.yaml). */
+  byDefault?: boolean;
   /** `ivk hook <name> <event>`: each event's handler, answering with the harness's exit codes. */
   events: Record<string, HookHandler>;
   /** The project-relative files that wire this harness's hooks; the hooks protect them. */
@@ -76,6 +79,8 @@ export interface HarnessAdapter {
    * place for skills.
    */
   skillFile?(skill: Skill, mark: string): { path: string; text: string };
+  /** Lines `hooks status` prints for this harness, such as what it cannot see in the harness's own state. */
+  statusNotes?: string[];
 }
 
 /** The package's `adapters/` folder, beside `src/` and `dist/`. */
@@ -99,4 +104,60 @@ export function adapters(): HarnessAdapter[] {
 /** The adapter of one harness, or null when the package has none by that name. */
 export function adapter(name: string): HarnessAdapter | null {
   return adapters().find((a) => a.name === name) ?? null;
+}
+
+/** The key of `ivk/config.yaml` that names a project's harnesses. */
+export const HARNESSES_KEY = 'harnesses';
+
+/**
+ * The harnesses a parsed config names, as written and without checking them against the
+ * package; null when it names none (no key, no value or an empty list). A single name
+ * counts as a list of one, and what is not a name is left out: the hook and the guard
+ * judge a drop by these, so a misspelt or later name still counts as chosen.
+ */
+export function chosenNames(config: Record<string, unknown>): string[] | null {
+  const value = config[HARNESSES_KEY];
+  const list = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
+  const names = [...new Set(list.filter((name): name is string => typeof name === 'string' && name.trim() !== ''))];
+  return names.length === 0 ? null : names;
+}
+
+/** The names of the adapters chosen when a project names none. */
+export function defaultNames(shipped: HarnessAdapter[] = adapters()): string[] {
+  return shipped.filter((a) => a.byDefault === true).map((a) => a.name);
+}
+
+/** The names a parsed config chooses, the default when it names none. Never throws. */
+export function resolvedNames(config: Record<string, unknown>, shipped: HarnessAdapter[] = adapters()): string[] {
+  return chosenNames(config) ?? defaultNames(shipped);
+}
+
+/**
+ * The adapters a parsed config chooses, in the order it names them; the default ones when it
+ * names none. A value that is not a list of names, or a name the package has no adapter for,
+ * throws the UsageError the commands give: they never act on a choice they cannot read.
+ */
+export function harnessesOf(config: Record<string, unknown>, shipped: HarnessAdapter[] = adapters()): HarnessAdapter[] {
+  const value = config[HARNESSES_KEY];
+  const known = shipped.map((a) => a.name);
+  const fix = agentNext(`set ${HARNESSES_KEY} in ivk/config.yaml to a list of the harnesses the project's agents run: ${known.join(', ') || 'none'}`);
+  if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) {
+    return shipped.filter((a) => a.byDefault === true);
+  }
+  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string' && name.trim() !== '')) {
+    throw new UsageError(`Invalid ${HARNESSES_KEY} "${asText(value)}" in ivk/config.yaml: use a list of harness names (${known.join(', ')})`, fix);
+  }
+  const unknown = (value as string[]).find((name) => !known.includes(name));
+  if (unknown !== undefined) {
+    throw new UsageError(
+      `Invalid ${HARNESSES_KEY} in ivk/config.yaml: this version has no adapter for the harness "${unknown}"; it has ${known.join(', ') || 'none'}`,
+      fix,
+    );
+  }
+  return [...new Set(value as string[])].map((name) => shipped.find((a) => a.name === name)!);
+}
+
+/** The adapters a project chooses; see `harnessesOf`. */
+export function chosenAdapters(root: string, shipped: HarnessAdapter[] = adapters()): HarnessAdapter[] {
+  return harnessesOf(readConfig(root), shipped);
 }

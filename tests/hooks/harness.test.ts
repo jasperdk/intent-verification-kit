@@ -13,9 +13,10 @@ test('adapter: the package ships the Claude Code adapter outside src/, and the C
   const packed = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: REPO, encoding: 'utf8' });
   const paths = (JSON.parse(packed.stdout)[0].files as Array<{ path: string }>).map((f) => f.path);
   expect(paths).toContain('adapters/claude-code/index.mjs');
+  expect(paths).toEqual(expect.arrayContaining(['adapters/codex/index.mjs', 'adapters/agents-skill.mjs']));
   expect(paths.some((p) => p.startsWith('src/'))).toBe(false);
 
-  expect(adapters().map((a) => a.name)).toEqual(expect.arrayContaining(['claude-code', 'opencode']));
+  expect(adapters().map((a) => a.name)).toEqual(['claude-code', 'codex', 'opencode']);
   const claude = adapter('claude-code');
   expect(Object.keys(claude!.events).sort()).toEqual(['pre-tool-use', 'stop']);
   expect(adapter('no-such-harness')).toBeNull();

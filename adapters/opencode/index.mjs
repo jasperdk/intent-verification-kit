@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
-import { failedWhile, unreadable } from '../claude-code/index.mjs';
+import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { CONFIG_FILES, turnedOff } from './config.mjs';
 import { patchedTexts } from './patch.mjs';
 import { PLUGIN_DEFAULT, PLUGIN_FILE, PLUGIN_ID, PLUGIN_MARK, pluginText } from './plugin.mjs';
@@ -184,7 +184,7 @@ function preToolUse(text, _env, cwd) {
   try {
     refusal = check(input, typeof input.root === 'string' && input.root !== '' ? input.root : cwd);
   } catch (error) {
-    refusal = failedWhile(error instanceof Error ? error.message : String(error));
+    refusal = failedWhileChecking(error);
   }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }

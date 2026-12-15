@@ -70,6 +70,38 @@
             ]
           }
         },
+        "decisions": {
+          "description": "Each current decision (decision-records); only when the project has one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "decision",
+              "scope",
+              "state"
+            ],
+            "properties": {
+              "decision": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "pending",
+                  "skipped"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "failures": {
           "type": "array",
           "items": {
@@ -834,7 +866,8 @@
         "kind": {
           "enum": [
             "scenario",
-            "constraint"
+            "constraint",
+            "decision"
           ]
         },
         "criterion": {
@@ -849,7 +882,8 @@
         "class": {
           "enum": [
             "new",
-            "baseline"
+            "baseline",
+            "decision"
           ]
         },
         "hash": {
@@ -857,6 +891,9 @@
         },
         "red": {
           "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
         }
       }
     },

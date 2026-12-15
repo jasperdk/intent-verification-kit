@@ -126,11 +126,10 @@ sequenceDiagram
   `ivk new handover-fix --capability shift-handover --corrects shift-handover`.
   A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
-Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in
-[docs/workflow.md](docs/workflow.md).
+Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
-Capabilities can be grouped into contexts, `ivk/contexts/<context>/` with a `context.md` and the capabilities under
-`intents/`; a project without `ivk/contexts/` sees no difference. See [docs/contexts.md](docs/contexts.md).
+Capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
+A decision about how it is built is written in `design.md` as `### Decision: <name>`, published under `ivk/decisions/` with its checks, superseded only where `change.yaml` names it, and listed by `ivk decisions`: see [docs/decisions.md](docs/decisions.md).
 
 ## Terminology
 
@@ -172,6 +171,7 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](docs/commands/verdict.md) | Judge an archived result in use; `--all` asks about each waiting one in one sitting | a person |
+| [`decisions`](docs/commands/decisions.md) | List the current decisions of the project, a context or a change | anyone |
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](docs/commands/hooks.md#ivk-hooks-install), [`hooks status`](docs/commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
@@ -233,8 +233,8 @@ file that imports nothing else from it.
   approval read `stale`: see [Line endings](docs/file-formats.md#line-endings).
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
-- **The hooks have limits of their own.** They bound an agent that cooperates with its harness and are not a
-  security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
+- **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)
+  (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read

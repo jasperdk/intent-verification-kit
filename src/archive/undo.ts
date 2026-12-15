@@ -1,3 +1,4 @@
+import { recordPathOf } from '../decision/protect.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { canonicalPathOf } from '../context/layout.js';
 import { planPaths, type PublishPlan, removeAndPrune } from './plan.js';
@@ -26,7 +27,8 @@ export interface Before {
   verify: string | null;
   /**
    * Every project path the archive wrote or removed, with what it held before (contexts):
-   * written only when the archive moved a capability or wrote a context file. When there,
+   * written only when the archive moved a capability, wrote a context file or wrote a
+   * decision record (decision-records). When there,
    * undo restores these paths instead of `capabilities`.
    */
   paths?: Record<string, Kept>;
@@ -45,7 +47,7 @@ const bytesOf = (kept: Exclude<Kept, null>): Buffer =>
 /** What `archive` is about to replace. Read before it writes anything. */
 export function readBefore(change: Change, capabilities: string[], plan?: PublishPlan): Before {
   const paths =
-    plan !== undefined && (Object.keys(plan.moves).length > 0 || Object.keys(plan.contexts).length > 0)
+    plan !== undefined && (Object.keys(plan.moves).length > 0 || Object.keys(plan.contexts).length > 0 || Object.keys(plan.decisions).length > 0)
       ? Object.fromEntries(planPaths(plan).sort().map((path) => [path, keep(join(change.root, path))]))
       : undefined;
   return {
@@ -92,7 +94,8 @@ export function readBeforeFile(file: string): Before | null {
 
 /** A path `before.yaml` may name: a canonical file of either layout or a context file, nothing outside them. */
 const isProjectPath = (path: string) => {
-  const at = canonicalPathOf(path);
+  // A canonical file, or a decision record (decision-records).
+  const at = canonicalPathOf(path) ?? recordPathOf(path);
   return at !== null && !path.split('/').some((s) => s === '..' || s === '.' || s === '');
 };
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
+import { resolvedNames } from './harness.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
@@ -21,7 +22,7 @@ import { MOVE, PROJECT_FOLDER } from '../project.js';
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
- *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or the archive (rule 4), of a change's
+ *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/` or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
  *     was bound to, intents/** may be edited: the gate is closed and a person approves again;
@@ -124,26 +125,54 @@ const HOOKS_REFUSAL = (what: string) =>
   `"ivk hooks install" adds or updates them, and the owner changes them by hand. ${STOP} ` +
   agentNext('run ivk hooks install when a hook is missing or out of date; any other change to the hooks is the owner\'s');
 
-/** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[]): string | null {
+/**
+ * What a simple command would do to a file the predicate names: write it through a
+ * redirect, remove, change, overwrite or edit it in place, or have git remove or restore
+ * it; null when it does none of these.
+ */
+function writesTo(words: string[], names: (word: string) => boolean): string | null {
   for (const target of redirectTargets(words)) {
-    if (namesConfig(target)) return HOOKS_REFUSAL(`this command writes to ${target}`);
+    if (names(target)) return `this command writes to ${target}`;
   }
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
   const rest = w.slice(1);
   if (WRITERS.includes(program)) {
-    const named = rest.find(namesConfig);
-    if (named) return HOOKS_REFUSAL(`"${program}" would remove or change ${named}`);
+    const named = rest.find(names);
+    if (named) return `"${program}" would remove or change ${named}`;
   }
   if (COPIERS.includes(program)) {
     const target = rest.filter((a) => !a.startsWith('-')).at(-1);
-    if (target && namesConfig(target)) return HOOKS_REFUSAL(`"${program}" would overwrite ${target}`);
+    if (target && names(target)) return `"${program}" would overwrite ${target}`;
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
-    const named = rest.find(namesConfig);
-    if (named) return HOOKS_REFUSAL(`"${program}" would edit ${named} in place`);
+    const named = rest.find(names);
+    if (named) return `"${program}" would edit ${named} in place`;
   }
+  if (program === 'git') {
+    const args = rest.filter((a, i) => !(['-c', '-C'].includes(rest[i - 1] ?? '') || a === '-c' || a === '-C'));
+    const sub = args.find((a) => !a.startsWith('-'));
+    if (['rm', 'mv', 'checkout', 'restore'].includes(sub ?? '')) {
+      const named = args.find(names);
+      if (named) return `"git ${sub}" would remove or change ${named}`;
+    }
+  }
+  return null;
+}
+
+/** Whether a shell word names the project's config.yaml, under either name of the folder. */
+function namesProjectConfig(word: string): boolean {
+  const w = word.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return [MOVE.from, MOVE.to].some((folder) => w === `${folder}/config.yaml` || w.endsWith(`/${folder}/config.yaml`));
+}
+
+/** A refusal when a simple command would remove, rewrite or bypass the hooks. */
+function checkHookCommand(words: string[]): string | null {
+  const written = writesTo(words, namesConfig);
+  if (written) return HOOKS_REFUSAL(written);
+  const w = commandWords(words);
+  const program = basename(w[0] ?? '');
+  const rest = w.slice(1);
   if (program === 'git') {
     const hooksPath = 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
     // `GIT_CONFIG_KEY_<n>=core.hooksPath` among the command's assignments sets it too.
@@ -169,10 +198,6 @@ function checkHookCommand(words: string[]): string | null {
     // git takes a long option by any prefix that is still one option: `--no-veri` is `--no-verify`.
     if (sub === 'push' && args.some((a) => /^--no-veri(?:f|fy)?$/.test(a))) {
       return 'Refused: "git push --no-verify" skips the Intent Verification Kit pre-push guard. ' + STOP;
-    }
-    if (['rm', 'mv', 'checkout', 'restore'].includes(sub ?? '')) {
-      const named = args.find(namesConfig);
-      if (named) return HOOKS_REFUSAL(`"git ${sub}" would remove or change ${named}`);
     }
   }
   return null;
@@ -257,8 +282,44 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
+    const config = writesTo(words, namesProjectConfig);
+    if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
+}
+
+const CHOICE_REFUSAL = (what: string, shell = false) =>
+  `Refused: ${what}. ${PROJECT_FOLDER}/config.yaml names the harnesses whose agents the hooks check (harnesses), and ` +
+  'agents never take one out of that choice: an agent of a harness that is not chosen is checked only by the pre-push ' +
+  `hook and the CI guard. ${STOP} ` +
+  (shell
+    ? agentNext(`make the change to ${PROJECT_FOLDER}/config.yaml as a file edit, which the hook judges by its text`)
+    : ownerNext(`the owner takes a harness out of harnesses in ${PROJECT_FOLDER}/config.yaml`));
+
+/** The harnesses config.yaml text chooses (the default when it names none), or null when the text does not parse. */
+function choiceOf(text: string | null): string[] | null {
+  if (text === null) return resolvedNames({});
+  try {
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length > 0) return null;
+    const data = YAML.isMap(doc.contents) ? (doc.toJS() as Record<string, unknown>) : {};
+    return resolvedNames(data);
+  } catch {
+    return null;
+  }
+}
+
+/** The refusal for an edit of config.yaml that would drop a chosen harness, or that cannot be read. */
+function checkChoice(root: string, path: string, after: string | null | undefined): string | null {
+  if (after === undefined) return CHOICE_REFUSAL(`it cannot be told what this edit leaves in ${path}`);
+  const abs = join(root, path);
+  const before = choiceOf(existsSync(abs) ? readFileSync(abs, 'utf8') : null) ?? resolvedNames({});
+  const next = choiceOf(after);
+  if (next === null) return CHOICE_REFUSAL(`this edit leaves ${path} as YAML that does not parse, so the harnesses it chooses cannot be read`);
+  const dropped = before.filter((name) => !next.includes(name));
+  return dropped.length === 0
+    ? null
+    : CHOICE_REFUSAL(`this edit of ${path} takes ${dropped.map((name) => `"${name}"`).join(', ')} out of the harnesses chosen`);
 }
 
 /**
@@ -343,6 +404,9 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   if (lower.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
   // A context (`contexts`): its context file and the canonical capabilities in it.
   if (lower.startsWith(`${PROJECT_FOLDER}/contexts/`)) return rule4('a canonical file of a context', 'only "ivk archive" writes it', archiveWrites);
+  if (lower.startsWith(`${PROJECT_FOLDER}/decisions/`)) return rule4('a decision record', 'only "ivk archive" writes it', archiveWrites);
+  // The project rule set (inherited-rules); a context's is under ivk/contexts/ above.
+  if (lower.startsWith(`${PROJECT_FOLDER}/rules/`)) return rule4('a rule set', 'only "ivk archive" writes it', archiveWrites);
   if (lower.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
   // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.
@@ -401,6 +465,7 @@ function landsOn(root: string, file: string): Set<string> {
   );
 }
 
+const PROJECT_CONFIG = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/config\\.yaml$`, 'i');
 const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/)[^/]+/change\\.yaml$`, 'i');
 
 /**
@@ -408,7 +473,7 @@ const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/
  * a hook, or an open change's change.yaml. An adapter works that text out for these.
  */
 export function needsText(root: string, file: string): boolean {
-  return isHookConfig(root, file) || [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p));
+  return isHookConfig(root, file) || [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p) || PROJECT_CONFIG.test(p));
 }
 
 /**
@@ -470,6 +535,11 @@ export function checkWrite(root: string, file: string, after?: string | null, op
   for (const path of paths) {
     if (!CHANGE_YAML.test(path)) continue;
     const refusal = checkRecords(root, path, after, rulesOf(opts));
+    if (refusal) return refusal;
+  }
+  for (const path of paths) {
+    if (!PROJECT_CONFIG.test(path)) continue;
+    const refusal = checkChoice(root, path, after);
     if (refusal) return refusal;
   }
   const target = hookTarget(root, file);

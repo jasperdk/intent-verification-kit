@@ -1,3 +1,6 @@
+import { inheritedShowLines, inheritedValue } from '../rules/display.js';
+import { reasonsFor } from '../decision/rules.js';
+import { isRuleSetName } from '../rules/sets.js';
 import { capabilityContextLines, contextsLine, termsOf } from '../context/display.js';
 import { contextOf } from '../context/layout.js';
 import { existsSync } from 'node:fs';
@@ -45,6 +48,23 @@ function capabilityText(root: string, name: string): string | null {
 
 function isOpenChange(root: string, name: string): boolean {
   return isChangeId(name) && existsSync(join(changesDir(root), name, 'change.yaml'));
+}
+
+/**
+ * The lines of a rule set with, after the line of each rule, the current decisions that
+ * give its reason (decision-records): `Reason: decision <name> (ivk decisions --all)`.
+ */
+function withRuleReasons(root: string, set: string, items: Array<{ name: string }>, lines: string[]): string[] {
+  const out = [...lines];
+  for (const item of items) {
+    const reasons = reasonsFor(root, set, item.name);
+    if (reasons.length === 0) continue;
+    const at = out.findIndex((line) => line.trimEnd().endsWith(item.name));
+    if (at === -1) continue;
+    const indent = `${/^\s*/.exec(out[at])![0]}  `;
+    out.splice(at + 1, 0, ...reasons.map((p) => `${indent}Reason: decision ${p.record.name} (ivk decisions --all)`));
+  }
+  return out;
 }
 
 /** The outline of an old-format intent, whose items have no marker. */
@@ -230,7 +250,9 @@ export function runShow(opts: ShowOptions): CommandResult {
       const contexts = contextsLine(change);
       if (contexts !== null) lines.push(contexts);
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
-      value = { kind: 'change', name, capabilities: blocks };
+      lines.push(...inheritedShowLines(change));
+      const rules = inheritedValue(change);
+      value = { kind: 'change', name, capabilities: blocks, ...(rules === undefined ? {} : { rules }) };
     } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
       const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
       const block: Block2 = {
@@ -239,7 +261,7 @@ export function runShow(opts: ShowOptions): CommandResult {
         ...sectionsOf(canonical, riskPolicy(root)),
       };
       const [title, ...rest] = block2Lines(block);
-      lines.push(title, ...capabilityContextLines(root, name), ...rest);
+      lines.push(title, ...capabilityContextLines(root, name), ...(isRuleSetName(name) ? withRuleReasons(root, name, block.items, rest) : rest));
       const context = contextOf(root, name);
       value = {
         kind: 'capability',

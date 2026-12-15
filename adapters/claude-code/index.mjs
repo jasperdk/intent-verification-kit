@@ -17,11 +17,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
+import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
 import { LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_FILE } from './launcher.mjs';
 
 export const name = 'claude-code';
+/** Chosen when a project names no harness in ivk/config.yaml (harness-choice). */
+export const byDefault = true;
 export const SETTINGS = '.claude/settings.json';
 export const LOCAL_SETTINGS = '.claude/settings.local.json';
 /** The tools that run a command line: their `command` is checked as a shell command. */
@@ -112,20 +115,6 @@ function after(tool, args, abs) {
   return undefined;
 }
 
-/** Where a refusal of the hook's own failure points: it is not a rule being broken. Shared with the other adapters. */
-export const FAILED =
-  'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "ivk hooks status") ' +
-  'and say so; if the call is needed meanwhile, the owner makes it in their own shell or with "ivk override". ' +
-  'Do not work around the hook.';
-
-/** @param {string} what */
-export const unreadable = (what) =>
-  `Refused: Intent Verification Kit's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${FAILED}`;
-
-/** @param {string} why */
-export const failedWhile = (why) =>
-  `Refused: Intent Verification Kit's hook failed while checking this call (${why}), so it cannot tell whether the call keeps the rules. ${FAILED}`;
-
 /**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
  * rules for is refused.
@@ -177,7 +166,7 @@ function preToolUse(text, env, cwd) {
   try {
     refusal = check(input, projectDir(input, env, cwd));
   } catch (error) {
-    refusal = failedWhile(error instanceof Error ? error.message : String(error));
+    refusal = failedWhileChecking(error);
   }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }

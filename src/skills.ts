@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, sta
 import { dirname, join } from 'node:path';
 import { EARLIER_SKILL, EARLIER_SKILL_MARKS } from './earlier-names.js';
 import { agentNext } from './hints.js';
-import { adapters, type Skill } from './hooks/harness.js';
+import { chosenAdapters, type HarnessAdapter, type Skill } from './hooks/harness.js';
 import { UsageError } from './project.js';
 
 /**
@@ -72,11 +72,34 @@ function readSkill(root: string, path: string): string | null {
   throw broken('it is not a regular file');
 }
 
-/** The skill file of every harness with a place for skills. Reads only. */
-export function skillStates(root: string): SkillReport[] {
-  return adapters().flatMap((harness) => {
+/**
+ * Where each chosen harness with a place for skills reads the skill: one entry per file, with
+ * every harness that reads it in the order chosen. Two that would write different text into
+ * one file are a UsageError: neither text is the file's.
+ */
+function skillPlaces(harnesses: HarnessAdapter[]): Array<{ names: string[]; harness: HarnessAdapter; wanted: { path: string; text: string } }> {
+  const places: Array<{ names: string[]; harness: HarnessAdapter; wanted: { path: string; text: string } }> = [];
+  for (const harness of harnesses) {
     const wanted = harness.skillFile?.(SPEC_SKILL, MARK_LINE);
-    if (wanted === undefined) return [];
+    if (wanted === undefined) continue;
+    const shared = places.find((place) => place.wanted.path === wanted.path);
+    if (shared === undefined) {
+      places.push({ names: [harness.name], harness, wanted });
+    } else if (shared.wanted.text !== wanted.text) {
+      throw new UsageError(
+        `Cannot write ${wanted.path}: the harnesses "${shared.names[0]}" and "${harness.name}" both read it and would write different text`,
+        agentNext(`report this to the maintainers of Intent Verification Kit; meanwhile choose one of the two in harnesses in ivk/config.yaml`),
+      );
+    } else {
+      shared.names.push(harness.name);
+    }
+  }
+  return places;
+}
+
+/** The skill file of every chosen harness with a place for skills, once per file. Reads only. */
+export function skillStates(root: string, harnesses: HarnessAdapter[] = chosenAdapters(root)): SkillReport[] {
+  return skillPlaces(harnesses).map(({ names, harness, wanted }) => {
     const found = readSkill(root, wanted.path);
     const before = harness.skillFile?.({ ...SPEC_SKILL, name: EARLIER_SKILL }, MARK_LINE)?.path;
     const earlierText = before === undefined ? null : readSkill(root, before);
@@ -87,7 +110,7 @@ export function skillStates(root: string): SkillReport[] {
     // A checkout may have rewritten the line endings: that is no difference.
     else if (found.replace(/\r\n/g, '\n') === wanted.text) state = earlier === null ? 'current' : 'out of date';
     else state = ours(found) ? 'out of date' : "not Intent Verification Kit's";
-    return [{ id: `${harness.name} ${SPEC_SKILL.name}`, file: wanted.path, state, text: wanted.text, earlier }];
+    return { id: `${names.join(', ')} ${SPEC_SKILL.name}`, file: wanted.path, state, text: wanted.text, earlier };
   });
 }
 

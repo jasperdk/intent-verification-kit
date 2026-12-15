@@ -9,6 +9,8 @@ ships the checks, and one command puts them in a project:
 |---|---|---|
 | `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command (`Bash`, `PowerShell`) and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
 | `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `ivk loop` says continue (only when `IVK_CHANGE` names a change) |
+| `codex pre-tool-use` | `.codex/hooks.json`, `PreToolUse` | Before each shell command (`Bash`) and patch (`apply_patch`) of a Codex agent, in a project that chooses Codex: refuses one that breaks a rule, and tells the agent why |
+| `codex stop` | `.codex/hooks.json`, `Stop` | As `claude-code stop`, for a Codex agent |
 | `opencode pre-tool-use` | `.opencode/plugins/ivk.js` | Before each tool call of an opencode agent, for a project that chooses `opencode`: refuses a shell command, edit, write or patch that breaks a rule, and any tool call that names a protected file, and tells the agent why |
 | `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
@@ -73,7 +75,8 @@ code or the workflow is still judged by the versions on the base branch. The lab
 `owner-step` covers only the findings an owner step causes; every other finding fails
 with or without it.
 
-**Harnesses.** Claude Code is covered through its project settings. Every harness is
+**Harnesses.** Claude Code is covered through its project settings, and Codex, in a
+project that chooses it, through `.codex/hooks.json` ([below](#codex)). Every harness is
 covered through the pre-push hook and the CI guard, which see the files an agent
 wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
 take a shell command, or a file and the text it would be left with, and answer allow
@@ -86,7 +89,65 @@ that.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
-change's `contexts/<context>/context.md` once the change is approved by rule 2.
+change's `contexts/<context>/context.md` once the change is approved by rule 2. A
+[decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too.
+
+## Choose the harnesses
+
+A project names the harnesses its agents run under `harnesses` in `ivk/config.yaml`, by
+adapter name, so that a teammate and CI see the same choice:
+
+```yaml
+harnesses:
+  - claude-code
+```
+
+`hooks install`, `hooks status`, `skills install`, `skills status`, the notes `init` prints
+and the hook warnings of `validate` cover the chosen harnesses and no other. The CI guard
+workflow and the pre-push hook are the same whatever the choice.
+
+- **No choice.** A project whose `config.yaml` names no harness (no key, no value or an
+  empty list) gets the adapters' default, which is Claude Code alone: the same files, output
+  and exit codes as before the choice existed. Updating the tool adds no file to a project
+  that did not ask.
+- **What the others rely on.** With a choice, `hooks status` names the chosen harnesses and
+  says that an agent of any other harness is checked only by the pre-push hook and the CI
+  guard. A teammate who runs a harness nobody chose has no tool-call hook.
+- **A name the package has no adapter for** is an error of `validate`
+  (`config-invalid-value`, with the names the package has), and the four commands above
+  exit `2` on it without writing anything.
+- **A file two harnesses share,** such as a skill file several of them read, is written
+  once and listed once, naming every chosen harness that reads it.
+- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit that
+  takes a harness out of the choice (no choice counts as the default), an edit that leaves
+  `config.yaml` unparsable, and a shell command that writes the file, since what it leaves
+  cannot be told. The guard reports a pull request that takes one out; only the owner's
+  label `owner-step` turns that into a notice.
+- **Nothing is deleted.** A harness taken out of the choice keeps its files until a person
+  removes them, and those files stay protected by the hook and the guard as before.
+
+The choice is made only in `config.yaml`; no command option names a harness. It does not
+find out which harnesses are installed on a machine, and it does not read settings outside
+the project.
+
+## Codex
+
+A project that chooses Codex gets the same rules for a Codex agent: `hooks install` writes
+`codex pre-tool-use` and `codex stop` into `.codex/hooks.json` and the launcher
+`.codex/ivk-hook.mjs`, and `skills install` writes the spec skill to
+`.agents/skills/ivk-spec/SKILL.md`. The adapter was written against Codex CLI 0.177 (its
+hooks and skills pages, read on 2026-12-15) and tried with Codex CLI 0.166.0.
+
+- **Trust it.** Codex runs a project's hooks only once the person has trusted them, and
+  trusts a hook by its hash: a new or changed hook is skipped until it is trusted again. After
+  `hooks install` adds or updates a Codex hook, start Codex in the project, run `/hooks`, and
+  review and trust both. `hooks status` cannot see whether they are trusted.
+- **What it reads.** A shell command (`Bash`) is checked as Claude Code's is. A patch
+  (`apply_patch`) is checked file by file, with the text each file would hold afterwards; a
+  patch the hook cannot read is refused as a failing hook.
+- **What it protects.** `.codex/hooks.json`, `.codex/config.toml` (whose `[features]
+  hooks = false` turns hooks off) and the launcher are protected as `.claude/settings.json`
+  is: by the tool-call hooks and the guard, whether or not the project still chooses Codex.
 
 ## opencode
 
@@ -144,8 +205,14 @@ from the README's install steps reaches only your own machine, not CI.
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
   they are why both exist.
-- **Claude Code and opencode have a tool-call hook.** Other harnesses rely on the
+- **Claude Code, Codex and opencode have a tool-call hook.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
+- **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
+  the hook crashes before it answers (no `node`, no git to find the launcher) or times out,
+  so a Codex hook fails closed only where it gets to answer. A hook the person has not
+  trusted, or that changed since, is skipped. And some tool paths run no hook: input sent
+  to a command that already passed (`write_stdin`), hosted tools such as web search, and
+  calls from MCP apps. The guard in CI is the check that binds.
 - **opencode has no stop check.** opencode has no event that keeps an agent from ending
   its turn, so there is no `opencode stop` hook and nothing prompts the agent again after
   its turn. A loop there rests on the agent running `ivk loop` as `AGENTS.md` tells it.
@@ -161,8 +228,11 @@ from the README's install steps reaches only your own machine, not CI.
 - **An opencode plugin that fails to load is not run.** According to opencode's source,
   opencode logs a plugin file that fails to load and does not run it, so calls then go
   unchecked; a plugin that loads and fails while checking rejects the call.
+- **The choice covers what is installed, not who runs.** `harnesses` decides which hooks are
+  written and reported; an agent of a harness that is not chosen still runs, checked only by
+  the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
-  managed settings can disable hooks; `hooks status` reads only the project's own.
+  managed settings, and Codex's user, system and managed settings, can disable hooks; `hooks status` reads only the project's own.
 - **The guard binds only as a required check.** It runs from the base branch, so a
   pull request cannot change its own judge, but a check that is not required can fail
   and still be merged. Making it required is the owner's setting on the hosting

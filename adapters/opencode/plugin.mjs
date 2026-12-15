@@ -5,7 +5,7 @@
 // call when the CLI refuses it, or when there is no answer it can read. It holds no rule.
 // It imports only Node's modules: opencode loads a plain object with `id` and `setup`.
 
-import { FAILED, failedWhile, unreadable } from '../claude-code/index.mjs';
+import { HOOK_FAILED, failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 
 /** Where the plugin lives in a project. */
 export const PLUGIN_FILE = '.opencode/plugins/ivk.js';
@@ -40,9 +40,9 @@ const COMMAND = ${JSON.stringify(command)};
 const TIMEOUT_MS = 30000;
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const ARGS = ['hook', 'opencode', 'pre-tool-use'];
-const FAILED = ${JSON.stringify(FAILED)};
+const FAILED = ${JSON.stringify(HOOK_FAILED)};
 const MISSING = ${JSON.stringify(MISSING)};
-const failed = (why) => ${JSON.stringify(failedWhile('\u0000'))}.replace('\\u0000', why);
+const failed = (why) => ${JSON.stringify(failedWhileChecking('\u0000'))}.replace('\\u0000', why);
 const unreadable = (what) => ${JSON.stringify(unreadable('\u0000'))}.replace('\\u0000', what);
 
 /** The CLI of the project's own packages: node_modules/ivk here or in a folder above. */

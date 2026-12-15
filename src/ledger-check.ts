@@ -1,3 +1,5 @@
+import { recordPathOf } from './decision/protect.js';
+import { ruleSetLabel } from './rules/sets.js';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -69,7 +71,13 @@ export function checkLedger(root: string): LedgerCheck {
   const latest = new Map<string, { line: number; intent: unknown; spec: unknown; context: string | null }>();
   /** The latest hash of each context file (`contexts`), by context. */
   const contextFiles = new Map<string, { line: number; hash: unknown }>();
+  /** The latest hash of each decision record (`decision-records`), by project path. */
+  const records = new Map<string, { line: number; hash: unknown }>();
   for (const entry of entries) {
+    const recorded = entry.data.decisions;
+    if (entry.kind === 'event' && recorded !== null && typeof recorded === 'object' && !Array.isArray(recorded)) {
+      for (const [path, hash] of Object.entries(recorded as Record<string, unknown>)) records.set(path, { line: entry.line, hash });
+    }
     const written = entry.data.contexts;
     if (entry.kind === 'event' && written !== null && typeof written === 'object' && !Array.isArray(written)) {
       for (const [context, hash] of Object.entries(written as Record<string, unknown>)) contextFiles.set(context, { line: entry.line, hash });
@@ -90,7 +98,31 @@ export function checkLedger(root: string): LedgerCheck {
     }
   }
   const capabilities: string[] = [];
+  /** Compare a capability's intent and spec in `dir` (shown as `label`) with what its latest line published. */
+  const compare = (capability: string, published: { line: number; intent: unknown; spec: unknown }, dir: string, label: string) => {
+    for (const name of ['intent', 'spec'] as const) {
+      const file = `${label}/${name}.md`;
+      const bytes = readBytesIfExists(join(dir, `${name}.md`));
+      const expected = published[name];
+      let message: string | undefined;
+      if (expected === null) {
+        if (bytes !== null) message = `${file} exists; line ${published.line} published none for ${capability}`;
+      } else if (bytes === null) {
+        message = `${file} is missing; line ${published.line} published it for ${capability}`;
+      } else if (sha(bytes) !== expected) {
+        message = `${file} differs from what line ${published.line} published for ${capability}`;
+      }
+      if (message) problems.push({ line: published.line, kind: 'content', capability, file, message });
+    }
+  };
   for (const [capability, published] of latest) {
+    // A rule set lives at its own folder (inherited-rules).
+    const rulesLabel = ruleSetLabel(capability);
+    if (rulesLabel !== undefined) {
+      capabilities.push(capability);
+      compare(capability, published, join(root, rulesLabel), rulesLabel);
+      continue;
+    }
     // The place the line recorded: a context (`content.<capability>.context`), else the flat layout.
     const place = published.context;
     const intentsDir = resolve(placeDir(root, place));
@@ -118,20 +150,7 @@ export function checkLedger(root: string): LedgerCheck {
         message: `${file} holds ${capability} too; line ${published.line} published it at ${placeLabel(place)}/${capability}`,
       });
     }
-    for (const name of ['intent', 'spec'] as const) {
-      const file = `${placeLabel(place)}/${inside.split(sep).join('/')}/${name}.md`;
-      const bytes = readBytesIfExists(join(dir, `${name}.md`));
-      const expected = published[name];
-      let message: string | undefined;
-      if (expected === null) {
-        if (bytes !== null) message = `${file} exists; line ${published.line} published none for ${capability}`;
-      } else if (bytes === null) {
-        message = `${file} is missing; line ${published.line} published it for ${capability}`;
-      } else if (sha(bytes) !== expected) {
-        message = `${file} differs from what line ${published.line} published for ${capability}`;
-      }
-      if (message) problems.push({ line: published.line, kind: 'content', capability, file, message });
-    }
+    compare(capability, published, dir, `${placeLabel(place)}/${inside.split(sep).join('/')}`);
   }
 
   for (const [context, { line, hash }] of contextFiles) {
@@ -141,6 +160,17 @@ export function checkLedger(root: string): LedgerCheck {
     }
     const file = `${contextLabel(context)}/${CONTEXT_FILE}`;
     const bytes = readBytesIfExists(join(root, file));
+    const message =
+      bytes === null ? `${file} is missing; line ${line} published it` : sha(bytes) !== hash ? `${file} differs from what line ${line} published` : undefined;
+    if (message) problems.push({ line, kind: 'content', file, message });
+  }
+
+  for (const [file, { line, hash }] of records) {
+    if (recordPathOf(file) === null || file.split('/').some((part) => part === '..' || part === '.' || part === '')) {
+      problems.push({ line, kind: 'content', message: `"${file}" is not a decision record under ivk/decisions or a context's decisions` });
+      continue;
+    }
+    const bytes = readBytesIfExists(join(root, ...file.split('/')));
     const message =
       bytes === null ? `${file} is missing; line ${line} published it` : sha(bytes) !== hash ? `${file} differs from what line ${line} published` : undefined;
     if (message) problems.push({ line, kind: 'content', file, message });

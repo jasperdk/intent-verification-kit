@@ -115,7 +115,9 @@ the archive, a change's `loop.yaml` and the approved files (rule 2) of a change 
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
 themselves (`.claude/settings*.json`, `.github/workflows/ivk-guard.yml`, the
-pre-push hook), `git push --no-verify` and setting `core.hooksPath`. `ivk loop`,
+pre-push hook), `git push --no-verify`, setting `core.hooksPath`, and taking a harness out of
+`harnesses` in `ivk/config.yaml` (a shell command that writes that file is refused too; edit
+it as a file). `ivk loop`,
 `ivk block` and `ivk hooks install` are yours to run. A
 refusal names the rule: stop and report, do not work around it. When the owner has
 decided an approved file must change, write the proposal outside the change and name
