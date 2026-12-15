@@ -510,4 +510,3 @@ runs:
         red_run: 1
         commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
         replay: passed
-published: 2
