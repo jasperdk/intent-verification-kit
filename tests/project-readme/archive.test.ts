@@ -5,38 +5,37 @@ import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runInit } from '../../src/commands/init.js';
-import { renderReadme } from '../../src/readme/render.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
 import { makeVerified } from '../helpers/workflow.js';
-import { archive, fullFiles, inFormat, read, README, writeCurrent } from './fixture.js';
+import { README, archive, fullFiles, inFormat, read, render, writeCurrent } from './fixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
 /** The fixture project with a verified change c1 that adds the capability `wishlist`. */
-function ready(): string {
+async function ready(): Promise<string> {
   const root = project({ ...fullFiles(), ...flow2Files('c1', { capability: 'wishlist' }) });
   makeVerified(root, 'c1');
   return root;
 }
 
-test('archive rewrites the README from the canonical files it leaves', () => {
-  const root = ready();
-  writeCurrent(root);
+test('archive rewrites the README from the canonical files it leaves', async () => {
+  const root = await ready();
+  await writeCurrent(root);
   expect(read(root, README)).not.toContain('[wishlist]');
   const r = archive(root);
-  expect(read(root, README)).toBe(renderReadme(root));
+  expect(read(root, README)).toBe(await render(root));
   expect(read(root, README)).toContain('- [wishlist](intents/wishlist/intent.md): why\n');
   expect(r.stdout).toContain(`${README} rewritten`);
   // A project without a README gets one.
-  const without = ready();
+  const without = await ready();
   archive(without);
-  expect(read(without, README)).toBe(renderReadme(without));
+  expect(read(without, README)).toBe(await render(without));
 });
 
-test('archive --undo rewrites the README from the canonical files it restores', () => {
-  const root = ready();
-  const before = writeCurrent(root);
+test('archive --undo rewrites the README from the canonical files it restores', async () => {
+  const root = await ready();
+  const before = await writeCurrent(root);
   archive(root);
   const r = runArchive({ cwd: root, change: 'c1', undo: true });
   expect(r.exitCode, r.stderr).toBe(0);
@@ -44,8 +43,8 @@ test('archive --undo rewrites the README from the canonical files it restores', 
   expect(r.stdout).toContain(`${README} rewritten`);
 });
 
-test('archive leaves a README of another format as it is and says so', () => {
-  const root = ready();
+test('archive leaves a README of another format as it is and says so', async () => {
+  const root = await ready();
   write(root, { [README]: inFormat(0) });
   const r = archive(root);
   expect(read(root, README)).toBe(inFormat(0));
@@ -54,17 +53,17 @@ test('archive leaves a README of another format as it is and says so', () => {
       'the next pull request runs ivk init to rewrite it.',
   );
   // One that ivk did not write is left too.
-  const other = ready();
+  const other = await ready();
   write(other, { [README]: '# Our notes\n' });
   expect(archive(other).stdout).toContain(`${README} was not written by ivk: left as it is`);
   expect(read(other, README)).toBe('# Our notes\n');
 });
 
-test('writing the README closes no gate and changes no ledger line', () => {
+test('writing the README closes no gate and changes no ledger line', async () => {
   const root = project({ ...fullFiles(), ...flow2Files('c1', { capability: 'wishlist' }), ...flow2Files('c2', { capability: 'reviews' }) });
   makeVerified(root, 'c1');
   approveIntentAs(root, 'c2');
-  writeCurrent(root);
+  await writeCurrent(root);
   const ledgerBefore = readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8');
   archive(root);
   expect(runGate({ cwd: root, change: 'c2', step: 'intent' }).exitCode).toBe(0);
@@ -74,7 +73,7 @@ test('writing the README closes no gate and changes no ledger line', () => {
   write(root, { [README]: inFormat(1, 'stale\n') });
   const ledger = readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8');
   runInit({ cwd: root });
-  expect(read(root, README)).toBe(renderReadme(root));
+  expect(read(root, README)).toBe(await render(root));
   expect(runGate({ cwd: root, change: 'c2', step: 'intent' }).exitCode).toBe(0);
   expect(readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8')).toBe(ledger);
 });

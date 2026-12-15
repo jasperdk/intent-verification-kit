@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
-import { renderReadme } from '../../src/readme/render.js';
 import { INTENT_OK } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { context, flat, inContext } from '../contexts/fixture.js';
@@ -13,6 +12,17 @@ import { ruleSet } from '../inherited-rules/fixture.js';
 export { copy } from '../contexts/fixture.js';
 
 export const README = 'ivk/README.md';
+
+/** The README module, loaded when a test first asks: before it is built, each test fails on its own. */
+type ReadmeModule = typeof import('../../src/readme/render.js');
+let loaded: ReadmeModule | undefined;
+export async function readmeModule(): Promise<ReadmeModule> {
+  loaded ??= await import('../../src/readme/render.js');
+  return loaded;
+}
+
+/** The README the tool writes for the project as it is. */
+export const render = async (root: string) => (await readmeModule()).renderReadme(root);
 
 /** The purpose of the fixture project: the `## Intent` of its project rule set, two paragraphs. */
 export const PURPOSE =
@@ -92,8 +102,8 @@ Everything about billing.
 export const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 
 /** Write the README `renderReadme` gives for the project as it is: a current one. */
-export function writeCurrent(root: string): string {
-  const text = renderReadme(root);
+export async function writeCurrent(root: string): Promise<string> {
+  const text = await render(root);
   writeFileSync(join(root, README), text);
   return text;
 }

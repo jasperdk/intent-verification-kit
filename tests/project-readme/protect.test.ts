@@ -6,25 +6,25 @@ import { guard } from '../../src/guard/guard.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { flow2Files, project, write } from '../helpers/project.js';
 import { makeVerified } from '../helpers/workflow.js';
-import { archive, copy, fullFiles, inFormat, read, README, writeCurrent } from './fixture.js';
+import { README, archive, copy, fullFiles, inFormat, read, writeCurrent } from './fixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
 const readmeFindings = (base: string, head: string, allowOwnerStep = false) =>
   guard({ base, head, allowOwnerStep }).violations.filter((v) => v.startsWith(`${README}:`));
 
-test('the hook refuses an edit of the project README', () => {
+test('the hook refuses an edit of the project README', async () => {
   const root = project(fullFiles());
-  writeCurrent(root);
+  await writeCurrent(root);
   for (const path of [README, 'ivk/readme.md', join(root, README)]) {
     expect(checkWrite(root, path, 'x'), path).toMatch(/Rule 4/);
   }
   expect(checkWrite(root, README, 'x')).toContain('ivk init');
 });
 
-test('the guard fails a pull request that edits the README by hand', () => {
+test('the guard fails a pull request that edits the README by hand', async () => {
   const base = project(fullFiles());
-  writeCurrent(base);
+  await writeCurrent(base);
   const edits: Array<[string, (head: string) => void]> = [
     ['a line added', (head) => writeFileSync(join(head, README), `${read(head, README)}- **Anything goes**\n`)],
     ['removed', (head) => writeFileSync(join(head, README), '')],
@@ -41,10 +41,10 @@ test('the guard fails a pull request that edits the README by hand', () => {
   }
 });
 
-test('the guard accepts a README the archive wrote, and one left unchanged', () => {
+test('the guard accepts a README the archive wrote, and one left unchanged', async () => {
   const base = project({ ...fullFiles(), ...flow2Files('c1', { capability: 'wishlist' }) });
   makeVerified(base, 'c1');
-  writeCurrent(base);
+  await writeCurrent(base);
   const archived = copy(base);
   archive(archived);
   expect(guard({ base, head: archived }).violations).toEqual([]);
@@ -54,9 +54,9 @@ test('the guard accepts a README the archive wrote, and one left unchanged', () 
   expect(readmeFindings(base, head)).toEqual([]);
 });
 
-test("the guard fails a README the base branch's tool does not write and says to rewrite it after the change is merged", () => {
+test("the guard fails a README the base branch's tool does not write and says to rewrite it after the change is merged", async () => {
   const base = project(fullFiles());
-  writeCurrent(base);
+  await writeCurrent(base);
   const head = copy(base);
   // What a newer tool, of this pull request, would write: the base cannot reproduce it.
   writeFileSync(join(head, README), inFormat(2, `${read(base, README).split('\n').slice(1).join('\n')}- new part\n`));
