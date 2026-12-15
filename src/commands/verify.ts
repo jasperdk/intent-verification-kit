@@ -38,17 +38,26 @@ const failureText = (failures: CheckResult[]) =>
 function projectResult(root: string, opts: VerifyOptions): CommandResult {
   const v = verifyProject(root, opts.runner ?? shellRunner, opts.results);
   const exitCode = v.ok ? 0 : 1;
-  const hint = agentNext('make the failing checks of the canonical specs pass without weakening them, then run ivk verify again');
+  const hint = agentNext('make the failing checks of the canonical specs and decisions pass without weakening them, then run ivk verify again');
   if (opts.json) {
-    const { ok, checks, capabilities, failures, results } = v;
+    const { ok, checks, capabilities, decisions, failures, results } = v;
     const failed = ok ? {} : { hint };
-    const body = results === undefined ? { ok, checks, capabilities, failures, ...failed } : { ok, checks, capabilities, failures, results, ...failed };
+    const withDecisions = decisions === undefined ? {} : { decisions };
+    const body =
+      results === undefined
+        ? { ok, checks, capabilities, ...withDecisions, failures, ...failed }
+        : { ok, checks, capabilities, ...withDecisions, failures, results, ...failed };
     return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
   }
   const lines = v.capabilities.map(({ capability, state, note }) => {
     if (state === 'skipped') return `${capability}: skipped (${note})`;
     return state === 'pending' ? `${capability}: pending ${note}` : `${capability}: ${state}`;
   });
+  // Each current decision (decision-records).
+  for (const { decision, scope, state, note } of v.decisions ?? []) {
+    const label = `decision ${decision} (${scope})`;
+    lines.push(state === 'skipped' ? `${label}: skipped (${note})` : state === 'pending' ? `${label}: pending ${note}` : `${label}: ${state}`);
+  }
   const passed = v.checks - v.failures.length;
   const r = v.results;
   const answered = r === undefined ? '' : `, ${r.answered} answered from the test results, ${r.run} run`;

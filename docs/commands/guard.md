@@ -161,6 +161,12 @@ compares every path it wrote or removed (rule K), and the ledger line's `context
 `moves` and `content.<capability>.context` are worked out again (rule N). A change's
 `contexts/` is an approved file like its `intents/`. See [contexts](../contexts.md).
 
+[Decision records](../decisions.md) are judged the same way: a record under `ivk/decisions/`
+or a context's `decisions/` that changed is a finding (rule C) unless an archive of the pull
+request writes it (a decision of its `design.md`) or marks it (named under `decisions:` in its
+`change.yaml`); the bench writes the records as `archive` does and compares them (rule K),
+and the ledger line's `decisions` is worked out again (rule N).
+
 ## A move of the project folder
 
 A project of a version before the change `full-rename` keeps its files in a folder under the

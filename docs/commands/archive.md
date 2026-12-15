@@ -140,6 +140,13 @@ change, and a capability that lives in two places. `before.yaml` then also keeps
 path the archive wrote or removed (`paths:`), so that `--undo` puts each back. See
 [contexts](../contexts.md).
 
+A change whose `design.md` holds [decisions](../decisions.md) publishes each as its own record,
+`ivk/decisions/<slug>.md` or `ivk/contexts/<context>/decisions/<slug>.md`, with the change and
+the date, and adds `Superseded by:` or `Removed by:` to each record its `change.yaml` names
+under `decisions:`. The ledger line records each record's hash under `decisions`, and
+`--undo` takes the records back. Archive refuses a decision `validate` reports, and a record
+path that exists already. A run is reused only when the decisions in scope are those it ran.
+
 ## Files changed after an acceptance
 
 An acceptance says which state of the files it was made on (its accepted state, see

@@ -1,3 +1,4 @@
+import { archiveWritesRecord, recordPathOf } from '../decision/protect.js';
 import { ruleSetOfPath } from '../rules/sets.js';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,6 +73,8 @@ const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+/** The project's decision records (`decision-records`); a context's are under `ivk/contexts`. */
+const DECISIONS = 'ivk/decisions';
 /** The project rule set (inherited-rules); a context's is under `ivk/contexts/`. */
 const RULES = 'ivk/rules';
 const LEDGER = 'ivk/ledger.jsonl';
@@ -349,8 +352,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   const newFolders = [...archived.values()];
   /** Canonical files that changed and that no archive of this pull request writes: the flat layout and the contexts. */
-  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS), ...files(root, RULES)]);
+  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS), ...files(root, RULES), ...files(root, DECISIONS)]);
   const foreign = changed(canonical(base), canonical(head)).filter((path) => {
+    // A decision record is written or marked only by an archive of this pull request (decision-records).
+    if (recordPathOf(path) !== null) return !newFolders.some((folder) => archiveWritesRecord(join(head, folder), base, path));
     // A rule set is written like a capability, from the change's intents/<rule set>/ and specs/<rule set>/ (inherited-rules).
     const rules = ruleSetOfPath(path);
     const at = rules !== null ? { context: null, capability: rules.set, name: rules.name } : canonicalPathOf(path);
@@ -590,7 +595,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   for (const path of foreign) {
     found.push(
-      `${path}: changed outside an archive. Canonical intents and specs are written only by "ivk archive". ` +
+      `${path}: changed outside an archive. Canonical intents and specs, and decision records, are written only by "ivk archive". ` +
         putBack(path, 'a canonical file changes through a change and its archive'),
     );
   }

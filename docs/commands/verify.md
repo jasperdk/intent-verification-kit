@@ -27,7 +27,10 @@ The CLI checks the files before it runs any commands.
 4. Every distinct `CHECK` command of the merged spec of every capability the change
    touches runs once, one at a time, from the project root, through the shell. For a
    change that uses deltas that is the whole merged spec, so a regression in a
-   criterion the change did not touch is caught. Each command has a time limit,
+   criterion the change did not touch is caught. The checks of the
+   [decisions](../decisions.md) the change adds and of the current decisions where it
+   applies run with them, and `fidelity.md` gets a `## Decisions` section with a row for
+   each; a decision `validate` reports refuses the run before anything runs. Each command has a time limit,
    `verify.timeout_seconds` in `config.yaml` (default 600); a value that is not a
    positive number is exit `2`, before anything runs.
 
@@ -110,6 +113,11 @@ started (`commit`) and whether nothing in the repository was changed or untracke
 (`clean`; the change's own `verify.yaml`, when it is the one changed file, does not
 count). Commit the spec and the tests before the red run: a red run on a tree that is not clean
 [cannot be replayed](#replay-a-red-run---replay).
+
+The checks of each [decision](../decisions.md) the change adds run too. They usually pass,
+because a decision guards what is built later: such an entry has `class: decision` and, when
+its checks passed, `red: false` with `reason: guards what is built later`. It never counts
+against the run and never stops the change; a replay does not run it.
 
 ```
 $ ivk verify shift-handover --red
@@ -295,13 +303,18 @@ this check on pull requests and on `main`.
 | `pending <change>[, <change>]` | A check failed, and an open change with an approved intent touches this capability. Its code and its updated spec can reach the default branch at different times. The CLI names the change and allows the project check to succeed. |
 | `skipped (old format)`, `skipped (no spec)` or `skipped (no check)` | The capability still uses the old intent format, has no published spec, or has no check command. |
 
+Each current [decision](../decisions.md) gets a line too, `decision <name> (<scope>):` with
+`passed`, `failed`, `pending <change>` (an open change with an approved intent supersedes or
+removes it) or `skipped (no check can show it)`. A failed decision exits `1`.
+
 The summary prints `<passed> of <checks> checks passed`. Read it alongside
 the exit code. A successful project run can include pending capabilities.
 
 It exits `1` only when a capability is `failed`. When nothing ran (a new project, or
 only skipped capabilities) it prints `Nothing to verify.` and exits `0`: the rule that
 at least one check must run applies to a change, not to the project. `--json` prints
-`{ "ok", "checks", "capabilities", "failures" }`.
+`{ "ok", "checks", "capabilities", "failures" }`, with `"decisions"` (each `{ "decision",
+"scope", "state" }`) when the project has a current decision.
 
 ## Reuse test reports in CI
 

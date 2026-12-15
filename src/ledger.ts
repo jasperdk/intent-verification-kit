@@ -121,6 +121,11 @@ export interface ArchiveEvent3 {
    */
   moves?: Record<string, { from: string | null; to: string | null }>;
   /**
+   * Decisions (`decision-records`): the SHA-256 of each decision record the archive wrote or
+   * marked, by project path. Written only when it wrote one; absent is none.
+   */
+  decisions?: Record<string, string>;
+  /**
    * The canonical files the change published, per capability: the SHA-256 of
    * `intent.md` (`null` when the capability has none) and of `spec.md` as they stand
    * once `archive` wrote them. Absent on lines written before content was hashed.
@@ -269,6 +274,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
     ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
     ...(event.moves === undefined ? {} : { moves: event.moves }),
+    ...(event.decisions === undefined ? {} : { decisions: event.decisions }),
     ...(event.content === undefined ? {} : { content: event.content }),
     ...prevOf(event),
   };

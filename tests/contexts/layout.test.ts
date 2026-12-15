@@ -90,6 +90,8 @@ test('no command, option or question is added', () => {
     'loop: --json',
     'block: --item --lift --reason',
     'ledger: --check --json',
+    // decision-records adds decisions (a command its approved intent asks for).
+    'decisions: --all --change --context --json',
     'archive: --fresh --json --undo',
     'guard: --head',
     'hook: ',

@@ -16,6 +16,10 @@ the summary starts with that: `Context <context>: created` (or `altered`) with t
 the context file, `<capability>: moves from <place> to <place>` for each move, and the
 language of each context a capability of the change is in.
 
+When the change supersedes or removes a [decision](../decisions.md) (`decisions:` in
+`change.yaml`), the summary then has one line for each: `Supersedes decision: <name>
+(<scope>) by <new name>` or `Removes decision: <name> (<scope>)`. A decision the change only
+adds is not shown: adding one asks nothing of the owner.
 When [rules](../rules.md) are in scope for the capabilities the change touches, the
 summary ends with `Inherited rules (approved once; not part of this approval)` and one
 line per rule set, `rules: <name>, <name>`, with the names of its rules and none of

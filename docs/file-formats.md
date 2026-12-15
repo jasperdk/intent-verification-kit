@@ -22,6 +22,8 @@ ivk/
   contexts/                         optional: capabilities grouped by area (see contexts.md)
     <context>/context.md            the context's purpose, language and paths
     <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
+    <context>/decisions/<slug>.md   a decision record of the context (see decisions.md)
+  decisions/<slug>.md               a decision record of the project, written by archive (see decisions.md)
   changes/
     <change>/
       change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
@@ -30,7 +32,7 @@ ivk/
       specs/<capability>/spec.md       the spec as this change wants it, or
       specs/<capability>/delta.md      what changes in an existing capability's spec
       contexts/<context>/context.md    optional: a context file this change creates or replaces; approved
-      design.md                     optional: how the change will be built; not approved
+      design.md                     optional: how the change will be built, and its decisions; not approved
       tasks.md                      optional: the tasks of a change that is split; not approved
       progress.md                   optional: which of those tasks are done; not approved
       issues.yaml                   optional: per-task issue data; not approved
@@ -300,6 +302,9 @@ corrects: [shift-handover-old] # optional: archived changes this change corrects
 capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
 place:                        # optional: where capabilities live after the archive (approved with it)
   invoices: billing           #   a context name, or null for the flat layout; see contexts.md
+decisions:                    # optional: decisions this change reverses (approved with it); see decisions.md
+  supersede: [Parse YAML by hand] #   current decisions a decision of design.md supersedes
+  remove: [Keep a changelog]    #   current decisions it removes without a successor
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high
@@ -720,6 +725,9 @@ Lines are only ever appended.
   `{"from": <context or null>, "to": <context or null>}` (`null` is the flat layout). Under
   `content`, a capability that lives in a context has `"context": "<context>"` beside its
   hashes. A line without these keys is read as before: the flat layout, no context file.
+- `decisions`, written after `moves` and only when the archive wrote or marked a
+  [decision record](decisions.md), holds the SHA-256 of each such record by its project path.
+  A line without it published no decision.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them.

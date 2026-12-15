@@ -24,7 +24,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 const FUNCTIONS = ['checkDelta', 'loadChange', 'parseDelta', 'parseIntentFile', 'parseSpec', 'validateIntentFile', 'validateSpec'];
 const TYPES = ['IntentFile', 'SpecFile', 'Delta', 'Change', 'Issue', 'Risk', 'IntentCheck', 'RiskPolicy'];
 const FORMATS = ['config', 'change', 'capability', 'verify', 'loop', 'ledger-line'];
-const JSON_COMMANDS = ['init', 'validate', 'gate', 'status', 'instructions', 'show', 'verify', 'loop', 'ledger', 'archive', 'hooks-status'];
+const JSON_COMMANDS = ['init', 'validate', 'gate', 'status', 'instructions', 'show', 'verify', 'loop', 'ledger', 'archive', 'hooks-status', 'decisions'];
 const RECORDING = /^(record|save|approve|accept|verdict|review|override)/i;
 const RECORDING_CALLS = ['recordIntentApproval', 'recordDecision', 'saveChange'];
 
