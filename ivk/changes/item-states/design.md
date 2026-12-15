@@ -84,15 +84,19 @@ published:
 ```
 
 Ids are local to a capability (`O`, `C`, `R` plus a counter that never goes back).
-Decision records keep their file and their `Superseded by:` mark. Each record gets an
-`Id: D<n>` line, counted in its scope (`project` or the context), and its state is
-shown as `active` where `decision-records` says current.
+Decision records keep their files and their format unchanged, `Superseded by:` mark
+included. Their ids go in a side file per scope, `ivk/decisions/items.yaml` for the
+project and `ivk/contexts/<context>/decisions/items.yaml` for a context, with the same
+entry shape (`kind: decision`, `D<n>` counted in that scope). The state in that file
+follows the record: `active` where `decision-records` says current, `superseded` or
+`removed` where archive marked it. The record stays the source of its own state.
 
 Why a side file: putting ids into the headings of `intent.md` and `spec.md` would change
 every canonical file once. That would close the intent gate of every open change
 (`canonical changed`), which the constraint "Introducing ids decides nothing again"
-forbids. The base hash must leave `items.yaml` out. Adding `Id:` to decision records
-must not end anything either: decision records are not part of an approval's base.
+forbids. The base hash must leave `items.yaml` out. For decision records the side
+file also keeps the constraint "Decisions keep their records": no record under
+`ivk/decisions/**` is rewritten to give it an id.
 
 `Serves:` and delta operations accept an id (`Serves: O3`) as well as a name. A
 `MODIFIED` item may carry `Id: O3` to rename the item and keep its id.
@@ -103,14 +107,15 @@ must not end anything either: decision records are not part of an approval's bas
   `canonical changed: <capability>: Outcome "<name>" superseded by <id>`, like `removed`.
 - `carried-edits` is unchanged. Carried words are left out of the promise comparison,
   and an edit that supersedes something is never carried.
-- `items.yaml` joins the protected canonical paths in `src/guard/` and
+- Every `items.yaml` (beside canonical intents, under `ivk/decisions/` and under a
+  context's `decisions/`) joins the protected canonical paths in `src/guard/` and
   `src/hooks/rules.ts`. `items:` in `change.yaml` is an approved fact, like `decisions:`.
 
 ## Modules
 
 `src/intent/` (parse `Supersedes:`, `Id:`, ids in `Serves:`; the promise comparison,
 pure), `src/change/` (the `items:` key), `src/archive/verified.ts` (assign ids, write
-`items.yaml`, mark decisions), `src/change/gates.ts` (new reason), `src/commands/show.ts`,
+`items.yaml` for intents and for decisions), `src/change/gates.ts` (new reason), `src/commands/show.ts`,
 `status.ts`, the `approve` summary, `src/fidelity/` (the criteria list), `src/guard/`,
 `src/hooks/`, and the docs (`intents-and-specs.md`, `file-formats.md`, `workflow.md`,
 `decisions.md`, command pages, README).
