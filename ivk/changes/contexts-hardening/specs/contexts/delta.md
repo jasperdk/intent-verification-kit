@@ -18,15 +18,27 @@ The guard SHALL report every canonical file of a capability that lies outside th
 - THEN the guard fails and names those files
 - CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a flat copy of a capability that lives in a context"`
 
+#### Scenario: A copy in a second context, in an archiving pull request
+- GIVEN a capability that lives in or is placed in a context, and a pull request that archives a change to it
+- WHEN the pull request also holds canonical files of that capability under another context
+- THEN the guard fails and names those files
+- CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a copy in a second context in an archiving pull request"`
+
 ### Criterion: A layout folder in another case is reported
 Serves: The layout folders are named exactly
 The guard SHALL report an added file under `ivk/` whose path, folded to one case, starts with `ivk/contexts/` or `ivk/intents/` but is not written so.
 
-#### Scenario: No layout folder on the base
+#### Scenario: A contexts folder in another case
 - GIVEN a project whose base branch has no `ivk/contexts/`
 - WHEN a pull request adds files under a folder whose name differs from `ivk/contexts` only in case
 - THEN the guard fails and names those files
 - CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a contexts folder in another case without one on the base"`
+
+#### Scenario: An intents folder in another case
+- GIVEN a project whose base branch has neither `ivk/intents/` nor `ivk/contexts/`
+- WHEN a pull request adds files under a folder whose name differs from `ivk/intents` only in case
+- THEN the guard fails and names those files
+- CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports an intents folder in another case without either on the base"`
 
 ### Criterion: Undo refuses the default branch's record in a context
 Serves: Undo keeps the default branch's records in a context
