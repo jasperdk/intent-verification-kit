@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, type Dirent, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
 import { adapters, chosenAdapters, type HarnessAdapter, type HookState, type SeenHook } from './harness.js';
@@ -163,6 +163,37 @@ export function hookConfigFiles(): string[] {
   return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW];
 }
 
+/** Whether a project path, in any folder, is a hook file an adapter owns beyond the fixed ones. */
+export function ownedHookFile(path: string): boolean {
+  const p = path.replace(/\\/g, '/');
+  return adapters().some((a) => a.owns?.(p) === true);
+}
+
+const SKIPPED = new Set(['.git', 'node_modules']);
+
+/** The hook files adapters own anywhere in the project tree, besides the fixed ones (`.git` and `node_modules` are not read). */
+export function treeHookFiles(root: string): string[] {
+  if (!adapters().some((a) => a.owns !== undefined)) return [];
+  const fixed = new Set(hookConfigFiles());
+  const found: string[] = [];
+  const walk = (dir: string, rel: string) => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = rel === '' ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED.has(entry.name)) walk(join(dir, entry.name), path);
+      } else if ((entry.isFile() || entry.isSymbolicLink()) && !fixed.has(path) && ownedHookFile(path)) found.push(path);
+    }
+  };
+  walk(root, '');
+  return found.sort();
+}
+
 /** Folders that hold a hook file, which the hooks protect from removal. */
 export function hookConfigDirs(): string[] {
   return [...adapters().flatMap((a) => a.dirs), '.github', '.github/workflows', '.git/hooks'];
@@ -258,7 +289,7 @@ export function prePushPath(root: string): string | null {
 /** The hook files of a project, as they are on disk. The pre-push hook is read only when asked. */
 export function readHookFiles(root: string, withPrePush = true): HookFiles {
   const files: Record<string, string | null> = {};
-  for (const path of hookConfigFiles()) files[path] = readOrNull(join(root, path));
+  for (const path of [...hookConfigFiles(), ...treeHookFiles(root)]) files[path] = readOrNull(join(root, path));
   return { files, prePush: withPrePush ? readOrNull(prePushPath(root)) : null };
 }
 

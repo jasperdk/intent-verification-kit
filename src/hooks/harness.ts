@@ -66,6 +66,11 @@ export interface HarnessAdapter {
   files: string[];
   /** Folders that hold those files; the hooks protect them from removal. */
   dirs: string[];
+  /**
+   * Whether a project path, in any folder, is a file of this harness that can wire or turn off
+   * its hooks beyond `files`: the hooks and the guard read and protect these wherever they are.
+   */
+  owns?(path: string): boolean;
   /** Its hooks as these files hold them (path to text, null when there is no file). */
   seen(files: Record<string, string | null>): SeenHook[];
   /**

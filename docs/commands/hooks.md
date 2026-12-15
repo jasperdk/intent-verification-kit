@@ -48,6 +48,13 @@ with exit `2`, and nothing is written. For Claude Code it writes:
   replaced: this one is written, and that one removed when it is Intent Verification Kit's.
   While it is there, `status` lists it as a hook of its own, `ci guard workflow under its
   earlier name`, never current.
+- For a project that chooses `opencode` (`harnesses:` in `ivk/config.yaml`), the plugin
+  `.opencode/plugins/ivk.js` (id `intent-verification-kit`), which asks
+  `<prefix> hook opencode pre-tool-use` before each tool call of an opencode agent; by default
+  it finds `ivk` as the launcher below does. A file at that path that is not Intent Verification Kit's
+  is named and left unchanged. When the project's opencode config turns the plugin off under
+  `plugins`, install says so and leaves the config. There is no opencode stop hook. See
+  [Hooks](../hooks.md#opencode).
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
   `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
   branch. By default it finds `ivk` in the project's `node_modules/.bin`, then on the path, and stops the

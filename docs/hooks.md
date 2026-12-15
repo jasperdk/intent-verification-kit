@@ -13,6 +13,7 @@ ships the checks, and one command puts them in a project:
 | `codex stop` | `.codex/hooks.json`, `Stop` | As `claude-code stop`, for a Codex agent |
 | `pi pre-tool-use` | `.pi/extensions/ivk.js`, `tool_call` | Before each shell command (`bash`, `powershell`) and file edit (`edit`, `write`) of a Pi agent, in a project that chooses Pi: blocks one that breaks a rule, and tells the agent why |
 | `pi stop` | `.pi/extensions/ivk.js`, `agent_before_settle` | As `claude-code stop`, for a Pi agent: asks Pi for one more turn with the loop's next step |
+| `opencode pre-tool-use` | `.opencode/plugins/ivk.js` | Before each tool call of an opencode agent, for a project that chooses `opencode`: refuses a shell command, edit, write or patch that breaks a rule, and any tool call that names a protected file, and tells the agent why |
 | `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
 
@@ -187,6 +188,41 @@ loop's next step.
   `.claude/settings.json` is: by the tool-call hooks and the guard, whether or not the project
   still chooses Pi. An edit of the settings that leaves the extension on passes.
 
+## opencode
+
+For a project that names `opencode` under `harnesses:` in `ivk/config.yaml`, `hooks install`
+writes the plugin `.opencode/plugins/ivk.js`. The adapter was written against opencode
+`v2.5.1` (opencode 2; opencode 1 is not covered). opencode loads the plugin by itself; it holds
+no rule. Before each tool call it hands the call to `ivk hook opencode pre-tool-use`, from the
+project's own packages or the path like the Claude Code launcher, and rejects the call when
+`ivk` refuses it. The agent sees the same reason a Claude Code agent would. When `ivk` cannot be
+started, does not answer within 30 seconds or gives no answer it can read, the plugin rejects
+the call as a failing hook; without `ivk` only `npm ci` passes.
+
+- `shell` is judged as a command, `edit`, `write` and `patch` by every file they touch and the
+  text they leave in it. Any other tool (an MCP tool, another plugin's) is judged by each path
+  its input names, as a write the hook cannot see the text of, so it is refused when that path
+  is protected, even to read it. The read-only built-ins (`read`, `glob`, `grep`, …) pass.
+- A path is read where opencode puts it: `~` and `~/` are the home folder, and `local:` before
+  a rooted path is this machine. A path with another machine's or environment's prefix
+  (`<name>:/…`) is refused as one the hook cannot tell where it lands.
+- Where the rules need a file's text (the hook files and an open change's `change.yaml`) and an
+  `edit` does not match exactly once, the hook cannot tell what opencode's looser matching
+  would leave, and refuses it as a failing hook: give the exact text.
+- `hooks status` lists one opencode hook, `opencode pre-tool-use`: `disabled` when
+  `opencode.json(c)` or `.opencode/opencode.json(c)` turns the plugin
+  `intent-verification-kit` off under `plugins`. opencode reads these files in every folder
+  from the session's up, so a config in any folder of the project counts. It reads as
+  `disabled`, too, where what a config does cannot be told: an environment substitution
+  (`{env:…}`) anywhere in it, a file substitution (`{file:…}`) in a `plugins` entry or a
+  top-level key, an object `plugins` entry that names the plugin or its file, or `policies`
+  about plugins. Another plugin file that declares the plugin's id, in a `plugin/` or
+  `plugins/` folder of any `.opencode/` folder, reads as `disabled`: opencode keeps one of two
+  plugins with one id. Removing or changing the plugin file, or an edit that brings any of
+  these about, in any folder, is refused by the hooks and reported by the guard.
+- `skills install` writes the spec skill to `.agents/skills/ivk-spec/SKILL.md`. opencode also
+  reads `.claude/skills/`; a skill's id is its folder's name, so it sees one `ivk-spec`.
+
 ## Install the CLI in a project
 
 <!-- not-on-npm: when `ivk` is published, replace this section with `npm install --save-dev ivk`, and remove every other `not-on-npm` note under docs/. -->
@@ -218,7 +254,7 @@ from the README's install steps reaches only your own machine, not CI.
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
   they are why both exist.
-- **Claude Code, Codex and Pi have a tool-call hook today.** Other harnesses rely on the
+- **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
 - **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
   the hook crashes before it answers (no `node`, no git to find the launcher) or times out,
@@ -230,6 +266,21 @@ from the README's install steps reaches only your own machine, not CI.
   trusted, nor any with `--no-extensions` (`-ne`), and the person who starts Pi chooses both.
   Pi has no sandbox: a program the agent runs can write any file, which the extension cannot
   see. The guard in CI is the check that binds.
+- **opencode has no stop check.** opencode has no event that keeps an agent from ending
+  its turn, so there is no `opencode stop` hook and nothing prompts the agent again after
+  its turn. A loop there rests on the agent running `ivk loop` as `AGENTS.md` tells it.
+- **opencode's `execute` tool is not judged as a whole.** It runs a program that calls other
+  tools; each of those calls is checked as a direct one, but the program itself is not, as a
+  script an agent runs from the shell is not.
+- **opencode can be started without the plugin.** A `"-intent-verification-kit"` or `"-*"`
+  entry under `plugins` in opencode's global, system or managed config, or in a config in a
+  folder above the project, turns the plugin off, and `hooks status` cannot see it. Which `opencode` flags start it
+  without project plugins is recorded in the change's trial.
+- **Another opencode plugin can change a call.** opencode runs every plugin's check in
+  order, and a later plugin can change the call Intent Verification Kit's plugin judged.
+- **An opencode plugin that fails to load is not run.** According to opencode's source,
+  opencode logs a plugin file that fails to load and does not run it, so calls then go
+  unchecked; a plugin that loads and fails while checking rejects the call.
 - **The choice covers what is installed, not who runs.** `harnesses` decides which hooks are
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
