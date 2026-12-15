@@ -1,12 +1,12 @@
 // agent-skills: `ivk skills install` and `skills status`, through the built CLI,
 // so every test fails (and does not merely fail to load) while the commands do not exist.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import { REPO } from './helpers/build.js';
+import { adapterSource, packageWith as packageAt } from './helpers/adapters.js';
 import { cli } from './helpers/cli.js';
 import { documentation, links, repoFile, section } from './helpers/docs.js';
 import { flow2Files, project, snapshot, write } from './helpers/project.js';
@@ -44,26 +44,7 @@ function installed(files: Record<string, string> = {}): { root: string; text: st
   return { root, text: read(root) };
 }
 
-/** An adapter module that wires no hook; with `place`, it reads skills at `<place>/<name>.md`. */
-function adapterSource(name: string, place?: string): string {
-  return (
-    `export const name = ${JSON.stringify(name)};\nexport const events = {};\nexport const files = [];\nexport const dirs = [];\n` +
-    'export const seen = () => [];\nexport const install = () => ({ writes: {}, lines: [], notes: [], refused: [] });\n' +
-    (place === undefined ? '' : `export const skillFile = (skill, mark) => ({ path: \`${place}/\${skill.name}.md\`, text: \`\${mark}\\n\${skill.description}\\n\${skill.body}\` });\n`)
-  );
-}
-
-/** The CLI of a copy of the package whose `adapters/` holds only these. */
-function packageWith(adapters: Record<string, string>) {
-  const dir = tempDir();
-  for (const path of ['bin', 'dist', 'package.json']) cpSync(join(REPO, path), join(dir, path), { recursive: true });
-  symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'dir');
-  for (const [name, text] of Object.entries(adapters)) write(dir, { [`adapters/${name}/index.mjs`]: text });
-  return (cwd: string, args: string[]) => {
-    const r = spawnSync('node', [join(dir, 'bin/ivk.js'), ...args], { cwd, encoding: 'utf8' });
-    return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
-  };
-}
+const packageWith = (adapters: Record<string, string>) => packageAt(adapters, temp);
 
 describe('skills install', () => {
   test('install adds the skill file at the project root', () => {
@@ -119,7 +100,7 @@ describe('skills install', () => {
   });
 
   test('every harness with a place for skills gets its file', () => {
-    const run = packageWith({ one: adapterSource('one', '.one/skills'), two: adapterSource('two', '.two'), plain: adapterSource('plain') });
+    const run = packageWith({ one: adapterSource('one', { skill: '.one/skills', byDefault: true }), two: adapterSource('two', { skill: '.two', byDefault: true }), plain: adapterSource('plain', { byDefault: true }) });
     const root = fresh();
     const r = run(root, ['skills', 'install']);
     expect(r.exitCode, r.stderr).toBe(0);
@@ -132,7 +113,7 @@ describe('skills install', () => {
   });
 
   test('no harness with a place for skills', () => {
-    const run = packageWith({ plain: adapterSource('plain') });
+    const run = packageWith({ plain: adapterSource('plain', { byDefault: true }) });
     const root = fresh();
     const before = snapshot(root);
     for (const command of ['install', 'status']) {
@@ -280,7 +261,7 @@ describe('skills status', () => {
   });
 
   test('status exits 1 when one harness of two is not current', () => {
-    const run = packageWith({ one: adapterSource('one', '.one'), two: adapterSource('two', '.two') });
+    const run = packageWith({ one: adapterSource('one', { skill: '.one', byDefault: true }), two: adapterSource('two', { skill: '.two', byDefault: true }) });
     const root = fresh();
     expect(run(root, ['skills', 'install']).exitCode).toBe(0);
     rmSync(join(root, '.two'), { recursive: true });
