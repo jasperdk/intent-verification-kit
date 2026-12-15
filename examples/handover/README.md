@@ -285,7 +285,7 @@ itself; it asks:
 
     ```
     shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written
-    Criterion: The note lists open tasks → The next shift knows what is left
+    Criterion: The note lists open tasks → The next shift knows what is left  [R1, active]
     shift-handover: stop (archived)
     ```
 

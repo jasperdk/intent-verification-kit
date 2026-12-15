@@ -1,6 +1,7 @@
 import type { MergedCapability } from '../change/capabilities.js';
 import { type ClassedItem, classifyCapability, classifyItems, type ItemClass, itemKey } from '../change/classes.js';
 import { sameText } from '../same-text.js';
+import { idsOf, withIds } from '../items/change.js';
 import { parseIntentFile } from '../intent/intent-file.js';
 import { section, type SItem } from '../intent/sections.js';
 import { servedNames } from '../intent/serves.js';
@@ -66,7 +67,7 @@ interface Analysed {
 /** Every row of one merged capability; `statusOf` gives a command's status. */
 function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus): Analysed[] {
   const capability = m.capability;
-  const intent = parseIntentFile(m.intent.text ?? '');
+  const intent = withIds(parseIntentFile(m.intent.text ?? ''), idsOf(m));
   const spec = parseSpec(m.spec.text ?? '');
   const oldIntent = m.intent.canonical === null ? null : parseIntentFile(m.intent.canonical);
   const oldSpec = m.spec.canonical === null ? null : parseSpec(m.spec.canonical);
@@ -115,7 +116,7 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
     };
   });
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
-  const serves = new Map(criteria.map((c) => [c, servedNames(c.criterion.servesText, names).map(key)]));
+  const serves = new Map(criteria.map((c) => [c, servedNames(c.criterion.servesText, names, intent.ids).map(key)]));
   const servedBy = (name: string) => criteria.filter((c) => serves.get(c)!.includes(key(name)));
   const checkItems = index(section(spec.doc, 'Constraint Checks')?.items ?? []);
   const constraintChecks = index(spec.constraintChecks);
@@ -218,6 +219,8 @@ export interface Evidence {
   decisions?: DecisionRow[];
   /** The rules the change inherits, with their status (inherited-rules); the section is left out when there are none. */
   inherited?: InheritedRow[];
+  /** The criteria the change revises or supersedes, one line each (item-states); no section without one. */
+  criteria?: string[];
 }
 
 /** One row of the `## Decisions` section of the fidelity report. */
@@ -305,6 +308,7 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     ...(evidence.redNote ? ['', RED_NOTE] : []),
     ...inheritedSection(evidence.inherited ?? []),
     ...decisionSection(evidence.decisions ?? []),
+    ...criteriaSection(evidence.criteria ?? []),
     '',
     '## Baselines',
     '',
@@ -332,6 +336,12 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     lines.push(`### ${failureLine(failure)}`, '', fenced(failure.tail), '');
   }
   return `${lines.join('\n').trimEnd()}\n`;
+}
+
+/** The `## Criteria` section: each criterion the change revises or supersedes, with its id (item-states); nothing without one. */
+function criteriaSection(lines: string[]): string[] {
+  if (lines.length === 0) return [];
+  return ['', '## Criteria', '', 'The criteria this change revises or supersedes. The agent decides a revision; a criterion that serves other items is superseded.', '', ...lines];
 }
 
 /** The `## Decisions` section: one row per decision whose checks the run ran; nothing without one. */

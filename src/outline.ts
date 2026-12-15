@@ -96,7 +96,7 @@ function specEntries(spec: SpecFile | null, intent: IntentFile | null): Entry[] 
     kind: 'criterion' as const,
     name: c.name,
     body: c.body,
-    serves: servedNames(c.servesText, names),
+    serves: servedNames(c.servesText, names, intent?.ids),
     scenarios: c.scenarios,
   }));
 }

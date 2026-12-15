@@ -365,10 +365,12 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       return !(at.name === 'context.md' && newFolders.some((folder) => existsSync(join(head, folder, 'contexts', at.context!, 'context.md'))));
     }
     // It writes <capability>/intent.md and <capability>/capability.yaml, and
-    // <capability>/spec.md, from the change's intents/ and specs/.
+    // <capability>/spec.md, from the change's intents/ and specs/; and <capability>/items.yaml
+    // from either (`item-states`).
     const { capability, name } = at;
-    if (!['intent.md', 'spec.md', 'capability.yaml'].includes(name)) return true;
-    const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
+    if (!['intent.md', 'spec.md', 'capability.yaml', 'items.yaml'].includes(name)) return true;
+    const sources =
+      ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'], 'items.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
     return !newFolders.some(
       (folder) =>
         sources.some((dir) =>

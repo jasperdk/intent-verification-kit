@@ -137,9 +137,9 @@ describe('show for the intent-driven format', () => {
     expect(r.exitCode).toBe(0);
     expect(lines(r.stdout)).toEqual([
       'cap',
-      '  Outcome: O',
-      '  Constraint: A',
-      '  Criterion: C → O',
+      '  Outcome: O  [O1, active]',
+      '  Constraint: A  [C1, active]',
+      '  Criterion: C → O  [R1, active]',
       '    Scenario: S',
     ]);
   });
@@ -154,6 +154,8 @@ describe('show for the intent-driven format', () => {
       name: 'C',
       serves: ['O'],
       scenarios: [{ marker: '', name: 'S' }],
+      id: 'R1',
+      state: 'active',
     });
   });
 

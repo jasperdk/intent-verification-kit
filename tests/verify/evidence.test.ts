@@ -156,7 +156,8 @@ test('the report has a row for every removed item, with the checks it had', () =
 test('a removed constraint check is a removed item', () => {
   const spec = `${SPEC_OK}### Constraint: B\n- CHECK: \`check-b\`\n`;
   const intent = `${INTENT_OK}### Constraint: B\ny\n`;
-  const root = project({ ...canonical(spec), 'ivk/intents/cap/intent.md': intent, ...flow2Files('c1') });
+  // A removed constraint is named in change.yaml, which the owner approves (item-states).
+  const root = project({ ...canonical(spec), 'ivk/intents/cap/intent.md': intent, ...flow2Files('c1', { extra: 'items:\n  remove: [cap#C2]\n' }) });
   expect(verify(root, counting({}).runner).exitCode).toBe(0);
   expect(fidelity(root)).toContain('| cap | constraint | B | `check-b` | removed |');
 });

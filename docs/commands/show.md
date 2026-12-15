@@ -9,11 +9,24 @@ what it serves and its scenarios:
 ```
 $ ivk show shift-handover
 shift-handover
-  Outcome: The next shift knows what is left
-  Constraint: Read only
-  Criterion: The note lists outstanding tasks → The next shift knows what is left
+  Outcome: The next shift knows what is left  [O1, active]
+  Constraint: Read only  [C1, active]
+  Criterion: The note lists outstanding tasks → The next shift knows what is left  [R1, active]
     Scenario: One task done, one open
 ```
+
+Each item of a canonical capability in the current format ends with its
+[id and state](../intents-and-specs.md#ids-and-states), `active` for every item it holds
+(an item of an open change is `proposed` and is shown without one; `ivk status <change>`
+names what the change does with each id). The ids come from the capability's
+`items.yaml`, or from the order of its items while it has none. After the items, one line
+for each item that has ended: `O1 Outcome: <name>  [superseded by <capability>#O3 in change <change>]`
+or `[removed in change <change>]`.
+
+`ivk show <capability>#<id>` prints one item, also one that has ended: its id, kind and
+name, `State:`, `Since:`, `Ended by:` and `Successor:` where they apply, and its text, for
+an ended item the last text `items.yaml` keeps. A change's `Supersedes:` and
+`items.supersede` name these ids.
 
 A capability that lives in a [context](../contexts.md) gets two more parts after its
 name: `Context: <context>` and the terms of the context's language, one per line. With

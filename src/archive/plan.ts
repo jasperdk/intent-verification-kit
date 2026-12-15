@@ -12,6 +12,8 @@ import type { Risk } from '../intent/types.js';
 import { addedPath, decisionPlan } from '../decision/change.js';
 import { markRecord, removedLine, renderRecord, supersededLine } from '../decision/record.js';
 import { changeRule, ruleLine } from '../decision/rules.js';
+import { itemPlans } from '../items/change.js';
+import { ITEMS_FILE, renderItems } from '../items/entries.js';
 
 /**
  * What `archive` writes for a change, worked out before anything is written. `archive`
@@ -108,11 +110,17 @@ export function publishPlan(
       plan.writes.push({ path: `${folder}/capability.yaml`, bytes: Buffer.from(`risk: ${risk(m.capability)}\n`, 'utf8') });
     }
     if (moved) {
-      for (const name of CANONICAL_FILES) {
+      for (const name of [...CANONICAL_FILES, ITEMS_FILE]) {
         const path = `${placeLabel(from)}/${m.capability}/${name}`;
         if (readBytesIfExists(join(root, path)) !== null) plan.removes.push(path);
       }
     }
+  }
+  // Ids and states (`item-states`): items.yaml, where it exists or where the order of the items no longer gives their ids.
+  for (const items of itemPlans(change, merged)) {
+    if (!items.write) continue;
+    const folder = folderLabel(plan.places.get(items.capability) ?? null, items.capability);
+    plan.writes.push({ path: `${folder}/${ITEMS_FILE}`, bytes: Buffer.from(renderItems(items.after), 'utf8') });
   }
   for (const { context } of changeContextFiles(change)) {
     const bytes = readBytesIfExists(join(change.dir, 'contexts', context, CONTEXT_FILE));

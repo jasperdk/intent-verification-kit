@@ -7,6 +7,7 @@ import { type Decision, scopeWords } from '../decision/design.js';
 import { isCurrent } from '../decision/record.js';
 import { type PublishedDecision, publishedDecisions } from '../decision/records.js';
 import { agentNext } from '../hints.js';
+import { decisionIds } from '../items/decisions.js';
 import { type CommandResult, requireProjectRoot, UsageError, usageGuard } from '../project.js';
 
 export interface DecisionsOptions {
@@ -22,6 +23,8 @@ export interface DecisionsOptions {
 
 /** A record as `ivk decisions` gives it. */
 interface Listed {
+  /** The record's id in its scope (`item-states`); absent when it has none. */
+  id?: string;
   name: string;
   scope: string;
   change: string;
@@ -34,9 +37,11 @@ interface Listed {
   rule?: string;
 }
 
-function listed(p: PublishedDecision): Listed {
+function listed(p: PublishedDecision, ids: ReadonlyMap<string, string> = new Map()): Listed {
   const r = p.record;
+  const id = ids.get(p.path);
   return {
+    ...(id === undefined ? {} : { id }),
     name: r.name,
     scope: scopeWords(r.scope ?? { context: p.context }),
     change: r.change,
@@ -53,7 +58,7 @@ function listed(p: PublishedDecision): Listed {
 const line = (d: Listed) => {
   const state = d.state === 'superseded' ? `; superseded by ${d.superseded_by}` : d.state === 'removed' ? `; removed by ${d.removed_by}` : '';
   const rule = d.rule === undefined ? '' : `; rule ${d.rule}`;
-  return `${d.name} (${d.scope}): change ${d.change}, ${d.date}, ${d.checks} check(s)${rule}${state}`;
+  return `${d.id === undefined ? '' : `${d.id} `}${d.name} (${d.scope}): change ${d.change}, ${d.date}, ${d.checks} check(s)${rule}${state}`;
 };
 
 const added = (d: Decision) => ({ name: d.name, scope: scopeWords(d.scope ?? { context: null }), checks: d.checks.length, ...(d.rule === null ? {} : { rule: d.rule }) });
@@ -66,7 +71,8 @@ export function runDecisions(opts: DecisionsOptions): CommandResult {
       throw new UsageError('give --context or --change, not both', agentNext('run ivk decisions --context <context> or ivk decisions --change <change>'));
     }
     const all = publishedDecisions(root);
-    const shown = (list: PublishedDecision[]) => list.filter((p) => opts.all || isCurrent(p.record)).map(listed);
+    const ids = decisionIds(root, all);
+    const shown = (list: PublishedDecision[]) => list.filter((p) => opts.all || isCurrent(p.record)).map((p) => listed(p, ids));
 
     if (opts.change !== undefined) {
       const id = opts.change;
@@ -78,8 +84,8 @@ export function runDecisions(opts: DecisionsOptions): CommandResult {
         change: id,
         adds: plan.added.map(added),
         supersedes: plan.superseded.map((s) => ({ ...listed(s.published), by: s.by.name })),
-        removes: plan.removed.map(listed),
-        current: plan.current.map(listed),
+        removes: plan.removed.map((p) => listed(p, ids)),
+        current: plan.current.map((p) => listed(p, ids)),
       };
       if (opts.json) return { exitCode: 0, stdout: JSON.stringify(body, null, 2), stderr: '' };
       const lines = [
