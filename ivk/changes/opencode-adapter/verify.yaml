@@ -2030,3 +2030,553 @@ runs:
         exit_code: 0
         duration_ms: 628
         tests: 1
+  - n: 8
+    kind: red
+    commit: a2224082a234153c36b18fe2ffbc3bda59829f24
+    clean: true
+    at: 2026-12-15T18:10:28.666Z
+    by: verify
+    intent: 4f06b3ff58db24e579f5f9979943c19153166ad6864e75ec9d0d121c822f0160
+    spec: 3a5ef8de6e09358e7bd35f94b0cc653775d397f21f53a2e98c9f49f72d0166ae
+    checks: 37
+    passed: 33
+    failed: 4
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a shell command
+          gets the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/cli.test.ts -t "pre-tool-use
+          exits 2 on a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "the recorded
+          session calls get the answers they got"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit, a write
+          and a patch get the answer Claude Code gives for the same file and
+          text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1031
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "one protected
+          file refuses the whole patch"
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a move is judged
+          at both paths"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "the text an edit
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "paths are
+          resolved against the session's location"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "path forms
+          opencode resolves are judged where they land"
+        status: failed
+        exit_code: 1
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/patch.test.ts -t "each file gets
+          the text the patch leaves"
+        status: passed
+        exit_code: 0
+        duration_ms: 563
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "another tool is
+          judged by every path it names"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "read-only tools
+          and execute pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a Code Mode call
+          is judged as a direct call"
+        status: passed
+        exit_code: 0
+        duration_ms: 650
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/cli.test.ts -t "unreadable input
+          is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1454
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/patch.test.ts -t "a text that is
+          not a patch is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 625
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a result that
+          cannot be told is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a hook failure
+          reads as it does in Claude Code"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          rejects what the CLI refuses and lets the rest run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1128
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          fails closed when the CLI cannot answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 2305
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          runs the prefix it was installed with"
+        status: passed
+        exit_code: 0
+        duration_ms: 961
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/plugin.test.ts -t "the plugin
+          holds no rule and only the adapter names opencode"
+        status: passed
+        exit_code: 0
+        duration_ms: 652
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "install
+          writes the plugin once"
+        status: passed
+        exit_code: 0
+        duration_ms: 910
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "install
+          leaves a plugin file that is not its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 808
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "status lists
+          the opencode hook and its state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1465
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the config
+          turns the plugin off as opencode reads it"
+        status: passed
+        exit_code: 0
+        duration_ms: 655
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "a config or
+          plugin that may turn the plugin off reads as off"
+        status: failed
+        exit_code: 1
+        duration_ms: 648
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a change that
+          weakens the opencode plugin is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "an edit that
+          keeps the opencode plugin passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the guard
+          reports a weakened opencode plugin"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/hook.test.ts -t "a config or
+          plugin in a subfolder that turns the plugin off is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/install.test.ts -t "the guard
+          reports a subfolder config or plugin that turns the plugin off"
+        status: failed
+        exit_code: 1
+        duration_ms: 789
+        tests: 1
+      - command: npx vitest run tests/opencode-adapter/skills.test.ts -t "skills install
+          writes the opencode skill and status reports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1005
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/skills.test.ts -t "the opencode
+          skill is Claude Code's text at the agents path"
+        status: passed
+        exit_code: 0
+        duration_ms: 630
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/session.test.ts -t "the session
+          record shows the calls and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 567
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/docs.test.ts -t "the
+          documentation names opencode, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 563
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/opencode-adapter/docs.test.ts -t "the opencode
+          tests start no opencode and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 580
+        tests: 1
+    items:
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An opencode shell command gets the Claude Code answer
+        name: Owner commands and hook tampering
+        class: new
+        hash: 6942a7d2d255b44b2f49c6a7f40d39fd7eb2c0df16d2abf6f9dc0aef26238aba
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An opencode shell command gets the Claude Code answer
+        name: Through the built binary
+        class: new
+        hash: cfd80f70d85d35c66ac627d2e727ba266d5601551ac9a76a0d4b7d20a8fe66d7
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An opencode shell command gets the Claude Code answer
+        name: Recorded calls of a real session
+        class: new
+        hash: 92e4a99881cc9c8b3f3ecb802e65ff4e2c428ee916c3dc6b914ffd30323c3b47
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: Protected files
+        class: new
+        hash: 89a03a9d6c7f21afa9118d9b6716a01c926518199fcd2ee9820f87b4a9fc1445
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: One protected file among several
+        class: new
+        hash: 78cad3eb0284c02dcda057a951dada03041ded2f56d1692624b1450cb95754a2
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: A move
+        class: new
+        hash: 811ff6232fb4d62e898d671a22abf44d259098f7d8c99599fc7c8d036c41bd41
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: Approvals written by an edit
+        class: new
+        hash: a9a3a9de2f6b361732bcbdf6a30f0edced6220d6cb229a7df5821a7f49c09391
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: Paths relative to the session
+        class: new
+        hash: 51fdcfb1f95d93e5da35be48104e26a460455be54cb2937c7d21f9178798c946
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: Path forms opencode resolves
+        class: new
+        hash: 753276da0af30bedd5cd50f5b8dfd97c11aa2e25cfe82aa92f8d0059c71a0c3a
+        red: true
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: An edit, a write and a patch are judged by the file and the text they
+          leave
+        name: The text a patch leaves
+        class: new
+        hash: 9d9d0d3c54abd8c50ea8b1b029212bfba4b0ed232ec2c54f47bfe7ee3c3a4b24
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Every other tool is judged by the paths it names
+        name: An MCP tool that writes
+        class: new
+        hash: 1569c39093dbe965e5cc21003ba42f2f6165111ed81923ac461b7aab3be49f4a
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Every other tool is judged by the paths it names
+        name: Read-only tools and execute
+        class: new
+        hash: 483748ace7e49b05ac831a0e8082140cf11fc2c2bfe2d95eedc7b82d9630c876
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Every other tool is judged by the paths it names
+        name: A call from Code Mode
+        class: new
+        hash: ffb050ad4ef3ce3ede2f529eed15d9493d4067140709192daaf2700a92538a6c
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: Unreadable input
+        class: new
+        hash: d51ecc546097e3fe8f203beb9ea9ac6215586db9a50bf93692b765c16dc8691f
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: Not a patch
+        class: new
+        hash: e2c6242e3c1bc612c1521b4185b154947b4313197d858e53f522e4c777754ad1
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: A result it cannot tell
+        class: new
+        hash: 564710c0ca3de083782b7908ff7c67d21f9eaaa4e9c8c971c629beeab77b0a1d
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: What the hook cannot read or tell is refused as a failing hook
+        name: A failure while deciding, in Claude Code's words
+        class: new
+        hash: 7031b60baf8d6cd6e5e4ce2606a8edc75ea0a88e8ded3e500bce4651efae6342
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin asks the CLI and acts on the answer
+        name: Against the stand-in
+        class: new
+        hash: 333265b599a0314e8b1cf2a86ebacabf1d13da2ac02db1458a22ec172511714b
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin asks the CLI and acts on the answer
+        name: The CLI is out of reach or breaks
+        class: new
+        hash: c7c74e33ed6148db6de88d3a52ff0fada063d7a60b11e326afae8f5b13a20528
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin asks the CLI and acts on the answer
+        name: A prefix given at install
+        class: new
+        hash: d07e78d6b1391246536a3a3792d9fc08dea76706a938cf460f02e3fbf660b0be
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin asks the CLI and acts on the answer
+        name: The plugin holds no rule
+        class: new
+        hash: 92fa8cf1ff33862fe81367124a04fdb2012a5bdcc3c5219e7576548d51e685a0
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Install writes the plugin and status reports it
+        name: Install, then again
+        class: new
+        hash: 18abc89edd9c926754583f0c7bb0a10e24a671d1df68b5b3f1c646ae70074dab
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Install writes the plugin and status reports it
+        name: A plugin file that is not Intent Verification Kit's
+        class: new
+        hash: 0a2ab9fc4f319a9cd267034f5ed7c8a479f0f211f6e438e521782f912712259b
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Install writes the plugin and status reports it
+        name: Status
+        class: new
+        hash: 95107b0813fdee7aa4f0c83403bc9206ac9ffacd50147b71db90b6e689ba464c
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Install writes the plugin and status reports it
+        name: Turned off in the config
+        class: new
+        hash: dfe715624826e172ac1ffc68b9afc7cdcb4a50aaa2dc05c62db932fe6c05f182
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: Install writes the plugin and status reports it
+        name: Off switches that cannot be told
+        class: new
+        hash: 091fd2e7ab209b90b7caf4ad25204033e3f71e14459807e11245f3509d45f758
+        red: true
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin file and the opencode config are protected
+        name: Edits through a tool call
+        class: new
+        hash: 28aeb6bd4a407fb21ce390929a24b707c63479cd1e835668f32102581aa289fa
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin file and the opencode config are protected
+        name: Edits that keep the plugin
+        class: new
+        hash: 7258cc62a9c833a927468da79414d9b773eb4a26f0208aaf0f1d3abe6ebea0d6
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin file and the opencode config are protected
+        name: The guard
+        class: new
+        hash: 1d5aabeca7ddc6ebc35eaaa1970048c59ba810f1c46a7879301bc150e5f62093
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin file and the opencode config are protected
+        name: A config or plugin in a subfolder
+        class: new
+        hash: b29d78f8214c5166be40a5f2645923c7e5e188c2c2a727d1f7aa201912e0d7f6
+        red: true
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The plugin file and the opencode config are protected
+        name: The guard reads every folder
+        class: new
+        hash: 5058bf033b25b5dce6df4a20636681b13ab7c68ff750d66732e2bf8b455b1014
+        red: true
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The spec skill is where opencode reads skills
+        name: Install and status
+        class: new
+        hash: 225712126d527e15cead59956125e2eafa61dfe62ffe1a1eed953ece7cab38f1
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The spec skill is where opencode reads skills
+        name: The same bytes as Claude Code's skill
+        class: new
+        hash: dcf4f71be03db232746b63cb84a9e0f6fc67caf2645f149aebf410a612d1bfad
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: One real opencode session is on record
+        name: The record
+        class: new
+        hash: c9b87c31277381a19f348aecbe7c07f18555118e52958e9181c1c733fbd572ba
+        red: false
+      - capability: opencode-adapter
+        kind: scenario
+        criterion: The documentation names opencode and its limits
+        name: The pages
+        class: new
+        hash: 021dae17d1a39c1f7530699b0d78456d297dc45975ee9de963da868e32be552b
+        red: false
+      - capability: opencode-adapter
+        kind: constraint
+        criterion: null
+        name: Same rules, one source
+        class: new
+        hash: 410781e26c24fefd84b008563498f08e80cb323000a6b8484803f0ac5dbc1305
+        red: false
+      - capability: opencode-adapter
+        kind: constraint
+        criterion: null
+        name: Fails closed
+        class: new
+        hash: 85ecfe6456c630f4978bbfa496fc65972b96147a114a5332c98337ebfc192531
+        red: false
+      - capability: opencode-adapter
+        kind: constraint
+        criterion: null
+        name: Tests need no opencode
+        class: new
+        hash: 09604c99fe26cf8a35371da657c1fe60a6b43ad2cdc2b1d4cb11a382008fb1d3
+        red: false
+      - capability: opencode-adapter
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 2875716c87d58a3aee7d3cd016ab3195ceca1ec182580dd46e11cc04c8fba285
+        red: true
