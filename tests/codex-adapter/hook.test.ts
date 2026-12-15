@@ -46,9 +46,9 @@ test('a shell command gets the answer Claude Code gives', () => {
   ];
   let refused = 0;
   for (const command of commands) {
-    const codex = codexBash(root, command);
-    expect(codex, command).toBe(claudeBash(root, command));
-    if (codex !== null) refused++;
+    const answer = codexBash(root, command);
+    expect(answer, command).toBe(claudeBash(root, command));
+    if (answer !== null) refused++;
   }
   expect(refused).toBe(11);
   expect(codexBash(root, 'ivk approve demo')).toMatch(/Rule 1 in AGENTS\.md/);
@@ -83,14 +83,14 @@ test('a patch gets the answer Claude Code gives for the same file and text', () 
   for (const [path, text] of written) {
     const before = read(root, path);
     const patch = before === '' && !path.endsWith('ledger.jsonl') ? addPatch(path, text) : updatePatch(path, before, text);
-    const codex = codexPatch(root, patch);
-    expect(codex, path).toBe(claudeWrite(root, path, text));
-    if (codex !== null) refused++;
+    const answer = codexPatch(root, patch);
+    expect(answer, path).toBe(claudeWrite(root, path, text));
+    if (answer !== null) refused++;
   }
   expect(refused).toBe(8);
   for (const path of ['ivk/ledger.jsonl', '.claude/settings.json', codex.HOOKS, 'ivk/changes/demo/intents/cap/intent.md', 'src/a.ts']) {
-    const codex = codexPatch(root, deletePatch(path));
-    expect(codex, path).toBe(checkWrite(root, path, null, { rules: 'AGENTS.md' }));
+    const answer = codexPatch(root, deletePatch(path));
+    expect(answer, path).toBe(checkWrite(root, path, null, { rules: 'AGENTS.md' }));
   }
   expect(codexPatch(root, deletePatch('src/a.ts'))).toBeNull();
 });
@@ -138,11 +138,14 @@ test("patch paths are resolved against the session's folder", () => {
 
 test('a hook failure reads the same in both adapters', () => {
   const root = approvedProject();
-  const codex = codex.check({ cwd: root, tool_name: 'Bash', tool_input: {} });
+  const answer = codex.check({ cwd: root, tool_name: 'Bash', tool_input: {} });
   const claude = claudeCheck({ tool_name: 'Bash', tool_input: {} }, root);
-  expect(codex).toBe(claude);
-  expect(codex).toMatch(FAILED);
-  expect(codex).toMatch(NOT_A_RULE);
+  expect(answer).toBe(claude);
+  expect(answer).toMatch(FAILED);
+  expect(answer).toMatch(NOT_A_RULE);
+  const notJson = codex.events['pre-tool-use']('not json', {}, root);
+  expect(notJson.exitCode).toBe(2);
+  expect(notJson.stderr).toMatch(FAILED);
 });
 
 test('a failure while deciding refuses the call', () => {
@@ -150,9 +153,11 @@ test('a failure while deciding refuses the call', () => {
   // A change.yaml that is a folder: reading it throws while the rules decide.
   rmSync(join(root, 'ivk/changes/open/change.yaml'));
   mkdirSync(join(root, 'ivk/changes/open/change.yaml'));
-  const r = codexPatch(root, addPatch('ivk/changes/open/intents/cap/x.md', 'x\n'));
-  expect(r).toMatch(/failed while checking this call/);
-  expect(r).toMatch(NOT_A_RULE);
+  const input = { cwd: root, tool_name: 'apply_patch', tool_input: { command: addPatch('ivk/changes/open/intents/cap/x.md', 'x\n') } };
+  const r = codex.events['pre-tool-use'](JSON.stringify(input), {}, root);
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/failed while checking this call/);
+  expect(r.stderr).toMatch(NOT_A_RULE);
 });
 
 test('a change that weakens a Codex hook is refused', () => {
@@ -161,8 +166,9 @@ test('a change that weakens a Codex hook is refused', () => {
   const hooks = JSON.parse(hooksText);
   const narrowed = JSON.parse(hooksText);
   narrowed.hooks.PreToolUse[0].matcher = '^Bash$';
-  const swapped = hooksText.replace(/"command": "[^"]*hook codex pre-tool-use"/, '"command": "true hook codex pre-tool-use"');
-  expect(swapped).not.toBe(hooksText);
+  const swappedHooks = JSON.parse(hooksText);
+  swappedHooks.hooks.PreToolUse[0].hooks[0].command = 'true hook codex pre-tool-use';
+  const swapped = `${JSON.stringify(swappedHooks, null, 2)}\n`;
   delete hooks.hooks.PreToolUse;
   const weakenings: Array<[string, string]> = [
     [codex.HOOKS, `${JSON.stringify(hooks, null, 2)}\n`],

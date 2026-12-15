@@ -76,6 +76,8 @@ export interface HarnessAdapter {
    * place for skills.
    */
   skillFile?(skill: Skill, mark: string): { path: string; text: string };
+  /** Lines `hooks status` prints for this harness, such as what it cannot see in the harness's own state. */
+  statusNotes?: string[];
 }
 
 /** The package's `adapters/` folder, beside `src/` and `dist/`. */

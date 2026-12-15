@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { adapters } from '../hooks/harness.js';
 import { hookStates, installHooks, type InstallOptions } from '../hooks/installed.js';
 import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
 
@@ -60,6 +61,8 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
       return `${h.id.padEnd(width)}  ${state}  (${h.file})`;
     });
     if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
+    // What each listed harness's hooks cannot show, such as whether the harness trusts them.
+    lines.push(...adapters().filter((a) => hooks.some((h) => h.id.startsWith(`${a.name} `))).flatMap((a) => a.statusNotes ?? []));
     if (local) lines.push(LOCAL_ONLY_NOTE);
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });
