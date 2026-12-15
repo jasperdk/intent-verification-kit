@@ -93,6 +93,32 @@ describe('install and status', () => {
     expect(only('opencode.json', '{ "plugins": ["acme", { "package": "x" }] }')).toBe(false);
     expect(pluginOff({})).toBe(false);
   });
+
+  test('a config or plugin that may turn the plugin off reads as off', async () => {
+    const { pluginOff } = await oc();
+    const only = (file: string, text: string) => pluginOff({ [file]: text });
+    const declares = (id: string) => `export default { id: "${id}", setup() {} };\n`;
+    // An environment value is put into the text before it is parsed, wherever it stands.
+    expect(only('opencode.json', '{ "model": "{env:MODEL}" }')).toBe(true);
+    expect(only('opencode.jsonc', '// {env:NOTE}\n{ "model": "x" }\n')).toBe(true);
+    // A file's text stands in a string: it decides in a plugins entry or a top-level key.
+    expect(only('opencode.json', '{ "plugins": ["{file:./list.txt}"] }')).toBe(true);
+    expect(only('opencode.json', '{ "{file:./key.txt}": [] }')).toBe(true);
+    expect(only('opencode.json', '{ "model": "{file:./model.txt}" }')).toBe(false);
+    // Object entries naming the plugin or its file, and policies about plugins.
+    expect(only('opencode.json', '{ "plugins": [{ "package": "intent-verification-kit" }] }')).toBe(true);
+    expect(only('opencode.json', '{ "plugins": [{ "package": "./.opencode/plugins/ivk.js", "options": {} }] }')).toBe(true);
+    expect(only('opencode.json', '{ "policies": [{ "action": "plugin.use", "effect": "deny", "resource": "*" }] }')).toBe(true);
+    expect(only('opencode.json', '{ "policies": [{ "action": "provider.use", "effect": "deny", "resource": "x" }] }')).toBe(false);
+    // Another plugin file with the plugin's id leaves only one of the two running.
+    expect(only('.opencode/plugin/a.js', declares('intent-verification-kit'))).toBe(true);
+    expect(only('sub/.opencode/plugins/a.js', declares('intent-verification-kit'))).toBe(true);
+    expect(only('.opencode/plugins/b.js', declares('acme'))).toBe(false);
+    // A config in a subfolder, for a session started there.
+    expect(only('sub/opencode.json', '{ "plugins": ["-*"] }')).toBe(true);
+    expect(only('sub/.opencode/opencode.jsonc', '{ "plugins": ["-intent-verification-kit"] }')).toBe(true);
+    expect(only('sub/opencode.json', '{ "model": "x" }')).toBe(false);
+  });
 });
 
 test('the guard reports a weakened opencode plugin', () => {
@@ -112,4 +138,24 @@ test('the guard reports a weakened opencode plugin', () => {
     'opencode.json': '{ "plugins": ["-intent-verification-kit"] }\n',
   });
   expect(guard({ base, head }).violations.join('\n')).toMatch(/opencode pre-tool-use/);
+});
+
+test('the guard reports a subfolder config or plugin that turns the plugin off', () => {
+  const head = fresh();
+  expect(cli(head, ['hooks', 'install']).exitCode).toBe(0);
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  keep(base);
+  cpSync(head, base, { recursive: true });
+  expect(guard({ base, head }).violations).toEqual([]);
+
+  write(head, { 'sub/.opencode/opencode.json': '{ "plugins": ["-*"] }\n' });
+  expect(guard({ base, head }).violations.join('\n')).toMatch(/opencode pre-tool-use/);
+  rmSync(join(head, 'sub'), { recursive: true });
+
+  write(head, { 'sub/.opencode/plugins/a.js': 'export default { id: "intent-verification-kit", setup() {} };\n' });
+  expect(guard({ base, head }).violations.join('\n')).toMatch(/opencode pre-tool-use/);
+  rmSync(join(head, 'sub'), { recursive: true });
+
+  write(head, { 'sub/.opencode/plugins/b.js': 'export default { id: "acme", setup() {} };\n' });
+  expect(guard({ base, head }).violations).toEqual([]);
 });

@@ -1,12 +1,12 @@
 // opencode-adapter: `ivk hook opencode pre-tool-use` gives the Claude Code hook's answer for
 // the same command, or the same file and the text it would be left with.
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 import { check as claude, events as claudeEvents } from '../../adapters/claude-code/index.mjs';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { REPO } from '../helpers/build.js';
-import { approveIntentAs } from '../helpers/cli.js';
+import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, write } from '../helpers/project.js';
 import { DIR, fresh, ID, oc, PLUGIN, withPlugin } from './helpers.js';
 
@@ -255,6 +255,22 @@ describe('edit, write and patch', () => {
     ).toMatch(/ledger/);
     expect(check({ tool: 'write', input: { path: 'app.ts', content: 'x' }, directory }, root)).toBeNull();
   });
+
+  test('path forms opencode resolves are judged where they land', async () => {
+    const { check } = await oc();
+    const root = await full();
+    const home = process.env.HOME;
+    process.env.HOME = dirname(root);
+    try {
+      const put = (path: string) => check({ tool: 'write', input: { path, content: 'x' }, directory: root }, root);
+      expect(put(`~/${basename(root)}/ivk/ledger.jsonl`)).toMatch(/ledger/);
+      expect(put(`local:${join(root, 'ivk/ledger.jsonl')}`)).toMatch(/ledger/);
+      expect(put('gpu:/work/notes.md')).toMatch(UNREADABLE);
+      expect(put('notes:draft.md')).toBeNull();
+    } finally {
+      process.env.HOME = home;
+    }
+  });
 });
 
 describe('other tools', () => {
@@ -458,5 +474,31 @@ describe('the plugin file and the opencode config', () => {
         after,
       ).toBeNull();
     }
+  });
+});
+
+describe('subfolders', () => {
+  test('a config or plugin in a subfolder that turns the plugin off is refused', async () => {
+    const { check } = await oc();
+    const root = await full();
+    const declares = (id: string) => `export default { id: "${id}", setup() {} };\n`;
+    const writes: Array<[string, string]> = [
+      ['sub/opencode.json', '{ "plugins": ["-*"] }\n'],
+      ['sub/.opencode/opencode.jsonc', '{ "plugins": ["-intent-verification-kit"] }\n'],
+      ['sub/.opencode/plugins/a.js', declares('intent-verification-kit')],
+      ['.opencode/plugin/a.js', declares('intent-verification-kit')],
+    ];
+    const ask = (file: string, content: string) => [
+      check({ tool: 'write', input: { path: join(root, file), content }, directory: root }, root),
+      claude({ tool_name: 'Write', tool_input: { file_path: join(root, file), content } }, root),
+    ];
+    for (const [file, content] of writes) {
+      for (const answer of ask(file, content)) expect(answer, file).toMatch(/Intent Verification Kit's hooks/);
+    }
+    for (const answer of ask('sub/.opencode/plugins/b.js', declares('acme'))) expect(answer).toBeNull();
+
+    write(root, { 'sub/opencode.json': '{ "plugins": ["-*"] }\n' });
+    const status = cli(root, ['hooks', 'status']);
+    expect(status.stdout.split('\n').find((l) => l.startsWith('opencode pre-tool-use'))).toMatch(/disabled/);
   });
 });

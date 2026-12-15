@@ -30,7 +30,10 @@ Serves: The tool-call check refuses what the rules refuse, Every tool that names
 For an opencode `edit` or `write` call, and for every file a `patch` call adds, updates, moves
 or deletes, the hook SHALL ask the rules about that path with the text the file would hold
 afterwards (none for a deleted file or the old path of a moved one), and SHALL refuse the
-call, with the Claude Code hook's message, when any of them is refused.
+call, with the Claude Code hook's message, when any of them is refused. A path SHALL be read
+where opencode puts it: `~` and `~/` stand for the home folder, a `local:` prefix for this
+machine, and a path that names another machine or environment is refused as one the hook
+cannot tell.
 
 #### Scenario: Protected files
 - GIVEN a change with an approval, the ledger, a canonical intent, the archive, a `loop.yaml`, the hook files and an open change's `change.yaml`
@@ -61,6 +64,12 @@ call, with the Claude Code hook's message, when any of them is refused.
 - WHEN an `edit` names `../ivk/ledger.jsonl` and a `write` names the ledger by its absolute path
 - THEN both are refused naming the ledger
 - CHECK: `npx vitest run tests/opencode-adapter/hook.test.ts -t "paths are resolved against the session's location"`
+
+#### Scenario: Path forms opencode resolves
+- GIVEN a project inside the home folder
+- WHEN a `write` names the ledger as `~/…`, as `local:` with its absolute path, and a file under another machine's prefix, and a `write` names `notes:draft.md`, a plain file name with a colon
+- THEN the first two are refused naming the ledger, the third is refused as a path the hook cannot tell, and the last passes
+- CHECK: `npx vitest run tests/opencode-adapter/hook.test.ts -t "path forms opencode resolves are judged where they land"`
 
 #### Scenario: The text a patch leaves
 - GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, carry an `*** Environment ID:` line, differ from the file only in trailing or surrounding whitespace or in Unicode punctuation, insert with no old lines, move, delete, and come wrapped in a here-document
@@ -160,7 +169,8 @@ exactly `npm ci`.
 Serves: Install and status cover opencode, No stop check, and that is said
 For a project that chooses opencode, `ivk hooks install` SHALL write `.opencode/plugins/ivk.js`
 and change nothing on a second run, and `ivk hooks status` SHALL list one opencode hook,
-`opencode pre-tool-use`, as current, out of date, disabled or missing, and no stop hook.
+`opencode pre-tool-use`, as current, out of date, disabled or missing, and no stop hook. Where
+what a config or another plugin does to the plugin cannot be told, it SHALL read as disabled.
 
 #### Scenario: Install, then again
 - GIVEN a project choosing opencode without the plugin
@@ -186,11 +196,18 @@ and change nothing on a second run, and `ivk hooks status` SHALL list one openco
 - THEN it is off, off, off, on, read through the comments, decided by the later file, and off
 - CHECK: `npx vitest run tests/opencode-adapter/install.test.ts -t "the config turns the plugin off as opencode reads it"`
 
+#### Scenario: Off switches that cannot be told
+- GIVEN a config with an environment substitution anywhere, a file substitution in a `plugins` entry or a top-level key, an object `plugins` entry naming the plugin, or a `policies` statement about plugins; and another plugin file that declares the plugin's id
+- WHEN whether the plugin is off is read
+- THEN each reads as off, while a file substitution in another value and a plugin file with another id leave it on
+- CHECK: `npx vitest run tests/opencode-adapter/install.test.ts -t "a config or plugin that may turn the plugin off reads as off"`
+
 ### Criterion: The plugin file and the opencode config are protected
 Serves: Install and status cover opencode
 The tool-call hooks of every harness SHALL refuse, and the guard SHALL report, a change that
 removes or alters the plugin file, or an edit of an opencode config file that turns the plugin
-off; an edit of the config that leaves the plugin on SHALL pass.
+off; an edit of the config that leaves the plugin on SHALL pass. This SHALL hold for every
+config file and plugin folder opencode reads in the project, in any folder of it.
 
 #### Scenario: Edits through a tool call
 - GIVEN a project with the plugin installed
@@ -209,6 +226,18 @@ off; an edit of the config that leaves the plugin on SHALL pass.
 - WHEN a branch removes the plugin file, and another turns it off in `opencode.json`
 - THEN the guard reports each as a weakened hook and fails
 - CHECK: `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a weakened opencode plugin"`
+
+#### Scenario: A config or plugin in a subfolder
+- GIVEN a project with the plugin installed
+- WHEN an agent of opencode or Claude Code writes `-*` into `opencode.json` or `.opencode/opencode.jsonc` of a subfolder, or a plugin file that declares the plugin's id into a subfolder's `.opencode/plugins/` or the project's `.opencode/plugin/`, and writes a plugin file with another id there
+- THEN the first ones are refused naming Intent Verification Kit's hooks and the last passes; `hooks status` reports the plugin disabled while such a file is there
+- CHECK: `npx vitest run tests/opencode-adapter/hook.test.ts -t "a config or plugin in a subfolder that turns the plugin off is refused"`
+
+#### Scenario: The guard reads every folder
+- GIVEN a base with the plugin installed
+- WHEN a branch adds a subfolder config that turns the plugin off, and another a plugin file in a subfolder that declares its id
+- THEN the guard reports each as a weakened hook and fails
+- CHECK: `npx vitest run tests/opencode-adapter/install.test.ts -t "the guard reports a subfolder config or plugin that turns the plugin off"`
 
 ### Criterion: The spec skill is where opencode reads skills
 Serves: The spec skill reaches opencode
@@ -309,3 +338,12 @@ exist.
 ### Assumption: The plugin's id
 The plugin's id is `intent-verification-kit`. It is what a config would name to turn the
 plugin off, so the check for "turned off" looks for that id and the wildcards that cover it.
+
+### Assumption: What opencode 2.5.1 reads, from its source
+opencode reads `opencode.json(c)` in every folder from the session's folder up, then
+`opencode.json(c)` in each `.opencode/` folder on the way, and loads plugins from the
+`plugin/` and `plugins/` folders of each `.opencode/` folder. It substitutes environment
+values into the config text before it parses it, a config's `policies` can deny a plugin,
+and two plugins with one id leave only the first. Where the hook cannot tell what such a
+form does, it reads it as turning the plugin off, the side that fails closed. Folders above
+the project, like the global config, are outside it.
