@@ -23,6 +23,8 @@ import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
 import { LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_FILE } from './launcher.mjs';
 
 export const name = 'claude-code';
+/** Chosen when a project names no harness in ivk/config.yaml (harness-choice). */
+export const byDefault = true;
 export const SETTINGS = '.claude/settings.json';
 export const LOCAL_SETTINGS = '.claude/settings.local.json';
 /** The tools that run a command line: their `command` is checked as a shell command. */
