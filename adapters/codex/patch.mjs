@@ -128,9 +128,11 @@ export function parsePatch(text) {
 }
 
 /**
- * Where `pattern` starts in `lines` at or after `from`, as Codex looks for it: exactly,
- * then ignoring trailing whitespace, then ignoring surrounding whitespace. With `eof` it
- * is looked for at the end first. -1 when it is not there.
+ * Where `pattern` starts in `lines` at or after `from`, as Codex's `seek_sequence` looks for
+ * it: exactly, then ignoring trailing whitespace, then ignoring surrounding whitespace. With
+ * `eof` every pass looks at the end only, whatever `from` is. -1 when it is not there.
+ * Codex has a last pass that also treats look-alike punctuation as equal; without it a hunk
+ * only that pass places does not fit here, which refuses where the text is needed.
  * @param {string[]} lines @param {string[]} pattern @param {number} from @param {boolean} eof
  */
 function seek(lines, pattern, from, eof) {
@@ -139,10 +141,9 @@ function seek(lines, pattern, from, eof) {
   /** @type {Array<(s: string) => string>} */
   const ways = [(s) => s, (s) => s.trimEnd(), (s) => s.trim()];
   const last = lines.length - pattern.length;
+  const start = eof ? last : from;
   for (const norm of ways) {
-    const fits = (/** @type {number} */ at) => pattern.every((p, k) => norm(lines[at + k]) === norm(p));
-    if (eof && last >= from && fits(last)) return last;
-    for (let at = from; at <= last; at++) if (fits(at)) return at;
+    for (let at = start; at <= last; at++) if (pattern.every((p, k) => norm(lines[at + k]) === norm(p))) return at;
   }
   return -1;
 }
