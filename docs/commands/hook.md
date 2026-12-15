@@ -32,7 +32,9 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   shell command by the same rules as Claude Code's, with the same message. An `apply_patch`
   call is read file by file: every file the patch adds, updates, moves or deletes is asked
   about with the text it would hold afterwards (none for a deleted file or the old path of a
-  moved one), and one refused file refuses the patch. Paths are relative to the session's
+  moved one), and one refused file refuses the patch. The patch is played through in order, as
+  Codex applies it: each operation is judged on what the earlier ones left, so a file changed and
+  then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
   `cwd`, as Codex reads them. Input it cannot read (not JSON, no tool name, a call without a
   string `command`, text that is not a patch, a hunk that does not fit a file whose text the
   rules need) and a failure while it decides are exit `2`, with the message of a hook that

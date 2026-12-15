@@ -70,7 +70,11 @@ or exit `0` with nothing.
   an updated file its present text with every hunk applied; a moved file `null` at the old
   path and the updated text at the new. The text is worked out only where `needsText` asks
   for it, as in the Claude Code adapter; for every other file the path is judged alone. The
-  first refusal is the answer.
+  first refusal is the answer. The operations are played through in order, as Codex applies
+  them: a map of what the patch has written so far is read before the disk, so an operation
+  is judged on what the earlier ones left (a file changed and then moved onto `change.yaml` is
+  judged by the text it arrives with). A file a hunk did not fit holds text that cannot be
+  told, and a later write of it where the rules need the text is refused as a hook failure.
 - **Unreadable.** No JSON object, no tool name, a `Bash` or `apply_patch` call without a
   string `command`, or a patch that is not a patch (no `*** Begin Patch` … `*** End Patch`,
   an unknown file line, a hunk line that is not ` `, `-` or `+`) is refused with the

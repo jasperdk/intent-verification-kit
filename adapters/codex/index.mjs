@@ -119,8 +119,13 @@ function textOf(abs) {
   return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
+/** A file's text that cannot be told: a hunk of the patch did not fit it. */
+const UNKNOWN = Symbol('unknown');
+
 /**
  * Check a patch: every file it touches, with the text it leaves where the rules need it.
+ * Codex applies a patch's operations in order, each on what the earlier ones left, so the
+ * patch is played through in order: what it has written so far is read before the disk.
  * @param {string} patch @param {string} cwd the session's folder, which the patch's paths are relative to
  * @param {string} root @param {{ rules: string }} rules
  * @returns {string | null}
@@ -128,32 +133,44 @@ function textOf(abs) {
 function checkPatch(patch, cwd, root, rules) {
   const parsed = parsePatch(patch);
   if ('error' in parsed) return unreadable(`the patch cannot be read: ${parsed.error}`);
-  const at = (/** @type {string} */ path) => (isAbsolute(path) ? path : resolve(cwd, path));
+  const at = (/** @type {string} */ path) => (isAbsolute(path) ? resolve(path) : resolve(cwd, path));
+  /** What the patch has left in each file so far: text, null when removed, UNKNOWN when it cannot be told. */
+  /** @type {Map<string, string | null | typeof UNKNOWN>} */
+  const written = new Map();
+  const now = (/** @type {string} */ abs) => (written.has(abs) ? written.get(abs) : textOf(abs));
+  /** The text a write leaves, as the rules take it: undefined where they do not need it. */
+  const leaves = (/** @type {string} */ abs, /** @type {string | typeof UNKNOWN} */ text) =>
+    needsText(root, abs) && text !== UNKNOWN ? text : undefined;
   for (const file of parsed.files) {
     const abs = at(file.path);
     if (file.op === 'add') {
-      const refusal = checkWrite(root, abs, needsText(root, abs) ? file.text : undefined, rules);
+      const refusal = checkWrite(root, abs, leaves(abs, file.text), rules);
       if (refusal) return refusal;
+      written.set(abs, file.text);
       continue;
     }
     if (file.op === 'delete') {
       const refusal = checkWrite(root, abs, null, rules);
       if (refusal) return refusal;
+      written.set(abs, null);
       continue;
     }
     const target = file.moveTo === null ? abs : at(file.moveTo);
-    const textNeeded = needsText(root, abs) || needsText(root, target);
-    const after = textNeeded ? applyHunks(textOf(abs), file.hunks) : undefined;
-    if (after === null) return unreadable(`the patch does not fit ${file.path}, so what it leaves there cannot be told`);
-    if (file.moveTo === null) {
-      const refusal = checkWrite(root, abs, needsText(root, abs) ? after : undefined, rules);
-      if (refusal) return refusal;
-      continue;
+    const base = now(abs);
+    const applied = base === UNKNOWN ? null : applyHunks(base ?? '', file.hunks);
+    /** @type {string | typeof UNKNOWN} */
+    const after = applied === null ? UNKNOWN : applied;
+    if (after === UNKNOWN && (needsText(root, abs) || needsText(root, target))) {
+      return unreadable(`the patch does not fit ${file.path}, so what it leaves there cannot be told`);
     }
-    const from = checkWrite(root, abs, null, rules);
-    if (from) return from;
-    const to = checkWrite(root, target, needsText(root, target) ? after : undefined, rules);
-    if (to) return to;
+    if (file.moveTo !== null) {
+      const from = checkWrite(root, abs, null, rules);
+      if (from) return from;
+      written.set(abs, null);
+    }
+    const refusal = checkWrite(root, target, leaves(target, after), rules);
+    if (refusal) return refusal;
+    written.set(target, after);
   }
   return null;
 }
