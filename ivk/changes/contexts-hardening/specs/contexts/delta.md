@@ -51,6 +51,12 @@ Serves: Undo keeps the default branch's records in a context
 - THEN it exits `1`, names the file, and the file is unchanged
 - CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"`
 
+#### Scenario: An archive of a rule set is taken back
+- GIVEN an unmerged archive of a change that publishes a rule set, of the project or of a context
+- WHEN the agent runs archive with `--undo`
+- THEN it exits `0`, the rule set is as it was before, and the change is open again
+- CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"`
+
 ### Criterion: Archive refuses an invalid context file
 Serves: Archive refuses an invalid context file
 `ivk archive` SHALL refuse a change that holds a context file on which `ivk validate` reports an error, such as one under a name that is not a context name or one without its Paths or Language, and write nothing.
