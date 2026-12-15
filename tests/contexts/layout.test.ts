@@ -19,7 +19,7 @@ test('a capability in a context is shown and its checks run', () => {
   const root = project({ ...context('billing'), ...inContext('billing', 'invoices'), ...change('c1', 'capabilities: [invoices]\n') });
   const show = runShow({ cwd: root, name: 'invoices' });
   expect(show.exitCode, show.stderr).toBe(0);
-  expect(show.stdout).toContain('Something is true.');
+  expect(show.stdout).toContain('Outcome: O');
 
   approveIntentAs(root, 'c1');
   const ran: string[] = [];

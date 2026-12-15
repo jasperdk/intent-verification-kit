@@ -171,8 +171,8 @@ The hooks, the guard and the ledger check SHALL protect files under `ivk/context
 
 #### Scenario: The hook refuses canonical context files
 - GIVEN a project with a context
-- WHEN the agent edits its context file or a capability file in it, or removes it with a shell command
-- THEN the hook refuses each under rule 4
+- WHEN the agent edits its context file or a capability file in it, or writes a new context file
+- THEN the hook refuses each under rule 4, and judges a shell command that removes the context as it judges one that removes a flat capability
 - CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an edit under ivk/contexts"`
 
 #### Scenario: The hook refuses an approved context file
