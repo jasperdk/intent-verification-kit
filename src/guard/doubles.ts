@@ -30,9 +30,16 @@ function withFolders(paths: readonly string[]): Set<string> {
  * The doubles a pull request adds: each added path, and the path it doubles. A part of it
  * that is new is a double when it folds to the same as a different entry of the base and
  * either is protected, or a protected path lies under that entry; or when the path, once
- * folded, lies in a protected place where the path as written does not.
+ * folded, lies in a protected place where the path as written does not. A path that, once
+ * folded, lies in one of the `exact` folders but is not written so is a double of it even
+ * when the base has no such folder.
  */
-export function doubles(base: readonly string[], head: readonly string[], isProtected: (path: string) => boolean): Array<{ path: string; of: string }> {
+export function doubles(
+  base: readonly string[],
+  head: readonly string[],
+  isProtected: (path: string) => boolean,
+  exact: readonly string[] = [],
+): Array<{ path: string; of: string }> {
   const before = withFolders(base);
   const byFold = new Map<string, string[]>();
   for (const entry of before) byFold.set(fold(entry), [...(byFold.get(fold(entry)) ?? []), entry]);
@@ -41,6 +48,12 @@ export function doubles(base: readonly string[], head: readonly string[], isProt
   const found: Array<{ path: string; of: string }> = [];
   for (const path of head) {
     if (before.has(path)) continue;
+    // A folder that must be written exactly is a double whether or not the base holds it (contexts-hardening).
+    const folder = exact.find((f) => fold(path).startsWith(`${fold(f)}/`) && !path.startsWith(`${f}/`));
+    if (folder !== undefined) {
+      found.push({ path, of: `${folder}/${path.slice(folder.length + 1)}` });
+      continue;
+    }
     const parts = path.split('/');
     for (let i = 1; i <= parts.length; i++) {
       const part = parts.slice(0, i).join('/');

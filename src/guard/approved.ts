@@ -1,4 +1,3 @@
-import { ruleSetLabel } from '../rules/sets.js';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -87,7 +86,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
     // After a change that could not be judged, what the canonical files should be is not known.
     if (judged) {
       found.push(...differences(bench, head, [...touched].sort(), [...planned].sort(), archived.map(({ id }) => id).join(', ')));
-      found.push(...writtenByNone(base, head, touched, planned, foreign));
+      found.push(...writtenByNone(bench, base, head, touched, planned, foreign));
     }
   } finally {
     rmSync(bench, { recursive: true, force: true });
@@ -246,10 +245,19 @@ function canonicalTree(root: string): string[] {
 /**
  * The files under `ivk/intents` and `ivk/contexts` that changed although no archive writes them. Rule C
  * goes by the names in an archive folder and so lets a file through that only looks like
- * one an archive writes; here the capabilities come from what the archives wrote.
+ * one an archive writes; here the capabilities come from what the archives wrote, at the
+ * place each lives on the bench.
  */
-function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, planned: ReadonlySet<string>, foreign: readonly string[]): string[] {
-  const written = new Set([...[...touched].flatMap((capability) => CANONICAL.map((name) => `${ruleSetLabel(capability) ?? `${INTENTS}/${capability}`}/${name}`)), ...planned]);
+function writtenByNone(
+  bench: string,
+  base: string,
+  head: string,
+  touched: ReadonlySet<string>,
+  planned: ReadonlySet<string>,
+  foreign: readonly string[],
+): string[] {
+  // Each capability where it lives once the archives are published, never another place of the same name (contexts-hardening).
+  const written = new Set([...[...touched].flatMap((capability) => CANONICAL.map((name) => `${canonicalLabel(bench, capability)}/${name}`)), ...planned]);
   return [...new Set([...canonicalTree(base), ...canonicalTree(head)])]
     .filter((path) => !written.has(path) && !foreign.includes(path) && fingerprint(base, path) !== fingerprint(head, path))
     .sort()

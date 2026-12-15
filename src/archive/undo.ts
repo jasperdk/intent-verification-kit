@@ -1,6 +1,6 @@
 import { recordPathOf } from '../decision/protect.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { canonicalPathOf } from '../context/layout.js';
+import { canonicalLabel, canonicalPathOf } from '../context/layout.js';
 import { planPaths, type PublishPlan, removeAndPrune } from './plan.js';
 import { dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
@@ -162,7 +162,10 @@ export function undoArchive(root: string, id: string): UndoResult {
   const kept: Array<{ path: string; was: Kept }> =
     before.paths !== undefined
       ? Object.entries(before.paths).map(([path, was]) => ({ path, was: was ?? null }))
-      : before.capabilities.flatMap(({ capability, files }) => FILES.map((name) => ({ path: `ivk/intents/${capability}/${name}`, was: files[name] ?? null })));
+      : before.capabilities.flatMap(({ capability, files }) =>
+          // Where the capability lives now, as the write below uses (contexts-hardening).
+          FILES.map((name) => ({ path: `${canonicalLabel(root, capability)}/${name}`, was: files[name] ?? null })),
+        );
   for (const { path, was } of kept) {
     if (!isProjectPath(path)) return refuse(`${BEFORE} names ${path}, which is not a canonical file`);
     const now = readBytesIfExists(join(root, path));

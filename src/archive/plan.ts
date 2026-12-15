@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import type { MergedCapability } from '../change/capabilities.js';
 import { changeContextFiles } from '../change/hashes.js';
 import { type Change, readBytesIfExists } from '../change/load.js';
+import { changeContextErrors } from '../context/checks.js';
 import { CONTEXT_FILE } from '../context/context-file.js';
 import { CANONICAL_FILES, contextLabel, contextNames, folderLabel, placeLabel, placesOf } from '../context/layout.js';
 import type { Risk } from '../intent/types.js';
@@ -41,13 +42,16 @@ function placeNow(root: string, capability: string): string | null | undefined {
 }
 
 /**
- * Why a change's places cannot be published, as refusals: a `place:` to a context neither
+ * Why a change's places cannot be published, as refusals: a context file the change supplies
+ * that `validate` reports an error on (contexts-hardening), a `place:` to a context neither
  * the project nor the change has, of a capability that is neither canonical nor in the
  * change, and a capability that lives in two places. Reads only.
  */
 export function placeRefusals(change: Change, intents: ReadonlySet<string>): string[] {
   const known = new Set([...contextNames(change.root), ...changeContextFiles(change).map((c) => c.context)]);
-  const refusals: string[] = [];
+  const refusals: string[] = changeContextErrors(change.root, change.id).flatMap(({ path, issues }) =>
+    issues.map((i) => `${path}: ${i.message} (validate: ${i.code})`),
+  );
   for (const [capability, context] of Object.entries(placeOf(change))) {
     if (context !== null && !known.has(context)) {
       refusals.push(`place: "${capability}" goes to the context "${context}", which neither the project nor the change has (${contextLabel(context)}/${CONTEXT_FILE})`);
