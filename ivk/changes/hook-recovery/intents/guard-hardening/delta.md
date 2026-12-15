@@ -21,7 +21,7 @@ the working hook allows too.
 When the hook's own code cannot be loaded, or loads and its rules fail while deciding,
 the hook lets the recovery commands through and refuses every other shell command and
 every edit. A hook that cannot read its input still refuses every call, the recovery
-commands included, because it cannot tell which command it is looking at.
+commands included.
 
 ### Outcome: The refusal names the fix
 The refusal of a hook whose code cannot load, or whose rules fail, says which of the
@@ -29,6 +29,10 @@ two happened, quotes the error, and lists the recovery commands exactly as they 
 with the route: look (`git status`, `git diff`), go back (`git merge --abort` or
 `git checkout -- <path>`), rebuild. The Stop hook in the same state lets the agent stop
 and prints the same text.
+
+### Outcome: The README and CLAUDE.md describe the exception
+`README.md` and `CLAUDE.md` say that the hook fails closed, that the recovery commands
+are the one exception while its code cannot load or its rules fail, and name each one.
 
 ## ADDED Outcomes
 
@@ -67,9 +71,9 @@ hook on purpose gains nothing but the recovery commands.
 ## ADDED Constraints
 
 ### Constraint: The recovery set trades reach for safety
-The set is small on purpose, and some failures stay a person's to repair: a broken merge
-that is already committed, an edit to the hook's own code that has to be corrected
-rather than restored, and an abort that git refuses. Edits stay refused while the hook cannot decide, and so do `git reset`,
-`git rebase --abort` and `git stash`. The price is an occasional person at the terminal;
-what it buys is that a hook which cannot check a call never passes one that could record
-a decision or change a protected file.
+The set is small on purpose, and some failures stay a person's to repair: a committed
+broken merge, an edit to the hook's code that must be corrected rather than restored,
+and an abort that git refuses. Edits, `git reset`, `git rebase --abort` and `git stash`
+stay refused. The price is an occasional person at the terminal; in return, a hook that
+cannot check a call never passes one that could record a decision or change a protected
+file.
