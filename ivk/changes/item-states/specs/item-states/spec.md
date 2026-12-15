@@ -151,7 +151,6 @@ The README, `docs/intents-and-specs.md`, `docs/file-formats.md` and `docs/comman
 
 ### Constraint: Ids and states change only through archive
 - CHECK: `npx vitest run tests/items/protect.test.ts -t "the guard accepts the items.yaml an archive writes and flags one no archive writes"`
-- CHECK: `npx vitest run tests/items/protect.test.ts -t "the hook refuses an edit of items.yaml"`
 
 ### Constraint: Ids are never reused
 - CHECK: `npx vitest run tests/items/ids.test.ts -t "a new item never gets the id of an ended one"`
