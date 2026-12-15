@@ -38,12 +38,18 @@ Serves: Undo keeps the default branch's records in a context
 - THEN it exits `1`, names the file, and the file is unchanged
 - CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"`
 
-### Criterion: Archive refuses an invalid context name
+### Criterion: Archive refuses an invalid context file
 Serves: Archive refuses an invalid context file
-`ivk archive` SHALL refuse a change that holds a context file under a name that is not a context name, and write nothing.
+`ivk archive` SHALL refuse a change that holds a context file on which `ivk validate` reports an error, such as one under a name that is not a context name or one without its Paths or Language, and write nothing.
 
 #### Scenario: A context file under an invalid name
 - GIVEN an approved and verified change whose `contexts/` holds a folder with a name that is not a context name
 - WHEN the agent runs archive
 - THEN it exits `1`, names the folder, and writes nothing to the canonical files or the ledger
 - CHECK: `npx vitest run tests/contexts/archive.test.ts -t "archive refuses a context file under an invalid name"`
+
+#### Scenario: An incomplete context file
+- GIVEN an approved and verified change whose context file has no Paths
+- WHEN the agent runs archive
+- THEN it exits `1`, names the file, and writes nothing to the canonical files or the ledger
+- CHECK: `npx vitest run tests/contexts/archive.test.ts -t "archive refuses an incomplete context file"`
