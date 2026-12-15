@@ -42,8 +42,11 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       );
     }
     const { root: head, folder: headFolder } = found;
+    // No system or user configuration: a filter or other program it defines would start on the
+    // pull request's files, and git is the only program the guard starts there (guard-low-points).
+    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
     const git = (...args: string[]) => {
-      const r = spawnSync('git', args, { cwd: head, encoding: 'utf8', maxBuffer: 1 << 30 });
+      const r = spawnSync('git', args, { cwd: head, encoding: 'utf8', maxBuffer: 1 << 30, env: gitEnv });
       if (r.error || r.status !== 0) throw new Error((r.stderr || r.error?.message || 'git failed').trim());
       return r.stdout.replace(/\n$/, '');
     };

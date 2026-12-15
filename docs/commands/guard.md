@@ -5,8 +5,11 @@ that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
 temporary git worktree that is removed again, and reports every finding. Every gate is
 asked with the running CLI's own code, so a project named by `--head` is only read:
 the guard workflow runs the base branch's CLI with `--head` naming the pull request's
-checkout, and the pull request's own copy of the guard never judges it. A `--head`
-folder that is not a project exits `2`. The findings:
+checkout, and the pull request's own copy of the guard never judges it. Git is the only
+program the guard starts on that checkout, and it runs without the machine's system and
+user git configuration (`GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`), so no
+filter defined there runs on the pull request's files. A `--head` folder that is not a
+project exits `2`. The findings:
 
 - **A.** a gate that was open is closed (only `intent` counts), unless
   the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
