@@ -46,7 +46,7 @@ in `…`.
 | Module | Change |
 |---|---|
 | `src/readme/render.ts` (new) | `renderReadme(root)`, `readmeState(root): 'current' \| 'stale' \| 'missing'`. Pure; reads through `context/layout`, `rules/sets`, `decision/records` and `change/load` |
-| `src/commands/init.ts` | a step that writes `ivk/README.md` when it is missing or stale, listed in the plan, `--dry-run` and `--json` like the other steps; the `AGENTS.md` block gains one line: read `ivk/README.md` first |
+| `src/commands/init.ts` | `init` creates `ivk/README.md` with the other project files (in a new project it renders the empty overview), and on a later run rewrites it when it is stale: after `AGENTS.md`, the second file `init` updates in place, and the only one it writes whole. The step is listed in the plan, `--dry-run` and `--json` like the others. The `AGENTS.md` block gains one line: read `ivk/README.md` first. `init` still never edits `.gitattributes`: when no line gives `ivk/README.md` `merge=union`, it prints that line beside the `eol=lf` note |
 | `src/archive/verified.ts`, `src/archive/undo.ts` | write the README after publishing, and after restoring |
 | `src/commands/validate.ts` | warning `readme-stale` / `readme-missing`, naming `ivk init` |
 | `src/hooks/rules.ts` | rule 4 path: `ivk/README.md` (case-insensitive, as the other protected paths) |
@@ -70,7 +70,8 @@ finding into a notice, because no owner step writes the README.
 ## Two archives at once
 
 Every archive rewrites the README, so two archive branches conflict on it, as they already
-do on the ledger. `.gitattributes` gets `ivk/README.md merge=union`: a merge of `main` then
+do on the ledger. This repository's `.gitattributes` gets `ivk/README.md merge=union` (another
+project is shown the line by `init`, as above): a merge of `main` then
 produces a stale README rather than conflict markers. The documented "run `ivk archive <id>`
 again after merging `main`" step rewrites it, and the guard fails the pull request until it
 does. `--undo` followed by a re-archive works the same way.
