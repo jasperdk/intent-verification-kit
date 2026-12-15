@@ -25,6 +25,16 @@ answers with the harness's own exit codes. For `claude-code`:
 - `stop`: exit `0` without `IVK_CHANGE`; otherwise runs `ivk loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 
+For `opencode` there is one event, `pre-tool-use`, asked by the plugin `ivk hooks install`
+writes (`.opencode/plugins/ivk.js`, see [Hooks](../hooks.md#opencode)): `ivk hook opencode pre-tool-use`
+reads `{ "tool", "input", "codemode", "directory", "root" }` and answers exit `2` with the refusal on
+stderr, which the plugin turns into the reason the agent sees, or `0`. `shell` commands are read
+by the same rules as `Bash`; `edit`, `write` and `patch` are judged by every file they touch and
+the text they leave; another tool by each path its input names. Input it cannot read, an edit
+whose result it cannot tell in a file whose text the rules need, and a failure while it decides
+are exit `2` with the same hook-failed message as for Claude Code. A refusal names `AGENTS.md`
+when it holds the block `ivk init` writes, otherwise the block itself. opencode has no stop event.
+
 An unknown harness or event exits `2`, and so does an adapter that cannot be loaded or
 fails.
 

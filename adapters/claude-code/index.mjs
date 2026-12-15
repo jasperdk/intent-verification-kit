@@ -112,15 +112,19 @@ function after(tool, args, abs) {
   return undefined;
 }
 
-/** Where a refusal of the hook's own failure points: it is not a rule being broken. */
-const FAILED =
+/** Where a refusal of the hook's own failure points: it is not a rule being broken. Shared with the other adapters. */
+export const FAILED =
   'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "ivk hooks status") ' +
   'and say so; if the call is needed meanwhile, the owner makes it in their own shell or with "ivk override". ' +
   'Do not work around the hook.';
 
 /** @param {string} what */
-const unreadable = (what) =>
+export const unreadable = (what) =>
   `Refused: Intent Verification Kit's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${FAILED}`;
+
+/** @param {string} why */
+export const failedWhile = (why) =>
+  `Refused: Intent Verification Kit's hook failed while checking this call (${why}), so it cannot tell whether the call keeps the rules. ${FAILED}`;
 
 /**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
@@ -173,9 +177,7 @@ function preToolUse(text, env, cwd) {
   try {
     refusal = check(input, projectDir(input, env, cwd));
   } catch (error) {
-    refusal =
-      `Refused: Intent Verification Kit's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
-      `so it cannot tell whether the call keeps the rules. ${FAILED}`;
+    refusal = failedWhile(error instanceof Error ? error.message : String(error));
   }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }

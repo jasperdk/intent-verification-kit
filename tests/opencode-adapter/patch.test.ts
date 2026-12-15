@@ -45,7 +45,7 @@ describe('reading a patch', () => {
       'dir/new.txt': 'there\n',
     });
     expect(run(P('*** Delete File: gone.txt'))).toEqual({ 'gone.txt': null });
-    expect(run(`apply_patch <<'EOF'\n${P('*** Delete File: gone.txt')}\nEOF\n`)).toEqual({ 'gone.txt': null });
+    expect(run(`cat <<'EOF'\n${P('*** Delete File: gone.txt')}\nEOF\n`)).toEqual({ 'gone.txt': null });
   });
 
   test('a text that is not a patch is refused as a hook failure', async () => {

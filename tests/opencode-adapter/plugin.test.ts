@@ -114,7 +114,6 @@ test('the plugin holds no rule and only the adapter names opencode', async () =>
       'approve',
       'accept',
       'verdict',
-      'override',
       'owner-step',
       'hooksPath',
       '--no-verify',

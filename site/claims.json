@@ -286,9 +286,9 @@
       "says": "The hooks bound an agent that cooperates with its harness. They are not a security boundary"
     },
     {
-      "page": "They bound an agent that cooperates with its harness. Only Claude Code has a tool-call hook today. Other agents rely on the pre-push hook and the CI guard.",
+      "page": "They bound an agent that cooperates with its harness. Claude Code and opencode have a tool-call hook. Other agents rely on the pre-push hook and the CI guard.",
       "source": "docs/hooks.md",
-      "says": "Only Claude Code has a tool-call hook today. Other harnesses rely on the pre-push hook and CI"
+      "says": "Claude Code and opencode have a tool-call hook. Other harnesses rely on the pre-push hook and CI"
     },
     {
       "page": "A spec is a script",

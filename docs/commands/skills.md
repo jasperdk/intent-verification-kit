@@ -20,8 +20,10 @@ whether or not it is there is the [gate](gate.md), [`verify`](verify.md) and the
 | Harness | The skill file |
 |---|---|
 | Claude Code | `.claude/skills/ivk-spec/SKILL.md` |
+| opencode | `.agents/skills/ivk-spec/SKILL.md` |
 
-Other harnesses are not covered: a harness gets the skill when its adapter (its folder in
+opencode also reads `.claude/skills/` and takes a skill's id from its folder, so a project
+with both sees one `ivk-spec` there. Other harnesses are not covered: a harness gets the skill when its adapter (its folder in
 the package's `adapters/`) has a place for skills.
 
 ## `ivk skills install [--dry-run]`

@@ -175,7 +175,7 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](docs/commands/hooks.md#ivk-hooks-install), [`hooks status`](docs/commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
-| [`hook`](docs/commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
+| [`hook`](docs/commands/hook.md) | Answer a harness's hook, run by the harness: Claude Code, or opencode ([no stop check](docs/hooks.md#opencode)) | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 

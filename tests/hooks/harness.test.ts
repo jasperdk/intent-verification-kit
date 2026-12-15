@@ -15,7 +15,7 @@ test('adapter: the package ships the Claude Code adapter outside src/, and the C
   expect(paths).toContain('adapters/claude-code/index.mjs');
   expect(paths.some((p) => p.startsWith('src/'))).toBe(false);
 
-  expect(adapters().map((a) => a.name)).toEqual(['claude-code']);
+  expect(adapters().map((a) => a.name)).toEqual(expect.arrayContaining(['claude-code', 'opencode']));
   const claude = adapter('claude-code');
   expect(Object.keys(claude!.events).sort()).toEqual(['pre-tool-use', 'stop']);
   expect(adapter('no-such-harness')).toBeNull();

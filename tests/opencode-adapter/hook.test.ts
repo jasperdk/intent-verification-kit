@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 import { check as claude, events as claudeEvents } from '../../adapters/claude-code/index.mjs';
+import { checkWrite } from '../../src/hooks/rules.js';
 import { REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, write } from '../helpers/project.js';
@@ -158,7 +159,8 @@ describe('edit, write and patch', () => {
             )
           : theirs,
       );
-      const removed = claude({ tool_name: 'Bash', tool_input: { command: `rm ${file}` } }, root);
+      // A deletion leaves no text: the rules' answer for the file with none.
+      const removed = checkWrite(root, abs, null, { rules: 'AGENTS.md' });
       const deleted = check(
         {
           tool: 'patch',
@@ -169,7 +171,7 @@ describe('edit, write and patch', () => {
         },
         root,
       );
-      expect(deleted === null, `delete ${file}`).toBe(removed === null);
+      expect(deleted, `delete ${file}`).toBe(removed);
       if (theirs !== null) refused++;
     }
     expect(refused).toBeGreaterThanOrEqual(8);
@@ -193,9 +195,9 @@ describe('edit, write and patch', () => {
   test('a move is judged at both paths', async () => {
     const { check } = await oc();
     const root = await full();
-    const out = ['*** Begin Patch', `*** Update File: ${INTENT}`, '*** Move to: notes/intent.md', '*** End Patch'].join('\n');
+    const out = ['*** Begin Patch', `*** Update File: ${INTENT}`, '*** Move to: notes/intent.md', '@@', '+moved', '*** End Patch'].join('\n');
     expect(check({ tool: 'patch', input: { patchText: out }, directory: root }, root)).toMatch(/Rule 2|approved/);
-    const onto = ['*** Begin Patch', '*** Update File: src/app.ts', '*** Move to: ivk/ledger.jsonl', '*** End Patch'].join('\n');
+    const onto = ['*** Begin Patch', '*** Update File: src/app.ts', '*** Move to: ivk/ledger.jsonl', '@@', '+moved', '*** End Patch'].join('\n');
     expect(check({ tool: 'patch', input: { patchText: onto }, directory: root }, root)).toMatch(/ledger/);
   });
 
