@@ -78,9 +78,9 @@ page for decisions, so they do not stay only in this file.
 
 # How it is built
 
-Written on `main` at 5ef1706c, against the designs of `contexts` and `inherited-rules` (draft, branch
-`orchestrator/change-contexts/contexts-build`). The build starts once `contexts` is merged
-into `main`; it reuses that change's layout (`src/context/layout.ts`), its archive plan
+Written on `main` at 5ef1706c, against the designs of `contexts` and `inherited-rules` (drafts, branches
+`orchestrator/change-contexts/contexts-build` and `orchestrator/openintend-180/inherited-rules`).
+The build starts once both are merged into `main`, contexts first; it reuses that change's layout (`src/context/layout.ts`), its archive plan
 (`src/archive/plan.ts`), the `paths:` of `before.yaml` and its approach to optional
 ledger keys. One pull request: spec and tests, red run, build, documentation,
 `ivk verify`, `ivk archive`. The base branch's guard judges it and knows no decision
