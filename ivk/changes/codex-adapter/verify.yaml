@@ -501,3 +501,473 @@ runs:
         class: baseline
         hash: 2875716c87d58a3aee7d3cd016ab3195ceca1ec182580dd46e11cc04c8fba285
         red: true
+  - n: 2
+    kind: red
+    commit: c04620a5abe26150eff433bb9a6e45930bd2c0a5
+    clean: true
+    at: 2026-12-15T01:43:14.039Z
+    by: verify
+    intent: 68445e3c4eea6cc90f517d57c2cc8024a4bfc43e294d26723d5d6fcc1be6a003
+    spec: 321b5792d305b6656f0792dd970a48a629546449e3adbd31f0bfd31531c1860f
+    checks: 35
+    passed: 2
+    failed: 33
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell command
+          gets the answer Claude Code gives"
+        status: failed
+        exit_code: 1
+        duration_ms: 892
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "pre-tool-use exits 2
+          on a refusal and 0 otherwise"
+        status: failed
+        exit_code: 1
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a tool the rules do
+          not cover passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the recorded
+          session input gets the answers it got"
+        status: failed
+        exit_code: 1
+        duration_ms: 875
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch gets the
+          answer Claude Code gives for the same file and text"
+        status: failed
+        exit_code: 1
+        duration_ms: 851
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "one protected file
+          refuses the whole patch"
+        status: failed
+        exit_code: 1
+        duration_ms: 1179
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a move is judged at
+          both paths"
+        status: failed
+        exit_code: 1
+        duration_ms: 972
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk
+          leaves in change.yaml decides"
+        status: failed
+        exit_code: 1
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the
+          text the patch leaves"
+        status: failed
+        exit_code: 1
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "patch paths are
+          resolved against the session's folder"
+        status: failed
+        exit_code: 1
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "text around the
+          patch is ignored"
+        status: failed
+        exit_code: 1
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not
+          a patch is refused as a hook failure"
+        status: failed
+        exit_code: 1
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk that does
+          not fit is refused only where the text is needed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1226
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: failed
+        exit_code: 1
+        duration_ms: 1214
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a failure while
+          deciding refuses the call"
+        status: failed
+        exit_code: 1
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hook failure
+          reads the same in both adapters"
+        status: failed
+        exit_code: 1
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop keeps the agent
+          working while the loop says continue"
+        status: failed
+        exit_code: 1
+        duration_ms: 950
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop lets the agent
+          stop and prints nothing on stdout"
+        status: failed
+        exit_code: 1
+        duration_ms: 835
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop finds the
+          project from a subfolder"
+        status: failed
+        exit_code: 1
+        duration_ms: 874
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install merges
+          both hooks and keeps the rest"
+        status: failed
+        exit_code: 1
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a second install
+          changes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1014
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a hooks file
+          that is not an object is left alone"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status lists the
+          Codex hooks and their state"
+        status: failed
+        exit_code: 1
+        duration_ms: 3106
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the launcher
+          refuses without ivk and lets npm ci through"
+        status: failed
+        exit_code: 1
+        duration_ms: 5159
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a change that
+          weakens a Codex hook is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 4447
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "an edit that keeps
+          the Codex hooks passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 4843
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the guard
+          reports a weakened Codex hook"
+        status: failed
+        exit_code: 1
+        duration_ms: 5355
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install tells
+          the person about trust when a Codex hook changes"
+        status: failed
+        exit_code: 1
+        duration_ms: 4455
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status says it
+          cannot see trust"
+        status: failed
+        exit_code: 1
+        duration_ms: 4677
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "skills install
+          writes the Codex skill and status reports it"
+        status: failed
+        exit_code: 1
+        duration_ms: 3615
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/session.test.ts -t "the session
+          record shows the four calls and the version"
+        status: failed
+        exit_code: 1
+        duration_ms: 2500
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation
+          names Codex, its version and its limits"
+        status: failed
+        exit_code: 1
+        duration_ms: 2261
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the Codex adapter
+          holds no rule and only it names Codex"
+        status: failed
+        exit_code: 1
+        duration_ms: 2609
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests
+          start no Codex and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 2159
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1650
+        tests: 1
+    items:
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A Codex shell command gets the Claude Code answer
+        name: Owner commands and hook tampering
+        class: new
+        hash: 8687d21f38ab578d2a1c0165da7ec97c7653df6898c2ebc61e3d338d28ae8c07
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A Codex shell command gets the Claude Code answer
+        name: Through the built binary
+        class: new
+        hash: 8f7a5e6326b9e94156392191b8206cacd86608673a12385bf137f4e848dcbdc9
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A Codex shell command gets the Claude Code answer
+        name: A tool the rules do not cover
+        class: new
+        hash: 56d9dc6588d85d157c8b76f638801073258bcc05f14a5c34981193b322fd9ac7
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A Codex shell command gets the Claude Code answer
+        name: Recorded input of a real session
+        class: new
+        hash: ef918fbedb3d9d171fedc030785279dc864efe4f87b7029426377d41579da13b
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: Protected files
+        class: new
+        hash: 684a4dc817d7e8ebb55f7f2e32766e0166290ca55995aec8fe33f711898807d8
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: One protected file among several
+        class: new
+        hash: c90a2d725b44743acd9fc3b978d46b4ab8225732268f2a79cf67658e14ef9753
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: A move
+        class: new
+        hash: 100728cf9a5df1b7fbd494b673b2c30e502563292eb3809fd4cb3671e132a352
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: Approvals written by a hunk
+        class: new
+        hash: f524cca350e54978bb4fe20fd406744038cfb49049fb9b7035176ca627975a7d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: The text a patch leaves
+        class: new
+        hash: 751af74627a43c42ed635dbf7e518a7a6747ca24fd7a880fa71761133695ce95
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: Paths relative to the session
+        class: new
+        hash: c3012ce70c103d0505885e8e95de3b3f56a2efe63655af3c644c351cbd214510
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch is judged file by file by what it leaves
+        name: A patch through a shell here-document
+        class: new
+        hash: 2cd6165d97a217ed1b344232ff2072363303eee8010645a86ff575403d9b1737
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch the hook cannot read is refused as a failing hook
+        name: Not a patch
+        class: new
+        hash: ee364de2aed1e5b30112b10f46d06f0c4d996b73c025c0c14b548bc622939488
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch the hook cannot read is refused as a failing hook
+        name: A hunk that does not fit
+        class: new
+        hash: af52f091942465687d36463384ee285c9b56a4585f6a720734726e3636cacdb9
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The hook fails closed on what it sees
+        name: Unreadable input
+        class: new
+        hash: 674d6b6e9b835f3ad1c8161e67c7136fbbd209da920864d7df11255b7e97651f
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The hook fails closed on what it sees
+        name: A failure while deciding
+        class: new
+        hash: 30720de6b2a36ee0a4fb0ccae24aa2630a72b1a24f66c6ac23119c7f4c6d6bd5
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The hook fails closed on what it sees
+        name: The same failure text as Claude Code
+        class: new
+        hash: 95e413860b8c017a1dd44b3d71729b63164a1b96b54e603357d8abb549245b90
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The stop hook answers with the loop
+        name: Continue
+        class: new
+        hash: 5b5d931903f52b95050c230f0de09f68e67bddf6a0a0d3db4be5a7d2e108010d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The stop hook answers with the loop
+        name: Stop, and no change named
+        class: new
+        hash: 2bec30c00ffd18ad910c0075a95df8939e77922f0bb0864559f1a39d6d48152d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The stop hook answers with the loop
+        name: Started in a subfolder
+        class: new
+        hash: 042da7001ccea78fd57708557998d7e784f3cf0e661954daf873e44abc15462b
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Install merges the Codex hooks and status lists them
+        name: Into an existing hooks file
+        class: new
+        hash: 7db83e79c35b6d1a16fe7d8b80d3885e235a5b1056bf1628a6e184541f0c7e84
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Install merges the Codex hooks and status lists them
+        name: A second run
+        class: new
+        hash: 0a024e818f75ccde37960c84891d984bd2ac4b342c91cfd5041fa4cc887e4768
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Install merges the Codex hooks and status lists them
+        name: A hooks file it cannot read
+        class: new
+        hash: 41974eac8fd3dcdd351fabd42a398a04402481402795aa40226c67c3fa41c9e4
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Install merges the Codex hooks and status lists them
+        name: Status
+        class: new
+        hash: 22496c6468b7f9ea2a955de481a3d6166e183a18edb3d9f7a5dfe72c844b9102
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Install merges the Codex hooks and status lists them
+        name: The launcher without ivk
+        class: new
+        hash: 1692b98f7b4ebb840c4788508115b2bb28e610f72c85d37adad499ee6b8a28e7
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The Codex hook files are protected
+        name: Edits through a tool call
+        class: new
+        hash: 31c72b618447c9d5ab8ecc7fff97f31cc80379efc4a16a5c992ea0b6132156a6
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The Codex hook files are protected
+        name: Edits that keep the hooks
+        class: new
+        hash: f32049bd93016fbbd0aca34fea459127c4299d0d9c1b2cb1d595c4bd9fa854f5
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The Codex hook files are protected
+        name: The guard
+        class: new
+        hash: 3ffff33406ff26dbfdbf0055102cd47944359557eac22bb0a49025d20d4d5efc
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The person is told about trust
+        name: Added, updated, unchanged
+        class: new
+        hash: 5472f33122d0d52bb7fb0cf986a2b3afcffaef7298487b46afe5cf3794c95f8e
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The person is told about trust
+        name: Status cannot see trust
+        class: new
+        hash: cbbddb0421f3b3f7f07bd40267d506e2df9ec3c90803042e3e07703f00435ed7
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The spec skill is where Codex reads skills
+        name: Install and status
+        class: new
+        hash: 2795df235aa9411c172fd370e1c5ae20616e84cd7f13aed49df05e45d7f1b69d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: One real Codex session is on record
+        name: The record
+        class: new
+        hash: 323f3ef4cbc366856b77e0de8f8f96e04069b9254b1790d467f25357606eb22d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The documentation names Codex and its limits
+        name: The pages
+        class: new
+        hash: 250df55bd66df6dcc3b7a5fadabeea6b978e213f50fc5c3d899b16847c07b3bb
+        red: true
+      - capability: codex-adapter
+        kind: constraint
+        criterion: null
+        name: Same rules, one source
+        class: new
+        hash: e9ac08ce396db9fab572a11ca65db14abf45c7e8a4c88d48cc3b443dd4312d0a
+        red: true
+      - capability: codex-adapter
+        kind: constraint
+        criterion: null
+        name: Tests need no Codex
+        class: baseline
+        hash: 8d2f1200211a03345725aa38e012e4dbbfb1d7f68e3765af7823c8a1ad1c3ecc
+        red: true
+      - capability: codex-adapter
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 2875716c87d58a3aee7d3cd016ab3195ceca1ec182580dd46e11cc04c8fba285
+        red: true
