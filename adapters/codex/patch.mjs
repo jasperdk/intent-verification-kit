@@ -11,11 +11,12 @@
 //   *** End of File             optional, after a hunk
 //   *** End Patch
 //
-// Around the patch only Codex's wrapper may stand: nothing, or a here-document
-// (`<<'EOF'`, `apply_patch <<'EOF'`, `cd <dir> && apply_patch <<'EOF'`) closed by its
-// delimiter. A `cd` moves the folder the patch's paths are relative to, as Codex reads
-// them; any other text around the patch is not read as a patch. Nothing here knows a
-// rule: the adapter asks the rules about each file.
+// The reader fails closed instead of copying every case of Codex's own parser. Around the
+// patch only the plain here-document may stand (`<<'EOF'` or `apply_patch <<'EOF'`, closed
+// by its delimiter); a `cd`, `&&`, `;`, `env` or any other command is not read. A hunk is
+// placed only where its old lines are exactly in the file; where Codex would place it only
+// by ignoring whitespace, its text cannot be told, and the adapter refuses it where the
+// rules need the text. Nothing here knows a rule: the adapter asks the rules about each file.
 
 /** @typedef {{ context: string | null, old: string[], new: string[], eof: boolean }} Hunk */
 /**
@@ -32,32 +33,27 @@ const UPDATE = '*** Update File: ';
 const MOVE = '*** Move to: ';
 const EOF_MARK = '*** End of File';
 
-/**
- * Codex's wrapper before the patch: an optional `cd <dir> &&`, an optional `apply_patch`,
- * and a here-document's start. The folder is one word, or one quoted string.
- */
-const WRAPPER = /^(?:cd\s+(?:'([^']*)'|"([^"]*)"|([^\s'"&;|<>]+))\s*&&\s*)?(?:(?:apply_patch|applypatch)\s*)?<<-?\s*(['"]?)([A-Za-z_]\w*)\4$/;
+/** The plain here-document before a patch: `<<EOF`, `<<'EOF'` or `<<"EOF"`, optionally after `apply_patch`. */
+const PLAIN = /^(?:(?:apply_patch|applypatch)\s*)?<<-?\s*(['"]?)([A-Za-z_]\w*)\1$/;
+
+const NOT_PLAIN =
+  "only the plain here-document (apply_patch <<'EOF' ... EOF) is read around a patch; a cd, &&, ;, env or any other command before or after it is not";
 
 /**
- * The folder a wrapper's `cd` names, or null without one; an error when the text around the
- * patch is not Codex's wrapper.
+ * Whether the text around the patch is nothing or the plain here-document closed by its delimiter.
  * @param {string} before @param {string} after
- * @returns {{ dir: string | null } | { error: string }}
+ * @returns {{ ok: true } | { error: string }}
  */
 function wrapper(before, after) {
-  if (before === '') return after === '' ? { dir: null } : { error: 'text follows the patch' };
-  const m = WRAPPER.exec(before);
-  if (!m) return { error: 'the text before the patch is not "apply_patch <<EOF" or "cd <dir> && apply_patch <<EOF"' };
-  if (after !== m[5]) return { error: `the here-document is not closed by "${m[5]}" right after the patch` };
-  const dir = m[1] ?? m[2] ?? m[3] ?? null;
-  if (dir === '') return { error: 'the cd before the patch names no folder' };
-  return { dir };
+  if (before === '' && after === '') return { ok: true };
+  const m = PLAIN.exec(before);
+  return m && after === m[2] ? { ok: true } : { error: NOT_PLAIN };
 }
 
 /**
- * The files a patch touches, and the folder a `cd` before it names; or why it is not a patch.
+ * The files a patch touches, or why it is not a patch.
  * @param {string} text
- * @returns {{ files: PatchFile[], dir?: string } | { error: string }}
+ * @returns {{ files: PatchFile[] } | { error: string }}
  */
 export function parsePatch(text) {
   const all = text.replace(/\r\n/g, '\n').split('\n');
@@ -150,27 +146,21 @@ export function parsePatch(text) {
     }
     return { error: `the line "${line.slice(0, 60)}" is not a patch line` };
   }
-  return around.dir === null ? { files } : { files, dir: around.dir };
+  return { files };
 }
 
 /**
- * Where `pattern` starts in `lines` at or after `from`, as Codex's `seek_sequence` looks for
- * it: exactly, then ignoring trailing whitespace, then ignoring surrounding whitespace. With
- * `eof` every pass looks at the end only, whatever `from` is. -1 when it is not there.
- * Codex has a last pass that also treats look-alike punctuation as equal; without it a hunk
- * only that pass places does not fit here, which refuses where the text is needed.
+ * Where `pattern` starts exactly in `lines` at or after `from`; with `eof` at the end only,
+ * as Codex looks for it there. -1 when it is not there exactly. Codex also places a hunk by
+ * ignoring whitespace or look-alike punctuation; such a hunk is not placed here, so its text
+ * cannot be told and the adapter refuses it where the rules need the text.
  * @param {string[]} lines @param {string[]} pattern @param {number} from @param {boolean} eof
  */
 function seek(lines, pattern, from, eof) {
   if (pattern.length === 0) return from;
-  if (pattern.length > lines.length) return -1;
-  /** @type {Array<(s: string) => string>} */
-  const ways = [(s) => s, (s) => s.trimEnd(), (s) => s.trim()];
   const last = lines.length - pattern.length;
-  const start = eof ? last : from;
-  for (const norm of ways) {
-    for (let at = start; at <= last; at++) if (pattern.every((p, k) => norm(lines[at + k]) === norm(p))) return at;
-  }
+  if (last < 0) return -1;
+  for (let at = eof ? last : from; at <= last; at++) if (pattern.every((p, k) => lines[at + k] === p)) return at;
   return -1;
 }
 
@@ -195,18 +185,11 @@ export function applyHunks(text, hunks) {
       edits.push([lines.length, 0, hunk.new]);
       continue;
     }
-    let old = hunk.old;
-    let next = hunk.new;
-    let found = seek(lines, old, at, hunk.eof);
-    // Codex tries again without a trailing empty line, which a patch often carries.
-    if (found === -1 && old.at(-1) === '') {
-      old = old.slice(0, -1);
-      if (next.at(-1) === '') next = next.slice(0, -1);
-      found = seek(lines, old, at, hunk.eof);
-    }
+    // Codex also tries again without a trailing empty line; that hunk is not placed here.
+    const found = seek(lines, hunk.old, at, hunk.eof);
     if (found === -1) return null;
-    edits.push([found, old.length, next]);
-    at = found + old.length;
+    edits.push([found, hunk.old.length, hunk.new]);
+    at = found + hunk.old.length;
   }
   // Applied from the end, so the earlier positions stay right.
   const out = [...lines];

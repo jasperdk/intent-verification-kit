@@ -102,14 +102,16 @@ The grammar Codex documents for `apply_patch`:
 *** End Patch
 ```
 
-Around the patch only Codex's wrapper may stand: nothing, or a here-document (`<<'EOF'`,
-`apply_patch <<'EOF'`, `cd <dir> && apply_patch <<'EOF'`) closed by its delimiter right after
-`*** End Patch`. A `cd` moves the folder the paths are relative to, as Codex reads them; any
-other text around the patch makes it unreadable, so it is refused. A hunk is applied as
-Codex applies it: after its `@@` context line, if any, its old lines (context and `-`) are
-looked for from the end of the previous hunk, first exactly, then ignoring trailing
-whitespace, then ignoring surrounding whitespace; with `*** End of File` they are looked for
-at the end; with no old lines the new lines go at the end. They are replaced by the new lines
+The reader fails closed rather than copy every case of Codex's own parser, after three
+review rounds each found a case where the copy and Codex differed. Around the patch only the
+plain here-document may stand (`<<'EOF'` or `apply_patch <<'EOF'`, closed by its delimiter
+right after `*** End Patch`); any other text, a `cd`, `&&`, `;` or `env` included, makes the
+patch unreadable, so it is refused. A hunk is placed only where Codex would place it exactly:
+after its `@@` context line, if any, its old lines (context and `-`) are looked for exactly
+from the end of the previous hunk; with `*** End of File` exactly at the end; with no old
+lines the new lines go at the end. Codex also places a hunk by ignoring whitespace, a trailing
+empty line or look-alike punctuation; such a hunk is not placed here, its text cannot be told,
+and it is refused where the rules need the text (a file that is not protected passes). They are replaced by the new lines
 (context and `+`). The text keeps a final newline.
 
 ## The stop hook

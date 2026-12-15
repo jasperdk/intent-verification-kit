@@ -133,9 +133,7 @@ const UNKNOWN = Symbol('unknown');
 function checkPatch(patch, cwd, root, rules) {
   const parsed = parsePatch(patch);
   if ('error' in parsed) return unreadable(`the patch cannot be read: ${parsed.error}`);
-  // A `cd` in Codex's wrapper moves the folder the patch's paths are relative to.
-  const base = parsed.dir === undefined ? cwd : resolve(cwd, parsed.dir);
-  const at = (/** @type {string} */ path) => (isAbsolute(path) ? resolve(path) : resolve(base, path));
+  const at = (/** @type {string} */ path) => (isAbsolute(path) ? resolve(path) : resolve(cwd, path));
   /** What the patch has left in each file so far: text, null when removed, UNKNOWN when it cannot be told. */
   /** @type {Map<string, string | null | typeof UNKNOWN>} */
   const written = new Map();
