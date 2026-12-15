@@ -11,8 +11,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
-import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
+import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
+import { agentsSkill } from '../agents-skill.mjs';
 import { CONFIG_FILES, turnedOff } from './config.mjs';
 import { patchedTexts } from './patch.mjs';
 import { PLUGIN_DEFAULT, PLUGIN_FILE, PLUGIN_ID, PLUGIN_MARK, pluginText } from './plugin.mjs';
@@ -50,16 +51,13 @@ function rulesOf(root) {
 // --- Skills -----------------------------------------------------------------------
 
 /**
- * The spec skill where opencode reads project skills; the same bytes as Claude Code's skill
- * (and Codex's for this path). opencode takes a skill's id from its folder, so this and
+ * The spec skill where opencode reads project skills: the shared `.agents/skills/` file, the
+ * same bytes as Codex's for this path. opencode takes a skill's id from its folder, so this and
  * `.claude/skills/ivk-spec/` are one skill there.
  * @param {{ name: string, description: string, body: string }} skill @param {string} mark
  */
 export function skillFile(skill, mark) {
-  return {
-    path: `.agents/skills/${skill.name}/SKILL.md`,
-    text: `---\nname: ${skill.name}\ndescription: ${JSON.stringify(skill.description)}\n---\n\n<!-- ${mark} -->\n\n${skill.body}`,
-  };
+  return agentsSkill(skill, mark);
 }
 
 // --- The tool call ------------------------------------------------------------------
