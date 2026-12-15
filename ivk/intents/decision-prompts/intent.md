@@ -118,9 +118,9 @@ with a number added when that name exists; the commit subject is
 not want pull requests, such as the walkthrough's folder inside this repository.
 
 ### Outcome: The tests use the words of the decision
-The tests of `ivk accept` are in `tests/commands/accept.test.ts`, and their
+The tests of `openintend accept` are in `tests/commands/accept.test.ts`, and their
 titles say accept, `accept-with-gaps`, `fix` and `revise-intent`. So do the titles
-of the other tests of the second decision of an intent-driven change.
+of the other tests of the second decision of an intent-first change.
 `tests/commands/review.test.ts` keeps only the tests of the old name `review`.
 *My call:* "the other tests" are those in `tests/change/gates.test.ts`,
 `tests/commands/status.test.ts` and `tests/task-planning.test.ts`.
@@ -146,7 +146,7 @@ narrower than 40 columns is wrapped at 40, and a code span in backticks is not s
 across lines when it fits on one. `README.md` shows the prompts as they now look.
 
 ### Outcome: Approving a change that is new to the default branch publishes it
-When the folder of an intent-driven change is not on the default branch at all,
+When the folder of an intent-first change is not on the default branch at all,
 `approve` (with `--all` too) publishes the change together with its approval: the
 pull request it opens holds `change.yaml` with the approval and every file under the
 change's `intents/`, as they were shown. The owner no longer has to get a draft onto
@@ -258,7 +258,7 @@ not the same there as it was shown, when only some of them are on the tip, or wh
 file the step creates already exists there, nothing is committed or pushed. The
 step names the file and prints the commands instead, because an approval of text that is not on the default branch would not be current
 there. For `approve --all` that holds for the whole run: one pull request with every
-approval, or none. One case is published all the same: an intent-driven change
+approval, or none. One case is published all the same: an intent-first change
 whose folder is not on the tip at all. Its approved files, `change.yaml` and
 everything under `intents/`, are committed as they were shown, together with the
 approval, because the default branch then holds no other text for the approval to
