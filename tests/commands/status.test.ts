@@ -17,7 +17,8 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 /** Run `status` and check it wrote nothing. */
 function status(root: string, change?: string, json = false) {
   const before = snapshot(root);
-  const result = runStatus({ cwd: root, change, json });
+  // The day of the archives below, so no archived change waits for a verdict yet (verdict-sitting).
+  const result = runStatus({ cwd: root, change, json, now: new Date('2026-12-03T10:00:00Z') });
   expect(snapshot(root)).toEqual(before);
   return result;
 }

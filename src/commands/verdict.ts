@@ -6,6 +6,7 @@ import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
+import { waitingForVerdict } from '../verdicts-waiting.js';
 
 const LEDGER = 'ivk/ledger.jsonl';
 
@@ -38,14 +39,14 @@ function rowOf(file: string, id: string): LedgerRow | undefined {
 }
 
 /** What the person is shown before the choice: the ledger's facts and what the change set out to do. */
-function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, width: number): string {
+function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, width: number, place = ''): string {
   const { folder, outcomes } = archivedOutcomes(root, row.id, row.date);
   const counts =
     row.v === 3
       ? `${row.checks ?? '-'} check(s), ${row.unchecked ?? '-'} unchecked, ${row.assumptions ?? '-'} assumption(s), ${row.failedRuns ?? '-'} failed verify run(s)`
       : `overall ${row.overall ?? '-'}`;
   const lines = [
-    `${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
+    `${place}${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
     `Current verdict: ${row.verdict === null ? 'none' : `${row.verdict}${row.verdictNote ? ` (${row.verdictNote})` : ''}`}`,
     ...(row.correctedBy.length > 0 ? [`Corrected by: ${row.correctedBy.join(', ')}`] : []),
     ...(row.acceptance === null ? [] : [`After the acceptance: ${afterAcceptanceWords(row.acceptance)}.`]),
@@ -151,6 +152,120 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
         "This pull request holds only the line that step appended to the ledger. Merging it is the owner's.",
     });
     return { exitCode: 0, stdout: [`${row.id}: verdict ${verdict} recorded`, ...published].join('\n'), stderr: '' };
+  } catch (cause) {
+    if (cause instanceof UsageError) return failure(2, cause);
+    throw cause;
+  } finally {
+    terminal.close();
+  }
+}
+
+export interface VerdictAllOptions {
+  cwd: string;
+  terminal: Terminal;
+  now?: Date;
+  /** Publishing the verdicts of the sitting as one pull request; on by default. */
+  publish?: PublishOptions;
+}
+
+/** The choices of one change in a sitting: those of `ivk verdict`, and skip. */
+const SITTING_CHOICES = [
+  { value: 'met', label: 'met', detail: 'the result does what the intent asked' },
+  { value: 'partly', label: 'partly', detail: 'some of it fell short' },
+  { value: 'missed', label: 'missed', detail: 'it does not do what was asked' },
+  { value: 'skip', label: 'skip', detail: 'nothing is recorded for this change' },
+] as const;
+
+/**
+ * `verdict --all`: one sitting. Asks about every archived change waiting for a verdict
+ * (the list `status` ends with), oldest first, each as `ivk verdict <id>` asks and with
+ * skip. The verdicts are appended together at the end, each the line one verdict writes,
+ * and published in one pull request; a sitting that records nothing publishes nothing.
+ * Incomplete answers, or a ledger entry shown that changed while the owner was asked,
+ * record nothing for any change.
+ */
+export async function runVerdictAll(opts: VerdictAllOptions): Promise<CommandResult> {
+  const { terminal } = opts;
+  const again = 'ivk verdict --all';
+  try {
+    if (!terminal.isTTY) throw new UsageError(`verdict --all ${NEEDS_TERMINAL}`, terminalHint(again));
+    const root = requireProjectRoot(opts.cwd);
+    const now = opts.now ?? new Date();
+    const waiting = waitingForVerdict(root, now);
+    if (waiting.length === 0) return { exitCode: 0, stdout: 'No change waits for a verdict.', stderr: '' };
+
+    const step = new OwnerStep(root, opts.publish);
+    const wait = step.waitFor([LEDGER], again);
+    if (wait) return refused(wait, waitHint(again));
+
+    // The width is read once and used for every change shown and for the comparison
+    // before recording, so a resize while the owner answers is not a change.
+    const width = terminal.width();
+    terminal.write(
+      `${wrapLines([`${waiting.length} change(s) wait for your verdict. Each is asked about on its own; skip records nothing for it.`], width).join('\n')}\n`,
+    );
+    const abandoned = (id: string) =>
+      refused(`No verdict recorded for any change: the answers for "${id}" were incomplete`, ownerNext(`${again}, answering for each change`));
+    const answers: Array<{ row: LedgerRow; shown: string; place: string; verdict: Verdict | null; note: string }> = [];
+    for (const [i, row] of waiting.entries()) {
+      const place = `[${i + 1}/${waiting.length}] `;
+      const shown = prompt(root, row, undefined, width, place);
+      terminal.write(`\n${shown}\n`);
+      const choice = await askChoice<(typeof SITTING_CHOICES)[number]['value']>(terminal, [...SITTING_CHOICES]);
+      if (choice === null) return abandoned(row.id);
+      let note = '';
+      if (choice === 'partly' || choice === 'missed') {
+        const { outcomes } = archivedOutcomes(root, row.id, row.date);
+        const answer = await askReasons(terminal, outcomes.map((o) => `Fell short: "${o.name}"`));
+        if (answer === null) return abandoned(row.id);
+        note = answer;
+      }
+      answers.push({ row, shown, place, verdict: choice === 'skip' ? null : choice, note });
+    }
+
+    const chosen = answers.filter((a) => a.verdict !== null);
+    if (chosen.length === 0) {
+      return { exitCode: 0, stdout: 'No verdict recorded: every change was skipped.', stderr: '' };
+    }
+    // Reload, so a verdict or archive line written while the owner was asked is not overridden unseen.
+    const file = ledgerFile(root);
+    for (const a of chosen) {
+      const current = rowOf(file, a.row.id);
+      if (!current || prompt(root, current, undefined, width, a.place) !== a.shown) {
+        return refused(
+          `No verdict recorded for any change: the ledger entry of "${a.row.id}" changed while you were asked; run "${again}" again`,
+          ownerNext(again),
+        );
+      }
+    }
+
+    const date = now.toISOString().slice(0, 10);
+    const before = step.watch([LEDGER]);
+    const lines: string[] = [];
+    for (const a of answers) {
+      if (a.verdict === null) {
+        lines.push(`${a.row.id}: skipped, nothing recorded`);
+        continue;
+      }
+      const event: VerdictEvent = { v: 3, type: 'verdict', id: a.row.id, date, verdict: a.verdict, note: a.note };
+      appendLine(file, event);
+      lines.push(`${a.row.id}: verdict ${a.verdict} recorded`);
+    }
+    const ids = chosen.map((a) => a.row.id);
+    const published = step.finish({
+      step: 'verdict',
+      changes: ids,
+      before,
+      madeOn: [],
+      ledgerEntries: ids,
+      branch: 'verdict-all',
+      subject: `change: verdict ${ids.length} change${ids.length === 1 ? '' : 's'}`,
+      body:
+        `The owner's verdicts:\n\n${chosen.map((a) => `- \`${a.row.id}\`: ${a.verdict}`).join('\n')}\n\n` +
+        `Recorded by \`${again}\` from a person's answers at an interactive terminal, and published by it. ` +
+        "This pull request holds only the lines that step appended to the ledger. Merging it is the owner's.",
+    });
+    return { exitCode: 0, stdout: [...lines, ...published].join('\n'), stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
     throw cause;
