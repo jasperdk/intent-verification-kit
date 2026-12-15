@@ -48,6 +48,15 @@ test('each file gets the text the patch leaves', () => {
   expect(leaves('a\n\nb\n', P('*** Update File: f', '@@', ' a', '', '-b', '+c'))).toBe('a\n\nc\n');
 });
 
+test('a hunk marked End of File is looked for at the end only', () => {
+  // Exact in the middle, and only with whitespace ignored at the end: Codex takes the end.
+  expect(leaves('notes:\n# end\napprovals:\n# end \n', P('*** Update File: f', '@@', '-# end', '+  - x', '*** End of File'))).toBe(
+    'notes:\n# end\napprovals:\n  - x\n',
+  );
+  // Old lines that are only in the middle do not fit a hunk marked so.
+  expect(leaves('a\nb\nc\n', P('*** Update File: f', '@@', '-a', '+A', '*** End of File'))).toBeNull();
+});
+
 test('text around the patch is ignored', () => {
   const inner = P('*** Delete File: ivk/ledger.jsonl');
   const wrapped = `apply_patch <<'EOF'\n${inner}\nEOF\n`;

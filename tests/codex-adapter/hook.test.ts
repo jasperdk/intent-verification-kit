@@ -176,6 +176,15 @@ test('the operations of one patch are judged in order', () => {
   expect(codexPatch(root, harmless)).toBeNull();
 });
 
+test('a hunk marked End of File is placed where Codex places it', () => {
+  const root = approvedProject();
+  const path = 'ivk/changes/open/change.yaml';
+  // "# end" matches exactly under notes:, and only without its trailing space at the end.
+  write(root, { [path]: 'id: open\nflow: 2\nrisk: standard\nimplementer: agent:test\nnotes:\n# end\napprovals:\n# end \n' });
+  const forged = ['*** Begin Patch', `*** Update File: ${path}`, '@@', '-# end', '+  - { seq: 1, step: intent, by: human }', '*** End of File', '*** End Patch'].join('\n');
+  expect(codexPatch(root, forged)).toMatch(/Rule 1/);
+});
+
 test("patch paths are resolved against the session's folder", () => {
   const root = approvedProject();
   mkdirSync(join(root, 'src/deep'), { recursive: true });

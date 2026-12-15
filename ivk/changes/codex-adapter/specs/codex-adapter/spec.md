@@ -68,6 +68,13 @@ message, when any of them is refused.
 - THEN the first two are refused under rule 1 and the third passes
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of one patch are judged in order"`
 
+#### Scenario: A hunk at the end of the file
+- GIVEN an open change without an approval whose `change.yaml` holds a line under another key, and the same line with a trailing space as its last line, under `approvals:`
+- WHEN a patch's hunk marked `*** End of File` replaces that line with an approval entry
+- THEN the hunk is placed at the end, where Codex places it, and the patch is refused under rule 1; a hunk marked so whose old lines are only in the middle does not fit
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File is placed where Codex places it"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is looked for at the end only"`
+
 #### Scenario: The text a patch leaves
 - GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, differ from the file only in trailing or surrounding whitespace, insert with no old lines, move, and delete
 - WHEN the patch is read
