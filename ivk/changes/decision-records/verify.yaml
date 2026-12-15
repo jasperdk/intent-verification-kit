@@ -1025,3 +1025,254 @@ runs:
         class: baseline
         hash: 5adcc7c33c886bf3bc32e770e2b0934d07c059701a949127db03c879542985d6
         red: true
+  - n: 3
+    at: 2026-12-15T03:09:26.090Z
+    by: verify
+    intent: 3acfa9f6928b8750825ef4bd42d8cb6389eef9700bc174f678c7bf79f2700d1f
+    spec: 4a3a29f4c97e1fdf1d25fa03111fa20afc9d201ad1e4c535cfbcb3727e960075
+    state: 42836777ca5a426fd1bd49cf6278777517d7160339e560032db3de4649a2b792
+    checks: 39
+    passed: 39
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/decisions/design.test.ts -t "a decision in
+          design.md is read with its choice, reason, rejected, scope and checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+          decision without a reason, a rejected choice, a scope or a check"
+        status: passed
+        exit_code: 0
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+          decision for a context the project and the change do not have"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "validate reports a
+          decision name that is used twice or by a published record"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "a decision heading
+          inside a fence is not read"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "instructions design
+          describes how a decision is written"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/decisions/archive.test.ts -t "archive writes each
+          decision as its own record with the change and the date"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/decisions/archive.test.ts -t "two archives that
+          add decisions write no shared file"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/decisions/archive.test.ts -t "the ledger line
+          holds the hash of every record the archive wrote"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/decisions/archive.test.ts -t "archive --undo
+          removes the records it wrote and restores those it marked"
+        status: passed
+        exit_code: 0
+        duration_ms: 950
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+          runs the checks of the decisions it adds and of the current decisions
+          where it applies"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "a failing decision
+          check fails verify of the change"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "verify of a change
+          skips decisions that are superseded or that it supersedes"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "verify without a
+          change runs the checks of every current decision"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "a decision that no
+          check can show gives its reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "archive does not
+          reuse a run made before a decision was added"
+        status: passed
+        exit_code: 0
+        duration_ms: 741
+        tests: 1
+      - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+          passes in a red run is recorded with its reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 1386
+        tests: 1
+      - command: npx vitest run tests/decisions/red.test.ts -t "a decision check that
+          never failed does not stop the change and the fidelity report shows
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 2124
+        tests: 1
+      - command: npx vitest run tests/decisions/red.test.ts -t "replay does not ask a
+          decision check to fail at red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1899
+        tests: 1
+      - command: npx vitest run tests/decisions/reversal.test.ts -t "a supersede not
+          named in change.yaml is refused by validate and archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/decisions/reversal.test.ts -t "validate reports a
+          named decision that is not current or not superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/decisions/reversal.test.ts -t "decisions in
+          change.yaml are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/decisions/reversal.test.ts -t "the approve summary
+          shows one line for each decision the change supersedes or removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 648
+        tests: 1
+      - command: npx vitest run tests/decisions/reversal.test.ts -t "archive marks a
+          superseded record with its successor and a removed one with the
+          change"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/decisions/rules.test.ts -t "a decision that names
+          a rule of the change is listed with the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/decisions/rules.test.ts -t "validate reports a
+          decision that names an unknown rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+          current decisions and with --all a superseded one with its successor"
+        status: passed
+        exit_code: 0
+        duration_ms: 944
+        tests: 1
+      - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions lists the
+          decisions of a context and of a change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1528
+        tests: 1
+      - command: npx vitest run tests/decisions/list.test.ts -t "ivk decisions refuses
+          an unknown context or change"
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 1
+      - command: npx vitest run tests/decisions/list.test.ts -t "status names the
+          current decisions where the change applies"
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+      - command: npx vitest run tests/decisions/docs.test.ts -t "the README and the
+          pages describe how a decision is written, published, checked,
+          superseded and found"
+        status: passed
+        exit_code: 0
+        duration_ms: 609
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "adding a decision
+          keeps the approval and asks no acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/decisions/verify.test.ts -t "a decision check runs
+          any command as a spec check does"
+        status: passed
+        exit_code: 0
+        duration_ms: 1019
+        tests: 1
+      - command: npx vitest run tests/decisions/protect.test.ts -t "the hook refuses an
+          edit of a decision record"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/decisions/protect.test.ts -t "the guard refuses a
+          decision record changed outside an archive and accepts one an archive
+          wrote"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/decisions/protect.test.ts -t "ledger --check
+          reports a decision record that differs from its ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "a design without
+          decisions is valid and archives as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/decisions/archive.test.ts -t "a decision record
+          names its change and no person"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/decisions/design.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 1
