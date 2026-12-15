@@ -54,7 +54,7 @@ The live session checks them against the `pi` it runs (its version is recorded t
 | `adapters/pi/index.mjs` | New. The adapter: `check`, `events` (`pre-tool-use`, `stop`), `files`, `dirs`, `seen`, `install`, `skillFile`, `statusNotes`. Everything that names Pi, apart from the files below |
 | `adapters/pi/extension.mjs` | New. The text of the extension file, `extensionText(command)` |
 | `adapters/pi/settings.mjs` | New. Whether `.pi/settings.json` turns the extension off: the `extensions` entries and a small glob matcher |
-| `tests/pi-adapter/` (`hook`, `extension`, `cli`, `install`, `settings`, `skills`, `session`, `docs`), `tests/fixtures/pi/`, `tests/hooks/harness.test.ts` (the shipped adapters) | Tests, the stand-in for Pi's extension interface, and the recorded tool calls |
+| `tests/pi-adapter/` (`hook`, `extension`, `cli`, `install`, `settings`, `skills`, `session`, `docs`), `tests/fixtures/pi/`, `tests/hooks/harness.test.ts` (the shipped adapters), `tests/hints/complete.test.ts` (the adapter's exit `2` answers listed beside the others) | Tests, the stand-in for Pi's extension interface, and the recorded tool calls |
 | `ivk/changes/pi-adapter/pi-session.md` | The live session's record (outcome "Tried once against Pi itself") |
 | `docs/hooks.md`, `docs/commands/hooks.md`, `docs/commands/hook.md`, `docs/commands/skills.md` | Pi listed as covered, its version, the trust note and the limits. The README names no single harness and is unchanged |
 | `site/page.html`, `site/claims.json`, `site/public/index.html` | The page's sentence on which harnesses have a tool-call hook, which quotes `docs/hooks.md` |
