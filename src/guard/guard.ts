@@ -677,10 +677,11 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   }
 
   // M. A path added under a name that differs from a protected one only in upper and lower
-  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not.
+  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
+  // layout folders are named exactly, also in a project that has neither yet.
   const hookFiles = new Set(hookConfigFiles());
   const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || inZone(zones, path) !== undefined;
-  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected)) {
+  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected, [INTENTS, CONTEXTS])) {
     found.push(
       `${path}: a double of ${of}, which it differs from only in upper and lower case or in Unicode form. A Mac or ` +
         'Windows takes the two for one file, and only one of them would be judged. ' +

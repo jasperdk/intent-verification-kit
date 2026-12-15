@@ -136,7 +136,13 @@ Everything that protects the flat layout protects `ivk/contexts/` in the same wa
   a context file of an approved change (rule 2);
 - the [guard](commands/guard.md) reports a file under `ivk/contexts/` that no archive of
   the pull request writes, works out again what each archive writes there, moves
-  included, and compares the ledger line's `contexts` and `moves` with it;
+  included, and compares the ledger line's `contexts` and `moves` with it. It reports a
+  copy of a capability outside the place the archive gives it, and a file under a folder
+  whose name differs from `ivk/contexts` or `ivk/intents` only in case, also before the
+  project has either folder;
+- [`ivk archive`](commands/archive.md) refuses a context file of a change that `validate`
+  reports an error on, and `--undo` keeps the default branch's records in a context as in
+  the flat layout;
 - [`ivk ledger --check`](commands/ledger.md) checks each capability at the place its
   latest ledger line names, reports it when it is found in a second place, and checks each
   context file against the latest hash written for it.

@@ -1,6 +1,7 @@
 import { recordPathOf } from '../decision/protect.js';
+import { ruleSetOfPath } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { canonicalPathOf } from '../context/layout.js';
+import { canonicalLabel, canonicalPathOf } from '../context/layout.js';
 import { planPaths, type PublishPlan, removeAndPrune } from './plan.js';
 import { dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
@@ -92,10 +93,10 @@ export function readBeforeFile(file: string): Before | null {
   }
 }
 
-/** A path `before.yaml` may name: a canonical file of either layout or a context file, nothing outside them. */
+/** A path `before.yaml` may name: a canonical file of either layout, a context file, a decision record or a rule set's file, nothing outside them. */
 const isProjectPath = (path: string) => {
-  // A canonical file, or a decision record (decision-records).
-  const at = canonicalPathOf(path) ?? recordPathOf(path);
+  // A canonical file, a decision record (decision-records) or a file of a rule set (inherited-rules).
+  const at = canonicalPathOf(path) ?? recordPathOf(path) ?? ruleSetOfPath(path);
   return at !== null && !path.split('/').some((s) => s === '..' || s === '.' || s === '');
 };
 
@@ -162,7 +163,10 @@ export function undoArchive(root: string, id: string): UndoResult {
   const kept: Array<{ path: string; was: Kept }> =
     before.paths !== undefined
       ? Object.entries(before.paths).map(([path, was]) => ({ path, was: was ?? null }))
-      : before.capabilities.flatMap(({ capability, files }) => FILES.map((name) => ({ path: `ivk/intents/${capability}/${name}`, was: files[name] ?? null })));
+      : before.capabilities.flatMap(({ capability, files }) =>
+          // Where the capability lives now, as the write below uses (contexts-hardening).
+          FILES.map((name) => ({ path: `${canonicalLabel(root, capability)}/${name}`, was: files[name] ?? null })),
+        );
   for (const { path, was } of kept) {
     if (!isProjectPath(path)) return refuse(`${BEFORE} names ${path}, which is not a canonical file`);
     const now = readBytesIfExists(join(root, path));

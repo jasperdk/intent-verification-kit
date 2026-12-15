@@ -23,6 +23,7 @@ The guard SHALL report every canonical file of a capability that lies outside th
 - WHEN the pull request also holds canonical files of that capability under another context
 - THEN the guard fails and names those files
 - CHECK: `npx vitest run tests/contexts/protect.test.ts -t "the guard reports a copy in a second context in an archiving pull request"`
+- BASELINE: the guard reported a copy under another context before this change; the scenario keeps that from weakening while the flat case is fixed
 
 ### Criterion: A layout folder in another case is reported
 Serves: The layout folders are named exactly
@@ -49,6 +50,12 @@ Serves: Undo keeps the default branch's records in a context
 - WHEN the agent runs archive with `--undo`
 - THEN it exits `1`, names the file, and the file is unchanged
 - CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record of the default branch in a context"`
+
+#### Scenario: An archive of a rule set is taken back
+- GIVEN an unmerged archive of a change that publishes a rule set, of the project or of a context
+- WHEN the agent runs archive with `--undo`
+- THEN it exits `0`, the rule set is as it was before, and the change is open again
+- CHECK: `npx vitest run tests/contexts/archive.test.ts -t "undo takes back an archive of a rule set"`
 
 ### Criterion: Archive refuses an invalid context file
 Serves: Archive refuses an invalid context file

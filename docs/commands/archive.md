@@ -136,7 +136,9 @@ its place, moves a capability whose place changes (its files as they were, then 
 at the old place), writes each context file, and records `contexts`, `moves` and the
 context of each capability on the ledger line. It refuses a `place:` to a context neither
 the project nor the change has, of a capability that is neither canonical nor in the
-change, and a capability that lives in two places. `before.yaml` then also keeps every
+change, a capability that lives in two places, and a context file of the change that
+[`validate`](validate.md) reports an error on (a folder name that is not a context name, or
+a file without its purpose, language or paths), naming the file. `before.yaml` then also keeps every
 path the archive wrote or removed (`paths:`), so that `--undo` puts each back. See
 [contexts](../contexts.md).
 
@@ -252,7 +254,8 @@ It exits `1`, says why and writes nothing when:
 - the default branch's ledger has the change's archive line, or the archive folder is
   on the default branch (`<change> is archived on origin/main: a merged archive is
   never taken back`);
-- a canonical file it would write over is, as it is now, the default branch's version.
+- a canonical file it would write over is, as it is now, the default branch's version,
+  in the flat layout or in a context.
 
 To change something after archiving, or to start over on a newer default branch:
 

@@ -61,6 +61,18 @@ function changeContexts(root: string, id: string): string[] {
   }
 }
 
+/**
+ * The errors `validate` reports on the context files a change supplies under its `contexts/`,
+ * by file (contexts-hardening): `archive` refuses a change that has any.
+ */
+export function changeContextErrors(root: string, id: string): ContextReport[] {
+  return changeContexts(root, id).flatMap((name) => {
+    const path = `ivk/changes/${id}/contexts/${name}/${CONTEXT_FILE}`;
+    const issues = fileIssues(name, load(join(root, path))).filter((i) => i.level === 'error');
+    return issues.length === 0 ? [] : [{ path, issues }];
+  });
+}
+
 /** The reports `validate` adds for contexts. Nothing for a project without `ivk/contexts/` and without a change that has `contexts/`. */
 export function contextReports(root: string): ContextReport[] {
   const reports = new Map<string, Issue[]>();
