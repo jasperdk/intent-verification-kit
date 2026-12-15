@@ -21,6 +21,12 @@ request ends with it.
 - THEN it exits `0`, the change is still open and marked queued, and the ledger, the canonical files and the project README are as they were
 - CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes only the queue record"`
 
+#### Scenario: A check the job could not answer
+- GIVEN a change whose spec has a `CHECK:` that is a plain command, not a test selection
+- WHEN the agent runs `ivk archive <change> --queue`
+- THEN it exits `1` naming that check, and nothing is written
+- CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"`
+
 #### Scenario: Refused as archive refuses
 - GIVEN a change whose intent gate is closed, and one whose latest run failed
 - WHEN the agent runs `ivk archive <change> --queue` on each
@@ -70,7 +76,9 @@ merges entered it, one commit per archive. Each change SHALL be archived, guarde
 ledger-checked only by `ivk` built from the first parent of the commit on the default
 branch's first-parent chain that last added or changed its queue record, whichever run
 archives it, and a change without such a commit SHALL stay queued with the job failing.
-The job SHALL push only when the guard and `ivk ledger --check` pass on its commits.
+The job SHALL start no command a check names: a check the test reports or a reused run do
+not answer SHALL be a refusal. An archive commit SHALL be pushed only when the guard and
+`ivk ledger --check` pass on it.
 
 #### Scenario: Two queued changes
 - GIVEN a default branch where two merges queued two changes
@@ -84,6 +92,12 @@ The job SHALL push only when the guard and `ivk ledger --check` pass on its comm
 - THEN A is archived by the tool built from M1's first parent and B by the tool built from M2's first parent, and M1's code never runs in the job that pushes
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"`
 
+#### Scenario: A plain-command check on main
+- GIVEN a queued change whose spec gained a `CHECK:` that is a plain command after it was queued, and a checked file another merge changed
+- WHEN the job runs
+- THEN the command is never started, the change is refused naming the check and stays queued
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"`
+
 #### Scenario: No queuing commit, nothing archived
 - GIVEN a queued change whose queue record no commit on the first-parent chain added
 - WHEN the job runs
@@ -93,20 +107,35 @@ The job SHALL push only when the guard and `ivk ledger --check` pass on its comm
 #### Scenario: The guard fails on the job's commit
 - GIVEN a queued change whose archive the guard would fail
 - WHEN the job runs
-- THEN it pushes nothing and fails naming the finding
-- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "nothing is pushed when the guard fails"`
+- THEN that archive is not pushed, the change stays queued, and the job fails naming the finding
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the guard fails is not pushed"`
 
 ### Criterion: A refused archive stays queued with its reason
 Serves: A refused archive is reported, not lost
-When `ivk archive` refuses a queued change on the default branch, the job SHALL leave the
-change open and queued, exit non-zero and name the reason, and `ivk status <change>` SHALL
-show the reason and the agent's next step.
+When a queued change is refused on the default branch, the job SHALL keep nothing of its
+archive, leave the change open and queued, commit a refusal record with the reason and the
+queuing commit outside the queue record, still push the archives of the other changes that
+passed, exit non-zero and name the reason. `ivk status <change>` SHALL show the reason and
+the agent's next step while the record names the current queuing commit. A refusal already
+recorded SHALL make the job commit and push nothing.
 
 #### Scenario: Main moved a named item
 - GIVEN a queued change whose named item another archive altered after it was queued
 - WHEN the job runs and `ivk status <change>` is asked
 - THEN the job fails naming the item, and status shows the refusal and the agent's next step
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"`
+
+#### Scenario: One refused, one archived
+- GIVEN two queued changes, the first of which `archive` refuses
+- WHEN the job runs
+- THEN the push holds the refusal record of the first and the archive of the second, the queue record of the first is unchanged, and the job exits non-zero naming the first
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is recorded and the other archives are pushed"`
+
+#### Scenario: The same refusal again
+- GIVEN a refusal record for the current queuing commit
+- WHEN the job runs again and is refused for the same reason
+- THEN it commits nothing and pushes nothing
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal already recorded pushes nothing"`
 
 ## ADDED Constraint Checks
 
@@ -115,6 +144,7 @@ show the reason and the agent's next step.
 
 ### Constraint: The code of a pull request never runs with write access
 - CHECK: `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"`
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"`
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"`
 
 ### Constraint: The chain is unchanged

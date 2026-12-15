@@ -21,10 +21,10 @@ For a pull request that queues an archive, the guard archives the change on a co
 Two pull requests cut from the same commit that each queue the archive of a different change can both be merged without either being changed, when neither change alters a capability the other publishes.
 
 ### Outcome: Main archives what was queued, in merge order
-After a merge to the default branch, a CI job archives every queued change, one at a time in the order they were merged, with `ivk archive` built from the default branch as it was before that merge. Before it pushes, it runs the guard and `ivk ledger --check` on its own commit, and pushes nothing when either fails.
+After a merge to the default branch, a CI job archives every queued change, one at a time in the order they were merged, with `ivk archive` built from the default branch as it was before that merge. Before it pushes, it runs the guard and `ivk ledger --check` on each archive commit, and pushes no archive that either fails.
 
 ### Outcome: A refused archive is reported, not lost
-When the job cannot archive a queued change, the change stays open and queued, the job fails and names the reason, and `ivk status <change>` shows that reason and the agent's next step.
+When the job cannot archive a queued change, the change stays open and queued, the job records the reason on the default branch, still pushes the other archives, fails and names the reason, and `ivk status <change>` shows that reason and the agent's next step.
 
 ## ADDED Constraints
 

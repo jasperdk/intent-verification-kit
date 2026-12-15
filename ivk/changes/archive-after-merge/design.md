@@ -118,8 +118,25 @@ pull request keeps working as today, for a project without the job.
 
 ### The job
 
-`ivk archive <id> --results <dir>` answers test-selection checks from test reports, as
-`verify --results` does, so the archive runs no project code.
+#### The job runs no check: what the reports do not answer is refused
+
+`archive` reuses the pull request's passing run only while `checkedState` is unchanged
+(`reusableRun` in `src/archive/verified.ts`). Once another merge touched a checked file it
+runs the change's checks again. `--results` answers only test selections; a `CHECK:` that is
+a plain command would still run, and `verify --results` already runs one that way
+(`node tests/invariants/support/budget.mjs`, `docs/ci.md`). In the `archive` job that
+command would run on the checkout of `main` that holds the push credential. A change's
+`specs/` is the agent's to write and is not approved, and only `tests/ci.test.ts`, which a
+pull request can change, forbids plain-command checks; neither the guard nor the bench
+does.
+
+So `archive` gets `--results <dir> --no-run`, which the job always passes: every check is
+answered from the reports or reused from a run, and a check that neither answers is a
+refusal (`check not answered by the reports: <check>`), never a command started. The
+change stays queued with that reason. `--queue` refuses the same, early: it names every
+check of the change that is no test selection, so a change the job could never archive is
+not queued. It is then archived in a pull request, as today, or its check is rewritten as
+a test.
 
 #### The tool is pinned per queued change, not per run
 
@@ -156,19 +173,47 @@ cancelled:
 2. job `archive` (needs `results`): check out `main` with the push credential and download
    the reports. For each queued change, in order: find its queuing commit Q; build `ivk`
    from `Q^1` into a folder of its own, outside the checkout (cached per pin); run that
-   `ivk archive <id> --results`, then that `ivk guard <commit before> --head .` and
-   `ivk ledger --check`; commit (`archive: <id>`). Push once all are done. On a
+   `ivk archive <id> --results <dir> --no-run`, then that `ivk guard <commit before> --head .`
+   and `ivk ledger --check`; commit (`archive: <id>`). Push once all are done. On a
    non-fast-forward, fetch and start the job again: the pins are found anew and are the
    same.
+
+#### A refusal: recorded on `main`, and the other archives still pushed
+
+When a change is refused (by `archive`, by its pinned build, or because the guard or
+`ivk ledger --check` fails on its archive commit), the job resets to the commit before that
+change's archive, so nothing of it is kept, and writes `ivk/changes/<id>/refused.yaml`:
+
+```yaml
+queued_at: <queuing commit>   # the commit the pin was taken from
+reason: <the refusal, as archive or the guard printed it>
+```
+
+and commits it (`archive: refused <id>`). Then it goes on with the next queued change. It
+pushes every commit it made, the archives that passed and the refusal records, in one push,
+and exits `1` when anything was refused, naming each. A refusal never holds back another
+change's archive: each archive commit was guarded and ledger-checked on its own.
+
+The record is a file of its own, not a key in `queued.yaml`: the job's commit must never be
+the newest one that changed `queued.yaml`, or the pin would move past the pull request that
+queued the change. The record is the same bytes for the same refusal of the same queuing
+commit, so the run that the job's own push starts (a deploy key's push starts workflows)
+finds nothing new, commits nothing and pushes nothing: no loop. `archive` moves
+`refused.yaml` with the change folder, so an archived change keeps the last refusal it had.
+A hand-edited record changes nothing the job decides; the job recomputes everything.
+
 
 The workflow is an installed hook (`src/hooks/installed.ts`), so rule E fails a pull
 request that changes or removes it, like `ivk-guard.yml`.
 
 ### `ivk status`
 
-A queued change shows `queued`; when the job refused it, the reason, read from the
-job's last refusal recorded in `queued.yaml` (`refused:` with the reason and commit), and
-`Next (agent):` the fix.
+A queued change shows `queued`. When `refused.yaml` names the change's current queuing
+commit, status shows its reason and `Next (agent):` the fix: a pull request that corrects
+the change and runs `--queue` again, which moves the pin and makes the record stale. A
+record for an older queuing commit is not shown. Status also runs the read-only `check()`
+of `archive`, so a refusal that `main` causes now (a moved named item, a capability
+published meanwhile) shows before the next run of the job.
 
 ### Files
 
