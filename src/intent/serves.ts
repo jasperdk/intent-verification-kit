@@ -48,15 +48,23 @@ const key = (name: string) =>
  * names. From the left, the longest run of consecutive unquoted parts that joined by
  * their commas is a name of the intent becomes that name, as the intent writes it; a
  * part that starts no such run is a name on its own, trimmed. A name in double quotes
- * is one name. Without comma names in `names` this is `splitServes`. Pure.
+ * is one name. Without comma names in `names` this is `splitServes`. A part that is an id
+ * in `ids` (an outcome's or a constraint's, `item-states`) is the name it maps to. Pure.
  */
-export function servedNames(line: string, names: string[]): string[] {
+export function servedNames(line: string, names: string[], ids?: ReadonlyMap<string, string>): string[] {
   const known = new Map<string, string>();
   for (const name of names) if (!known.has(key(name))) known.set(key(name), name);
   const parts = partsOf(line);
   const out: string[] = [];
   let i = 0;
   while (i < parts.length) {
+    // An item named by its id (`item-states`): `O3`, or `<capability>#O3`.
+    const byId = parts[i].quoted ? undefined : ids?.get(parts[i].text.trim().replace(/^[^#\s]+#/, ''));
+    if (byId !== undefined) {
+      out.push(byId);
+      i++;
+      continue;
+    }
     let end = i;
     while (end < parts.length && !parts[end].quoted) end++;
     let next = i + 1;

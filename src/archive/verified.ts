@@ -19,6 +19,7 @@ import { checkedState } from '../verify/state.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
+import { itemRefusals } from '../items/change.js';
 import { verifyChange } from '../verify/verify.js';
 import { missingAdvice, missingLine, noReproduction, redStatus, REPRODUCTION_ADVICE } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -169,6 +170,8 @@ function check(change: Change, now: Date): Checked {
   const changeYaml = readBytesIfExists(join(change.dir, 'change.yaml'))?.toString('base64') ?? null;
   // 6. Decisions (`decision-records`): written as the design says, a reversal named in change.yaml.
   refusals.push(...decisionRefusals(change));
+  // 7. Items (`item-states`): a superseded or removed outcome or constraint is named in change.yaml.
+  refusals.push(...itemRefusals(change, merged));
   for (const d of changeDecisions(change).decisions) {
     if (existsSync(join(root, addedPath(d)))) refusals.push(`${addedPath(d)} exists already: decision "${d.name}" would replace a published record`);
   }

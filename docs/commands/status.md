@@ -158,3 +158,8 @@ archived change: `{ "change", "archived": true, "date" }`.
 `Decisions: <n> current where it applies; adds <names>; supersedes <names>; removes <names>
 (ivk decisions --change <change>)` names the [decisions](../decisions.md) whose checks
 `verify <change>` runs; printed only when a decision is in scope.
+
+`Items: proposes <n>; revises <ids>; supersedes <ids>; removes <ids>` names what the change
+does with the outcomes, constraints and criteria it touches, by
+[id](../intents-and-specs.md#ids-and-states) (`<capability>#O3`); a part with nothing in it
+is left out, and the line is printed only when the change touches an item.

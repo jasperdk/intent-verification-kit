@@ -19,6 +19,7 @@ ivk/
     <capability>/intent.md          the source of truth: what a person asked for
     <capability>/spec.md            what the agent derived from it; replaced at archive
     <capability>/capability.yaml    the risk the capability is stored at
+    <capability>/items.yaml         optional: the ids and states of its items, written by archive once needed
   contexts/                         optional: capabilities grouped by area (see contexts.md)
     <context>/context.md            the context's purpose, language and paths
     <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
@@ -278,6 +279,43 @@ run('git', 'switch', '--quiet', '-');
 It stops at the first command that fails, which the step then reports, and may leave you
 on the new branch. The guard workflow Intent Verification Kit installs is for GitHub Actions only.
 
+## `items.yaml`
+
+The ids and states of a capability's items
+([intents-and-specs.md](intents-and-specs.md#ids-and-states)); decision records have none,
+their ids follow the ledger. Only `ivk archive` writes
+it; the hooks and the guard protect it as they protect a canonical spec. A capability
+without one takes its ids from the order of its items. One entry per item ever published:
+
+```yaml
+- id: O1
+  kind: outcome
+  name: The next shift knows what is left
+  state: superseded
+  ended_by: handover-reasons
+  successor: O3
+  text: Someone coming on shift sees what still has to be done.
+- id: O3
+  kind: outcome
+  name: The next shift sees what is left, and why
+  state: active
+  since: handover-reasons
+```
+
+| Key | Meaning |
+|---|---|
+| `id` | `O<n>`, `C<n>` or `R<n>`; never given again |
+| `kind` | `outcome`, `constraint` or `criterion` |
+| `name` | the item's name now, or when it ended |
+| `state` | `active`, `superseded` or `removed`; `proposed` is never stored |
+| `since` | the change that published it; absent for an id the order gave |
+| `ended_by` | the change that superseded or removed it |
+| `successor` | the id of the item that superseded it |
+| `text` | its last text, for an ended outcome, constraint or criterion |
+
+An entry that has ended never changes again. `Supersedes:` and `Id:` lines of a delta
+name these ids; `items.supersede` and `items.remove` in `change.yaml` name them in full.
+
 ## Line endings
 
 An approval is a hash of file content, byte for byte. If git rewrites line endings on
@@ -305,6 +343,9 @@ place:                        # optional: where capabilities live after the arch
 decisions:                    # optional: decisions this change reverses (approved with it); see decisions.md
   supersede: [Parse YAML by hand] #   current decisions a decision of design.md supersedes
   remove: [Keep a changelog]    #   current decisions it removes without a successor
+items:                        # optional: outcomes and constraints this change ends (approved with it); see intents-and-specs.md
+  supersede: [reports#O1]     #   active items a MODIFIED item with "Supersedes: O1" replaces
+  remove: [reports#C2]        #   active items a REMOVED item takes out
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high

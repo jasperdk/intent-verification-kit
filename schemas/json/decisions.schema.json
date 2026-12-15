@@ -107,6 +107,10 @@
         "state"
       ],
       "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^D[0-9]+$"
+        },
         "name": {
           "type": "string"
         },
