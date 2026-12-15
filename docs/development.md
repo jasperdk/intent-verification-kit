@@ -25,14 +25,27 @@ rule before a pull request exists even there. It also covers a `dist/` that is p
 but stale: after a merge that changes `src/hooks/` or the adapter without a rebuild,
 the adapter imports an export the old `dist/` lacks. The wrapper loads the hook's code
 (`dist/commands/hook.js` and `adapters/<harness>/index.mjs`) before it asks the hook.
-When the hook cannot load its own code, it lets exactly the build commands through
-(`npm run build`, `npm ci` and `npm ci && npm run build`, as a `Bash` or `PowerShell`
-command apart from leading and trailing spaces) and refuses every other shell command
-and every edit. The message quotes the load error and names `npm run build`. A prefix such as
-`cd <dir> &&`, a chained command or a redirect is refused. No option, environment
-variable or file extends the list. Input it cannot read is still refused, and a hook
-that loads and then fails while it decides still refuses the build too. The `stop`
-hook in that state lets the agent stop and prints the same fix.
+A merge can also leave conflict markers in the adapter, and a build cannot repair that.
+When the hook cannot load its own code, or loads and fails while it decides, it lets
+exactly the recovery commands through, as a `Bash` or `PowerShell` command apart from
+leading and trailing spaces, and refuses every other shell command and every edit:
+
+| To | Command |
+|---|---|
+| look | `git status`, `git diff` |
+| go back | `git merge --abort`, `git checkout -- <path>...` |
+| rebuild | `npm ci`, `npm run build`, `npm ci && npm run build` |
+
+A path given to `git checkout --` is plain: letters, digits, `.`, `_`, `-` and `/`,
+relative, no `..`, and neither inside nor containing `ivk/`, `.claude/`, `.github/`,
+`.git/` or `hooks/pre-push`, compared without case. The message quotes the error and
+names this route. A prefix such as `cd <dir> &&`, a chained command, a pipe, a redirect,
+a substitution, a glob or an option the list does not name is refused. No option,
+environment variable or file extends the list. Input it cannot read is still refused.
+The `stop` hook in that state lets the agent stop and prints the same text. What the
+list cannot repair stays a person's: a broken merge that is already committed, an edit
+to the hook's code that must be corrected rather than restored, an abort that git
+refuses. Edits, `git reset`, `git rebase --abort` and `git stash` stay refused.
 `scripts/ci-guard.mjs <base-ref>` still runs the guard, through the built CLI. This
 repository was set up with:
 
