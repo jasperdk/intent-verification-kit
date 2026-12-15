@@ -180,7 +180,7 @@ test('the recorded session calls get the answers they got', async () => {
     return pi.check({ toolName: call.toolName, input, cwd: root, root }, root) === null ? 'allowed' : 'refused';
   });
   expect(answers).toEqual(recorded.calls.map((c) => c.answer));
-  expect(recorded.calls.map((c) => `${c.toolName} ${c.answer}`)).toEqual(expect.arrayContaining(['bash refused', 'edit refused', 'edit allowed']));
+  expect(recorded.calls.map((c) => `${c.toolName} ${c.answer}`)).toEqual(expect.arrayContaining(['bash refused', 'edit refused', 'write allowed']));
 });
 
 /** Every file under a folder, project-relative. */
