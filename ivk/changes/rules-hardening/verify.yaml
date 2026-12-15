@@ -558,3 +558,99 @@ runs:
         exit_code: 0
         duration_ms: 699
         tests: 1
+  - n: 4
+    kind: red
+    commit: ffde92475fd41ac5056cf436a81bb4134ef41227
+    clean: true
+    at: 2026-12-15T08:35:05.971Z
+    by: verify
+    intent: ca75a22349bc1af052dda048660920b8e79c63e74bea78e35cfa468ca4fc886b
+    spec: f956cdd7baea61cef9639b149de50b4fa9a7d8374eb58756a390aba6880e4863
+    checks: 6
+    passed: 5
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+          differs from an untouched canonical constraint is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 794
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a capability the
+          change touches only by its spec is checked against the new rule"
+        status: failed
+        exit_code: 1
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "an added context
+          rule is checked against its own context's intents only"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+          repeats an untouched canonical constraint is no issue"
+        status: passed
+        exit_code: 0
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new project
+          rule under a context rule's name is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new context
+          rule under another context rule's name is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+    items:
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A changed rule set is checked against the canonical intents
+        name: A new project rule that differs from a canonical constraint
+        class: new
+        hash: 9ee12cca5dd26a1bde403240a1b868065305caafc5b22def8f5e3fd9dcca087c
+        red: false
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A changed rule set is checked against the canonical intents
+        name: A capability the change touches only by its spec
+        class: new
+        hash: 7b871bdcb09680ebdac07818bf8d2d133f802bee0f1ca18041571776d85b0b27
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A changed rule set is checked against the canonical intents
+        name: A context's rule reaches only its context
+        class: new
+        hash: 28dbe8dcb971cf1cbe9771a4263de1ee7e72c280702ebad415a01adaf45ead72
+        red: false
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A changed rule set is checked against the canonical intents
+        name: A rule that repeats a canonical constraint
+        class: baseline
+        hash: 35e7ef43e248e335c2a17f5140937364281cffbee5886a2105ec8700eb8ff3fd
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule name is checked against every other rule set
+        name: A project rule under a context rule's name
+        class: new
+        hash: cf944f16e6c8fe50d3122ae289b9f696be267a3d2d7d71cdb41a95047a51bdf9
+        red: false
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule name is checked against every other rule set
+        name: Two context rules under one name, one applying everywhere
+        class: baseline
+        hash: f2fc170bf4b3c0e1ccf387ee96862f15923fa0413850c3994e21840073c0d60e
+        red: true
