@@ -149,20 +149,39 @@ the *pushed* commit M2 would then contain M1's own `src/archive`, `src/guard`,
 `package-lock.json` and install scripts: the pull request would install, archive and judge
 itself with the push credential.
 
-So the pin is per queued change. Its **queuing commit** is the newest commit on `main`'s
+So the pin is per queued change. Its **queuing commit** Q is the newest commit on `main`'s
 first-parent chain that added or changed `ivk/changes/<id>/queued.yaml`
-(`git log --first-parent --diff-filter=AM -1 --format=%H -- <path>`; for a merge commit,
-a squash or a rebase alike, that is the commit the pull request landed as). The change is
-archived, guarded and ledger-checked only by `ivk` built, with its own `npm ci`, from the
-first parent of its queuing commit, which never holds the code of the pull request that
-queued it. Re-queuing in a later pull request moves the pin to before that pull request,
-never into it. The tool that runs is always code that was on `main` before the queuing
-pull request merged, the same trust the guard workflow gives the base branch.
+(`git log --first-parent --diff-filter=AM -1 --format=%H -- <path>`). The change is
+archived, guarded and ledger-checked only by `ivk` built, with its own `npm ci`, from
+`Q^1`, and only when Q is a **merge commit** (two parents). Then `Q^1` is `main` as it was
+just before the pull request landed, and holds none of its code. Re-queuing in a later
+pull request moves the pin to before that pull request, never into it. The tool that runs
+is always code that was on `main` before the queuing pull request merged, the same trust
+the guard workflow gives the base branch.
+
+Only a merge commit, because `Q^1` is not `main` before the pull request in the other two
+ways GitHub lands one. A rebase merge puts each of the pull request's commits on the
+first-parent chain: c1 changes `src/archive`, `src/guard` or `package-lock.json`, c2 adds
+`queued.yaml`, they land as `c1', c2'`, Q is `c2'`, and `Q^1` = `c1'` already holds the
+pull request's code. A squash is safe, but from `git` alone it looks like a one-commit
+rebase, and a commit of a longer rebase looks the same too. Nothing in `git` records where
+`main` was before a push, and the push event's `before` is lost when runs are coalesced. So
+a queuing commit with one parent is refused, never trusted: the change stays queued with
+`queued by <Q>, which is not a merge commit: the job takes its tool only from before a
+merge commit`, and the agent re-queues it in a pull request that is merged with a merge
+commit. This repository merges that way already (every first-parent commit of `main` is a
+merge of a pull request). `docs/ci.md` says that a project using the job merges pull
+requests with merge commits, and the owner may restrict the ruleset to that method; the
+job does not need it.
+
+The job's own commits have one parent, but they never change `queued.yaml` (see the
+refusal record below), so they are never a queuing commit.
 
 The pins and the order are found by the workflow with plain `git`, not by a built `ivk`:
 which tool to trust cannot be decided by a tool that might be the untrusted one. Changes
 are archived in the first-parent order of their queuing commits. It fails closed: a queued
-change without a queuing commit on the first-parent chain, or whose pinned build fails,
+change without a queuing commit on the first-parent chain, whose queuing commit is not a
+merge commit, or whose pinned build fails,
 is left queued and the job fails naming it; the next queued change still runs.
 
 `.github/workflows/archive.yml`, on `push` to `main`, concurrency group `archive`, never
@@ -171,7 +190,8 @@ cancelled:
 1. job `results` (read-only): `npm ci`, `npm test` with `IVK_TEST_RESULTS`, upload the
    reports. This job runs the merged code and holds no credential.
 2. job `archive` (needs `results`): check out `main` with the push credential and download
-   the reports. For each queued change, in order: find its queuing commit Q; build `ivk`
+   the reports. For each queued change, in order: find its queuing commit Q; refuse it
+   when Q is not a merge commit; build `ivk`
    from `Q^1` into a folder of its own, outside the checkout (cached per pin); run that
    `ivk archive <id> --results <dir> --no-run`, then that `ivk guard <commit before> --head .`
    and `ivk ledger --check`; commit (`archive: <id>`). Push once all are done. On a

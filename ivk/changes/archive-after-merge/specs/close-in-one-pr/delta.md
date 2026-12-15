@@ -75,7 +75,9 @@ The archive job SHALL archive every queued change of the default branch in the o
 merges entered it, one commit per archive. Each change SHALL be archived, guarded and
 ledger-checked only by `ivk` built from the first parent of the commit on the default
 branch's first-parent chain that last added or changed its queue record, whichever run
-archives it, and a change without such a commit SHALL stay queued with the job failing.
+archives it, and only when that commit is a merge commit. A change without such a commit,
+or whose commit has one parent (a rebase or a squash), SHALL stay queued with the job
+failing, and no tool built from that commit's parent SHALL run.
 The job SHALL start no command a check names: a check the test reports or a reused run do
 not answer SHALL be a refusal. An archive commit SHALL be pushed only when the guard and
 `ivk ledger --check` pass on it.
@@ -97,6 +99,12 @@ not answer SHALL be a refusal. An archive commit SHALL be pushed only when the g
 - WHEN the job runs
 - THEN the command is never started, the change is refused naming the check and stays queued
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"`
+
+#### Scenario: Landed by a rebase: the pin would fall inside the pull request
+- GIVEN a pull request of two commits, the first changing the archive and guard code so that any run of it is seen and the second adding the queue record, landed on the default branch by a rebase
+- WHEN the job runs
+- THEN the change stays queued, the job fails naming the queuing commit as no merge commit, and no tool built from that commit's parent runs
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing commit that is no merge commit fails closed"`
 
 #### Scenario: No queuing commit, nothing archived
 - GIVEN a queued change whose queue record no commit on the first-parent chain added
