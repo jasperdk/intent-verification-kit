@@ -1,0 +1,715 @@
+runs:
+  - n: 1
+    kind: red
+    commit: b539f4f9875b3c8efb991d559e1c8482e9a6ef27
+    clean: true
+    at: 2026-12-16T22:21:28.482Z
+    by: verify
+    intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+    spec: 2221f86dd693799debaaea40648729a01ea19f00defa5cff291230d320c6b777
+    checks: 18
+    passed: 3
+    failed: 15
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 3
+        not_red: passed
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+          zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 993
+        tests: 3
+        not_red: passed
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+          off and keys untouched, nothing new"'
+        status: failed
+        exit_code: 1
+        duration_ms: 791
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          reading the keys"'
+        status: failed
+        exit_code: 1
+        duration_ms: 711
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          broken values"'
+        status: failed
+        exit_code: 1
+        duration_ms: 798
+        tests: 6
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+          exempt pattern that matches nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 737
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          product code with no change"'
+        status: failed
+        exit_code: 1
+        duration_ms: 741
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          covering changes at every risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 830
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          changes that do not cover"'
+        status: failed
+        exit_code: 1
+        duration_ms: 817
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          exempt and ivk paths"'
+        status: failed
+        exit_code: 1
+        duration_ms: 713
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1049
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          switching off and widening"'
+        status: failed
+        exit_code: 1
+        duration_ms: 721
+        tests: 7
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+          pull request cannot free itself"'
+        status: failed
+        exit_code: 1
+        duration_ms: 704
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          strengthening"'
+        status: failed
+        exit_code: 1
+        duration_ms: 728
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+          the owner label"'
+        status: failed
+        exit_code: 1
+        duration_ms: 716
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+          hook refuses a weaker rule"'
+        status: failed
+        exit_code: 1
+        duration_ms: 729
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 691
+        tests: 1
+    items:
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: No zones
+        class: new
+        hash: b62484de596cc1639a2225ba7654bb219c2c6ab482131f8ac4dd3e0e8882d74a
+        red: false
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: Outside the zones
+        class: new
+        hash: c1cf8e907d5f141f1ef4d7e7bca602bbc2c99cc35a525a178139b7acdf540da4
+        red: false
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: The coverage rule off, its keys untouched
+        class: new
+        hash: 0f70fb6bd63f7d59ead4e1c8ceb95eac8c40541557d1c5ac18cca9076303524f
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: Reading the keys
+        class: new
+        hash: e449203f57259a2f286d59d378f77825205528aaa04c76021baf28669f0ab820
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: Broken values
+        class: new
+        hash: d2000843a64d0262405f74b2dcec0cb3750c9f1eca8bd45920065d2a261e30c8
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: An exempt pattern that matches nothing
+        class: new
+        hash: 1af8e6c28fd503b2ef4336d65ca04ff0d93ecb4eafde8931bfe9827e8bdddad4
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Product code with no change
+        class: new
+        hash: 5dc86c96c31823c0b3d0b3e88c26439cd112049387ac57461481d2e7435f1c90
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Covering changes at every risk
+        class: new
+        hash: 96f744631a09c59801a3e92851c8f3421eea3f278e20455187003d654748cc15
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Changes that do not cover
+        class: new
+        hash: d34702a60ed2e626a09401ab01c99f62180091180398dbd3856d24e95d5aea73
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Exempt and ivk/ paths
+        class: new
+        hash: e6d25cbdae89dd2ece24b6d3293516ee84b343d472f0e3c884242527b9f1c791
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Through the built binary
+        class: new
+        hash: 3d6937f617be297add966dd9b6d2f7dfa6fd587a37be71e25f4259c324e18a21
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: Switching off and widening
+        class: new
+        hash: c5837d51586ffdb78a2c49e0ebf2be72d25e09f40e78d0f30ff99ef1f88fc30e
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: A pull request cannot free itself
+        class: new
+        hash: 1b887183263a19d946437b078faf3f7a83abccd854a9497f1a216d6232101e25
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: Strengthening
+        class: new
+        hash: c4ba7b608b93b671788b79e02307486af28b62f4885dc11031c4c7b4443d9ef0
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: The owner's label and nothing else
+        class: new
+        hash: 620c0252d8fe8910d26d2d084a98674e7ce7230ef5cded35b078bc1dfee045b7
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: The hook
+        class: new
+        hash: 00f462e45700dcf77b62b687dba9b8e249b77868f18301ef6cdf636dae1ff68d
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is documented
+        name: The section
+        class: new
+        hash: 36ba89e6f01a23a60ffe59533bd408b5e8d720fc2d7db44c1c76989bc29358e9
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Coverage candidates are the paths git tracks
+        class: decision
+        hash: fecb8fa0a848b9ac69ffc0ebfbc4442b86f70271def35b4ad3964f62e1feee09
+        red: true
+  - n: 2
+    kind: red
+    commit: 30549ec693752d8ef44388912916a019a044bafe
+    clean: true
+    at: 2026-12-16T22:21:50.936Z
+    by: verify
+    intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+    spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+    checks: 18
+    passed: 3
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 749
+        tests: 3
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+          zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1085
+        tests: 3
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+          off and keys untouched, nothing new"'
+        status: failed
+        exit_code: 1
+        duration_ms: 899
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          reading the keys"'
+        status: failed
+        exit_code: 1
+        duration_ms: 751
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          broken values"'
+        status: failed
+        exit_code: 1
+        duration_ms: 797
+        tests: 6
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+          exempt pattern that matches nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 732
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          product code with no change"'
+        status: failed
+        exit_code: 1
+        duration_ms: 721
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          covering changes at every risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 851
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          changes that do not cover"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1527
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          exempt and ivk paths"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1782
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2796
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          switching off and widening"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2066
+        tests: 7
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+          pull request cannot free itself"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1659
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          strengthening"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1601
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+          the owner label"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1498
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+          hook refuses a weaker rule"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1506
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1794
+        tests: 1
+    items:
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: No zones
+        class: baseline
+        hash: b62484de596cc1639a2225ba7654bb219c2c6ab482131f8ac4dd3e0e8882d74a
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: Outside the zones
+        class: baseline
+        hash: c1cf8e907d5f141f1ef4d7e7bca602bbc2c99cc35a525a178139b7acdf540da4
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Without zones nothing changes
+        name: The coverage rule off, its keys untouched
+        class: new
+        hash: 0f70fb6bd63f7d59ead4e1c8ceb95eac8c40541557d1c5ac18cca9076303524f
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: Reading the keys
+        class: new
+        hash: e449203f57259a2f286d59d378f77825205528aaa04c76021baf28669f0ab820
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: Broken values
+        class: new
+        hash: d2000843a64d0262405f74b2dcec0cb3750c9f1eca8bd45920065d2a261e30c8
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is read and checked
+        name: An exempt pattern that matches nothing
+        class: new
+        hash: 1af8e6c28fd503b2ef4336d65ca04ff0d93ecb4eafde8931bfe9827e8bdddad4
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Product code with no change
+        class: new
+        hash: 5dc86c96c31823c0b3d0b3e88c26439cd112049387ac57461481d2e7435f1c90
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Covering changes at every risk
+        class: new
+        hash: 96f744631a09c59801a3e92851c8f3421eea3f278e20455187003d654748cc15
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Changes that do not cover
+        class: new
+        hash: d34702a60ed2e626a09401ab01c99f62180091180398dbd3856d24e95d5aea73
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Exempt and ivk/ paths
+        class: new
+        hash: e6d25cbdae89dd2ece24b6d3293516ee84b343d472f0e3c884242527b9f1c791
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: A covered path needs a covering change
+        name: Through the built binary
+        class: new
+        hash: 3d6937f617be297add966dd9b6d2f7dfa6fd587a37be71e25f4259c324e18a21
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: Switching off and widening
+        class: new
+        hash: c5837d51586ffdb78a2c49e0ebf2be72d25e09f40e78d0f30ff99ef1f88fc30e
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: A pull request cannot free itself
+        class: new
+        hash: 1b887183263a19d946437b078faf3f7a83abccd854a9497f1a216d6232101e25
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: Strengthening
+        class: new
+        hash: c4ba7b608b93b671788b79e02307486af28b62f4885dc11031c4c7b4443d9ef0
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: The owner's label and nothing else
+        class: new
+        hash: 620c0252d8fe8910d26d2d084a98674e7ce7230ef5cded35b078bc1dfee045b7
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: Only the owner weakens the coverage rule
+        name: The hook
+        class: new
+        hash: 00f462e45700dcf77b62b687dba9b8e249b77868f18301ef6cdf636dae1ff68d
+        red: true
+      - capability: risk-zones
+        kind: scenario
+        criterion: The coverage rule is documented
+        name: The section
+        class: new
+        hash: 36ba89e6f01a23a60ffe59533bd408b5e8d720fc2d7db44c1c76989bc29358e9
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Coverage candidates are the paths git tracks
+        class: decision
+        hash: fecb8fa0a848b9ac69ffc0ebfbc4442b86f70271def35b4ad3964f62e1feee09
+        red: true
+  - n: 3
+    at: 2026-12-16T22:25:24.491Z
+    by: verify
+    intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+    spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+    state: 4e7502612b12b7dfc6db356bc85468bdd6747919ceca61a61a4881317959ce73
+    decisions: 6e4f0bc082f4812353537a4c5075bab323012d79efe4ad35d1a64b77b057986d
+    checks: 36
+    passed: 36
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+        status: passed
+        exit_code: 0
+        duration_ms: 655
+        tests: 14
+      - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 21
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+          list of patterns"'
+        status: passed
+        exit_code: 0
+        duration_ms: 992
+        tests: 7
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+          pattern that matches no file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+          a covering change"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+          passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 814
+        tests: 2
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 4
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+          counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1287
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 6
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+        status: passed
+        exit_code: 0
+        duration_ms: 777
+        tests: 4
+      - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 25
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/self.test.ts -t "zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 788
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 3
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+          zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 899
+        tests: 3
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+          the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+          off and keys untouched, nothing new"'
+        status: passed
+        exit_code: 0
+        duration_ms: 832
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          reading the keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          broken values"'
+        status: passed
+        exit_code: 0
+        duration_ms: 841
+        tests: 6
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+          exempt pattern that matches nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          product code with no change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          covering changes at every risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1030
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          changes that do not cover"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1247
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          exempt and ivk paths"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2187
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1750
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          switching off and widening"'
+        status: passed
+        exit_code: 0
+        duration_ms: 826
+        tests: 7
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+          pull request cannot free itself"'
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          strengthening"'
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+          the owner label"'
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+          hook refuses a weaker rule"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1345
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3036
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1949
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2045
+        tests: 1
