@@ -129,7 +129,7 @@ Who writes which files, when a design or a task list is worth writing, the risk 
 
 - **Contexts and rules**: capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
 - **Decisions** about how something is built: `### Decision: <name>` in `design.md`, published under `ivk/decisions/` and listed by `ivk decisions` ([docs/decisions.md](docs/decisions.md)).
-- **Ids and states**: every outcome, constraint, criterion and decision has an id that never changes (`<capability>#O3`, `D<n>`), kept in `items.yaml`, and a state: `proposed`, `active`, `superseded` or `removed`. A `MODIFIED` item with `Supersedes: <id>` replaces one, which the owner approves under `items.supersede` in `change.yaml` ([Ids and states](docs/intents-and-specs.md#ids-and-states)).
+- **Ids and states**: every outcome, constraint, criterion and decision has an id that never changes (`<capability>#O3`, `D<n>`), kept in `items.yaml`, and a state: `proposed`, `active`, `superseded` or `removed`. A `MODIFIED` item with `Supersedes: <id>` replaces one, which the owner approves under `items.supersede` in `change.yaml`; it closes the intent gate of every open change that names the item, also under the same name and text. Only a criterion leaves its `Serves:` and check lines out of what it promises, and a `Serves:` line names only its own capability's items ([Ids and states](docs/intents-and-specs.md#ids-and-states)).
 
 ## Terminology
 

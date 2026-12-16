@@ -1,0 +1,1147 @@
+runs:
+  - n: 1
+    kind: red
+    commit: d44c051955a541cbec20669a33b3532e852f2552
+    clean: true
+    at: 2026-12-16T13:18:43.786Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    checks: 6
+    passed: 2
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: failed
+        exit_code: 1
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: failed
+        exit_code: 1
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+    items:
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede of a bound item closes the gate even with the same name
+          and text
+        name: Superseded under the same name and text
+        class: new
+        hash: f3d8c5a6a0614aa5cbc7e6ae034ef8e878c4d96503f1e3cbe8a1c549dc72e13a
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede of a bound item closes the gate even with the same name
+          and text
+        name: Superseded under another text
+        class: new
+        hash: 5811b6479a2727a8cb362711a9e8bf955474bb3e7b3f0e6551cb1267b5a837f0
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A Serves id of another capability is reported
+        name: Another capability's id
+        class: new
+        hash: 8a18a53bd00320ff03edae848a68fdfc847dee75b3abe84a2d045b3396ec59f5
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A Serves id of another capability is reported
+        name: The own capability's id
+        class: baseline
+        hash: a97c6408767053471774e192c555844db7ce645f848a38c5148a461d56e2ef44
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An intent item's promise keeps every line
+        name: An outcome whose check-like line changed
+        class: new
+        hash: f9896755b2888266f63b07e28e244f155dd1398bf65b4a7af51a761c59f4ba69
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An intent item's promise keeps every line
+        name: A criterion whose check changed
+        class: baseline
+        hash: b22b10bcbf5cb9102851ab53ccf7697df03e5fdd0b3a167b93f288526b447512
+        red: true
+  - n: 2
+    at: 2026-12-16T13:22:04.157Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    state: 6808f168e00fdf779e2fbf4b1ca86868a9b72721c41058669f968ce8aeca7ba2
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 852
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 911
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 923
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 648
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1203
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 935
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 956
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 834
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 883
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 886
+        tests: 1
+  - n: 3
+    at: 2026-12-16T13:22:52.604Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    state: a89e9503feb3362a40a5c830256d872d37e160be50f7b412809c8fa584fde0e5
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1835
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 2291
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 1627
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1209
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 1050
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 804
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 758
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 699
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: passed
+        exit_code: 0
+        duration_ms: 775
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1075
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 930
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 1187
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1997
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 1370
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1093
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1114
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1010
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1053
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 809
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1830
+        tests: 1
+  - n: 4
+    at: 2026-12-16T13:32:53.277Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    state: 0b804222901502ed01249809ad52e3c66f06ecfda947cb584e44cf000639cdba
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 942
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 763
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 586
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 835
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 607
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+  - n: 5
+    at: 2026-12-16T13:49:59.296Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    state: 5c2d4db745579d159d206e31e0825707a32a885f9f6034e209de1cd61ff3b6f3
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 624
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 699
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 639
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 634
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 560
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 629
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 632
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 640
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 557
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 634
+        tests: 1
+  - n: 6
+    at: 2026-12-16T14:28:18.057Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    state: 289525ef4185f4922ea831f0e9bf228bce2127cacbad3e8de089472a0975ae9d
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/ids.test.ts -t "show prints the id of each
+          item, in the order of the canonical files"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a rename by Id keeps the id"
+        status: passed
+        exit_code: 0
+        duration_ms: 788
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves may name an outcome
+          by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "an old-format capability has
+          no ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 668
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "archive writes items.yaml
+          when the order no longer gives the ids"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "show prints the state of
+          each item"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/items/states.test.ts -t "status names the items
+          the change proposes, revises, supersedes and removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a rename, whitespace and
+          a changed check keep the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "words carried from
+          another archive do not change the promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "a supersede or removal
+          not named in change.yaml is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 770
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "validate reports a
+          named id that is not active or not used"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "items in change.yaml
+          are part of what the owner approves"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/items/supersede.test.ts -t "the approve summary
+          shows each supersede, removal and revision"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion that serves
+          another item is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "a criterion whose
+          outcome is superseded is superseded"
+        status: passed
+        exit_code: 0
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/items/criteria.test.ts -t "the fidelity report
+          lists revised and superseded criteria"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "show prints a
+          superseded item by its id"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/items/readable.test.ts -t "a later archive keeps
+          the entries of ended items"
+        status: passed
+        exit_code: 0
+        duration_ms: 763
+        tests: 1
+      - command: npx vitest run tests/items/docs.test.ts -t "the README and the pages
+          describe ids and states"
+        status: passed
+        exit_code: 0
+        duration_ms: 585
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+      - command: npx vitest run tests/items/protect.test.ts -t "the guard accepts the
+          items.yaml an archive writes and flags one no archive writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "a new item never gets the id
+          of an ended one"
+        status: passed
+        exit_code: 0
+        duration_ms: 761
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "an archive that writes
+          items.yaml closes no unrelated gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "superseding an item
+          another change names closes its gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/items/decisions.test.ts -t "decision ids are kept
+          beside the records, which stay unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1342
+        tests: 1
+      - command: npx vitest run tests/items/person.test.ts -t "no command or option is
+          added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1139
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1221
+        tests: 1
+published: 6

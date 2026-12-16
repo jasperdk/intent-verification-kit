@@ -74,6 +74,8 @@ export interface IntentFile {
    * `Serves:` lines that name an item by its id. Absent where they are not known.
    */
   ids?: ReadonlyMap<string, string>;
+  /** The capability the ids belong to: a `Serves:` part `<capability>#O2` names `O2` only with this capability. */
+  idScope?: string;
 }
 
 /** Parse an intent; under a policy with project sections, those are read as sections too. */

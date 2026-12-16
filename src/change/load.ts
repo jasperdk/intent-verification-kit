@@ -45,6 +45,13 @@ export interface Approval {
    * bound to and their hashes in the canonical intent (`src/change/binding.ts`).
    */
   bound?: Record<string, string | null>;
+  /**
+   * The id each bound outcome or constraint had when the approval was given, by its key in
+   * `bound` (`item-states-hardening`): a supersede of that id since closes the gate, also under
+   * the same name and text. Recorded with every `bound`, `{}` when no bound item has an id; a key
+   * with no id (an item the change adds) is left out. Absent only on approvals recorded before it was kept.
+   */
+  bound_ids?: Record<string, string>;
 }
 
 /** An acceptance: an entry of `reviews:`. */
