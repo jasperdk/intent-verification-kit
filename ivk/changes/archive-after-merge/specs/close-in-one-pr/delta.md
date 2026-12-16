@@ -10,7 +10,9 @@ The outcome it served is superseded by "The closing pull request queues the arch
 ### Criterion: The instructions say the closing pull request queues the archive
 Serves: The closing pull request queues the archive
 `ivk archive <change> --queue` SHALL refuse everything `ivk archive <change>` refuses but a
-missing acceptance, with the same exit codes, and also, with exit `1`, a check that is no
+missing acceptance (the `accept` gate closed with `no acceptance`, `stale` or `answered
+fix`, while the owner could record an acceptance now; every other `accept:` reason is a
+refusal), with the same exit codes, and also, with exit `1`, a check that is no
 test selection; on success SHALL write only the change's queue record: no ledger
 line, canonical file, project README or archive folder. `ivk instructions loop`,
 `README.md`, `CLAUDE.md` and `docs/commands/archive.md` SHALL say that the closing pull
@@ -33,6 +35,12 @@ request ends with it.
 - WHEN the agent runs `ivk archive <change> --queue`
 - THEN it exits `0` and writes the queue record, and `ivk archive <change>` still refuses naming the acceptance
 - CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"`
+
+#### Scenario: Not waiting: revise-intent, or fix without a newer run
+- GIVEN a verified high-risk change whose latest acceptance answered `revise-intent`, and one whose latest answered `fix` with no passing run newer than that answer
+- WHEN the agent runs `ivk archive <change> --queue` on each
+- THEN each exits `1` naming the acceptance's reason, and nothing is written
+- CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses an acceptance reason that is no waiting"`
 
 #### Scenario: Refused as archive refuses
 - GIVEN a change whose intent gate is closed, and one whose latest run failed
@@ -85,7 +93,8 @@ branch's first-parent chain that last added or changed its queue record, whichev
 archives it, and only when that commit is a merge commit. A change without such a commit,
 or whose commit has one parent (a rebase or a squash), SHALL stay queued with the job
 failing, and no tool built from that commit's parent SHALL run.
-A queued change whose only refusal is a missing acceptance SHALL be left queued, without a
+A queued change whose only refusal is a missing acceptance, as the criterion "The instructions say
+the closing pull request queues the archive" defines it, SHALL be left queued, without a
 refusal record and without failing the job, and SHALL be archived by the first run after the
 acceptance is on the default branch. The job SHALL start no command a check names: a check the test reports or a reused run do
 not answer SHALL be a refusal. An archive commit SHALL be pushed only when the guard and
@@ -108,6 +117,12 @@ not answer SHALL be a refusal. An archive commit SHALL be pushed only when the g
 - WHEN the job runs, and runs again after a merge that records the owner's acceptance
 - THEN the first run leaves it queued, writes no refusal record and does not fail; the second archives it
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"`
+
+#### Scenario: After a fix answer, the fix queues and is archived once accepted
+- GIVEN a merged, queued high-risk change whose acceptance the owner answered `fix`, and a pull request that fixes it, verifies with a newer passing run and runs `--queue`
+- WHEN that pull request merges, the job runs, the owner's new acceptance merges, and the job runs again
+- THEN `--queue` exits `0`; the first run leaves the change waiting without a refusal record and without failing; the second archives it
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix answer the fix queues and is archived once accepted"`
 
 #### Scenario: A plain-command check on main
 - GIVEN a queued change whose spec gained a `CHECK:` that is a plain command after it was queued, and a checked file another merge changed

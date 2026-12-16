@@ -239,7 +239,27 @@ request that changes or removes it, like `ivk-guard.yml`.
 ### Waiting for the acceptance
 
 At `high` risk with an unchecked row, `archive` refuses until the owner accepts. `--queue`
-does not wait for that: it queues when the acceptance is the only refusal. The guard judges
+does not wait for that: it queues when the acceptance is the only refusal.
+
+**What counts as waiting for the owner.** The `accept` gate (`reviewGate` in
+`src/change/gates.ts`) closes with three reasons, and not all of them mean the owner is
+next. A change is *waiting* when the gate's reason is one of
+
+- `no acceptance`: nothing recorded yet;
+- `stale` or `stale: …`: an acceptance whose files changed since, typically a fix;
+- `answered fix`: the owner found the result wrong, and the agent has fixed it;
+
+and, in each case, `reviewBlocker` returns null: the owner could run `ivk accept` now. For
+`answered fix` that requires a passing verify run newer than that decision. Without one, the
+agent's fix is not done, and that is a refusal (`the last acceptance answered fix and no
+verify run is newer`). Every other reason is a refusal: `answered revise-intent` (the
+intent has to change, which no acceptance mends), `intent closed`, and any blocker
+`reviewBlocker` names. `--queue` and the job use the same test, written once.
+
+After a `fix` answer on a merged, queued change, the agent fixes it in a new pull request,
+verifies, and runs `--queue`. The gate reads `answered fix` with a newer passing run, so
+the change queues. The job leaves it waiting, and archives it once the owner's new
+acceptance is on `main`. No second archive pull request, and no failing job meanwhile. The guard judges
 such a queued change on the bench with every gate but `accept`. The job runs the full
 `archive`: when its only refusal is the missing acceptance it leaves the change queued,
 writes no refusal record and does not count it as a failure. The owner's `ivk accept` opens
