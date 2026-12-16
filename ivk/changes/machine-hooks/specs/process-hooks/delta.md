@@ -1,0 +1,135 @@
+# Spec delta: process-hooks
+
+## ADDED Criteria
+
+### Criterion: machine_hooks moves a harness's hooks out of the project
+Serves: A project can take a harness's hooks from the machine
+`ivk/config.yaml` SHALL accept `machine_hooks` as a list of adapter names. For a harness on the list `ivk hooks install` SHALL write no hook file of that harness and SHALL still write the CI guard workflow, and `ivk guard` SHALL report no finding for that harness's hook files missing or removed when the base branch's list names it. `ivk validate` SHALL report, as an error on the key's line, a value that is not a list of names and a name that is not a chosen harness.
+
+#### Scenario: Install leaves the harness's files out
+- GIVEN a project that chose Claude Code and names it under `machine_hooks`
+- WHEN the person installs the hooks
+- THEN no Claude Code settings entry or launcher is written, and the CI guard workflow is
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: install writes no file of a machine harness"`
+
+#### Scenario: Removing the files is no finding
+- GIVEN a base branch that names Claude Code under `machine_hooks` and has its project hooks installed
+- WHEN a pull request removes the Claude Code settings entries and the launcher
+- THEN the guard reports nothing for them
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard does not report a machine harness's files removed"`
+
+#### Scenario: The workflow stays the project's
+- GIVEN the same base branch
+- WHEN a pull request removes or changes the CI guard workflow
+- THEN the guard reports it as it does without the setting
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard workflow stays protected"`
+
+#### Scenario: A value validate refuses
+- GIVEN projects whose `machine_hooks` is a single word, a list holding a number, or names a harness that is not chosen
+- WHEN the person validates the project
+- THEN each is an error on the key's line
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate refuses a value that is not a list of chosen harnesses"`
+
+### Criterion: Switching it on is the owner's
+Serves: Only the owner switches it on
+The tool-call hooks SHALL refuse an agent's edit of `ivk/config.yaml` that adds a harness to `machine_hooks`, and SHALL fail closed on one whose result they cannot read. `ivk guard` SHALL report a pull request that adds a harness to `machine_hooks` as a finding the `owner-step` label turns into a notice, SHALL report no finding for taking one off, and SHALL judge which hook files may be removed by the base branch's list.
+
+#### Scenario: An agent's edit that adds a harness
+- GIVEN a project that chose Claude Code with no `machine_hooks`
+- WHEN an agent's edit adds Claude Code to `machine_hooks`, and another takes it off again
+- THEN the first is refused naming the owner's step and the second passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the hook refuses an agent switching it on"`
+
+#### Scenario: A pull request that switches it on
+- GIVEN a base branch with no `machine_hooks`
+- WHEN a pull request adds Claude Code to it, without and with the owner's label, and when it also removes the Claude Code hook files
+- THEN without the label the guard fails naming the harness, with it the addition is a notice, and the removed hook files are findings either way
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard reports switching it on"`
+
+### Criterion: Status reads the machine's settings
+Serves: Hooks status reports the machine's hook
+For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of the installed hook in that harness's settings outside the project, as current, out of date, missing or turned off, and SHALL exit `1` unless it is current. Where it is missing, it SHALL say that the project expects it from the machine, that agents on this machine are checked only by the guard on their pull request, and the entry to install and where. `--json` SHALL give each hook's place as project or machine. `ivk validate` SHALL give no warning about a machine's hook.
+
+#### Scenario: A machine with the hook
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose Claude Code settings hold the installed entry
+- WHEN the person asks the status of the hooks, also as JSON
+- THEN the hook is current at the machine's settings and it exits `0`
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports the machine's hook as current"`
+
+#### Scenario: A machine without it, or with it stale or off
+- GIVEN the same project and a home folder without the entry, with a narrowed matcher, and with hooks turned off
+- WHEN the person asks the status of the hooks
+- THEN it reports missing with what to install and where, out of date, and turned off, and exits `1` each time
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports a machine without the hook"`
+
+#### Scenario: Validate is the same on every machine
+- GIVEN the same project, with and without the entry in the home folder
+- WHEN the person validates the project
+- THEN both runs give the same output and exit code
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate does not depend on the machine"`
+
+### Criterion: The project's ivk version judges
+Serves: The repository's ivk judges every call
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages.
+
+#### Scenario: Another version on the machine
+- GIVEN a project whose packages hold an `ivk` of another version than the one run
+- WHEN the hook is asked about a call that version refuses and the running one allows
+- THEN the answer is the project's version's
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: another version hands the call to the project's ivk"`
+
+#### Scenario: The project's ivk not installed
+- GIVEN a project that lists `ivk` among its packages but has not installed them
+- WHEN the hook is asked about an edit, a shell command and `npm ci`
+- THEN the first two exit `2` saying the hook failed, and `npm ci` passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk not installed refuses all but npm ci"`
+
+#### Scenario: A project that does not bring ivk
+- GIVEN a project with `machine_hooks` whose `package.json` does not list `ivk`
+- WHEN the person asks the status of the hooks and validates the project
+- THEN both name the missing package
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project that does not bring ivk is reported"`
+
+### Criterion: Project settings stay checked beside the machine's hook
+Serves: Project settings cannot undo the machine's hook
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guard` SHALL report, an edit of that harness's project settings that turns hooks off, and the tool-call hook SHALL refuse one that adds a tool-call hook there, as for a second hook beside an installed one.
+
+#### Scenario: Turning hooks off or adding a hook in the project
+- GIVEN a project that names Claude Code under `machine_hooks` and has a `.claude/settings.json` without hooks
+- WHEN an agent's edit sets `disableAllHooks`, another adds a `PreToolUse` entry, and a pull request sets `disableAllHooks`
+- THEN both edits are refused and the guard reports the pull request
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: project settings cannot undo the machine's hook"`
+
+### Criterion: The machine's entry is protected
+Serves: The machine's entry is protected like a project's
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, and a shell command that removes or rewrites that file, and SHALL let other edits of it through.
+
+#### Scenario: Edits of the machine's settings
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
+- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, or adds a permission, and a shell command overwrites the file
+- THEN all but the permission are refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"`
+
+#### Scenario: Without the setting nothing changes
+- GIVEN a project with no `machine_hooks`
+- WHEN an agent's edit removes an entry from the home folder's settings
+- THEN it passes, as before
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"`
+
+### Criterion: The documentation names the setting and what it gives up
+Serves: The documentation says what is given up
+`docs/hooks.md` SHALL describe `machine_hooks`, that only the owner switches it on, the entry to install per harness, what is given up and what stands in for it; `docs/commands/hooks.md`, `docs/commands/guard.md`, `docs/file-formats.md` and `README.md` SHALL name the key.
+
+#### Scenario: The pages
+- GIVEN the documentation
+- WHEN a reader looks for the setting
+- THEN each page names `machine_hooks`, and the hooks page says that the guard cannot see a machine and names the guard in CI, `hooks status`, the repository's `ivk` and the owner's step as what stands in
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the documentation describes the setting"`
+
+## ADDED Assumptions
+
+### Assumption: The machine's settings are the adapter's to name
+Which files outside the project a harness reads its hooks from (for Claude Code its user settings, and its managed settings where there are any) differs per harness and is known to its adapter, so `src/` names none of them and the tests set the home folder through the environment.
+
+### Assumption: Machine hooks stay protected when present in the project
+A harness's project hook files that are still there stay protected by the tool-call hook, as harness files of an unchosen harness do; only the guard stops reporting their removal. A person removes them.
