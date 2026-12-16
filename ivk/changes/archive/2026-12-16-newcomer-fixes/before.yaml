@@ -1,0 +1,3720 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: change-authoring
+    files:
+      intent.md: >
+        # change-authoring
+
+
+        ## Intent
+
+
+        Starting a change by copying files by hand and remembering their shapes,
+        and finding
+
+        out where a change stands by asking each gate in turn, make the workflow
+        easy to get
+
+        wrong and hard for an agent to drive. This capability gives authors four
+
+        read-or-scaffold commands: `new` starts a change, `status` says where it
+        stands and
+
+        what is next, `instructions` gives the guidance for an artefact, and
+        `show` outlines
+
+        an intent. It succeeds when a person or an agent can go from an idea to
+        an intent
+
+        ready for approval, and from any point to the next step, without reading
+        another
+
+        change to find out how.
+
+
+        ## Domain Context
+
+
+        - **Open change:** a folder under `openintend/changes/` that is not in
+        `archive/`.
+
+        - **Artefact:** a kind of file or guidance that `instructions` explains:
+        `intent`,
+          `delta`, `spec`, `design`, `tasks`, `fidelity`, `loop` and `elicit`.
+        - **Next step:** the single action that moves a change forward, and
+        whether it belongs
+          to the owner or to whoever is doing the work.
+        - **Outline:** the items of an intent by name only: outcomes and
+        constraints, with
+          the criteria and scenarios of the spec, for an intent-driven capability; criteria with
+          their scenarios, then constraints, for an old-format one.
+
+        ## Outcomes
+
+
+        ### Outcome: A change can be started with one command
+
+        `new <id>` creates an open change: `change.yaml` with `flow: 2` and, for
+        each
+
+        `--capability`, a delta template when the capability has a canonical
+        intent in the
+
+        intent-driven format, and a complete intent template otherwise.
+
+        *My call:* the old criterion also had `new` write `design.md`,
+        `tasks.md` and
+
+        `progress.md`; `task-planning` removed that, so this outcome says what
+        `new` does now
+
+        and leaves the absence of those files to `task-planning`.
+
+
+        ### Outcome: Starting never overwrites
+
+        `new` refuses an ID that is already an open change, has been archived,
+        or is not a
+
+        valid ID, and writes nothing when it refuses.
+
+
+        ### Outcome: A fresh change is not yet valid
+
+        The tool's own templates, as `new` writes them, fail `validate` until
+        they are filled
+
+        in, so that an unfilled one cannot be approved by accident. A project's
+        own template
+
+        (`project-guidance`) is validated as any other text.
+
+
+        ### Outcome: Status says where a change stands and what is next
+
+        `status <change>` shows each gate of the change with its state, the
+        owner's latest
+
+        decision on it, and exactly one next step with whose it is.
+
+        *My call:* the old criterion listed the earlier workflow's report scores
+        and tasks
+
+        done; those lines now depend on the kind of change and are said by
+
+        `governed-workflow` and `task-planning`.
+
+
+        ### Outcome: Status lists open changes
+
+        `status` with no change lists every open change with its risk and next
+        step, or says
+
+        there are none.
+
+
+        ### Outcome: Instructions come from the tool
+
+        `instructions <artefact>` prints what the artefact is for, what a good
+        one contains,
+
+        the rules `validate`, `verify` or the gates apply to it, and its
+        template.
+
+
+        ### Outcome: An intent can be seen in outline
+
+        `show <capability>` prints the outline of a canonical intent, and `show
+        <change>` the
+
+        outline of each merged intent in a change, with added, modified and
+        removed items
+
+        marked.
+
+
+        ### Outcome: Agents can read every answer
+
+        `status`, `instructions` and `show` support `--json` with a stable key
+        order, and all
+
+        four commands exit `2` outside a project or for an unknown change,
+        capability or
+
+        artefact.
+
+
+        ## Constraints
+
+
+        ### Constraint: Read or scaffold only
+
+        `status`, `instructions` and `show` write nothing. `new` only creates
+        files in a
+
+        folder that did not exist. None of them records an approval, an
+        acceptance, a review,
+
+        a verdict or a ledger line.
+
+
+        ### Constraint: Guidance lives in the code
+
+        The tool's own templates and instructions are part of the CLI, not
+        copies in each
+
+        repository, so they change with the version of the tool. A project can
+        replace a
+
+        template and add instructions of its own (`project-guidance`).
+
+
+        ### Constraint: Plain files and existing dependencies
+
+        No new runtime dependency.
+
+
+        ### Constraint: Runtime
+
+        Node 26 or later.
+
+
+        ## Out of Scope
+
+
+        The questions `new` asks at a terminal (`guided-intent`), whether a
+        change has a design
+
+        or a task list (`task-planning`), and what `status` says about loops,
+        rounds and
+
+        blocks (`loops`). What the intent and spec formats require: `validate`
+        and the
+
+        formats belong to `intent-format` and `intent-first-workflow`. Opening a
+        pull request
+
+        for a new change.
+
+
+        ## Ethical Considerations
+
+
+        `status` tells people and agents what to do next, so a wrong answer
+        sends work the
+
+        wrong way. It never presents an owner's decision as something the
+        implementer may do:
+
+        approvals, acceptances, reviews and verdicts are always shown as the
+        owner's. Its
+
+        wording says what the gates report, not that a person has read anything.
+
+
+        `new` records an implementer as `human` or `agent:<name>`. It does not
+        ask for or
+
+        store a person's name.
+      spec.md: >+
+        # Spec: change-authoring
+
+
+        ## Criteria
+
+
+        ### Criterion: New scaffolds a change
+
+        Serves: A change can be started with one command
+
+        `new <id>` SHALL create `change.yaml` with `flow: 2` and, for each
+        capability named, a delta template when its canonical intent is in the
+        intent-driven format and a complete intent template otherwise.
+
+
+        #### Scenario: A new capability
+
+        - GIVEN a project without the capability `reports`
+
+        - WHEN a change is started that names it
+
+        - THEN the change holds an intent template for it with the six headings
+        of the intent-driven format
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "a new capability
+        gets an intent template"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: An existing capability
+
+        - GIVEN a canonical capability in the intent-driven format, and one in
+        the old format
+
+        - WHEN a change is started that names them
+
+        - THEN the first gets a delta template and the second a complete intent
+        template
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "a new-format
+        capability gets a delta template|an old-format capability gets a
+        complete intent"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: Risk and implementer
+
+        - GIVEN a risk and an implementer given on the command line
+
+        - WHEN the change is created
+
+        - THEN its record has both, `flow: 2` and no approvals; without them it
+        has the project's default risk and a human implementer
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "risk and
+        implementer are recorded with an empty approvals list|change.yaml has
+        flow 2 right after risk|defaults are the project default risk"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: The same capability twice, and a nested one
+
+        - GIVEN a capability named twice, and one with a slash in its name
+
+        - WHEN the change is created
+
+        - THEN the first is created once and the second in nested folders
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "the same
+        capability twice is created once|a nested capability creates nested
+        folders"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Filled in and valid
+
+        - GIVEN a change made by `new`
+
+        - WHEN its template is filled in
+
+        - THEN it validates
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "the intent
+        template passes validate at low|the delta template passes validate at
+        low"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        ### Criterion: New never overwrites
+
+        Serves: Starting never overwrites
+
+        `new` SHALL refuse an ID that is open, archived or not valid, and write
+        nothing then.
+
+
+        #### Scenario: The ID was archived before
+
+        - GIVEN an ID with a line in the ledger or a folder in the archive
+
+        - WHEN a change is started with it
+
+        - THEN it exits `1`, says the ID was used, and creates nothing
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "an ID in the
+        ledger|an ID with an archive folder but no ledger event|an archive
+        folder of a longer ID does not count"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: The ID is open
+
+        - GIVEN an open change
+
+        - WHEN a change is started with its ID
+
+        - THEN it exits `1` and the open change is unchanged
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "an open change
+        ID"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Names that are not valid
+
+        - GIVEN an ID with spaces or a leading dot, or a reserved capability
+        name
+
+        - WHEN a change is started with it
+
+        - THEN it exits `2` and writes nothing
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "is a usage error
+        and writes nothing"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Criterion: A fresh change is not yet valid
+
+        Serves: A fresh change is not yet valid
+
+        The tool's own templates, as `new` writes them, SHALL fail `validate`
+        until they are filled in.
+
+
+        #### Scenario: Validating straight after `new`
+
+        - GIVEN a change just created with one new capability, or with a delta
+
+        - WHEN it is validated
+
+        - THEN the empty template is reported as errors, at every risk
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "a new capability
+        fails validate with empty required elements|fails validate as
+        delta-empty|a high-risk new capability fails validate too"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: A project's own template
+
+        - GIVEN a project template that leaves out a required section
+
+        - WHEN a change written from it is validated
+
+        - THEN it is refused as any other text would be
+
+        - CHECK: `npx vitest run tests/project-guidance.test.ts -t "a change
+        from a template without a required section is refused"`
+
+        - BASELINE: a project template has been validated this way since
+        `project-guidance`
+
+
+        ### Criterion: Status says where a change stands
+
+        Serves: Status says where a change stands and what is next
+
+        `status <change>` SHALL show each gate with its state, the owner's
+        latest decision and exactly one next step with whose it is.
+
+
+        #### Scenario: From approval to archive
+
+        - GIVEN an intent-driven change
+
+        - WHEN its status is read at each point from a first draft to its
+        archive
+
+        - THEN one next step is named each time: the owner's for approval, the
+        implementer's for the work and the archive
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2,
+        standard: walked from approval to archive|flow 2: human output shows the
+        three gates"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: The owner's decisions
+
+        - GIVEN a high-risk change with an unchecked row
+
+        - WHEN the owner accepts it, sends it back or revises its intent
+
+        - THEN status shows the decision and the step that follows from it
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2, high
+        with an unchecked row: walked through"`
+
+        - BASELINE: the decision prompts have worked this way since
+        `decision-prompts`
+
+
+        #### Scenario: The intent does not validate
+
+        - GIVEN a change whose intent or delta has errors
+
+        - WHEN its status is read
+
+        - THEN the next step is to fix them, before any approval
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "an intent
+        with validation errors: fix them first|a delta that does not fit: fix it
+        first|flow 2: validation errors come first"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Never the wrong hands
+
+        - GIVEN every state a change can be in
+
+        - WHEN the next step is worked out
+
+        - THEN a step of the owner is never shown as the implementer's, nor the
+        reverse
+
+        - CHECK: `npx vitest run tests/status.test.ts -t "s step is never
+        reported as the implementer"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: An archived ID
+
+        - GIVEN an archived change
+
+        - WHEN its status is read
+
+        - THEN it says when it was archived and exits `0`
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "an archived
+        ID says when it was archived"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Criterion: Status lists open changes
+
+        Serves: Status lists open changes
+
+        `status` with no change SHALL list every open change with its risk and
+        next step, or say there are none.
+
+
+        #### Scenario: Two open changes
+
+        - GIVEN two open changes at different points
+
+        - WHEN the changes are listed
+
+        - THEN both are there, sorted by ID, each with its risk and next step
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "the list form
+        with two open changes, sorted by ID|the list form with one open change"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: No open change
+
+        - GIVEN a project with no open change
+
+        - WHEN the changes are listed
+
+        - THEN it says there are none
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "the list form
+        with no open changes"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: One that cannot be read
+
+        - GIVEN two open changes, one with a broken record
+
+        - WHEN the changes are listed
+
+        - THEN the other is still listed
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "does not stop
+        the list"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Criterion: Instructions come from the tool
+
+        Serves: Instructions come from the tool, Guidance lives in the code
+
+        `instructions <artefact>` SHALL print what the artefact is for, what a
+        good one contains, the rules applied to it and its template, from the
+        tool itself.
+
+
+        #### Scenario: Asking about a delta
+
+        - GIVEN any project
+
+        - WHEN the instructions of `delta` are asked for
+
+        - THEN the output names every operation and shows its template
+
+        - CHECK: `npx vitest run tests/commands/instructions.test.ts -t "delta
+        names every operation and every delta issue code"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Every artefact
+
+        - GIVEN any project
+
+        - WHEN the instructions of each artefact are asked for
+
+        - THEN each is explained with its template, and the intent and delta
+        templates are the ones `new` writes
+
+        - CHECK: `npx vitest run tests/commands/instructions.test.ts -t "prints
+        its template|the intent and delta templates are the ones|the artefacts
+        include spec|instructions loop prints the contract|elicit tells the
+        agent"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: No copies in the project
+
+        - GIVEN a project made by `init` with a change made by `new`
+
+        - WHEN its files are listed
+
+        - THEN no template and no instructions of the tool were copied into it
+
+        - CHECK: `npx vitest run tests/project-guidance.test.ts -t "new and init
+        write nothing into the folders|the built-in templates as project
+        templates are valid"`
+
+        - BASELINE: the guidance has been part of the CLI since
+        `deltas-and-authoring`
+
+
+        ### Criterion: An intent can be seen in outline
+
+        Serves: An intent can be seen in outline
+
+        `show` SHALL print the outline of a canonical capability, or of each
+        merged intent of a change with added, modified and removed items marked.
+
+
+        #### Scenario: A capability
+
+        - GIVEN a canonical capability of either format
+
+        - WHEN its outline is shown
+
+        - THEN the names are there in file order: outcomes, constraints, then
+        criteria with what they serve and their scenarios, or the old format's
+        criteria and constraints
+
+        - CHECK: `npx vitest run tests/commands/show.test.ts
+        tests/outline.test.ts -t "a capability: its name, then an unmarked
+        outline|a new-format capability: outcomes, constraints, then
+        criteria|outcomes, constraints, then criteria with what they serve|lists
+        criteria with their scenarios, then constraints"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: A scenario under the wrong criterion
+
+        - GIVEN an intent in which a scenario sits under a criterion it does not
+        belong to
+
+        - WHEN the outline is shown
+
+        - THEN the scenario is indented under that criterion, where a reader can
+        see it
+
+        - CHECK: `npx vitest run tests/commands/show.test.ts
+        tests/outline.test.ts -t "a misplaced scenario is shown under the
+        criterion it sits in|a misplaced scenario is listed under the criterion
+        it sits in"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Outline of a change with a delta
+
+        - GIVEN a change whose delta adds, modifies and removes items
+
+        - WHEN its outline is shown
+
+        - THEN added items are marked `+`, modified ones `~`, removed ones `-`,
+        and the rest are unmarked
+
+        - CHECK: `npx vitest run tests/commands/show.test.ts
+        tests/outline.test.ts -t "a change with a delta: markers|a modified
+        criterion is marked|a flow 2 change with deltas marks what it adds|a
+        flow 2 change removing a constraint marks it removed|added, modified and
+        removed outcomes"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: One name for two things
+
+        - GIVEN a name that is both a change and a capability
+
+        - WHEN it is shown
+
+        - THEN the change is shown and the output says so
+
+        - CHECK: `npx vitest run tests/commands/show.test.ts -t "a name that is
+        both a change and a capability shows the change"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Criterion: Agents can read every answer
+
+        Serves: Agents can read every answer
+
+        `status`, `instructions` and `show` SHALL support `--json` with a stable
+        key order, and all four commands SHALL exit `2` outside a project or for
+        an unknown change, capability or artefact.
+
+
+        #### Scenario: Status as JSON
+
+        - GIVEN an open change
+
+        - WHEN its status is read as JSON
+
+        - THEN the document parses and holds the gates and the next step with
+        its command and whose it is
+
+        - CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2:
+        --json has change, risk, flow, gates|the built binary prints status as
+        JSON"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Instructions and outlines as JSON
+
+        - GIVEN an artefact, a capability and a change
+
+        - WHEN each is asked for as JSON
+
+        - THEN the keys are in a fixed order
+
+        - CHECK: `npx vitest run tests/commands/instructions.test.ts
+        tests/commands/show.test.ts -t "json prints the instructions object with
+        keys in order|--json for a capability|--json for a change|a new-format
+        capability as JSON|a flow 2 change as JSON"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: An unknown artefact
+
+        - GIVEN a name that is no artefact
+
+        - WHEN its instructions are asked for
+
+        - THEN it exits `2` and lists the artefacts it knows
+
+        - CHECK: `npx vitest run tests/commands/instructions.test.ts -t "an
+        unknown artefact is a usage error that lists the artefacts"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        #### Scenario: Outside a project, or a name that is not there
+
+        - GIVEN a folder with no project, or a change or capability that does
+        not exist
+
+        - WHEN `new`, `status`, `instructions` or `show` runs
+
+        - THEN it exits `2`
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts
+        tests/commands/status.test.ts tests/commands/instructions.test.ts
+        tests/commands/show.test.ts -t "outside a project exits 2|outside a
+        project is a usage error|an unknown ID and a folder outside a project
+        exit 2|an unknown name is a usage error"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: Read or scaffold only
+
+        - CHECK: `npx vitest run tests/commands/instructions.test.ts
+        tests/commands/show.test.ts tests/commands/status.test.ts -t "writes
+        nothing"`
+
+        - CHECK: `npx vitest run tests/commands/new.test.ts -t "stdout lists the
+        created paths"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Constraint: Plain files and existing dependencies
+
+        - CHECK: `npx vitest run tests/invariants/dependencies.test.ts -t
+        "runtime dependencies are commander and yaml"`
+
+        - BASELINE: the authoring commands have worked this way since
+        `deltas-and-authoring`
+
+
+        ### Constraint: Runtime
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "package: an ES
+        module for Node 26 or later"`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        ## Assumptions
+
+
+        ### Assumption: Existing tests, declared as baselines
+
+        Every item describes behaviour the code already has, so every one is a
+        baseline. The statements no test showed are checked by
+        `tests/own-intents.test.ts`, which this change adds; no product code
+        changes.
+
+      capability.yaml: |
+        risk: high
+  - capability: intent-format
+    files:
+      intent.md: >
+        # intent-format
+
+
+        ## Intent
+
+
+        An intent file is only useful as a governing artefact if people and
+        tools agree on
+
+        what a complete one looks like. Without a checked format, a missing
+        element or a
+
+        mistyped heading goes unnoticed until an agent has already filled the
+        gap with a
+
+        guess. This capability says how `validate` answers for intent files and
+        their deltas,
+
+        at which risk, and how a delta is applied. It also says what is left of
+        the old
+
+        format, the one with Success Criteria and Validation. It succeeds when
+        an author
+
+        learns about a structural problem from the tool, before any
+        implementation starts.
+
+
+        Nothing is written in the old format any more. A project may still hold
+        canonical
+
+        intents in it, and the archive does, so it can be read and outlined, and
+        it is
+
+        replaced by an intent-driven intent the next time a change touches the
+        capability.
+
+
+        ## Domain Context
+
+
+        - **Old format:** an intent file whose elements are Intent, Domain
+        Context, Success
+          Criteria, Validation, Constraints and Ethical Considerations.
+        - **Element heading:** a second-level heading naming one of those six
+        elements.
+
+        - **Old item:** a criterion (`### Criterion: <name>`), a scenario
+          (`#### Scenario: <name>`) or a constraint (`### Constraint: <name>`) of an old-format
+          file.
+        - **Risk class:** `low`, `standard` or `high`. Taken from the `--risk`
+        option, else
+          the risk in the enclosing change's `change.yaml` for a file in a change, else the
+          risk stored in the capability's `capability.yaml` for a canonical file, else
+          `default_risk` in `openintend/config.yaml`.
+        - **Delta file:** `delta.md` in a change, in place of `intent.md`, for a
+        capability that
+          already exists. It holds only what changes, under operation headings.
+        - **Operation:** `## ADDED`, `## MODIFIED` or `## REMOVED` followed by
+        Outcomes or
+          Constraints, or `## REPLACED <element>` for an element without items.
+        - **Merged intent:** the canonical intent with a delta applied.
+
+        - **Issue:** one finding, either an error or a warning, with a code, a
+        message and a
+          line number.
+        - **Project root:** the nearest folder containing
+        `openintend/config.yaml`.
+
+
+        ## Outcomes
+
+
+        ### Outcome: Six elements recognised
+
+        The parser recognises the six element headings of the old format
+        regardless of case,
+
+        trailing whitespace or line endings.
+
+
+        ### Outcome: Itemised criteria and constraints
+
+        The parser returns each `### Criterion:` with its `#### Scenario:`
+        children and each
+
+        `### Constraint:` as separate named items.
+
+
+        ### Outcome: Code blocks ignored
+
+        Headings inside fenced code blocks are not treated as structure.
+
+
+        ### Outcome: Canonical capabilities keep their validation risk
+
+        `validate` checks a canonical capability at the risk stored in its
+        `capability.yaml`,
+
+        uses the project default when none is stored, and lets `--risk` override
+        both.
+
+
+        ### Outcome: Stored risk never falls
+
+        For an existing capability, archive stores the higher of its risk (or
+        the project default
+
+        if none was stored) and the change's, unless an approved risk statement
+        says otherwise
+
+        (`stored-risk`).
+
+
+        ### Outcome: A delta is applied to the canonical intent
+
+        Applying a delta adds new items after the existing ones, replaces a
+
+        modified item whole, deletes a removed item, replaces a prose element
+        whole, and
+
+        leaves every other byte of the canonical file unchanged.
+
+
+        ### Outcome: Deltas that do not fit are reported
+
+        `validate` reports as errors: adding an item whose name already exists,
+        modifying or
+
+        removing an item that does not exist, a removal without a reason, an
+        unknown
+
+        operation, `## REPLACED` for Outcomes or Constraints, a delta for a
+        capability that
+
+        does not exist or whose canonical intent is in the old format, and a
+        capability folder
+
+        holding both `intent.md` and `delta.md`.
+
+
+        ### Outcome: The merged intent is what is validated
+
+        For a delta file, `validate` also applies it and checks the merged
+        intent at the
+
+        higher of the change's risk and the capability's stored risk.
+
+
+        ### Outcome: Structural mistakes reported
+
+        In an intent-driven intent, duplicate elements, duplicate item names, a
+        missing title,
+
+        an unfilled required element and mis-levelled `Outcome` or `Constraint`
+        headings are
+
+        reported as errors.
+
+
+        ### Outcome: An old-format canonical intent is named, not judged
+
+        `validate` reports a canonical intent in the old format with one warning
+        that says the
+
+        next change to it supplies a complete intent and spec, and with nothing
+        else. `show`
+
+        outlines its criteria, scenarios and constraints.
+
+        *My call:* its elements are no longer checked against a risk class.
+        Nobody may edit
+
+        such a file, so an error in it could only be answered by replacing it,
+        which is what
+
+        the warning already says.
+
+
+        ### Outcome: Machine-readable results
+
+        `validate --json` prints a stable JSON document, and `validate` exits
+        `0` when there
+
+        are no errors, `1` when there are errors and `2` on a usage error or
+        when no project
+
+        or file is found.
+
+
+        ### Outcome: Self-validation
+
+        `validate` run in this repository exits `0`.
+
+
+        ## Constraints
+
+
+        ### Constraint: Pure core
+
+        The parser and the validator are pure functions with no file access.
+        Only the command
+
+        layer touches the file system.
+
+
+        ### Constraint: No Markdown library
+
+        Parsing is done in the project's own code. No dependency is added for
+        it.
+
+
+        ### Constraint: Complete files remain valid
+
+        A change may still hold a complete `intent.md` for a capability, new or
+        existing.
+
+        Nothing recorded before deltas existed needs to be rewritten.
+
+
+        ### Constraint: Applying is text surgery, not regeneration
+
+        A delta is applied by replacing line ranges of the canonical file. The
+        file is never
+
+        re-rendered from a parsed form, so wording, spacing and comments outside
+        the changed
+
+        items survive.
+
+
+        ### Constraint: One line on failure
+
+        When `validate` cannot run it prints one line saying what failed and one
+        saying what to
+
+        do next, and no stack trace.
+
+        *My call:* this was a line of the old Validation element; it states
+        behaviour, so it
+
+        becomes a constraint rather than a scenario of the spec.
+
+
+        ## Out of Scope
+
+
+        What an intent-driven intent must contain at each risk class, the spec,
+        `Serves:` and
+
+        checks: they belong to `intent-first-workflow`. Writing an intent or a
+        delta in the old
+
+        format: nothing does, and a change that holds one is refused. Converting
+        a project's
+
+        old-format intents automatically: a change does it, supplying complete
+        files.
+
+
+        ## Ethical Considerations
+
+
+        None specific to this capability. It reads local files chosen by the
+        user, sends
+
+        nothing anywhere and makes no decision about people. Its one indirect
+        risk is false
+
+        assurance: passing `validate` means a file is structurally complete, not
+        that its
+
+        intent is good, and the command's output must not suggest otherwise.
+      spec.md: |
+        # Spec: intent-format
+
+        ## Criteria
+
+        ### Criterion: Old-format files are parsed into elements and items
+        Serves: Six elements recognised, Itemised criteria and constraints, Code blocks ignored
+        The parser SHALL recognise the six old-format element headings regardless of case, trailing whitespace or line endings, SHALL return each criterion with its scenarios and each constraint as named items, and SHALL treat no heading inside a fenced code block as structure.
+
+        #### Scenario: Windows line endings and lower-case heading
+        - GIVEN a file with CRLF line endings and the heading `## intent `
+        - WHEN it is parsed
+        - THEN the Intent element is found with its text
+        - CHECK: `npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing space are tolerated|title and six elements"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: A criterion with two scenarios
+        - GIVEN a criterion followed by two scenarios, and two constraints
+        - WHEN the file is parsed
+        - THEN the criterion is returned with both scenarios in order, and each constraint as an item
+        - CHECK: `npx vitest run tests/intent/parse.test.ts -t "criteria carry their scenarios|constraints are itemised"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: An example inside a fence
+        - GIVEN an element with a fenced block that holds a heading
+        - WHEN the file is parsed
+        - THEN the heading adds no element and no item, whatever fence characters, info string or indent the block uses
+        - CHECK: `npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t "headings in code fences are ignored|a fence line with an info string does not close|a fence closes only with the same character|up to three spaces of indent"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: Empty or misplaced text
+        - GIVEN an empty file, or a criterion outside Success Criteria
+        - WHEN it is parsed
+        - THEN nothing throws and the criterion is not an item
+        - CHECK: `npx vitest run tests/intent/parse.test.ts -t "empty input|a criterion outside Success Criteria is not an item"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        ### Criterion: A capability is checked at its own risk
+        Serves: Canonical capabilities keep their validation risk, Stored risk never falls
+        `validate` SHALL check a canonical capability at its stored risk, else at the project default, and `--risk` SHALL override both. For an existing capability, archive SHALL store the higher of the risk it had and the change's, unless an approved risk statement names it.
+
+        #### Scenario: A low-risk capability in a standard-default project
+        - GIVEN a canonical capability with two elements and a stored risk of `low`
+        - WHEN the project is validated with no options
+        - THEN that capability has no errors
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "a canonical capability is validated at its stored risk"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: A capability without stored risk
+        - GIVEN a canonical capability with no stored risk
+        - WHEN the project is validated
+        - THEN it is checked at the project default
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "a canonical capability without stored risk uses the project default|default risk comes from config.yaml"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: Stored risk that is not a risk class
+        - GIVEN a stored risk of `severe`
+        - WHEN the project is validated
+        - THEN it exits `2` and names the file
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "stored risk that is not a risk class exits 2"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: The risk option
+        - GIVEN a change or capability with a risk of its own
+        - WHEN it is validated with another risk given
+        - THEN the given risk is used, and one that is not a risk class exits `2`
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "risk overrides|invalid --risk exits 2|risk comes from change.yaml"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: A low-risk edit to a standard capability
+        - GIVEN a capability stored at `standard`, or with no stored risk in a project whose default is higher
+        - WHEN a change at `low` that replaces or alters it is archived
+        - THEN the risk stored for it has not fallen
+        - CHECK: `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls|a replaced capability with no stored risk keeps at least the project default|storedRisk never falls"`
+        - BASELINE: the earlier workflow has worked this way since `governed-walkthrough`
+
+        #### Scenario: A new capability keeps the change's risk
+        - GIVEN a project whose default is `standard`
+        - WHEN a change at `low` that adds a new capability is archived
+        - THEN the capability is stored at `low`
+        - CHECK: `npx vitest run tests/change/merged.test.ts -t "storedRisk never falls below the canonical risk"`
+        - BASELINE: a new capability has been stored at the change's risk since `governed-walkthrough`
+
+        #### Scenario: An approved statement lowers it
+        - GIVEN a capability stored at `high` and an approved change with a risk statement to `standard`
+        - WHEN the change is archived
+        - THEN the capability is stored at `standard`
+        - CHECK: `npx vitest run tests/stored-risk.test.ts -t "a statement lowers the stored risk"`
+
+        ### Criterion: Deltas that do not fit are reported
+        Serves: Deltas that do not fit are reported, The merged intent is what is validated
+        `validate` SHALL report each way a delta cannot be applied as an error, and SHALL check the merged intent at the higher of the change's risk and the stored risk.
+
+        #### Scenario: Modifying something that is not there
+        - GIVEN a delta that modifies or removes an item the canonical intent does not have
+        - WHEN it is validated
+        - THEN an error names the item, reported against the delta with its line
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-item-missing|delta issues are reported against the delta file"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Each other way a delta does not fit
+        - GIVEN a delta that adds a name that exists, removes without a reason, uses an unknown operation, or replaces Outcomes or Constraints
+        - WHEN it is validated
+        - THEN each is an error of its own
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "delta-item-exists|delta-removal-without-reason|delta-unknown-operation|delta-replace-not-allowed"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Delta for a new capability
+        - GIVEN a delta for a capability with no canonical intent
+        - WHEN it is validated
+        - THEN an error says a new capability needs a complete intent
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-for-new-capability|a delta for a capability that does not exist is reported"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Delta for an old-format capability
+        - GIVEN a delta for a capability whose canonical intent is in the old format
+        - WHEN it is validated
+        - THEN an error says the change must supply complete files
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "a delta against an old-format canonical intent is refused"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Both files in one folder
+        - GIVEN a capability folder that holds a complete intent and a delta
+        - WHEN it is validated
+        - THEN it is an error
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "intent.md and delta.md together are reported"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: A delta that removes the only outcome
+        - GIVEN a delta that removes the only outcome of a capability
+        - WHEN it is validated
+        - THEN the merged intent is reported as having no outcome
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "a delta that removes the only outcome is reported for the merged intent"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: The risk of the merged intent
+        - GIVEN a `low` change with a delta for a capability stored higher
+        - WHEN it is validated
+        - THEN the merged intent is checked at the stored risk
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "the merged intent is validated at the higher of change and stored risk"`
+
+        ### Criterion: Structural mistakes are errors
+        Serves: Structural mistakes reported
+        In an intent-driven intent duplicate elements and item names, a missing title, an unfilled required element and mis-levelled `Outcome` or `Constraint` headings SHALL be errors, each with its line where it has one.
+
+        #### Scenario: An item heading at the wrong level
+        - GIVEN an outcome written as `#### Outcome: <name>`
+        - WHEN the file is validated
+        - THEN an error reports the mis-levelled heading with its line
+        - CHECK: `npx vitest run tests/intent/intent-file.test.ts -t "mislevelled-heading"`
+        - BASELINE: intent-driven intents have been checked this way since `intent-first`
+
+        #### Scenario: An unfilled template
+        - GIVEN a required element that holds only whitespace or a comment
+        - WHEN the file is validated
+        - THEN the element is reported as empty
+        - CHECK: `npx vitest run tests/intent/intent-file.test.ts -t "empty-element"`
+        - BASELINE: intent-driven intents have been checked this way since `intent-first`
+
+        #### Scenario: Duplicates and a missing title
+        - GIVEN a file with an element or an item name twice, or no title
+        - WHEN it is validated
+        - THEN each is an error
+        - CHECK: `npx vitest run tests/intent/intent-file.test.ts -t "duplicate-element|duplicate-item for outcomes and for constraints|missing-title"`
+        - BASELINE: intent-driven intents have been checked this way since `intent-first`
+
+        ### Criterion: Results are readable by tools
+        Serves: Machine-readable results
+        `validate --json` SHALL print a stable document, and `validate` SHALL exit `0` without errors, `1` with errors and `2` on wrong usage or when there is no project or file.
+
+        #### Scenario: Run outside a project
+        - GIVEN a folder with no project in it or above it
+        - WHEN it is validated
+        - THEN the command says no project was found and exits `2`, without a stack trace
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "outside a project exits 2|unreadable config exits 2 without a stack trace|missing path exits 2"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: Warnings only
+        - GIVEN a project whose only findings are warnings
+        - WHEN it is validated
+        - THEN it exits `0`
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "warnings alone exit 0|clean project exits 0"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: Errors
+        - GIVEN a project with an error in an intent
+        - WHEN it is validated
+        - THEN it exits `1` and the line names the file, the line, the level and the code
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and name the file|issue lines carry path, line, level and code"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        #### Scenario: The JSON document
+        - GIVEN a project with several files
+        - WHEN it is validated as JSON
+        - THEN the shape is stable and the files are sorted
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "json shape is stable and files are sorted"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        ### Criterion: The repository checks itself
+        Serves: Self-validation
+        `validate` in this repository SHALL exit `0`.
+
+        #### Scenario: The repository checks itself
+        - GIVEN this repository
+        - WHEN it is validated at its root
+        - THEN every intent file passes
+        - CHECK: `npx vitest run tests/self.test.ts -t "own repository validates"`
+        - BASELINE: the old format has been read this way since `intent-format-and-validate`
+
+        ### Criterion: An old-format canonical intent is named, not judged
+        Serves: "An old-format canonical intent is named, not judged"
+        `validate` SHALL report a canonical intent in the old format with the warning `old-format` and nothing else, and `show` SHALL outline its criteria, scenarios and constraints.
+
+        #### Scenario: An old-format intent with an element missing
+        - GIVEN a canonical intent in the old format, stored at `high`, without Validation and Ethical Considerations
+        - WHEN the project is validated and the capability is shown
+        - THEN there is one warning and exit `0`, and its criterion, scenario and constraint are outlined
+        - CHECK: `npx vitest run tests/earlier-workflow.test.ts -t "an old-format canonical intent gets one warning and is outlined"`
+
+        ### Criterion: Deltas are applied as text
+        Serves: A delta is applied to the canonical intent, Applying is text surgery, not regeneration
+        Applying a delta SHALL add new items after the existing ones, replace a modified item or prose element whole, delete a removed item, and leave every other byte of the canonical file as it was.
+
+        #### Scenario: Add, modify and remove
+        - GIVEN a canonical intent and a delta that adds, modifies and removes outcomes and constraints
+        - WHEN it is applied
+        - THEN each is done, and untouched lines are byte for byte as before
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical|removes an outcome|modifies an intent constraint"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Replace a prose element
+        - GIVEN a delta that replaces a prose element
+        - WHEN it is applied
+        - THEN that element is the delta's text under its own heading and no other element changes
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "replaces the prose section"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: Bytes that are kept
+        - GIVEN a canonical file with Windows line endings, no final newline, or a fenced block that holds headings
+        - WHEN a delta is applied
+        - THEN line endings, spacing and the text outside the changed items are as they were
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "CRLF canonical with an LF delta|a canonical without a final newline|an item followed by a fenced block"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        #### Scenario: A delta that does not fit
+        - GIVEN a delta with an operation that does not fit the canonical file
+        - WHEN it is applied
+        - THEN the canonical text is left unchanged
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "a delta that does not fit leaves the canonical text unchanged"`
+        - BASELINE: deltas of intent-driven changes have worked this way since `intent-first`
+
+        ## Constraint Checks
+
+        ### Constraint: Pure core
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "pure core: the old-format module"`
+        - BASELINE: the behaviour is older than this change, which only adds the test that shows it
+
+        ### Constraint: No Markdown library
+        - CHECK: `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: the old-format module|runtime dependencies are commander and yaml"`
+        - BASELINE: the behaviour is older than this change, which only adds the test that shows it
+
+        ### Constraint: Complete files remain valid
+        - CHECK: `npx vitest run tests/commands/validate.test.ts tests/archive/archive.test.ts -t "a complete intent may replace an old-format canonical intent|one change with a delta for one capability and a complete file for another"`
+        - BASELINE: a change has been able to hold complete files since `intent-first`
+
+        ### Constraint: One line on failure
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "failure: "`
+        - BASELINE: the second line has been there since `fix-hints`; this change only adds the test that shows both
+
+        ## Assumptions
+
+        ### Assumption: Existing tests, declared as baselines
+        Every item describes behaviour the code already has, so every one is a baseline. The statements no test showed are checked by `tests/own-intents.test.ts`, which this change adds; no product code changes.
+
+        ### Assumption: A canonical intent in neither format
+        A canonical intent with no element that only one of the formats has, such as one with Intent and Constraints alone, is judged as an intent-driven one. Only Success Criteria or Validation make a file old-format.
+      capability.yaml: |
+        risk: high
+  - capability: ivk
+    files:
+      intent.md: >
+        # openintend
+
+
+        ## Intent
+
+
+        Coding agents build whatever they are given, quickly and confidently.
+        Spec-driven
+
+        tools give them a durable specification to work from, but the person
+        then approves
+
+        the agent's behaviour in detail and still has to trust that what was
+        built matches
+
+        what was meant. Intent-driven development moves the person's decision to
+        the intent:
+
+        what must be true once the work is done, and the limits it must respect.
+
+
+        This tool follows intent-driven development inside a repository: a small
+        CLI plus a
+
+        folder of Markdown and YAML. A person approves an intent; the agent
+        derives a spec
+
+        whose checks the tool runs; the tool archives only work whose checks
+        pass, and by
+
+        default asks a person to accept the result only when there is something
+        left to judge;
+
+        a ledger records what was decided and, from a person's later verdict,
+        how often the
+
+        work met the intent. It succeeds when a team can run a change from
+        intent to archive
+
+        with every human decision recorded and every result checked, and when
+        this
+
+        repository's own development is run that way.
+
+
+        ## Domain Context
+
+
+        - **Capability:** a named area of behaviour, with its canonical intent
+        and spec under
+          `openintend/intents/<capability>/`.
+        - **Intent:** what a person asks for: Intent, Domain Context, Outcomes,
+        Constraints,
+          Out of Scope and Ethical Considerations. It holds no scenarios.
+        - **Spec:** the agent's criteria, scenarios and checks that show the
+        intent is met.
+
+        - **Check:** a shell command in the spec; exit code `0` means it passed.
+
+        - **Change:** a folder holding one piece of work: its intents or deltas,
+        its specs,
+          its verify runs, its loop record and the owner's decisions.
+        - **Delta:** the part of a change's intent or spec that differs from the
+        canonical
+          one.
+        - **Risk class:** `low`, `standard` or `high`; decides what an intent
+        must contain and
+          whether a person accepts the result.
+        - **Gate:** the check before a step that says whether it may proceed.
+
+        - **Owner:** the person who approves intents, accepts results and gives
+        verdicts.
+
+        - **Implementer:** whoever builds the change, recorded as `human` or
+        `agent:<name>`.
+
+        - **Approval:** the owner's recorded decision that an intent is right,
+        bound to the
+          version approved.
+        - **Acceptance:** the owner's recorded decision on a verified result, by
+        default asked
+          only at `high` risk and only when something is left for a person to judge.
+        - **Verdict:** the owner's later judgement of an archived result in use:
+        `met`,
+          `partly` or `missed`.
+        - **Ledger:** the append-only record of archived changes and verdicts.
+
+        - **Archive:** closing a change by merging its intents and specs into
+        the canonical
+          ones and writing its ledger line.
+
+        ## Outcomes
+
+
+        ### Outcome: Intent lives in the repository
+
+        Each capability's intent is a Markdown file under `openintend/intents/`,
+        with its spec
+
+        beside it, in a format people and agents can both read.
+
+        *My call:* the old criterion required the six elements of the published
+        framework. The
+
+        intent-driven format keeps four of them and replaces Success Criteria
+        and Validation
+
+        with Outcomes, Out of Scope and the spec; this outcome no longer claims
+        the
+
+        framework's set.
+
+
+        ### Outcome: Every change follows one workflow
+
+        Every new change goes from intent through approval, spec and build,
+        verify and, where
+
+        asked, acceptance, to archive, and archiving merges the change's intents
+        and specs
+
+        into the canonical ones.
+
+        *My call:* the old criterion named the earlier workflow's steps (intent,
+        design,
+
+        tasks, fidelity, archive). Those changes still close as
+        `governed-workflow` says.
+
+
+        ### Outcome: A person's decisions are enforced by gates
+
+        No change is built on or archived without the owner's current approval
+        of its intent.
+
+        By default, a high-risk change with something no check shows is not
+        archived without
+
+        the owner's acceptance; `risk-policy` lets a project ask for an
+        acceptance more or less
+
+        often. Editing what was approved makes the approval stale.
+
+        *My call:* replaces "Red gates are enforced". Dials are not built, so
+        the gates are
+
+        described by what they require, not by a colour.
+
+
+        ### Outcome: Every archived change is checked and recorded
+
+        A change is archived only when its checks pass, and the ledger gets one
+        line per
+
+        archived change with what the agent did and, later, the owner's verdict.
+        The same
+
+        rules apply to human and agent implementers.
+
+        *My call:* replaces "Every archived change is measured", which recorded
+        four fidelity
+
+        scores. Intent-driven changes are measured by their checks and the
+        owner's verdict; the
+
+        scores survive only on lines of the earlier workflow.
+
+
+        ### Outcome: What is asked scales with risk
+
+        The risk class decides what an intent must contain and whether a person
+        accepts the
+
+        result, so that by default a `low` change needs only Intent and one
+        outcome or
+
+        constraint.
+
+
+        ### Outcome: The tool is built with itself
+
+        Every capability after the seed is delivered as a change in this
+        repository, using
+
+        each command from the change after the one that introduced it. A step
+        done by hand
+
+        after its command exists is listed as a deviation in the change's pull
+        request.
+
+
+        ## Constraints
+
+
+        ### Constraint: No OpenSpec dependency
+
+        The tool does not depend on OpenSpec at runtime, at build time, or as a
+        host for its
+
+        schemas or file formats. OpenSpec is prior art only.
+
+
+        ### Constraint: Platform
+
+        TypeScript on Node 26 or later, ESM, published to npm as one package
+        with a
+
+        command-line binary.
+
+        *My call:* the package and binary names are left out here;
+        `product-name` decides
+
+        them.
+
+
+        ### Constraint: Minimal dependencies
+
+        Runtime dependencies are `commander` and `yaml`. Tests use `vitest`.
+
+
+        ### Constraint: Plain files only
+
+        All state lives in plain files under `openintend/` in the user's
+        repository. No
+
+        database, no telemetry, and no network calls of the tool's own.
+        Publishing an owner's
+
+        decision runs the user's own `git` and `gh`, or the command the project
+        names in
+
+        `publish.command`; a project can also turn it off. The event commands a
+        project names
+
+        under `on:` are its own too.
+
+        *My call:* the old text named `git` and `gh` alone. Since
+        `publish-providers` they are
+
+        only the default route.
+
+
+        ### Constraint: Agent-drivable
+
+        Every read command has deterministic output, and every one except
+        `guard` and
+
+        `skills status` has a `--json` form.
+
+
+        ### Constraint: Failures are clear and leave nothing half-written
+
+        A command run outside a project, or on a missing item, prints one clear
+        line saying
+
+        what is wrong and one saying what to do next, and exits with a usage
+        error. An archive
+
+        that is refused publishes nothing: when it ran the checks it records
+        that run in the
+
+        change's `verify.yaml` and `fidelity.md`, and otherwise it writes
+        nothing.
+
+        *My call:* this was a line of the old Validation element; it states
+        behaviour, so it
+
+        becomes a constraint.
+
+
+        ## Out of Scope
+
+
+        Dials (Red, Amber, Green) and earned autonomy: no step's control level
+        moves on the
+
+        record of past changes. Reporting the verdict rate is
+        `verdict-evidence`'s business
+
+        and changes no gate. Intent hierarchy, inheritance and promotion: not
+        built before
+
+        duplication shows a need. Fidelity as a percentage for intent-driven
+        changes. A second
+
+        agent that verifies the work inside the product. Deployment and anything
+        after
+
+        archive. Claiming to be the reference implementation of
+
+        [Intent-Driven Development](https://intentdrivendevelopment.org): the
+        tool follows it
+
+        and says where it differs. The product's name and spelling, which
+        `product-name`
+
+        decides.
+
+        *My call:* the old constraint "Spelling" ("The name is `OpenIntend` /
+        `openintend`
+
+        everywhere") is retired, because the owner has renamed the product and
+
+        `product-name` owns the name. The old criterion "Autonomy expands only
+        on evidence"
+
+        is retired, because dials and earned autonomy have been a non-goal since
+        the
+
+        workflow's design of 2026-11-23.
+
+
+        ## Ethical Considerations
+
+
+        The tool measures the work of people as well as agents. A ledger could
+        be turned into
+
+        a per-person performance record, which would discourage honest judgement
+        and harm the
+
+        people measured. The ledger therefore records only `human` or
+        `agent:<name>`, and a
+
+        verdict records no name. Approvals and acceptances do record who
+        decided, because
+
+        accountability is their purpose.
+
+
+        The tool can create false assurance. Owner-only commands need an
+        interactive
+
+        terminal, and the hooks and the guard refuse an agent's attempt to
+        record a decision,
+
+        but none of this proves that a person acted: an agent with shell access
+        can still
+
+        write a record, and the guard binds only when the hosting service
+        requires it. A
+
+        passing check proves only what its command tests, and the agent writes
+        both the
+
+        scenario and the check. The documentation states these limits plainly
+        rather than
+
+        presenting gates as tamper-proof.
+
+
+        Whether the work serves its real purpose is judged by a person, in the
+        intent before
+
+        the work and in the verdict after it, never by an agent. Deciding what
+        should exist,
+
+        and whether it should, stays with people.
+      spec.md: >
+        # Spec: openintend
+
+
+        ## Criteria
+
+
+        ### Criterion: Intent and spec live in the repository
+
+        Serves: Intent lives in the repository
+
+        Each capability's intent and spec SHALL be Markdown files under
+        `openintend/intents/`, read by the same parser that checks them.
+
+
+        #### Scenario: A capability is described
+
+        - GIVEN this repository and a project with a capability
+
+        - WHEN its files are validated and one is outlined
+
+        - THEN the intent and the spec beside it are read and checked, and
+        people and agents get the same outline
+
+        - CHECK: `npx vitest run tests/commands/validate.test.ts
+        tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+        canonical intent and its spec are validated at the stored risk|a
+        new-format capability: outcomes, constraints|own repository validates"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        ### Criterion: Every change follows one workflow
+
+        Serves: Every change follows one workflow
+
+        A change SHALL go from intent through approval, spec and build, verify
+        and, where asked, acceptance, to archive, which merges its intents and
+        specs into the canonical ones.
+
+
+        #### Scenario: A change from start to finish
+
+        - GIVEN the handover example
+
+        - WHEN a change is taken from `new` to its archive, and a second one
+        corrects it
+
+        - THEN each step leads to the next and the canonical files end as the
+        two changes say
+
+        - CHECK: `npx vitest run tests/walkthrough.test.ts -t "the handover
+        walkthrough: intent, spec, verify"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: A change is archived
+
+        - GIVEN a verified change
+
+        - WHEN it is archived
+
+        - THEN the capability's canonical intent and spec are the merged ones
+        and the change folder is in the archive
+
+        - CHECK: `npx vitest run tests/archive/verified.test.ts -t "a standard
+        change archives: merged files published"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: A delta is merged
+
+        - GIVEN a delta that adds an item to an existing capability
+
+        - WHEN it is applied
+
+        - THEN the canonical text has the new item and every earlier one
+        unchanged
+
+        - CHECK: `npx vitest run tests/intent/section-delta.test.ts -t "adds,
+        modifies and removes outcomes and constraints; untouched lines are
+        byte-identical"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        ### Criterion: A person's decisions are enforced by gates
+
+        Serves: A person's decisions are enforced by gates
+
+        No change SHALL be archived without a current approval of its intent
+        nor, by default, at `high` risk with an unchecked row and no acceptance,
+        and an edit to what was approved SHALL make the approval stale.
+
+
+        #### Scenario: Approval is missing
+
+        - GIVEN a change with no approval of its intent
+
+        - WHEN its gate is checked and it is archived
+
+        - THEN the gate is closed and says there is no approval, and the archive
+        is refused
+
+        - CHECK: `npx vitest run tests/change/gates.test.ts
+        tests/archive/verified.test.ts -t "intent: no approval|without an
+        approval is refused before anything runs"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: Edited after approval
+
+        - GIVEN an approved intent
+
+        - WHEN it is edited
+
+        - THEN its gate is closed as stale
+
+        - CHECK: `npx vitest run tests/change/gates.test.ts -t "intent: stale
+        after editing an intent file"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: Something no check shows
+
+        - GIVEN a high-risk change with an unchecked row and no acceptance
+
+        - WHEN it is archived
+
+        - THEN it is refused
+
+        - CHECK: `npx vitest run tests/archive/verified.test.ts -t "high with an
+        unchecked row and no decision is refused"`
+
+        - BASELINE: the decision prompts have worked this way since
+        `decision-prompts`
+
+
+        #### Scenario: An agent tries to decide
+
+        - GIVEN an agent's command that would record an approval, an acceptance
+        or a verdict, and a pull request that adds one
+
+        - WHEN the hook and the guard judge them
+
+        - THEN both refuse
+
+        - CHECK: `npx vitest run tests/claude-hook.test.ts
+        tests/ci-guard.test.ts -t "a shell command that records an approval is
+        refused|a shell command that records an acceptance is refused|a shell
+        command that records a verdict is refused|recording the intent approval
+        of a flow 2 change is refused|recording an acceptance on a flow 2 change
+        is refused|a verdict line is refused, and allowed"`
+
+        - BASELINE: the hook and the guard have refused these since
+        `process-hooks`
+
+
+        #### Scenario: Any order of steps
+
+        - GIVEN any generated sequence of edits, approvals, runs and archives
+
+        - WHEN the gates are read after each step and an archive is tried
+
+        - THEN the gates are open or closed as the rules say, and an archive
+        succeeds exactly when they allow it
+
+        - CHECK: `npx vitest run tests/invariants/gate-sequences.test.ts
+        tests/invariants/gate-order.test.ts
+        tests/invariants/archive-sequences.test.ts`
+
+        - BASELINE: the generated tests have shown this since
+        `generated-invariant-tests`
+
+
+        ### Criterion: Every archived change is checked and recorded
+
+        Serves: Every archived change is checked and recorded, Failures are
+        clear and leave nothing half-written
+
+        Archive SHALL publish only on passing checks and append one line, for
+        human and agent implementers alike. A refused archive SHALL publish
+        nothing and record no more than the run it made. A command outside a
+        project or on a missing item SHALL say what is wrong and what to do
+        next, one line each, and exit `2`.
+
+
+        #### Scenario: Archive of failing work
+
+        - GIVEN a change whose checks fail
+
+        - WHEN it is archived
+
+        - THEN it is refused, the run is recorded with the change, and the
+        canonical files, the ledger and the archive are as they were
+
+        - CHECK: `npx vitest run tests/archive/verified.test.ts -t "a check
+        failing at archive time: exit 1|a high change whose checks fail is not
+        archived"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: Archive refused before its checks
+
+        - GIVEN a change that lacks its approval or whose target cannot be
+        written
+
+        - WHEN it is archived
+
+        - THEN nothing is written at all
+
+        - CHECK: `npx vitest run tests/archive/verified.test.ts -t "without an
+        approval is refused before anything runs|is refused before anything
+        runs"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: One line per archived change
+
+        - GIVEN an archived change
+
+        - WHEN its ledger is read and it is archived again
+
+        - THEN the ledger has one line for it, with what the agent did, and the
+        owner's verdict later adds a line of its own
+
+        - CHECK: `npx vitest run tests/archive/verified.test.ts
+        tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+        no-op|a later verdict is appended and wins"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: A human and an agent
+
+        - GIVEN an implementer recorded as `human` and one as an agent
+
+        - WHEN a change of each is archived
+
+        - THEN the same checks and the same line apply, and a person's name is
+        refused
+
+        - CHECK: `npx vitest run tests/archive/archive.test.ts
+        tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+        refuses|a performer named as a person is refused"`
+
+        - BASELINE: the earlier workflow has worked this way since
+        `governed-walkthrough`
+
+
+        #### Scenario: A command that cannot run
+
+        - GIVEN a folder that is no project, and names that do not exist
+
+        - WHEN commands run there and on them
+
+        - THEN each prints what is wrong and what to do next, exits `2` and
+        writes nothing
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "failure: "`
+
+        - BASELINE: the second line has been there since `fix-hints`; this
+        change only adds the test that shows both
+
+
+        #### Scenario: A write that is interrupted
+
+        - GIVEN a record being written
+
+        - WHEN the process is killed or the write fails
+
+        - THEN the record is the old one or the new one, never part of either
+
+        - CHECK: `npx vitest run tests/atomic.test.ts -t "a write that fails
+        half way|a process killed while writing leaves|every record writer in
+        src writes through writeAtomic"`
+
+        - BASELINE: records have been written whole since `record-hardening`
+
+
+        ### Criterion: What is asked scales with risk
+
+        Serves: What is asked scales with risk
+
+        By default, the risk class SHALL decide the elements an intent needs and
+        whether a person accepts the result, so that a `low` change needs only
+        Intent and one outcome or constraint.
+
+
+        #### Scenario: A low-risk change
+
+        - GIVEN an intent with only Intent and one constraint
+
+        - WHEN it is validated at `low`, `standard` and `high`
+
+        - THEN it passes at `low`, and the higher classes ask for more
+
+        - CHECK: `npx vitest run tests/intent/intent-file.test.ts -t "low with
+        only|standard without Domain Context is missing-element|high requires
+        all six"`
+
+        - BASELINE: the commands have worked this way since `intent-first`
+
+
+        #### Scenario: Who accepts
+
+        - GIVEN changes of each class, with and without an unchecked row
+
+        - WHEN their acceptance is worked out
+
+        - THEN only a `high` one with something unchecked asks a person
+
+        - CHECK: `npx vitest run tests/change/gates.test.ts -t "accept: not
+        asked below high risk|accept: not asked at high risk when every row is
+        checked|accept: no acceptance, when a row is unchecked"`
+
+        - BASELINE: the decision prompts have worked this way since
+        `decision-prompts`
+
+
+        ### Criterion: The tool is built with itself
+
+        Serves: The tool is built with itself
+
+        Every capability after the seed SHALL be published by a change in this
+        repository, and this repository SHALL pass its own commands.
+
+
+        #### Scenario: The repository checks itself
+
+        - GIVEN this repository
+
+        - WHEN its intents are validated and its ledger is checked against its
+        canonical files
+
+        - THEN both pass
+
+        - CHECK: `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own
+        repository validates|ledger and canonical files pass ledger --check"`
+
+        - BASELINE: the repository has checked itself since its first archived
+        change, and its ledger since `ledger-binding`
+
+
+        #### Scenario: Every capability came through a change
+
+        - GIVEN the canonical capabilities and the archive of this repository
+
+        - WHEN they are compared
+
+        - THEN each capability was published by an archived change that is on
+        the ledger
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "built with
+        itself: every canonical capability"`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        #### Scenario: A step done by hand is listed
+
+        - GIVEN this repository's instructions for agents
+
+        - WHEN they are read
+
+        - THEN they say that what was done differently is listed in the pull
+        request
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "built with
+        itself: the instructions ask for a list"`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No OpenSpec dependency
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec
+        is no dependency"`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        ### Constraint: Platform
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "package: an ES
+        module for Node 26 or later"`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        ### Constraint: Minimal dependencies
+
+        - CHECK: `npx vitest run tests/invariants/dependencies.test.ts
+        tests/own-intents.test.ts -t "runtime dependencies are commander and
+        yaml|package: an ES module for Node 26 or later"`
+
+        - BASELINE: the runtime dependencies have been these two since the seed
+
+
+        ### Constraint: Plain files only
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "plain files: no
+        source opens"`
+
+        - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: an
+        approval is committed on a new branch|publish: without a remote, without
+        gh"`
+
+        - CHECK: `npx vitest run tests/publish-providers.test.ts -t "publish.via
+        none records and prints the commands|publish.via command runs the
+        publish command and nothing else publishes"`
+
+        - BASELINE: state has been in plain files since the seed, and the
+        publish route a setting since `publish-providers`; only the sentence was
+        out of date
+
+
+        ### Constraint: Agent-drivable
+
+        - CHECK: `npx vitest run tests/own-intents.test.ts -t "read commands: "`
+
+        - BASELINE: the behaviour is older than this change, which only adds the
+        test that shows it
+
+
+        ## Assumptions
+
+
+        ### Assumption: Existing tests, declared as baselines
+
+        Every item describes behaviour the code already has, so every one is a
+        baseline. The statements no test showed are checked by
+        `tests/own-intents.test.ts`, which this change adds; no product code
+        changes.
+
+
+        ### Assumption: Building with the tool is shown by its traces
+
+        No command can show that a command was used from the change after the
+        one that introduced it. The checks show what that leaves behind: each
+        capability published by an archived change that is on the ledger, the
+        ledger in step with the canonical files, and the rule that a deviation
+        is listed.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 6c7e3a750ee8eda9990c9bcf00edb22e512880f5
+      clean: true
+      at: 2026-12-16T13:20:02.588Z
+      by: verify
+      intent: 7d6e3fe795c10a08667c0b9cf738643c10ad2e7682d569bb34f827f45e356d81
+      spec: 625603ce1f6a47ee376db7fa5c0b34ec6dd189c6262103cbc55234ebff590f2e
+      checks: 11
+      passed: 0
+      failed: 11
+      unchecked: 0
+      ok: true
+      results:
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            project rule-set template"'
+          status: failed
+          exit_code: 1
+          duration_ms: 801
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            context rule-set template"'
+          status: failed
+          exit_code: 1
+          duration_ms: 798
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set interview"'
+          status: failed
+          exit_code: 1
+          duration_ms: 700
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set start documented"'
+          status: failed
+          exit_code: 1
+          duration_ms: 676
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            placeholder outcome"'
+          status: failed
+          exit_code: 1
+          duration_ms: 799
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty
+            constraint"'
+          status: failed
+          exit_code: 1
+          duration_ms: 780
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            canonical empty item warns"'
+          status: failed
+          exit_code: 1
+          duration_ms: 774
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop
+            typo exits 2"'
+          status: failed
+          exit_code: 1
+          duration_ms: 747
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser
+            errors exit 2"'
+          status: failed
+          exit_code: 1
+          duration_ms: 765
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json
+            help version"'
+          status: failed
+          exit_code: 1
+          duration_ms: 792
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage
+            exit documented"'
+          status: failed
+          exit_code: 1
+          duration_ms: 664
+          tests: 1
+      items:
+        - capability: change-authoring
+          kind: scenario
+          criterion: New writes a rule-set template for a rule set
+          name: The project rule set
+          class: new
+          hash: 2d1122b54b5e1a0806e27ebaeeebb69b34d3e4ec1e918d8cc928a4b7f28d68a8
+          red: true
+        - capability: change-authoring
+          kind: scenario
+          criterion: New writes a rule-set template for a rule set
+          name: A context's rule set
+          class: new
+          hash: b98a2325273fba5a2fdd8e3eca0b3c0592cb87d8cd8c8f6246f6d9ff405b74c8
+          red: true
+        - capability: change-authoring
+          kind: scenario
+          criterion: New writes a rule-set template for a rule set
+          name: The interview asks only what a rule set has
+          class: new
+          hash: 5ae46c61408f1d7f0772a2ad6e47e9c58fed0fcd3267c7740fc93ebdf4228ddc
+          red: true
+        - capability: change-authoring
+          kind: scenario
+          criterion: New writes a rule-set template for a rule set
+          name: The documentation names the command
+          class: new
+          hash: fc643aba86eea3b4f7a8435273388100ab520897bc9ef740f3ae5d884d73146b
+          red: true
+        - capability: intent-format
+          kind: scenario
+          criterion: An empty or placeholder item is an error in a change
+          name: A template outcome left unfilled
+          class: new
+          hash: 6c09207c0a441540c39c8325f343019e36ce18ca8b673950447aa09480cd9996
+          red: true
+        - capability: intent-format
+          kind: scenario
+          criterion: An empty or placeholder item is an error in a change
+          name: A named constraint with no text
+          class: new
+          hash: 2e5f5d0a871fbdea0211d4695931162054d7f78d3c0828db46bdcb647d3656b7
+          red: true
+        - capability: intent-format
+          kind: scenario
+          criterion: An empty or placeholder item is an error in a change
+          name: A canonical file is warned, not failed
+          class: new
+          hash: 1d75fc7e5a2881742558186cdb62ca6cd89bcf265fd67cb472fc09e4b76c7d71
+          red: true
+        - capability: ivk
+          kind: scenario
+          criterion: Every usage error exits 2
+          name: A typo in loop is not keep working
+          class: new
+          hash: e457995f4a7d406df0b5aeb5b0484728087f055d01e6de04f40f0924f277482c
+          red: true
+        - capability: ivk
+          kind: scenario
+          criterion: Every usage error exits 2
+          name: Each kind of parser error
+          class: new
+          hash: 8e7e07ae23e36983b6a6129d67bfed483a72e8fd6d12819fafeffc3a5cbaac3e
+          red: true
+        - capability: ivk
+          kind: scenario
+          criterion: Every usage error exits 2
+          name: JSON, help and version
+          class: new
+          hash: 3ad2824aba5eb7f5d89eb461be950673dba1437c18147a703cf198046c3b9a64
+          red: true
+        - capability: ivk
+          kind: scenario
+          criterion: Every usage error exits 2
+          name: The documentation says so
+          class: new
+          hash: d1a7766cafb9b7dad0fdf1a85bf97e06cb187ec21a9e406b5789a825e02e6109
+          red: true
+    - n: 2
+      at: 2026-12-16T13:25:38.580Z
+      by: verify
+      intent: 7d6e3fe795c10a08667c0b9cf738643c10ad2e7682d569bb34f827f45e356d81
+      spec: 625603ce1f6a47ee376db7fa5c0b34ec6dd189c6262103cbc55234ebff590f2e
+      state: 1b800814ea921827a001ba29128b29d9c5b19e8ed65bd9ae279a7ae4936d8b87
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 105
+      passed: 105
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/commands/new.test.ts -t "a new capability gets an
+            intent template"
+          status: passed
+          exit_code: 0
+          duration_ms: 778
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "a new-format capability
+            gets a delta template|an old-format capability gets a complete intent"
+          status: passed
+          exit_code: 0
+          duration_ms: 674
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "risk and implementer are
+            recorded with an empty approvals list|change.yaml has flow 2 right
+            after risk|defaults are the project default risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 673
+          tests: 3
+        - command: npx vitest run tests/commands/new.test.ts -t "the same capability twice
+            is created once|a nested capability creates nested folders"
+          status: passed
+          exit_code: 0
+          duration_ms: 673
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "the intent template
+            passes validate at low|the delta template passes validate at low"
+          status: passed
+          exit_code: 0
+          duration_ms: 729
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "an ID in the ledger|an ID
+            with an archive folder but no ledger event|an archive folder of a
+            longer ID does not count"
+          status: passed
+          exit_code: 0
+          duration_ms: 675
+          tests: 3
+        - command: npx vitest run tests/commands/new.test.ts -t "an open change ID"
+          status: passed
+          exit_code: 0
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "is a usage error and
+            writes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 16
+        - command: npx vitest run tests/commands/new.test.ts -t "a new capability fails
+            validate with empty required elements|fails validate as delta-empty|a
+            high-risk new capability fails validate too"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 3
+        - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+            template without a required section is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 826
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, standard:
+            walked from approval to archive|flow 2: human output shows the three
+            gates"'
+          status: passed
+          exit_code: 0
+          duration_ms: 860
+          tests: 2
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, high with an
+            unchecked row: walked through"'
+          status: passed
+          exit_code: 0
+          duration_ms: 911
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "an intent with
+            validation errors: fix them first|a delta that does not fit: fix it
+            first|flow 2: validation errors come first"'
+          status: passed
+          exit_code: 0
+          duration_ms: 749
+          tests: 3
+        - command: npx vitest run tests/status.test.ts -t "s step is never reported as the
+            implementer"
+          status: passed
+          exit_code: 0
+          duration_ms: 665
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "an archived ID says
+            when it was archived"
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "the list form with two
+            open changes, sorted by ID|the list form with one open change"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 2
+        - command: npx vitest run tests/commands/status.test.ts -t "the list form with no
+            open changes"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "does not stop the
+            list"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "delta names
+            every operation and every delta issue code"
+          status: passed
+          exit_code: 0
+          duration_ms: 650
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "prints its
+            template|the intent and delta templates are the ones|the artefacts
+            include spec|instructions loop prints the contract|elicit tells the
+            agent"
+          status: passed
+          exit_code: 0
+          duration_ms: 787
+          tests: 10
+        - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+            nothing into the folders|the built-in templates as project templates
+            are valid"
+          status: passed
+          exit_code: 0
+          duration_ms: 695
+          tests: 2
+        - command: 'npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            capability: its name, then an unmarked outline|a new-format
+            capability: outcomes, constraints, then criteria|outcomes,
+            constraints, then criteria with what they serve|lists criteria with
+            their scenarios, then constraints"'
+          status: passed
+          exit_code: 0
+          duration_ms: 702
+          tests: 4
+        - command: npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            misplaced scenario is shown under the criterion it sits in|a misplaced
+            scenario is listed under the criterion it sits in"
+          status: passed
+          exit_code: 0
+          duration_ms: 691
+          tests: 2
+        - command: 'npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            change with a delta: markers|a modified criterion is marked|a flow 2
+            change with deltas marks what it adds|a flow 2 change removing a
+            constraint marks it removed|added, modified and removed outcomes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 675
+          tests: 4
+        - command: npx vitest run tests/commands/show.test.ts -t "a name that is both a
+            change and a capability shows the change"
+          status: passed
+          exit_code: 0
+          duration_ms: 670
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2: --json has
+            change, risk, flow, gates|the built binary prints status as JSON"'
+          status: passed
+          exit_code: 0
+          duration_ms: 888
+          tests: 2
+        - command: npx vitest run tests/commands/instructions.test.ts
+            tests/commands/show.test.ts -t "json prints the instructions object
+            with keys in order|--json for a capability|--json for a change|a
+            new-format capability as JSON|a flow 2 change as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 5
+        - command: npx vitest run tests/commands/instructions.test.ts -t "an unknown
+            artefact is a usage error that lists the artefacts"
+          status: passed
+          exit_code: 0
+          duration_ms: 705
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts
+            tests/commands/instructions.test.ts tests/commands/show.test.ts -t
+            "outside a project exits 2|outside a project is a usage error|an
+            unknown ID and a folder outside a project exit 2|an unknown name is a
+            usage error"
+          status: passed
+          exit_code: 0
+          duration_ms: 817
+          tests: 5
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            project rule-set template"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1091
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            context rule-set template"'
+          status: passed
+          exit_code: 0
+          duration_ms: 939
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set interview"'
+          status: passed
+          exit_code: 0
+          duration_ms: 803
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set start documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 658
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts
+            tests/commands/show.test.ts tests/commands/status.test.ts -t "writes
+            nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 749
+          tests: 4
+        - command: npx vitest run tests/commands/new.test.ts -t "stdout lists the created
+            paths"
+          status: passed
+          exit_code: 0
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+            Node 26 or later"'
+          status: passed
+          exit_code: 0
+          duration_ms: 664
+          tests: 1
+        - command: npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing
+            space are tolerated|title and six elements"
+          status: passed
+          exit_code: 0
+          duration_ms: 608
+          tests: 2
+        - command: npx vitest run tests/intent/parse.test.ts -t "criteria carry their
+            scenarios|constraints are itemised"
+          status: passed
+          exit_code: 0
+          duration_ms: 629
+          tests: 2
+        - command: npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t
+            "headings in code fences are ignored|a fence line with an info string
+            does not close|a fence closes only with the same character|up to three
+            spaces of indent"
+          status: passed
+          exit_code: 0
+          duration_ms: 615
+          tests: 5
+        - command: npx vitest run tests/intent/parse.test.ts -t "empty input|a criterion
+            outside Success Criteria is not an item"
+          status: passed
+          exit_code: 0
+          duration_ms: 608
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "a canonical
+            capability is validated at its stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 783
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "a canonical
+            capability without stored risk uses the project default|default risk
+            comes from config.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 758
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "stored risk that is
+            not a risk class exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 731
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "risk
+            overrides|invalid --risk exits 2|risk comes from change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 786
+          tests: 4
+        - command: npx vitest run tests/archive/archive.test.ts
+            tests/change/merged.test.ts -t "stored risk never falls|a replaced
+            capability with no stored risk keeps at least the project
+            default|storedRisk never falls"
+          status: passed
+          exit_code: 0
+          duration_ms: 840
+          tests: 4
+        - command: npx vitest run tests/change/merged.test.ts -t "storedRisk never falls
+            below the canonical risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 621
+          tests: 1
+        - command: npx vitest run tests/stored-risk.test.ts -t "a statement lowers the
+            stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts
+            tests/commands/validate.test.ts -t "delta-item-missing|delta issues
+            are reported against the delta file"
+          status: passed
+          exit_code: 0
+          duration_ms: 734
+          tests: 2
+        - command: npx vitest run tests/intent/section-delta.test.ts -t
+            "delta-item-exists|delta-removal-without-reason|delta-unknown-operation|delta-replace-not-allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 712
+          tests: 4
+        - command: npx vitest run tests/intent/section-delta.test.ts
+            tests/commands/validate.test.ts -t "delta-for-new-capability|a delta
+            for a capability that does not exist is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 756
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "a delta against an
+            old-format canonical intent is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 773
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "intent.md and
+            delta.md together are reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 763
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "a delta that removes
+            the only outcome is reported for the merged intent"
+          status: passed
+          exit_code: 0
+          duration_ms: 778
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "the merged intent is
+            validated at the higher of change and stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 753
+          tests: 1
+        - command: npx vitest run tests/intent/intent-file.test.ts -t
+            "mislevelled-heading"
+          status: passed
+          exit_code: 0
+          duration_ms: 627
+          tests: 1
+        - command: npx vitest run tests/intent/intent-file.test.ts -t "empty-element"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 2
+        - command: npx vitest run tests/intent/intent-file.test.ts -t
+            "duplicate-element|duplicate-item for outcomes and for
+            constraints|missing-title"
+          status: passed
+          exit_code: 0
+          duration_ms: 612
+          tests: 3
+        - command: npx vitest run tests/commands/validate.test.ts -t "outside a project
+            exits 2|unreadable config exits 2 without a stack trace|missing path
+            exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 3
+        - command: npx vitest run tests/commands/validate.test.ts -t "warnings alone exit
+            0|clean project exits 0"
+          status: passed
+          exit_code: 0
+          duration_ms: 770
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and
+            name the file|issue lines carry path, line, level and code"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "json shape is stable
+            and files are sorted"
+          status: passed
+          exit_code: 0
+          duration_ms: 726
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "own repository validates"
+          status: passed
+          exit_code: 0
+          duration_ms: 904
+          tests: 1
+        - command: npx vitest run tests/earlier-workflow.test.ts -t "an old-format
+            canonical intent gets one warning and is outlined"
+          status: passed
+          exit_code: 0
+          duration_ms: 993
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+            and removes outcomes and constraints; untouched lines are
+            byte-identical|removes an outcome|modifies an intent constraint"
+          status: passed
+          exit_code: 0
+          duration_ms: 664
+          tests: 3
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "replaces the
+            prose section"
+          status: passed
+          exit_code: 0
+          duration_ms: 670
+          tests: 4
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "CRLF canonical
+            with an LF delta|a canonical without a final newline|an item followed
+            by a fenced block"
+          status: passed
+          exit_code: 0
+          duration_ms: 666
+          tests: 3
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "a delta that does
+            not fit leaves the canonical text unchanged"
+          status: passed
+          exit_code: 0
+          duration_ms: 668
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            placeholder outcome"'
+          status: passed
+          exit_code: 0
+          duration_ms: 963
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty
+            constraint"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1163
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            canonical empty item warns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1195
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "pure core: the old-format
+            module"'
+          status: passed
+          exit_code: 0
+          duration_ms: 834
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts
+            tests/invariants/dependencies.test.ts -t "pure core: the old-format
+            module|runtime dependencies are commander and yaml"'
+          status: passed
+          exit_code: 0
+          duration_ms: 791
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts
+            tests/archive/archive.test.ts -t "a complete intent may replace an
+            old-format canonical intent|one change with a delta for one capability
+            and a complete file for another"
+          status: passed
+          exit_code: 0
+          duration_ms: 849
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+          status: passed
+          exit_code: 0
+          duration_ms: 2860
+          tests: 2
+        - command: 'npx vitest run tests/commands/validate.test.ts
+            tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+            canonical intent and its spec are validated at the stored risk|a
+            new-format capability: outcomes, constraints|own repository
+            validates"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1017
+          tests: 3
+        - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+            intent, spec, verify"'
+          status: passed
+          exit_code: 0
+          duration_ms: 8642
+          tests: 1
+        - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+            archives: merged files published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 747
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+            and removes outcomes and constraints; untouched lines are
+            byte-identical"
+          status: passed
+          exit_code: 0
+          duration_ms: 886
+          tests: 1
+        - command: 'npx vitest run tests/change/gates.test.ts
+            tests/archive/verified.test.ts -t "intent: no approval|without an
+            approval is refused before anything runs"'
+          status: passed
+          exit_code: 0
+          duration_ms: 783
+          tests: 2
+        - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+            editing an intent file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 707
+          tests: 1
+        - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+            unchecked row and no decision is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 1
+        - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+            shell command that records an approval is refused|a shell command that
+            records an acceptance is refused|a shell command that records a
+            verdict is refused|recording the intent approval of a flow 2 change is
+            refused|recording an acceptance on a flow 2 change is refused|a
+            verdict line is refused, and allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 864
+          tests: 110
+        - command: npx vitest run tests/invariants/gate-sequences.test.ts
+            tests/invariants/gate-order.test.ts
+            tests/invariants/archive-sequences.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 5665
+          tests: 3
+        - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+            archive time: exit 1|a high change whose checks fail is not archived"'
+          status: passed
+          exit_code: 0
+          duration_ms: 841
+          tests: 2
+        - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+            is refused before anything runs|is refused before anything runs"
+          status: passed
+          exit_code: 0
+          duration_ms: 875
+          tests: 8
+        - command: npx vitest run tests/archive/verified.test.ts
+            tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+            no-op|a later verdict is appended and wins"
+          status: passed
+          exit_code: 0
+          duration_ms: 802
+          tests: 3
+        - command: npx vitest run tests/archive/archive.test.ts
+            tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+            refuses|a performer named as a person is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 822
+          tests: 11
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+            process killed while writing leaves|every record writer in src writes
+            through writeAtomic"
+          status: passed
+          exit_code: 0
+          duration_ms: 773
+          tests: 3
+        - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+            only|standard without Domain Context is missing-element|high requires
+            all six"
+          status: passed
+          exit_code: 0
+          duration_ms: 640
+          tests: 3
+        - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+            high risk|accept: not asked at high risk when every row is
+            checked|accept: no acceptance, when a row is unchecked"'
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 3
+        - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+            validates|ledger and canonical files pass ledger --check"
+          status: passed
+          exit_code: 0
+          duration_ms: 923
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+            canonical capability"'
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+            instructions ask for a list"'
+          status: passed
+          exit_code: 0
+          duration_ms: 653
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop
+            typo exits 2"'
+          status: passed
+          exit_code: 0
+          duration_ms: 915
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser
+            errors exit 2"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1579
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json
+            help version"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1185
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage
+            exit documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 649
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+            dependency"'
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: 'npx vitest run tests/invariants/dependencies.test.ts
+            tests/own-intents.test.ts -t "runtime dependencies are commander and
+            yaml|package: an ES module for Node 26 or later"'
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+            opens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 657
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+            is committed on a new branch|publish: without a remote, without gh"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2353
+          tests: 2
+        - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+            records and prints the commands|publish.via command runs the publish
+            command and nothing else publishes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1524
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+          status: passed
+          exit_code: 0
+          duration_ms: 5736
+          tests: 2
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 709
+          tests: 1
+    - n: 3
+      at: 2026-12-16T13:37:02.814Z
+      by: verify
+      intent: 7d6e3fe795c10a08667c0b9cf738643c10ad2e7682d569bb34f827f45e356d81
+      spec: 625603ce1f6a47ee376db7fa5c0b34ec6dd189c6262103cbc55234ebff590f2e
+      state: 3e4c02ff11bf93a1906fe3282530be57af0d809ee23eb748b91129896abe5716
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 105
+      passed: 105
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/commands/new.test.ts -t "a new capability gets an
+            intent template"
+          status: passed
+          exit_code: 0
+          duration_ms: 680
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "a new-format capability
+            gets a delta template|an old-format capability gets a complete intent"
+          status: passed
+          exit_code: 0
+          duration_ms: 668
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "risk and implementer are
+            recorded with an empty approvals list|change.yaml has flow 2 right
+            after risk|defaults are the project default risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 693
+          tests: 3
+        - command: npx vitest run tests/commands/new.test.ts -t "the same capability twice
+            is created once|a nested capability creates nested folders"
+          status: passed
+          exit_code: 0
+          duration_ms: 990
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "the intent template
+            passes validate at low|the delta template passes validate at low"
+          status: passed
+          exit_code: 0
+          duration_ms: 1188
+          tests: 2
+        - command: npx vitest run tests/commands/new.test.ts -t "an ID in the ledger|an ID
+            with an archive folder but no ledger event|an archive folder of a
+            longer ID does not count"
+          status: passed
+          exit_code: 0
+          duration_ms: 863
+          tests: 3
+        - command: npx vitest run tests/commands/new.test.ts -t "an open change ID"
+          status: passed
+          exit_code: 0
+          duration_ms: 828
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "is a usage error and
+            writes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 923
+          tests: 16
+        - command: npx vitest run tests/commands/new.test.ts -t "a new capability fails
+            validate with empty required elements|fails validate as delta-empty|a
+            high-risk new capability fails validate too"
+          status: passed
+          exit_code: 0
+          duration_ms: 903
+          tests: 3
+        - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+            template without a required section is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 775
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, standard:
+            walked from approval to archive|flow 2: human output shows the three
+            gates"'
+          status: passed
+          exit_code: 0
+          duration_ms: 906
+          tests: 2
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, high with an
+            unchecked row: walked through"'
+          status: passed
+          exit_code: 0
+          duration_ms: 978
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "an intent with
+            validation errors: fix them first|a delta that does not fit: fix it
+            first|flow 2: validation errors come first"'
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 3
+        - command: npx vitest run tests/status.test.ts -t "s step is never reported as the
+            implementer"
+          status: passed
+          exit_code: 0
+          duration_ms: 660
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "an archived ID says
+            when it was archived"
+          status: passed
+          exit_code: 0
+          duration_ms: 692
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "the list form with two
+            open changes, sorted by ID|the list form with one open change"
+          status: passed
+          exit_code: 0
+          duration_ms: 791
+          tests: 2
+        - command: npx vitest run tests/commands/status.test.ts -t "the list form with no
+            open changes"
+          status: passed
+          exit_code: 0
+          duration_ms: 862
+          tests: 1
+        - command: npx vitest run tests/commands/status.test.ts -t "does not stop the
+            list"
+          status: passed
+          exit_code: 0
+          duration_ms: 840
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "delta names
+            every operation and every delta issue code"
+          status: passed
+          exit_code: 0
+          duration_ms: 775
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "prints its
+            template|the intent and delta templates are the ones|the artefacts
+            include spec|instructions loop prints the contract|elicit tells the
+            agent"
+          status: passed
+          exit_code: 0
+          duration_ms: 902
+          tests: 10
+        - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+            nothing into the folders|the built-in templates as project templates
+            are valid"
+          status: passed
+          exit_code: 0
+          duration_ms: 839
+          tests: 2
+        - command: 'npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            capability: its name, then an unmarked outline|a new-format
+            capability: outcomes, constraints, then criteria|outcomes,
+            constraints, then criteria with what they serve|lists criteria with
+            their scenarios, then constraints"'
+          status: passed
+          exit_code: 0
+          duration_ms: 765
+          tests: 4
+        - command: npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            misplaced scenario is shown under the criterion it sits in|a misplaced
+            scenario is listed under the criterion it sits in"
+          status: passed
+          exit_code: 0
+          duration_ms: 725
+          tests: 2
+        - command: 'npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a
+            change with a delta: markers|a modified criterion is marked|a flow 2
+            change with deltas marks what it adds|a flow 2 change removing a
+            constraint marks it removed|added, modified and removed outcomes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 818
+          tests: 4
+        - command: npx vitest run tests/commands/show.test.ts -t "a name that is both a
+            change and a capability shows the change"
+          status: passed
+          exit_code: 0
+          duration_ms: 763
+          tests: 1
+        - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2: --json has
+            change, risk, flow, gates|the built binary prints status as JSON"'
+          status: passed
+          exit_code: 0
+          duration_ms: 933
+          tests: 2
+        - command: npx vitest run tests/commands/instructions.test.ts
+            tests/commands/show.test.ts -t "json prints the instructions object
+            with keys in order|--json for a capability|--json for a change|a
+            new-format capability as JSON|a flow 2 change as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 5
+        - command: npx vitest run tests/commands/instructions.test.ts -t "an unknown
+            artefact is a usage error that lists the artefacts"
+          status: passed
+          exit_code: 0
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts
+            tests/commands/instructions.test.ts tests/commands/show.test.ts -t
+            "outside a project exits 2|outside a project is a usage error|an
+            unknown ID and a folder outside a project exit 2|an unknown name is a
+            usage error"
+          status: passed
+          exit_code: 0
+          duration_ms: 872
+          tests: 5
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            project rule-set template"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1146
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            context rule-set template"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1026
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set interview"'
+          status: passed
+          exit_code: 0
+          duration_ms: 846
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            rule-set start documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 655
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts
+            tests/commands/show.test.ts tests/commands/status.test.ts -t "writes
+            nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 780
+          tests: 4
+        - command: npx vitest run tests/commands/new.test.ts -t "stdout lists the created
+            paths"
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+            Node 26 or later"'
+          status: passed
+          exit_code: 0
+          duration_ms: 667
+          tests: 1
+        - command: npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing
+            space are tolerated|title and six elements"
+          status: passed
+          exit_code: 0
+          duration_ms: 621
+          tests: 2
+        - command: npx vitest run tests/intent/parse.test.ts -t "criteria carry their
+            scenarios|constraints are itemised"
+          status: passed
+          exit_code: 0
+          duration_ms: 611
+          tests: 2
+        - command: npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t
+            "headings in code fences are ignored|a fence line with an info string
+            does not close|a fence closes only with the same character|up to three
+            spaces of indent"
+          status: passed
+          exit_code: 0
+          duration_ms: 655
+          tests: 5
+        - command: npx vitest run tests/intent/parse.test.ts -t "empty input|a criterion
+            outside Success Criteria is not an item"
+          status: passed
+          exit_code: 0
+          duration_ms: 610
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "a canonical
+            capability is validated at its stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 783
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "a canonical
+            capability without stored risk uses the project default|default risk
+            comes from config.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 785
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "stored risk that is
+            not a risk class exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 722
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "risk
+            overrides|invalid --risk exits 2|risk comes from change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 789
+          tests: 4
+        - command: npx vitest run tests/archive/archive.test.ts
+            tests/change/merged.test.ts -t "stored risk never falls|a replaced
+            capability with no stored risk keeps at least the project
+            default|storedRisk never falls"
+          status: passed
+          exit_code: 0
+          duration_ms: 851
+          tests: 4
+        - command: npx vitest run tests/change/merged.test.ts -t "storedRisk never falls
+            below the canonical risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 666
+          tests: 1
+        - command: npx vitest run tests/stored-risk.test.ts -t "a statement lowers the
+            stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 747
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts
+            tests/commands/validate.test.ts -t "delta-item-missing|delta issues
+            are reported against the delta file"
+          status: passed
+          exit_code: 0
+          duration_ms: 745
+          tests: 2
+        - command: npx vitest run tests/intent/section-delta.test.ts -t
+            "delta-item-exists|delta-removal-without-reason|delta-unknown-operation|delta-replace-not-allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 677
+          tests: 4
+        - command: npx vitest run tests/intent/section-delta.test.ts
+            tests/commands/validate.test.ts -t "delta-for-new-capability|a delta
+            for a capability that does not exist is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 766
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "a delta against an
+            old-format canonical intent is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 749
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "intent.md and
+            delta.md together are reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 742
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "a delta that removes
+            the only outcome is reported for the merged intent"
+          status: passed
+          exit_code: 0
+          duration_ms: 763
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "the merged intent is
+            validated at the higher of change and stored risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/intent/intent-file.test.ts -t
+            "mislevelled-heading"
+          status: passed
+          exit_code: 0
+          duration_ms: 621
+          tests: 1
+        - command: npx vitest run tests/intent/intent-file.test.ts -t "empty-element"
+          status: passed
+          exit_code: 0
+          duration_ms: 623
+          tests: 2
+        - command: npx vitest run tests/intent/intent-file.test.ts -t
+            "duplicate-element|duplicate-item for outcomes and for
+            constraints|missing-title"
+          status: passed
+          exit_code: 0
+          duration_ms: 632
+          tests: 3
+        - command: npx vitest run tests/commands/validate.test.ts -t "outside a project
+            exits 2|unreadable config exits 2 without a stack trace|missing path
+            exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 3
+        - command: npx vitest run tests/commands/validate.test.ts -t "warnings alone exit
+            0|clean project exits 0"
+          status: passed
+          exit_code: 0
+          duration_ms: 781
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and
+            name the file|issue lines carry path, line, level and code"
+          status: passed
+          exit_code: 0
+          duration_ms: 753
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts -t "json shape is stable
+            and files are sorted"
+          status: passed
+          exit_code: 0
+          duration_ms: 730
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "own repository validates"
+          status: passed
+          exit_code: 0
+          duration_ms: 913
+          tests: 1
+        - command: npx vitest run tests/earlier-workflow.test.ts -t "an old-format
+            canonical intent gets one warning and is outlined"
+          status: passed
+          exit_code: 0
+          duration_ms: 994
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+            and removes outcomes and constraints; untouched lines are
+            byte-identical|removes an outcome|modifies an intent constraint"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 3
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "replaces the
+            prose section"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 4
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "CRLF canonical
+            with an LF delta|a canonical without a final newline|an item followed
+            by a fenced block"
+          status: passed
+          exit_code: 0
+          duration_ms: 656
+          tests: 3
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "a delta that does
+            not fit leaves the canonical text unchanged"
+          status: passed
+          exit_code: 0
+          duration_ms: 660
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            placeholder outcome"'
+          status: passed
+          exit_code: 0
+          duration_ms: 950
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty
+            constraint"'
+          status: passed
+          exit_code: 0
+          duration_ms: 818
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+            canonical empty item warns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 807
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "pure core: the old-format
+            module"'
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts
+            tests/invariants/dependencies.test.ts -t "pure core: the old-format
+            module|runtime dependencies are commander and yaml"'
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 2
+        - command: npx vitest run tests/commands/validate.test.ts
+            tests/archive/archive.test.ts -t "a complete intent may replace an
+            old-format canonical intent|one change with a delta for one capability
+            and a complete file for another"
+          status: passed
+          exit_code: 0
+          duration_ms: 801
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+          status: passed
+          exit_code: 0
+          duration_ms: 2753
+          tests: 2
+        - command: 'npx vitest run tests/commands/validate.test.ts
+            tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+            canonical intent and its spec are validated at the stored risk|a
+            new-format capability: outcomes, constraints|own repository
+            validates"'
+          status: passed
+          exit_code: 0
+          duration_ms: 880
+          tests: 3
+        - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+            intent, spec, verify"'
+          status: passed
+          exit_code: 0
+          duration_ms: 8352
+          tests: 1
+        - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+            archives: merged files published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 723
+          tests: 1
+        - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+            and removes outcomes and constraints; untouched lines are
+            byte-identical"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: 'npx vitest run tests/change/gates.test.ts
+            tests/archive/verified.test.ts -t "intent: no approval|without an
+            approval is refused before anything runs"'
+          status: passed
+          exit_code: 0
+          duration_ms: 671
+          tests: 2
+        - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+            editing an intent file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 1
+        - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+            unchecked row and no decision is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 693
+          tests: 1
+        - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+            shell command that records an approval is refused|a shell command that
+            records an acceptance is refused|a shell command that records a
+            verdict is refused|recording the intent approval of a flow 2 change is
+            refused|recording an acceptance on a flow 2 change is refused|a
+            verdict line is refused, and allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 817
+          tests: 110
+        - command: npx vitest run tests/invariants/gate-sequences.test.ts
+            tests/invariants/gate-order.test.ts
+            tests/invariants/archive-sequences.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 5094
+          tests: 3
+        - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+            archive time: exit 1|a high change whose checks fail is not archived"'
+          status: passed
+          exit_code: 0
+          duration_ms: 785
+          tests: 2
+        - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+            is refused before anything runs|is refused before anything runs"
+          status: passed
+          exit_code: 0
+          duration_ms: 841
+          tests: 8
+        - command: npx vitest run tests/archive/verified.test.ts
+            tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+            no-op|a later verdict is appended and wins"
+          status: passed
+          exit_code: 0
+          duration_ms: 770
+          tests: 3
+        - command: npx vitest run tests/archive/archive.test.ts
+            tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+            refuses|a performer named as a person is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 789
+          tests: 11
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+            process killed while writing leaves|every record writer in src writes
+            through writeAtomic"
+          status: passed
+          exit_code: 0
+          duration_ms: 730
+          tests: 3
+        - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+            only|standard without Domain Context is missing-element|high requires
+            all six"
+          status: passed
+          exit_code: 0
+          duration_ms: 608
+          tests: 3
+        - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+            high risk|accept: not asked at high risk when every row is
+            checked|accept: no acceptance, when a row is unchecked"'
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 3
+        - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+            validates|ledger and canonical files pass ledger --check"
+          status: passed
+          exit_code: 0
+          duration_ms: 878
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+            canonical capability"'
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+            instructions ask for a list"'
+          status: passed
+          exit_code: 0
+          duration_ms: 645
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop
+            typo exits 2"'
+          status: passed
+          exit_code: 0
+          duration_ms: 953
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser
+            errors exit 2"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1567
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json
+            help version"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1171
+          tests: 1
+        - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage
+            exit documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 658
+          tests: 1
+        - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+            dependency"'
+          status: passed
+          exit_code: 0
+          duration_ms: 687
+          tests: 1
+        - command: 'npx vitest run tests/invariants/dependencies.test.ts
+            tests/own-intents.test.ts -t "runtime dependencies are commander and
+            yaml|package: an ES module for Node 26 or later"'
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+            opens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 719
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+            is committed on a new branch|publish: without a remote, without gh"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2513
+          tests: 2
+        - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+            records and prints the commands|publish.via command runs the publish
+            command and nothing else publishes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1501
+          tests: 2
+        - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+          status: passed
+          exit_code: 0
+          duration_ms: 5754
+          tests: 2
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 702
+          tests: 1
