@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["codex-adapter"]
-approvals: []
+corrects: [ "codex-adapter" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:10:20.124Z, digest: eae4c605a4320dad080c5a4703e342d2c2e05d7dd74c0de42f60c254052d7754, base: 60e61792ebc73850cbbb3541d326914f88449a84f1d7c38830922c7ee0bf2cdd, bound: { 'codex-adapter: Outcome "The off switch is read the way Codex reads it"': null, 'codex-adapter: Outcome "A Codex settings file in a subfolder is guarded too"': null, 'codex-adapter: Outcome "The project folder cannot be moved"': null, 'codex-adapter: Outcome "A patch is judged however it is sent"': null, 'codex-adapter: Outcome "The documentation names the limits"': 19965cf4a3506613f7adb1cc4eb5ac05a20a04e9dc9859f16f37c70d1124d0fc } } ]
