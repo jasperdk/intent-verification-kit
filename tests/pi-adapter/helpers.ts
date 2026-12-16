@@ -23,6 +23,29 @@ export const PI_ONLY = 'version: 1\ndefault_risk: standard\nharnesses:\n  - pi\n
 /** An `AGENTS.md` holding the block `ivk init` writes: refusals of both adapters name it. */
 export const AGENTS = `# Agents\n\n${BLOCK_BEGIN}\nThe rules.\n${BLOCK_END}\n`;
 
+/**
+ * Entries in the forms Pi 1.10 normalises before it matches (`normalizePath`, then minimatch,
+ * which reads repeated separators and `..` segments). Each answer is what Pi's own matching gave
+ * for an extension at `<root>/.pi/extensions/ivk.js`.
+ */
+export const normalisedOff = (root: string) => {
+  const abs = `${root}/.pi/extensions/ivk.js`;
+  return [
+    '!extensions//ivk.js',
+    '!extensions///ivk.js',
+    '!**//ivk.js',
+    '!x/../extensions/ivk.js',
+    `!file://${abs}`,
+    `!file://localhost${abs}`,
+    `!file://${root}/.pi/extensions//ivk.js`,
+    `!file://${root}/.pi/extensions/%69vk.js`,
+    `!${root}/.pi//extensions/ivk.js`,
+    `-file://${abs}`,
+    `-file://localhost${abs}`,
+    `-file://${root}/.pi/extensions/%69vk.js`,
+  ];
+};
+
 /** What the extension sends `ivk hook pi pre-tool-use`. */
 export interface Call {
   toolName?: unknown;
@@ -52,6 +75,10 @@ export interface ExtensionModule {
   MAX_FAILED_STOPS: number;
 }
 
+export interface PathsModule {
+  resolvePiPath(path: string, base: string, opts?: { platform?: NodeJS.Platform; home?: string }): string;
+}
+
 export interface SettingsModule {
   turnedOff(text: string | null, root?: string): boolean;
 }
@@ -59,6 +86,7 @@ export interface SettingsModule {
 const load = async <T>(path: string): Promise<T> => (await import(pathToFileURL(join(REPO, path)).href)) as T;
 export const piAdapter = () => load<PiAdapter>('adapters/pi/index.mjs');
 export const extensionModule = () => load<ExtensionModule>('adapters/pi/extension.mjs');
+export const pathsModule = () => load<PathsModule>('adapters/pi/paths.mjs');
 export const settingsModule = () => load<SettingsModule>('adapters/pi/settings.mjs');
 
 const temp: string[] = [];
