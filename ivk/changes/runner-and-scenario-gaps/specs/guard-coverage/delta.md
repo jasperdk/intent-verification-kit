@@ -26,3 +26,4 @@ address. A command of the CLI that is not owner-only, through the same lines, SH
 - WHEN the hook is asked about each
 - THEN each is refused
 - CHECK: `npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused stays refused"`
+- BASELINE: #410 and #414 made the hook refuse these lines before this change; the check keeps them refused beside the new readings

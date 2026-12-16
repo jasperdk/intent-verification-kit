@@ -263,6 +263,14 @@ export function acceptanceBinding(change: Change, rows: VRow[]): Binding {
   return binding;
 }
 
+/**
+ * The rows of unchecked scenarios as an acceptance recorded before runner-and-scenario-gaps
+ * bound them. Not built yet: nothing is bound the earlier way.
+ */
+export function earlierRowBinding(_change: Change, _rows: VRow[]): Binding {
+  return {};
+}
+
 /** A row's key. A named item of a capability called `unchecked` has its quote before a second colon. */
 const ROW_KEY = /^unchecked: ([^"]+?: \w+ "[\s\S]*")$/;
 
@@ -271,7 +279,7 @@ const ROW_KEY = /^unchecked: ([^"]+?: \w+ "[\s\S]*")$/;
  * it stands. A row that is unchecked now counts when it was not, or in other words; a
  * row that no longer is ends nothing.
  */
-export function changedSinceAcceptance(then: Binding, now: Binding): string[] {
+export function changedSinceAcceptance(then: Binding, now: Binding, earlier: Binding = {}): string[] {
   const own = then.own !== now.own;
   const changed = own ? ["the change's own files changed"] : [];
   const rows: string[] = [];
