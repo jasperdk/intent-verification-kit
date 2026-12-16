@@ -40,6 +40,9 @@ After a merge of the default branch into a branch with an unmerged archive, `ope
 ### Outcome: The documentation says how long a decision lasts
 The pages for `approve`, `accept`, `archive` and `guard`, `docs/workflow.md` and `CLAUDE.md` say what ends a decision and what does not, and what to do on a branch that archived when the default branch moved. For the case that is refused they give the order: leave the merge, take the archive back and commit, then merge, verify and archive.
 
+### Outcome: An unchecked scenario is bound to its own words
+An acceptance made on an unchecked scenario ends when the scenario's own text or the statement of the criterion it is under changed, and not when another archive changed another scenario of a criterion this change does not name. An edit of the change's own files or of a named item still ends it. *My call (recommended):* narrow it. A changed scenario that is checked must pass again before the archive, and one that becomes unchecked is a new row, which ends the acceptance as today.
+
 ## Constraints
 
 ### Constraint: A person approves every intent
@@ -62,6 +65,9 @@ No command, option, label or question is added for a person, at any risk class.
 
 ### Constraint: No new runtime dependency
 The runtime dependencies stay `commander` and `yaml`.
+
+### Constraint: Narrowing ends no acceptance
+An acceptance that is current before this change is current afterwards. The narrower binding only lets more acceptances stand; it ends none that stand today.
 
 ## Out of Scope
 
