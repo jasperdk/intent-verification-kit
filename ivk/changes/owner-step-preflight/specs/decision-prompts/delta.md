@@ -34,13 +34,19 @@ When the project is not in a git repository, the command SHALL record the decisi
 
 ### Criterion: A step that cannot publish stops before it asks
 Serves: A step that cannot publish asks nothing, Git and gh stay optional
-On the `github` route in a git repository with a remote `origin` and without `--no-pr`, `approve`, `approve --all`, `accept`, `verdict` and `override` SHALL, before they show or ask anything, check that git has an author and a committer identity and that `gh` is installed and logged in. When one is missing, the step SHALL name each missing thing with the command that fixes it (`git config --global user.name`, `git config --global user.email`, installing `gh`, `gh auth login`), name `--no-pr` and `publish.via` as the ways to record without publishing, ask nothing, write nothing, run no git or `gh` command that writes, and exit `1`.
+On the `github` route in a git repository with a remote `origin` and without `--no-pr`, `approve`, `approve --all`, `accept`, `verdict` and `override` SHALL, before they show or ask anything, check that git has an author and a committer identity and that `gh` is installed and logged in. When one is missing, the step SHALL name each missing thing with the command that fixes it (`git config --global user.name`, `git config --global user.email`, installing `gh`, `gh auth login`), name `--no-pr` and `publish.via` as the ways to record without publishing, ask nothing, write nothing, run no git or `gh` command that writes, and exit `1`. The check SHALL run after the check for an interactive terminal: without a terminal the step SHALL exit `2` as before, check nothing and call no `gh`.
 
 #### Scenario: No git identity
 - GIVEN a clone with `origin` and a logged-in `gh`, where git has no identity, and a change waiting for approval, one waiting for acceptance, an archived one and a proposed replacement of an approved file
 - WHEN the person runs `approve`, `accept`, `verdict` and `override`
 - THEN each exits `1`, its output names the missing identity and `git config --global user.name` and `user.email`, nothing was asked, the change's files and the ledger are as before, and no branch exists here or on `origin`
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: without a git identity no owner step asks or records"`
+
+#### Scenario: Without a terminal nothing is checked
+- GIVEN a clone with `origin`, where git has no identity and `gh` is not logged in
+- WHEN `approve`, `approve --all`, `accept` and `verdict` are run with piped input
+- THEN each exits `2` for the missing terminal, `gh` is never called, and nothing is recorded
+- CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: without a terminal the check does not run"`
 
 #### Scenario: Half an identity
 - GIVEN a clone where git has a name and no email
