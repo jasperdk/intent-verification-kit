@@ -32,7 +32,7 @@ The shared rules SHALL, on a file system that does not tell letter case apart, t
 Serves: Every Claude Code tool that runs a shell command is checked
 The installed Claude Code hook entry SHALL name every built-in Claude Code tool that runs a shell command, the adapter SHALL judge each by the shell rules, and `ivk hooks status` SHALL report an entry without one of them as out of date.
 
-#### Scenario: A background shell tool
+#### Scenario: Every shell tool
 - GIVEN the installed hooks
 - WHEN the hook is asked about a refused shell command through each Claude Code tool that runs one
 - THEN each exits `2` as `Bash` does
@@ -78,11 +78,11 @@ Serves: Claude Code settings it would skip read as turned off
 
 ### Criterion: A second tool-call hook is refused
 Serves: A second tool-call hook cannot change a call after ours
-The Claude Code hook SHALL exit `2` for an edit or a shell command that, in `.claude/settings.json` or `.claude/settings.local.json`, adds a tool-call hook entry beside the installed one, turns on a plugin, or adds a source of plugins, including through Claude Code's own command for plugins at project or local scope. It SHALL allow removing them, and other edits of those settings, as before. `ivk guard` SHALL report none of these.
+The Claude Code hook SHALL exit `2` for an edit or a shell command that, in `.claude/settings.json` or `.claude/settings.local.json`, adds a tool-call hook entry beside the installed one or a hook under another event that can change a call's input or answer for it, turns on a plugin, or adds a source of plugins, including through Claude Code's own command for plugins at project or local scope. It SHALL allow removing them, and other edits of those settings, as before. `ivk guard` SHALL report none of these.
 
 #### Scenario: Adding a sibling hook or a plugin
 - GIVEN the installed hooks
-- WHEN the hook is asked about edits of each settings file that add another tool-call hook entry, turn on a plugin, or add a source of plugins, and about the plugin commands that do the same at project or local scope
+- WHEN the hook is asked about edits of each settings file that add another tool-call hook entry, add a hook under another event that can change a call's input or answer for it, turn on a plugin, or add a source of plugins, and about the plugin commands that do the same at project or local scope
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: sibling hook"`
 

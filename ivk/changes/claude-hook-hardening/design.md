@@ -68,10 +68,10 @@ or an environment variable.
 
 ## Shell tools (outcome 3)
 
-`SHELL_TOOLS` in the adapter gains the built-in tool that runs a shell command in the
-background. Its command field is confirmed against Claude Code's own tool description
-before the test is written; when its input has no string command, the hook refuses it
-as unreadable, as it does for `Bash`. `MATCHER` follows from `SHELL_TOOLS`, so
+`SHELL_TOOLS` in the adapter gains the built-in tools that run a shell command and are
+not in the matcher today. Each one's command field is confirmed against Claude Code's
+own tool description before the test is written; when its input has no string command,
+the hook refuses it as unreadable, as it does for `Bash`. `MATCHER` follows from `SHELL_TOOLS`, so
 `preToolUseEntry()` changes, `seen()` reports an entry installed with the earlier
 matcher as `out of date` (it compares the entry with what install writes), and
 `weakened()` does not report the reinstall (same prefix, current afterwards).
@@ -88,7 +88,7 @@ overwriting position:
    folders above it) counts, **unless** the hook can show that the command works in the
    project folder. The hook shows that only for a command it reads whole, with no
    part that could run in another folder. Anything else (a form it does not know, a
-   nested command, a working folder in the call's input) counts. The default is
+   nested command, a working folder in the call's input other than the project folder) counts. The default is
    "counts", so a form the matcher does not list fails toward refusal.
 
 A word the shell builds from a variable is judged as written, as today; that is the
