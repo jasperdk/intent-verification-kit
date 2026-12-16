@@ -4,29 +4,30 @@
 
 Each outcome is met where the fault is: how the Claude Code adapter reads a path or a
 settings file, how the shared rules compare a path with a protected one, and what the
-unbuilt wrapper matches. Every fix errs toward refusal only inside the boundary the
-intent sets, so that commands and edits that touch no protected file pass as today.
+unbuilt wrapper matches. Where the code cannot tell, it errs toward refusal (or toward
+"off"), inside the boundary the intent sets, so that commands and edits that touch no
+protected file pass as today.
 
 The scenarios are written first in one new file, `tests/hooks/claude-hook-hardening.test.ts`,
 and run red on the code at `main` before any fix (`red: required`, `corrects:
 [process-hooks]`). Test titles start with `claude-hook-hardening:`, as the spec's
 `CHECK:` lines select them.
 
-Public text (this file, the spec, the tests' titles and the documentation) names
-categories of spelling, never a concrete input that gets past the code at `main`. The
-tests hold the concrete inputs; they land in the same pull request as the fix.
+Public text (this file, the spec, the tests' titles and the documentation) describes
+categories and outcomes. Exact identifiers (setting names, spellings, library calls)
+appear only in the code and the tests, which land in the same pull request as the fix.
 
 ## Modules and files
 
 | File | What changes |
 |---|---|
-| `adapters/claude-code/index.mjs` | `claudePath()`; the added shell tool; `seen()` reads settings as Claude Code loads them; `widens()` |
-| `src/hooks/rules.ts` | `destination()` and the path comparisons honour a case-blind file system; `namesConfig()` matches spellings and patterns; `checkHookWrite()` asks the adapters' `widens()` |
+| `adapters/claude-code/index.mjs` | The edit-path reader; the added shell tool; the settings reader; `widens()` |
+| `src/hooks/rules.ts` | Path comparison on a case-blind file system; the hook-file word matcher; `checkHookWrite()` asks the adapters' `widens()` |
 | `src/hooks/case.ts` (new) | `caseBlind(dir)`: whether the file system at `dir` tells letter case apart |
 | `src/hooks/harness.ts` | The optional adapter function `widens` in the adapter description |
 | `scripts/claude-hook.mjs` | The unbuilt path: the same shell tools, path reading and hook-file matching, stricter where it cannot be exact |
 | `.claude/settings.json` | Reinstalled with `ivk hooks install` once the matcher changes |
-| `docs/hooks.md`, `README.md` | The tools checked and the four limits |
+| `docs/hooks.md`, `docs/commands/hooks.md`, `README.md` | The tools checked, the wider meaning of `disabled`, and the limits |
 
 `src/guard/` does not change: the guard reads the hooks through `seen()` and
 `weakened()`, so it sees the settings Claude Code would skip (outcome 5) without a
@@ -34,37 +35,36 @@ change of its own, and it never calls `widens()` (outcome 6's *My call*).
 
 ## Edit paths (outcome 1)
 
-`claudePath(file, root)` in the adapter applies the steps Claude Code applies to an
-edit tool's path before it resolves it, in the same order, and then resolves it
-against the project folder. `check()` passes its result to `checkWrite()` and to
-`after()`. A path that holds a character Claude Code would not accept in a path, or
-that the steps cannot turn into one absolute path, is refused with the hook's
-"could not read" message.
+A path reader in the adapter applies the steps Claude Code applies to an edit tool's
+path before it resolves it, in the same order, and then resolves it against the
+project folder. `check()` passes its result to `checkWrite()` and to `after()`. A path
+the steps cannot turn into one absolute path is refused with the hook's "could not
+read" message.
 
 The steps are the adapter's, not the shared rules': another harness reads paths its
-own way (Codex does not expand what Claude Code expands), and each adapter keeps its
-own path function. The Windows step (a drive written the way a POSIX shell writes it)
-runs only on `win32`; no CI run shows it, and the documentation names it.
+own way, and each adapter keeps its own path function. Steps that apply only on
+Windows run only there; no CI run shows them, and the documentation names them.
 
 ## Letter case (outcome 2)
 
-- `destination()` uses `realpathSync.native` on the nearest existing ancestor, so a
-  path in another case resolves to the case on disk where the file system ignores case.
-- `projectPath()` and `hookTarget()` compare with the root case-insensitively when
-  `caseBlind(root)` is true, and exactly as today when it is false.
-- `caseBlind(dir)` probes once per folder and caches the answer: it compares the
-  `stat` of the folder with the `stat` of the same path with its letters' case
-  flipped. A path with no letter, or a probe that fails, reads as case-aware: the rules
-  then do exactly what they do today, which is what the intent promises there.
+- Where an edit lands is resolved to the case on disk, through the nearest existing
+  ancestor, so a path in another case resolves to the protected file where the file
+  system ignores case.
+- The project-path and hook-file comparisons ignore case when `caseBlind(root)` is
+  true, and compare exactly as today when it is false.
+- `caseBlind(dir)` probes once per folder and caches the answer by comparing the
+  folder with the same path in another case. A path with no letter, or a probe that
+  fails, reads as case-aware: the rules then do exactly what they do today, which is
+  what the intent promises there.
 
 **Testing on Linux CI.** CI's file system tells case apart, so the case-blind scenario
-does not rely on it. The test mocks `src/hooks/case.ts` (`vi.mock`) so that
+does not rely on it. The test replaces `src/hooks/case.ts` (`vi.mock`) so that
 `caseBlind` returns true, and gives the rules a temporary project whose protected files
-exist in their on-disk case; the mocked comparison is what is under test. A second
-test runs the real probe and, on a case-blind file system (macOS by default), the same
-cases unmocked; on Linux it asserts the probe reads case-aware. Neither is skipped.
-Nothing an agent can set turns the mock on: it is a test-only module replacement, not
-an option or an environment variable.
+exist in their on-disk case; the case-blind comparison is what is under test. A second
+test runs the real probe: on a case-blind file system it runs the same cases unmocked;
+on Linux it asserts the probe reads case-aware. Neither is skipped. Nothing an agent
+can set turns the replacement on: it is a test-only module replacement, not an option
+or an environment variable.
 
 ## Shell tools (outcome 3)
 
@@ -78,36 +78,41 @@ matcher as `out of date` (it compares the entry with what install writes), and
 
 ## Hook-file spellings (outcome 4)
 
-`namesConfig(word, ctx)` in `src/hooks/rules.ts`:
+The word matcher in `src/hooks/rules.ts` judges each word in a removing, moving or
+overwriting position:
 
-1. normalizes the word as a POSIX path (`path.posix.normalize`, after `\` → `/`);
-2. when the word holds a pattern character (`*`, `?`, `[`), turns it into a pattern
-   and refuses when it could match any hook file path or any of its trailing segments;
-3. when the command may work in another folder (a `cd`, `pushd` or a `-C`/`--git-dir`
-   style option earlier in the command line, or a working folder in the call's input),
-   also counts a word equal to the last segment(s) of a hook file path.
+1. it normalizes the word as a path before comparing it with the hook files;
+2. a word the shell would expand into several paths counts when any path it could
+   expand to is a hook file;
+3. a word equal to the end of a hook file's path (its name, or its name with the
+   folders above it) counts, **unless** the hook can show that the command works in the
+   project folder. The hook shows that only for a command it reads whole, with no
+   part that could run in another folder. Anything else (a form it does not know, a
+   nested command, a working folder in the call's input) counts. The default is
+   "counts", so a form the matcher does not list fails toward refusal.
 
 A word the shell builds from a variable is judged as written, as today; that is the
 documented limit of a program the agent runs, not this change's.
 
 ## Settings Claude Code would skip (outcome 5)
 
-`seen()` reads the settings file that holds the entries as Claude Code loads it:
+`seen()` reads the settings file that holds the entries as Claude Code loads it, and
+reads the hooks as off when:
 
-- not a JSON object: off (today it reads `missing`, and `weakened()` already reports
-  the change; status will say `disabled` for an existing file it cannot read);
-- `disableAllHooks` or `allowManagedHooksOnly` present with a value other than
-  `false`, in either settings file: off;
-- `hooks` not an object, an event under it not a list, or an entry under
-  `PreToolUse` or `Stop` not of the shape Claude Code runs (an object with a `hooks`
-  list of objects with a string `type`): off;
-- a value of the wrong kind for a key in `STRICT_KEYS`: off. `STRICT_KEYS` is a short
-  table in the adapter of the top-level keys whose kind Claude Code checks and whose
-  failure skips the file, taken from Claude Code's settings schema, each with its
-  kind. A key not in the table is not read.
+- the file is not a JSON object (today it reads `missing`, and `weakened()` already
+  reports the change; status will say `disabled` for an existing file it cannot read);
+- either of the two settings that turn hooks off or keep only managed hooks is present
+  with a value other than `false`, in either settings file;
+- the hooks setting, an event under it, or an entry under the two events we install
+  is not of the shape Claude Code runs;
+- a setting in a short table of the adapter holds a value of the wrong kind, where that
+  wrong kind makes Claude Code skip the whole file. The table is taken from Claude
+  Code's settings schema; a setting whose wrong kind drops only that value is not in
+  it, and a setting not in the table is not read.
 
-The local settings file counts only for the two settings that turn hooks off: Claude
-Code skipping it leaves our entries, which live in `.claude/settings.json`, in force.
+The local settings file counts only for the two settings that turn hooks off or keep
+only managed hooks: Claude Code skipping it leaves our entries, which live in
+`.claude/settings.json`, in force.
 
 ## A second hook or plugin (outcome 6)
 
@@ -122,15 +127,24 @@ It returns what an edit adds that can change a call after ours, one line each, o
 touches, after `weakened()`, and refuses with those lines. The guard does not call it.
 
 The Claude Code adapter's `widens()` compares, across `.claude/settings.json` and
-`.claude/settings.local.json`: the `PreToolUse` hook commands other than ours, the
-plugins turned on in `enabledPlugins`, and the keys of `extraKnownMarketplaces`.
-Anything present after and not before is an addition. Removals and every other key
+`.claude/settings.local.json`:
+
+- the hook commands under **every** hook event, other than ours. It fails toward
+  "counts": an added hook under any event is an addition, except under the events in
+  a short table of those Claude Code gives no way to change a call's input or answer
+  for it. An event the table does not know counts.
+- the plugins turned on, and the sources of plugins, in the plugin settings.
+
+Anything present after and not before is an addition. Removals and every other setting
 are not read.
 
 For the shell route, a write to either settings file is already refused outside
 `hooks install`. The adapter also refuses Claude Code's own plugin command when it
-installs or enables a plugin, or adds a source of plugins, at project or local scope;
+installs or turns on a plugin, or adds a source of plugins, at project or local scope;
 at user scope it passes (a user-scope write is the limit the intent keeps).
+
+Hooks a skill or a subagent declares for itself are not in a settings file; outcome 8
+names them as a limit.
 
 ## Before a build (outcome 7)
 
@@ -138,31 +152,37 @@ at user scope it passes (a user-scope write is the limit the intent keeps).
 copies, each with a parity test that ties it to the built code:
 
 - its `SHELL_TOOLS` equals the adapter's (the test reads both);
-- its path reading applies the same steps as `claudePath()`, then compares
-  case-insensitively whatever the file system (outcome 7 allows that; outcome 2's
-  promise is the shared rules');
-- its shell check splits the command into words, normalizes each as in outcome 4, and
-  refuses when a word could match a hook file path or a trailing segment of one,
-  case-insensitively, or when the command names a hook file's last segment at all. It
-  is cruder than the built rules and stricter; the parity test feeds it every command
-  the built rules refuse for naming a hook file and asserts it refuses each, and feeds
-  it the recovery commands and asserts they pass.
+- its path reading applies the same steps as the adapter's path reader, then compares
+  ignoring case whatever the file system (outcome 7 allows that; outcome 2's promise
+  is the shared rules');
+- its shell check refuses a command that names a hook file, or the end of a hook
+  file's path, in any spelling, ignoring case. It is cruder than the built rules and
+  stricter; the parity test feeds it every command the built rules refuse for naming a
+  hook file and asserts it refuses each, and feeds it the recovery commands and
+  asserts they pass.
 
 The stale-build path (hook-recovery) does not change: it already refuses every call
 other than the recovery commands.
 
 ## Documentation (outcome 8)
 
-`docs/hooks.md`: the Claude Code section lists every tool of `MATCHER`; the limits
-gain the four items of the intent, and say that Claude Code asks before writing its
-user settings. `README.md`: its limits name the same four, briefly. A docs test reads
-`MATCHER` and checks the section names each tool.
+- `docs/hooks.md`: the Claude Code section lists every tool of `MATCHER`; the limits
+  gain the five items of the intent, and say that Claude Code asks before writing its
+  user settings.
+- `docs/commands/hooks.md`: the meaning of `disabled` for Claude Code widens to
+  outcome 5's list (a settings file Claude Code would skip, the two settings in
+  either file, a hooks setting of a shape it would not run), in the same category
+  terms.
+- `README.md`: its limits name the same five, briefly.
+
+A docs test reads `MATCHER` and checks the section names each tool.
 
 ## Out of scope
 
 - The guard reporting a sibling hook or plugin (owner's call: a documented limit).
 - Refusing an agent's write to the user settings of any harness (owner's call).
+- Hooks a skill or a subagent declares for itself (named as a limit).
 - Sibling hooks, plugins and extensions in Codex, opencode and Pi.
-- Windows forms beyond what `realpathSync.native` and `claudePath()`'s Windows step
-  cover; no CI run shows them.
+- Windows forms beyond what resolving to the case on disk and the adapter's
+  Windows-only steps cover; no CI run shows them.
 - The Codex and opencode findings of the same audit; each is its own change.
