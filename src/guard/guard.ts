@@ -11,6 +11,7 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
+import { coverageFindings } from './intent-coverage.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
@@ -51,6 +52,9 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   P. with the coverage rule on (`require_intent`), changes a file outside `ivk/` and the
+ *      exempt paths without a change with an open intent gate behind it; Q. switches that
+ *      rule off or widens its exemptions (see `intent-coverage.ts`); or
  *   H. makes the risk policy (`risk:` in config.yaml) weaker: the policy in effect on the
  *      head no longer requires a section the base required at some class, or asks for
  *      an acceptance less often. The policies in effect are compared, not the text; or
@@ -70,7 +74,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P and Q, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -668,7 +672,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   }
 
   // F. A zone path needs a covering change. The zones of the base and the head both count.
-  // F, G, H, I and J are waived by the owner's label only, so they count as owner-step findings.
+  // F, G, H, I, J, P and Q are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
   const tipZones = tip === undefined ? [] : zonesIn(tip).patterns;
@@ -702,6 +706,12 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       }
     }
   }
+
+  // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
+  const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
+  const coveredAtAnyRisk = () =>
+    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent').open) || [...archived.keys()].some((id) => gate(base, id, 'intent').open);
+  for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The

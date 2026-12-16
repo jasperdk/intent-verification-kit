@@ -7,7 +7,7 @@ requires.
   change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
   `delta.md` anywhere else is ignored. `config.yaml` is checked too, every
   [key](../file-formats.md#config-keys) and the [zones](../workflow.md#zones-the-autonomy-boundary) under
-  `force_high`, reported against `ivk/config.yaml`. A `default_risk` that is
+  `force_high` and the [coverage rule](../workflow.md#coverage-no-work-without-an-intent), reported against `ivk/config.yaml`. A `default_risk` that is
   not a risk class stops the run there: only the config is reported, the summary ends
   `intent files not checked: fix default_risk first`, `--json` adds
   `"skipped": "default_risk"`, and `validate` exits `1`. The project's own
@@ -98,6 +98,8 @@ gives the fix of each code.
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` | keep either the complete file or `delta.md` in the capability folder, not both |
 | `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) | write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment |
 | `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project | correct the pattern so that it matches a file of the project, or take it out of `force_high` |
+| `require-intent-invalid` | error | `require_intent` in `config.yaml` is not `true` or `false`, or `intent_exempt` is not a list of path patterns, or an entry is not a valid pattern | write `require_intent` as true or false, and `intent_exempt` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment |
+| `intent-exempt-no-match` | warning | A pattern under `intent_exempt` matches no file of the project | take the pattern out of `intent_exempt`, or correct it so that it matches a file of the project (a pattern that exempts more needs the owner's label owner-step) |
 | `risk-policy-invalid` | error | A value under `risk:` in `config.yaml` that cannot be used, on its line: a class that is not `low`, `standard` or `high`, an unknown field, an `acceptance` that is not `never`, `when-unchecked` or `always`, or `sections` that is not a list of names; the default is used for it | give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always |
 | `config-unknown-key` | warning; error under `on:` and `publish:` | A key of `config.yaml` that is not a [known key](../file-formats.md#config-keys), at the top level or under `verify:`, `loop:`, `on:` or `publish:`; names the nearest known key when one is within two edits. Under `on:` it is an error: an [event](../file-formats.md#event-commands) nobody fires. So it is under `publish:`: an owner step would [publish](../file-formats.md#publishing-owner-steps) by a route the project did not choose | rename the key to the known key the message names, or take it out |
 | `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message; for `harnesses`, a value that is not a list of names or a name the package has no adapter for | give the key a value the message allows |

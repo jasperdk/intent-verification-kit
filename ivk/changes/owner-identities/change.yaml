@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T22:24:45.012Z, digest: bf5c5f96ef23c9d065ee5971e0aad9d859fdce38864d94cfbc1e1743d084804c, base: 40e9c4fe4322935088f34ceadd199a758ed2f34e1fbfaec2835c35c83283b7d2, bound: { owner-identities: null, 'untrusted-pull-requests: Constraint "Nothing gets weaker"': fa66b8e36c315364b0b95c052fe3a7c660da4387c1614e8ba2bd92c33915f676 }, bound_ids: { 'untrusted-pull-requests: Constraint "Nothing gets weaker"': C2 } } ]

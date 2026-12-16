@@ -32,6 +32,14 @@ project exits `2`. The findings:
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
+- **P.** with the [coverage rule](../workflow.md#coverage-no-work-without-an-intent) on
+  (`require_intent: true` on the base, its tip or the head), a file outside `ivk/` and the
+  exempt paths was added, changed or removed without a covering change: one with an open
+  intent gate, at any risk, that the pull request works on or archives
+  (`src/hello.js: outside ivk/ and not exempt, and no change with an open intent gate covers this pull request …`);
+- **Q.** the coverage rule was made weaker: `require_intent` no longer `true`, or an
+  exempt pattern under `intent_exempt` added or widened, also while the rule is off
+  (`ivk/config.yaml: the coverage rule is weaker: …`);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
   longer requires a section it required, or asks for an acceptance less often, including
   by removing `risk:`. The policies in effect are compared, not the text; the finding
