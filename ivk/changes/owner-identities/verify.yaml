@@ -1,0 +1,283 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 31fa0a1c309a99478da842ad85058f31328dd949
+    clean: true
+    at: 2026-12-16T23:07:10.429Z
+    by: verify
+    intent: ce0707d513f87a59d6d5ac35841f2561b53e177c1a56718bf1d61869b4f99aad
+    spec: 3ad5a8612cbdff7254e57e92853e3c2697f5f68f820e23179128575ec48f83e6
+    checks: 20
+    passed: 2
+    failed: 18
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          reading the names"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1514
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          broken values"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1652
+        tests: 6
+      - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+          the owner's own step\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1923
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          another opened it or added the label"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2781
+        tests: 2
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          logins match without regard to case"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1955
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2381
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          the names come from the base branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2076
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities: a
+          name the tip took out does not count"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2135
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          changing the names is a finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1496
+        tests: 5
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          the same names in another order or case"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1414
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          the first names pass with the label as today"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2283
+        tests: 1
+      - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+          another's push after the label\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3110
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          not knowing fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2800
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          names that do not read fail"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3264
+        tests: 1
+      - command: 'npx vitest run tests/guard/owner-identities-unset.test.ts -t
+          "owner-identities: without owners the label counts as today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3525
+        tests: 1
+      - command: "npx vitest run tests/guard/owner-identities-unset.test.ts -t
+          \"owner-identities: without owners the workflow is today's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1972
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          the workflow with owners reads and nothing more"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2206
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          either workflow text is current"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2465
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1718
+        tests: 1
+      - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+          the guard's job gains no other right\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1996
+        tests: 1
+    items:
+      - capability: owner-identities
+        kind: scenario
+        criterion: A project names its owners in its settings
+        name: Reading the names
+        class: new
+        hash: 6293b5fd3c6d0f9c55f6045aaa837de1bf742bf2d616185cbdb5e37bd23dc864
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: A project names its owners in its settings
+        name: Broken values
+        class: new
+        hash: db461609c6204bf1d3208fb8e7e9b8ceaa6f8d968d87fd94ad7a1db2d386fa34
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The label counts only from a named owner
+        name: The owner's own step
+        class: new
+        hash: 34d94a3044b8117eb2f0104943b41045bf165162e17304bb57d81152a7a0cf96
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The label counts only from a named owner
+        name: Another opened it or added the label
+        class: new
+        hash: 6345c783c276d5195205c99e52a98d6e1410d327239331e91b5963bb9fb6273c
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The label counts only from a named owner
+        name: Logins without regard to case
+        class: new
+        hash: 63476754f68bad266fb379f8063ec70ffd1c049b5617d830dbc6216e8f77d1ba
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The label counts only from a named owner
+        name: Through the built binary
+        class: new
+        hash: 25548fd2b78ff4a7b10588afcd87040b7429072b12c0402a0968d49a356da7fc
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The names are the base branch's
+        name: A pull request names its own owner
+        class: new
+        hash: e5e0550350105526321c5d5e939d0e3e867ac8c1576ece39521b4825c3098cdd
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The names are the base branch's
+        name: The tip took a name out
+        class: new
+        hash: d52ce798e97463f0596e0fcca350d2b09f7b5d63abd94feb3a669ad16d6b71be
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Changing the names is an owner step's finding
+        name: Adding, changing and removing
+        class: new
+        hash: 11e628332141186f68b8c353a8a52e0a8afb446ba9fedaa616e171de0f766247
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Changing the names is an owner step's finding
+        name: Another order or case
+        class: new
+        hash: b3a48128bcee231cee56d189fe6e894c9877b1c153e681994f7a56900e4188ec
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Changing the names is an owner step's finding
+        name: The first names
+        class: new
+        hash: d530dc37fefdff86cf8be9d31e21d9ea4639050c96053634acc2ca927d0cf1e7
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Another's push ends the acceptance
+        name: Pushes before and after the label
+        class: new
+        hash: f3384c2c789203ae96311cdda66e4e55ee31c7993666db8e0baa5a6c14227b85
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Not knowing fails
+        name: What cannot be found out
+        class: new
+        hash: a105d9af1f5cff6aef6dd63c06de7915c930b4b46c66e5642cdcb5af657a6d3f
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Not knowing fails
+        name: A base whose settings do not read
+        class: new
+        hash: d1634b7e45bcb551076a253f3a9c9a1a3a096abdda18870238d3d1f008d15489
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Without names nothing changes
+        name: The label as today
+        class: baseline
+        hash: d26e432adfe78be1b6d90175c4a394f978af0c8d52fee80bc13ccf6117ba469c
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Without names nothing changes
+        name: The workflow as today
+        class: baseline
+        hash: f8d15c062227f4244b7108fa9a8ca81b396bcf201b302d53e459a7d72ffcf4c0
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The guard workflow gains read access only
+        name: The workflow with owners
+        class: new
+        hash: d3e1476067c7d995cc9565c2f98bb6769edc9d9a7782b7db441d36209d492e1d
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The guard workflow gains read access only
+        name: Either text is current
+        class: new
+        hash: 5b8831af0a8d9cacc440c0ca3b55922cf22b84a90ceeffe8fa16ac7173b40014
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The owners are documented
+        name: The pages
+        class: new
+        hash: fc034f60dcb9b17e3fc7d39fcf07e2219d7f6aa29d522f126ba6a5181e97142e
+        red: true
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: The guard's job gains read access to pull requests only
+        name: The rights of the guard's job
+        class: new
+        hash: ead09a904cdee971076c068c78910e72206d8b87b16203d45e27674184716482
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: The guard asks GitHub with gh
+        class: decision
+        hash: 64f4ff52b985cce0f4d1121a223f376f55f560dec89eaa6ff634d8f36afebf62
+        red: true
