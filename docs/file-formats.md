@@ -209,7 +209,7 @@ a decision and then publishes what it wrote. `publish.via` names the route:
 
 | `publish.via` | What the step does after it has recorded the decision |
 |---|---|
-| `github`, or no `publish:` | [Opens a pull request](commands.md#an-owner-step-opens-its-own-pull-request) with `gh`, labelled `owner-step`; prints the commands when git, `origin` or `gh` is not there |
+| `github`, or no `publish:` | [Opens a pull request](commands.md#an-owner-step-opens-its-own-pull-request) with `gh`, labelled `owner-step`; prints the commands without git or `origin`; with `origin`, stops before it asks when git has no identity or `gh` is missing or not logged in |
 | `none` | Prints those commands and runs none of them |
 | `command` | Runs `publish.command` and reports how it ended |
 

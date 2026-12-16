@@ -2,6 +2,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { appendLine, findEntry, type LedgerRow, readLedgerFile, summarise, type VerdictEvent } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { Refusal } from '../change/approvals.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
 import { wrapLines } from '../wrap.js';
@@ -151,9 +152,12 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
         `Recorded by \`ivk verdict ${row.id}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the line that step appended to the ledger. Merging it is the owner's.",
     });
+    // A publish that failed before the push took the verdict back (owner-step-preflight).
+    if (step.takenBack) return refused(published.join('\n'), ownerNext(`${again} once that is fixed`));
     return { exitCode: 0, stdout: [`${row.id}: verdict ${verdict} recorded`, ...published].join('\n'), stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();
@@ -265,9 +269,11 @@ export async function runVerdictAll(opts: VerdictAllOptions): Promise<CommandRes
         `Recorded by \`${again}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the lines that step appended to the ledger. Merging it is the owner's.",
     });
+    if (step.takenBack) return refused(published.join('\n'), ownerNext(`${again} once that is fixed`));
     return { exitCode: 0, stdout: [...lines, ...published].join('\n'), stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();

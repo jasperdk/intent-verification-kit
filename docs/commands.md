@@ -157,6 +157,26 @@ pull request labelled `owner-step` changes a file the step would write, the chan
 merge it first and run the step again. Two such pull requests would otherwise number
 their entries the same.
 
+**A computer that cannot publish.** With a remote `origin`, `approve` (with `--all`
+too), `accept`, `verdict` and `override` check before they show or ask anything that
+git has an identity to commit with (`git var GIT_AUTHOR_IDENT` and
+`GIT_COMMITTER_IDENT` succeed) and that `gh` is installed and logged in. When one is
+missing the step asks nothing, records nothing and exits `1`, naming each missing thing
+with what fixes it, and the ways to record without publishing:
+
+```text
+Cannot publish this step on GitHub from here, so nothing was asked or recorded:
+  - git has no user.email: git config --global user.email "you@example.com"
+  - gh is not logged in: gh auth login
+To record it without publishing: run the step again with --no-pr, or set publish.via in ivk/config.yaml to none or command.
+```
+
+Without a terminal the step exits `2` first, as before, and checks nothing. A project
+on another host sets `publish.via` once (see
+[Publishing owner steps](file-formats.md#publishing-owner-steps)); `--no-pr` records one
+step and prints the commands. Without `origin`, with `--no-pr` and with `publish.via`
+`none` or `command` nothing is checked.
+
 It publishes nothing, leaves the written files as written, says why and prints the
 `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label
 owner-step` commands with the branch, files, subject and label filled in, when what
@@ -168,8 +188,7 @@ commands are for when:
 
 - `--no-pr` is given, or `publish.via` in `config.yaml` is `none`, for a project that
   does not want pull requests;
-- git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
-  names no default branch (`git remote set-head origin --auto` sets it);
+- git has no remote `origin`;
 - a file the decision was made on is not the same on the default branch (the intent,
   and for `accept` the spec, `fidelity.md` and `verify.yaml`; and the canonical `ivk/intents/<cap>/`
   of every capability the change touches, whose text the approval or acceptance is
@@ -203,10 +222,26 @@ The printed `git commit` names its files after `--`, so running the commands as
 printed commits those files and nothing else, whatever else is staged in your
 checkout; a file you had staged stays staged.
 
-Outside a git repository it only names the files it wrote. When a git or `gh` command
-fails part-way, such as a push the remote refuses, it says what was already done (a
-local commit on the branch may stay) and prints the commands that remain. In every
-case the exit code is the decision's: a decision that was recorded exits `0`.
+Outside a git repository it only names the files it wrote.
+
+**A publish that fails.** When a git command fails after you answered and before the
+branch is on `origin` (the fetch, `origin/HEAD` naming no default branch, building the
+commit, creating the branch, or a push the remote refuses), the step takes the record
+back: it removes the branch it made here, puts each file it wrote back as it was (a file
+you changed since is left as it is and named, with the command that puts it back),
+says what failed and that nothing was recorded, and exits `1`. Run it again once that
+is fixed (`git remote set-head origin --auto` sets `origin/HEAD`). Once the branch is
+pushed, a label that cannot be created or a `gh pr create` that fails leaves the
+decision recorded: the step says that it is recorded only in this checkout until the
+pull request is merged, prints the commands that remain, and exits `0`. Otherwise the
+exit code is the decision's: a decision that was recorded exits `0`.
+
+**The only code owner.** Where the default branch requires a review from a code owner
+and you are the only code owner, GitHub does not let you approve your own `owner-step`
+pull request, since nobody approves their own pull request. That is expected: the
+decision in it is already yours. Merge it as an administrator, with
+`gh pr merge --admin <number>` or the bypass box in the merge button, or let your
+role bypass the rule in the branch protection or ruleset.
 
 Publishing happens only at the end of a run in which a person answered at an
 interactive terminal; no command or option publishes on its own. Git and `gh` are
