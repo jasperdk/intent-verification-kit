@@ -106,7 +106,7 @@ Serves: The documentation describes the coverage rule
 
 ### Criterion: Without zones nothing changes
 Serves: A project without zones behaves as before, Nothing changes outside the zones, Existing records stay valid, Off unless the owner switches it on
-With the coverage rule off, and with no `force_high`, an empty one, or a pull request that touches no zone path, the guard, the hook and `validate` SHALL report exactly what they reported before, and a change archived before the zones existed SHALL never be reported for the paths it touched.
+With the coverage rule off, and with no `force_high`, an empty one, or a pull request that touches no zone path, the guard, the hook and `validate` SHALL report exactly what they reported before, and a change archived before the zones existed SHALL never be reported for the paths it touched; the one exception is a pull request that changes `require_intent` or `intent_exempt` themselves, which is judged by *Only the owner weakens the coverage rule*.
 
 #### Scenario: No zones
 - GIVEN projects with no `force_high`, with `force_high:` empty and with `[]`, and a pull request that changes source files

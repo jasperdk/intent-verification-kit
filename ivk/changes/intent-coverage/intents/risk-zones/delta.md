@@ -32,10 +32,10 @@ The guard reports a finding for a pull request that switches the coverage rule o
 ## MODIFIED Constraints
 
 ### Constraint: A project without zones behaves as before
-With no `force_high` key, or an empty list, and without the coverage rule, every command and the guard behave as they do today.
+With no `force_high` key, or an empty list, and without the coverage rule, every command and the guard behave as they do today, except that a change to `require_intent` or `intent_exempt` themselves is judged as this capability says.
 
 ### Constraint: Nothing changes outside the zones
-Without the coverage rule, a pull request that touches no zone path is judged exactly as before, and no person is asked anything new for it.
+Without the coverage rule, a pull request that touches no zone path is judged exactly as before, and no person is asked anything new for it, except that a change to `require_intent` or `intent_exempt` themselves is judged as this capability says.
 
 ### Constraint: Never an agent-settable bypass
 No option, environment variable or file that an agent can set waives a zone or coverage finding, switches the coverage rule off or widens its exemptions. Only the owner's label does.
@@ -43,7 +43,7 @@ No option, environment variable or file that an agent can set waives a zone or c
 ## ADDED Constraints
 
 ### Constraint: Off unless the owner switches it on
-Without `require_intent`, or with `false`, every command, the hook and the guard behave as before. *My call:* this repository leaves it off in this change; switching it on is the owner's later decision.
+Without `require_intent`, or with `false`, every command, the hook and the guard behave as before, except that a change to `require_intent` or `intent_exempt` themselves is judged as this capability says. *My call:* this repository leaves it off in this change; switching it on is the owner's later decision.
 
 ## REPLACED Out of Scope
 
