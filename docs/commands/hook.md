@@ -11,10 +11,14 @@ answers with the harness's own exit codes. For `claude-code`:
   rules, a CLI that cannot be loaded) are exit `2` too, with a message that says the
   hook failed, not that a rule was broken. The way through is to fix the hook
   (`npm run build`, `ivk hooks status`). In this repository, while the hook
-  cannot load its own code (a stale `dist/`), the wrapper `scripts/claude-hook.mjs`
-  lets exactly `npm run build`, `npm ci` and `npm ci && npm run build` through and
-  refuses every other call (see [Development](../development.md)); meanwhile the owner makes the change in
-  their own shell or with [`ivk override`](override.md).
+  cannot load its own code (a stale `dist/`, conflict markers in the adapter) or fails
+  while it decides, the wrapper `scripts/claude-hook.mjs` lets exactly the recovery
+  commands through and refuses every other call: `git status`, `git diff`,
+  `git merge --abort`, `git checkout -- <path>` (plain paths outside `ivk/`, `.claude/`,
+  `.github/`, `.git/` and `hooks/pre-push`), `npm ci`, `npm run build` and
+  `npm ci && npm run build` (see [Development](../development.md)). Called directly,
+  `ivk hook` still refuses every call when it fails while it decides; meanwhile the owner
+  makes the change in their own shell or with [`ivk override`](override.md).
 - Where `ivk` is missing, the launcher `hooks install` writes (`.claude/ivk-hook.mjs`) answers
   instead: exit `2` for every command and edit, saying that `ivk` is not installed and what to
   install, apart from a shell command that is exactly `npm ci`; the stop hook lets the agent stop.

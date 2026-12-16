@@ -33,12 +33,13 @@ test('README.md no longer describes the old soft spots', () => {
   expect(text).toContain('--head <dir>');
 });
 
-test.each(['README.md', 'CLAUDE.md'])('hook-stale-build: %s describes the build exception', (file) => {
+test.each(['README.md', 'CLAUDE.md'])('hook-recovery: %s describes the recovery commands', (file) => {
   const text = READS[file].map(words).join(' ');
   expect(text).toMatch(/cannot load its own code/);
-  expect(text).toContain('`npm run build`');
-  expect(text).toContain('`npm ci`');
-  expect(text).toContain('`npm ci && npm run build`');
+  expect(text).toMatch(/fails while (it )?decid/);
+  for (const command of ['git status', 'git diff', 'git merge --abort', 'git checkout -- <path>', 'npm ci', 'npm run build', 'npm ci && npm run build']) {
+    expect(text, command).toContain(`\`${command}\``);
+  }
 });
 
 // guard-gaps: the pages say what is new, which findings the label covers, and what still gets through.

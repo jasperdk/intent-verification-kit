@@ -60,7 +60,7 @@ const PRE_TOOL_USE_TAIL = 'hook claude-code pre-tool-use';
 const STOP_TAIL = 'hook claude-code stop';
 
 /** @typedef {Record<string, unknown>} Json */
-/** @typedef {{ exitCode: 0 | 1 | 2, stdout: string, stderr: string }} CommandResult */
+/** @typedef {{ exitCode: 0 | 1 | 2, stdout: string, stderr: string, failedWhileDeciding?: true }} CommandResult */
 
 /** @param {unknown} value @returns {value is Json} */
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -166,7 +166,8 @@ function preToolUse(text, env, cwd) {
   try {
     refusal = check(input, projectDir(input, env, cwd));
   } catch (error) {
-    refusal = failedWhileChecking(error);
+    // Marked, so that the repository's hook script can let its recovery commands through.
+    return { exitCode: 2, stdout: '', stderr: failedWhileChecking(error), failedWhileDeciding: true };
   }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }
