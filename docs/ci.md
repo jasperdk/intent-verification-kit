@@ -81,6 +81,58 @@ fetched too, after the base branch's packages are installed, and moved outside t
 folder: it is read, never run (see [A pull request from a fork](hooks.md)). The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.
 
+## The review check
+
+This repository merges a pull request only once the latest review verdict on it says
+approved at its head commit. The commit status `review` checks that. It is set by
+`.github/workflows/review.yml` and `scripts/review-check.mjs`, which belong to this
+repository only: `ivk hooks install` does not write them.
+
+**What counts as a verdict.** A review verdict is a review or a comment on the pull request
+whose first line starts with `Verdict: approved` or `Verdict: changes requested`. Case does
+not matter, and bold and code marks are ignored. Nothing else is a verdict. It counts only
+from an account that GitHub says has write, maintain or admin permission. A review names the
+commit GitHub records for it. If its text names another full commit hash, it names no commit.
+A comment names the first full commit hash in its text.
+
+**When it passes.** `review` passes when the latest verdict says approved and names the head
+commit. It fails in these cases, and its description names the head and the latest verdict:
+
+- there is no verdict;
+- the approval is at another commit;
+- the latest verdict asks for changes;
+- after the approval, a review or comment at the head (or naming no commit) says "changes
+  requested" in its first line, in any form.
+
+A pull request labelled `owner-step` on a branch whose name starts with `owner-step/`, as an
+owner step opens it, passes without a verdict.
+
+**When it is decided.** It is decided again on a push, a new target, a label change and a
+posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided
+after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
+request's own copy of a workflow, so a review only starts
+`.github/workflows/review-event.yml`. That workflow holds no right and only prints a line. Its
+end starts `review.yml` from the base branch (`workflow_run`). For a fork, whose run lists no
+pull request, the open pull request with that head commit is decided. The result is always set
+on the head commit the pull request has when it is read.
+
+**What runs.** Every event takes `review.yml` from the base branch. Its one job checks out only
+the base branch's script, keeps no credential, installs nothing and runs
+`node scripts/review-check.mjs` with the job's token. The script reads the pull request,
+its reviews, its comments and its authors' permissions through GitHub's API. It never reads a
+file of the pull request. The job's rights are `contents: read`, `pull-requests: read` and
+`statuses: write`, and it stops after two minutes. The script is a zone in `ivk/config.yaml`,
+and so are the workflows.
+
+**The limit.** Every verdict here is posted from the owner's own account, also by Orchestrator's
+reviewer, and agents work with that account's token. Anyone with the token can post
+`Verdict: approved` or set the status. So `review` stops an accidental merge, not a deliberate
+one. A green `review` shows that an approval text exists at the head, not that anyone read the code.
+
+**The owner's step, once:** add `review` as a required status check in the `Main` ruleset
+(Settings, Rules, Rulesets, `Main`, "Require status checks to pass", add `review`). Until then
+the status is shown on every pull request but does not hold back a merge.
+
 ## The archive job
 
 A closing pull request ends with

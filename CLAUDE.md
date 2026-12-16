@@ -292,4 +292,9 @@ not done.
   needs a new review; requested changes need a re-review of the fixes. Do not report
   a pull request as ready, and do not merge it, without that verdict. Reviews are
   posted from the owner's account, so GitHub shows them as comments, not approvals:
-  read the verdict and the commit it was given at, not GitHub's review state.
+  read the verdict and the commit it was given at, not GitHub's review state. The
+  `review` check (`.github/workflows/review.yml`, `docs/ci.md#the-review-check`) sets a
+  status that passes only when the latest verdict, a review or comment whose first line
+  is `Verdict: approved` or `Verdict: changes requested`, names the head commit and says
+  approved; an owner step's pull request passes without one. It stops an accidental
+  merge, not a deliberate one: never post a verdict or set that status yourself.
