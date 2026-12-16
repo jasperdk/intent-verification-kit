@@ -87,6 +87,9 @@ Every capability after the seed is delivered as a change in this repository, usi
 each command from the change after the one that introduced it. A step done by hand
 after its command exists is listed as a deviation in the change's pull request.
 
+### Outcome: Wrong usage exits 2 for every command
+A command called the wrong way exits `2`, also when the mistake is found before the command runs: no command or an unknown one, an unknown option, a missing or extra argument, or an option without its value. The message says what is wrong, and `--json` gives the same error object as for the commands' own usage errors. `--help` and `--version` still exit `0`. So `loop`, where `1` means keep working, and `gate`, where `1` means closed, never read a typo as an answer. The README and the command documentation say so.
+
 ## Constraints
 
 ### Constraint: No OpenSpec dependency
