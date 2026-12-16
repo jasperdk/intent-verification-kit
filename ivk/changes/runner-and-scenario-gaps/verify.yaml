@@ -1,0 +1,120 @@
+runs:
+  - n: 1
+    kind: red
+    commit: dd68bfc5b60d594ba845b376bf8b54625f6899f1
+    clean: true
+    at: 2026-12-16T13:20:16.294Z
+    by: verify
+    intent: bcc4c08e1d1f132a120ed83b4bc536761336773100975660ab7dc4f8af003ee3
+    spec: 41046e71e4f70ae540130a44b2d43574ad3bcc6ae35bbd632fb556628e47dab6
+    checks: 8
+    passed: 4
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+          the command"
+        status: failed
+        exit_code: 1
+        duration_ms: 602
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+          like a runner's word"
+        status: failed
+        exit_code: 1
+        duration_ms: 608
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+          stays refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 606
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+          sibling scenario is edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+          sibling scenario the change names is edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the
+          unchecked scenario or its criterion is edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+          sibling becomes unchecked"
+        status: passed
+        exit_code: 0
+        duration_ms: 647
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an
+          acceptance recorded before the narrowing"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+    items:
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The hook reads a runner's line to its end
+        name: A separator before the command
+        class: new
+        hash: df21d0d0e97f08d897d000593c93ee51bd002635439270c9e879967517d47e47
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The hook reads a runner's line to its end
+        name: A program named like a runner's word
+        class: new
+        hash: 8cf944077e93e8f5046c713d27b86a8570415ea8d4bdee618486373bcc4d831f
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The hook reads a runner's line to its end
+        name: What was refused stays refused
+        class: baseline
+        hash: 3973c2070b3dac43aa79b2e15e155661ddd18d8725f27f6cfa6f73f09bb03c64
+        red: true
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An unchecked scenario is bound to its own words
+        name: A sibling scenario is edited
+        class: new
+        hash: ec3998400b28f4ada209a2c24fe26505aecd6bd30b4452e119ab6e897cadae93
+        red: true
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An unchecked scenario is bound to its own words
+        name: A sibling scenario the change names is edited
+        class: new
+        hash: 2d334b299f83a7e0a44993cfc8caa4f0d18462161e63770788f500b15f348198
+        red: true
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An unchecked scenario is bound to its own words
+        name: The unchecked scenario or its criterion is edited
+        class: baseline
+        hash: 2b68a34f7b5d4e49cba7d180980b210857da6f9cb637f610c1a72ef580f5620e
+        red: true
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An unchecked scenario is bound to its own words
+        name: A sibling becomes unchecked
+        class: baseline
+        hash: 4b3c4ae5c12063a2248ef86490498a3966db33dd0a11e48fe3b0fb7239c95be3
+        red: true
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An unchecked scenario is bound to its own words
+        name: An acceptance recorded before the narrowing
+        class: baseline
+        hash: 51e7d2889067068dd34bf6de8f4eba3775ecbd9b0329cf3e037280eb459a88fa
+        red: true
