@@ -6,7 +6,8 @@ import { parseSectionDelta } from '../intent/section-delta.js';
 import { parseSections, type Schema } from '../intent/sections.js';
 import { parseSpec, SPEC_SCHEMA } from '../intent/spec-file.js';
 import type { VRow } from '../verify/report.js';
-import { type MergedCapability, mergedCapabilities } from './capabilities.js';
+import { findActive, type ItemEntry } from '../items/entries.js';
+import { canonicalEntries, type MergedCapability, mergedCapabilities } from './capabilities.js';
 import { type DigestContent, readDigestContent } from './digest.js';
 import { intentFiles, type IntentFiles } from './hashes.js';
 import { approvedChange, canonicalInHistory } from './history.js';
@@ -23,7 +24,9 @@ import { type Approval, canonicalDir, capabilitiesUnder, type Change } from './l
  *
  * An acceptance is bound to what it was made on: `own`, the files under the change's
  * `intents/` and `specs/`; its named items in the canonical intents and specs; and each
- * unchecked row, under `unchecked: <capability>: <Kind> "<name>"`. Whole canonical files
+ * unchecked row, under `unchecked: <capability>: <Kind> "<name>"`. An unchecked scenario's row
+ * is bound to its own text and the statement of each criterion that holds it, not to the
+ * criterion's other scenarios. Whole canonical files
  * are `<capability>/intent.md` and `<capability>/spec.md` there, and an entry under
  * Constraint Checks is a `Constraint check`, so that no two texts share a key.
  */
@@ -161,6 +164,65 @@ export function movedSinceApproval(change: Change, approval: Approval): string[]
 /** A key of an approval's binding: a named item, or the capability it is bound to whole. */
 const ITEM_KEY = /^(.+?): (Outcome|Constraint) "([\s\S]*)"$/;
 const SECTION_OF: Record<string, string> = { Outcome: 'Outcomes', Constraint: 'Constraints' };
+const ENTRY_KIND: Record<string, 'outcome' | 'constraint'> = { Outcome: 'outcome', Constraint: 'constraint' };
+
+/** The current entries of each capability, read once. */
+const entriesReader = (root: string) => {
+  const known = new Map<string, ItemEntry[]>();
+  return (capability: string) => {
+    if (!known.has(capability)) known.set(capability, canonicalEntries(root, capability));
+    return known.get(capability)!;
+  };
+};
+
+/**
+ * The id each named outcome or constraint of a binding has in the canonical items now: what an
+ * intent approval records as `bound_ids`, so that a later supersede of it is seen (item-states-hardening).
+ * A key with no active item (one the change adds) has none.
+ */
+export function boundIds(change: Change, binding: Binding): Record<string, string> {
+  const entries = entriesReader(change.root);
+  const ids: Record<string, string> = {};
+  for (const key of Object.keys(binding)) {
+    const item = ITEM_KEY.exec(key);
+    if (!item) continue;
+    const active = findActive(entries(item[1]), ENTRY_KIND[item[2]], item[3]);
+    if (active !== undefined) ids[key] = active.id;
+  }
+  return ids;
+}
+
+/**
+ * The bound outcomes and constraints an archive superseded since the approval, one line each:
+ * `<capability>: <Kind> "<name>" superseded by <id>`. Read from the ids the approval recorded;
+ * for an approval recorded without them, from a superseded item of the bound name. `[]` when none.
+ */
+export function supersededSinceApproval(change: Change, approval: Approval): string[] {
+  const entries = entriesReader(change.root);
+  const lines: string[] = [];
+  const recorded = approval.bound_ids !== null && typeof approval.bound_ids === 'object' ? approval.bound_ids : undefined;
+  const keys = recorded !== undefined ? Object.keys(recorded) : Object.keys(recordedBinding(approval) ?? {});
+  for (const key of keys) {
+    const item = ITEM_KEY.exec(key);
+    if (!item) continue;
+    const kind = ENTRY_KIND[item[2]];
+    const all = entries(item[1]).filter((e) => e.kind === kind && e.state === 'superseded');
+    const id = recorded?.[key];
+    const ended =
+      recorded !== undefined
+        ? all.find((e) => e.id === id)
+        : all.find((e) => e.name.replace(/\s+/g, ' ').trim().toLowerCase() === item[3].replace(/\s+/g, ' ').trim().toLowerCase());
+    if (ended !== undefined) lines.push(`${key} superseded by ${ended.successor ?? '?'}`);
+  }
+  return lines;
+}
+
+/** Moved lines with each superseded key's line in place of its own: a supersede says what replaced the item. */
+export function withSuperseded(moved: string[], superseded: string[]): string[] {
+  const keyOf = (line: string) => line.replace(/ superseded by \S+$/, '');
+  const keys = superseded.map(keyOf);
+  return [...moved.filter((line) => !keys.some((key) => line.startsWith(`${key} `))), ...superseded];
+}
 
 /**
  * What an approval was bound to that has another canonical text now, whatever the
@@ -180,7 +242,7 @@ export function movedUnderApproval(change: Change, approval: Approval): string[]
       const text = item ? itemText(canonical, INTENT_SCHEMA, SECTION_OF[item[2]], item[3]) : canonical;
       now[key] = text === null ? null : sha(text);
     }
-    return movedKeys(then, now);
+    return withSuperseded(movedKeys(then, now), supersededSinceApproval(change, approval));
   }
   if (typeof approval.base !== 'string') return null;
   const approved = approvedChange(change, approval);
@@ -216,6 +278,26 @@ function ownFiles(change: Change): Array<[string, DigestContent | null]> {
 
 const KIND: Partial<Record<VRow['kind'], string>> = { outcome: 'Outcome', criterion: 'Criterion', scenario: 'Scenario', constraint: 'Constraint' };
 
+/** Each criterion of a merged spec that holds a scenario of this name; names may repeat between criteria. */
+const holdingCriteria = (spec: string | null, scenario: string) =>
+  parseSpec(spec ?? '').criteria.filter((c) => c.scenarios.some((s) => normalise(s.name) === normalise(scenario)));
+
+/**
+ * An unchecked scenario's own words: for each criterion that holds it, the criterion's
+ * statement (its lines before its first scenario) and the scenario's text. Another scenario
+ * of the criterion is not among them (runner-and-scenario-gaps).
+ */
+function scenarioWords(spec: string | null, scenario: string): unknown {
+  const lines = (spec ?? '').split(/\r?\n/);
+  const text = (from: number, to: number) => lines.slice(from - 1, to).join('\n').trimEnd();
+  return {
+    scenario: holdingCriteria(spec, scenario).map((c) => ({
+      statement: text(c.line, (c.scenarios[0]?.line ?? c.endLine + 1) - 1),
+      scenarios: c.scenarios.filter((s) => normalise(s.name) === normalise(scenario)).map((s) => text(s.line, s.endLine)),
+    })),
+  };
+}
+
 /** The merged text behind an unchecked row: the item, and for a constraint its check entry, so the reason counts. */
 function rowText(m: MergedCapability, row: VRow): unknown {
   const intent = m.intent.text;
@@ -227,12 +309,26 @@ function rowText(m: MergedCapability, row: VRow): unknown {
       return [itemTexts(intent, INTENT_SCHEMA, 'Constraints', row.item), itemTexts(spec, SPEC_SCHEMA, 'Constraint Checks', row.item)];
     case 'criterion':
       return itemTexts(spec, SPEC_SCHEMA, 'Criteria', row.item);
-    default: {
-      // Scenario names may repeat between criteria: every criterion that has one of the name counts.
-      const holding = parseSpec(spec ?? '').criteria.filter((c) => c.scenarios.some((s) => normalise(s.name) === normalise(row.item)));
-      return holding.map((c) => itemTexts(spec, SPEC_SCHEMA, 'Criteria', c.name));
-    }
+    default:
+      return scenarioWords(spec, row.item);
   }
+}
+
+/** An unchecked scenario's row as acceptances recorded before runner-and-scenario-gaps bound it: to the whole text of each criterion that holds it. */
+const wholeCriteria = (spec: string | null, scenario: string): unknown =>
+  holdingCriteria(spec, scenario).map((c) => itemTexts(spec, SPEC_SCHEMA, 'Criteria', c.name));
+
+/** The key of an unchecked row, and the rows of `rows` that are unchecked, by key, each with its merged capability. */
+function uncheckedRows(change: Change, rows: VRow[]): Map<string, Array<{ m: MergedCapability; row: VRow }>> {
+  const merged = new Map(mergedCapabilities(change).map((m) => [m.capability, m]));
+  const found = new Map<string, Array<{ m: MergedCapability; row: VRow }>>();
+  for (const row of rows) {
+    const m = merged.get(row.capability);
+    if (row.status !== 'unchecked' || m === undefined) continue;
+    const key = `unchecked: ${row.capability}: ${KIND[row.kind] ?? row.kind} "${row.item}"`;
+    found.set(key, [...(found.get(key) ?? []), { m, row }]);
+  }
+  return found;
 }
 
 /**
@@ -251,15 +347,20 @@ export function acceptanceBinding(change: Change, rows: VRow[]): Binding {
     ...bind(intents, onDisk(change.root, 'intent.md'), { ...INTENT_NAMED, wholeKey: (capability) => `${capability}/intent.md` }),
     ...bind(specs, onDisk(change.root, 'spec.md'), SPEC_NAMED),
   };
-  const merged = new Map(mergedCapabilities(change).map((m) => [m.capability, m]));
-  const unchecked = new Map<string, unknown[]>();
-  for (const row of rows) {
-    const m = merged.get(row.capability);
-    if (row.status !== 'unchecked' || m === undefined) continue;
-    const key = `unchecked: ${row.capability}: ${KIND[row.kind] ?? row.kind} "${row.item}"`;
-    unchecked.set(key, [...(unchecked.get(key) ?? []), rowText(m, row)]);
+  for (const [key, found] of uncheckedRows(change, rows)) binding[key] = sha(found.map(({ m, row }) => rowText(m, row)));
+  return binding;
+}
+
+/**
+ * The unchecked scenarios' rows as an acceptance recorded before runner-and-scenario-gaps
+ * bound them, to the whole text of their criteria. An acceptance that recorded that hash is
+ * compared on it, as it was; one recorded since is compared on the scenario's own words.
+ */
+export function earlierRowBinding(change: Change, rows: VRow[]): Binding {
+  const binding: Binding = {};
+  for (const [key, found] of uncheckedRows(change, rows)) {
+    if (found.every(({ row }) => row.kind === 'scenario')) binding[key] = sha(found.map(({ m, row }) => wholeCriteria(m.spec.text, row.item)));
   }
-  for (const [key, texts] of unchecked) binding[key] = sha(texts);
   return binding;
 }
 
@@ -269,9 +370,10 @@ const ROW_KEY = /^unchecked: ([^"]+?: \w+ "[\s\S]*")$/;
 /**
  * What an acceptance was made on that is no longer so, one line each; `[]` when all of
  * it stands. A row that is unchecked now counts when it was not, or in other words; a
- * row that no longer is ends nothing.
+ * row that no longer is ends nothing. `earlier` holds a row as acceptances recorded before
+ * runner-and-scenario-gaps bound it (`earlierRowBinding`); a row recorded so stands while that holds.
  */
-export function changedSinceAcceptance(then: Binding, now: Binding): string[] {
+export function changedSinceAcceptance(then: Binding, now: Binding, earlier: Binding = {}): string[] {
   const own = then.own !== now.own;
   const changed = own ? ["the change's own files changed"] : [];
   const rows: string[] = [];
@@ -279,7 +381,7 @@ export function changedSinceAcceptance(then: Binding, now: Binding): string[] {
     if (key === 'own') continue;
     const row = ROW_KEY.exec(key);
     const known = Object.hasOwn(then, key);
-    if (known && then[key] === now[key]) continue;
+    if (known && (then[key] === now[key] || (Object.hasOwn(earlier, key) && then[key] === earlier[key]))) continue;
     if (row) rows.push(`unchecked row ${row[1]} ${known ? 'reworded' : 'is new'}`);
     else if (known) changed.push(moved(key, then[key], now[key]));
     // With other files the change names other items, which the first line says.

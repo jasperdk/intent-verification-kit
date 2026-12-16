@@ -371,8 +371,11 @@ replaces it.
 
 A change that modifies an item keeps its id: the item is **revised**. A rename keeps the
 id too: in a `MODIFIED` item, an `Id: <id>` line finds the item by its id, under its
-new name. `Serves:` may name an outcome or a constraint by its id (`Serves: O3`), so a
-criterion still serves it after a rename. The `Id:` line is not published.
+new name. `Serves:` may name an outcome or a constraint by its id (`Serves: O3`, or in
+full with the criterion's own capability, `Serves: <capability>#O3`), so a criterion still
+serves it after a rename. A `Serves:` line names only its own capability's items: an id of
+another capability (`<other>#O3`) serves nothing, and `ivk validate` reports it on its line
+(`serves-other-capability`). The `Id:` line is not published.
 
 When what an item promises changes, the change **supersedes** it instead: a `MODIFIED`
 item with a `Supersedes: <id>` line replaces the item with that id with a new item, which
@@ -391,11 +394,14 @@ Someone coming on shift sees what still has to be done, and the reason for each 
 
 Who decides that a promise changed:
 
-- **The tool, for what never counts.** An item's promise is its text without its heading,
-  its `Id:`, `Supersedes:` and `Serves:` lines and its `CHECK:`, `BASELINE:` and
-  `REPLAY:` lines, with whitespace collapsed. A rename, rewrapped text, a moved or
-  renamed test, and words another archive put in and the change carries word for word
-  leave it equal: such an item is a revision, and nobody is asked about it.
+- **The tool, for what never counts.** An item's promise is its text without its heading
+  and its `Id:` and `Supersedes:` lines, with whitespace collapsed; a criterion's promise
+  also leaves out its `Serves:` line and its `CHECK:`, `BASELINE:` and `REPLAY:` lines. An
+  outcome or a constraint has no such lines: a line of its text that reads like one (say
+  `- Check: the owner reads the report`) is part of its promise, and changing it is a
+  changed promise that `ivk approve` shows. A rename, rewrapped text, a moved or renamed
+  test in a criterion, and words another archive put in and the change carries word for
+  word leave the promise equal: such an item is a revision, and nobody is asked about it.
 - **The owner, for outcomes and constraints.** A change supersedes or removes an outcome
   or a constraint only when its `change.yaml` names the id under `items.supersede` or
   `items.remove`, which the owner approves with the intent:
@@ -421,4 +427,7 @@ Who decides that a promise changed:
 
 `ivk status <change>` prints `Items: proposes <n>; revises <ids>; supersedes <ids>; removes <ids>`
 for what the change does with the items it touches. Superseding or removing an item
-another open change names closes that change's intent gate, as removing it did before.
+another open change names closes that change's intent gate, as removing it did before. A
+supersede closes it also when the successor keeps the item's name and its text, with the
+reason `canonical changed: <capability>: <Kind> "<name>" superseded by <id>`: the other
+change's delta is not applied to the successor until the owner approves it again.

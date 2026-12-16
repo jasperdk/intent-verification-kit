@@ -56,6 +56,7 @@ gives the fix of each code.
 | `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title | make the first line `# <Capability>` (an intent) or `# Spec: <capability>` (a spec) |
 | `missing-element` | error | A required element is absent; a warning for a section the [risk policy](../workflow.md#the-risk-policy) requires beyond the defaults, in an approved or canonical intent | add the `##` element the message names, with content under it |
 | `empty-element` | error | A required element has no content; a warning in the same case as `missing-element` | write content under the element the message names |
+| `empty-item` | error | An outcome or constraint of an open change's intent, delta or rule set whose text is empty once comments are removed, or whose name is still a placeholder wholly in angle brackets, such as `<name>`; a warning in a canonical file | rename the outcome or constraint and write its text, or remove it; in a canonical file, through a change |
 | `duplicate-element` | error | An element heading appears twice | merge the two headings of the element into one |
 | `duplicate-item` | error | Two items of one kind share a name | rename one of the two items, or merge them into one |
 | `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |
@@ -65,6 +66,7 @@ gives the fix of each code.
 | `no-outcome-or-constraint` | error | The intent has neither an outcome nor a constraint (low) | add an `### Outcome:` or a `### Constraint:` |
 | `criterion-without-serves` | error | A criterion without a `Serves:` line | add a `Serves: <outcome>` line under the criterion, naming the outcome it serves |
 | `unknown-serves` | error | A `Serves:` name that the intent lacks | name an outcome of the intent on the `Serves:` line, as the intent spells it |
+| `serves-other-capability` | error | A `Serves:` part that is an item id of another capability (`<other>#O2`); it serves nothing, reported on the delta's or spec's `Serves:` line | name an item of the criterion's own capability, by its name, `O2` or `<capability>#O2` |
 | `unknown-constraint` | error | A Constraint Checks item that the intent lacks | name a constraint of the intent, as the intent spells it, or remove the item |
 | `outcome-not-served` | error | An outcome no criterion serves (standard, high) | add a criterion with `Serves: <outcome>` for the outcome the message names |
 | `constraint-not-covered` | error | A constraint neither served nor listed | serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line |

@@ -67,7 +67,7 @@ interface Analysed {
 /** Every row of one merged capability; `statusOf` gives a command's status. */
 function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus): Analysed[] {
   const capability = m.capability;
-  const intent = withIds(parseIntentFile(m.intent.text ?? ''), idsOf(m));
+  const intent = withIds(parseIntentFile(m.intent.text ?? ''), idsOf(m), m.capability);
   const spec = parseSpec(m.spec.text ?? '');
   const oldIntent = m.intent.canonical === null ? null : parseIntentFile(m.intent.canonical);
   const oldSpec = m.spec.canonical === null ? null : parseSpec(m.spec.canonical);
@@ -116,7 +116,7 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
     };
   });
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
-  const serves = new Map(criteria.map((c) => [c, servedNames(c.criterion.servesText, names, intent.ids).map(key)]));
+  const serves = new Map(criteria.map((c) => [c, servedNames(c.criterion.servesText, names, intent.ids, intent.idScope).map(key)]));
   const servedBy = (name: string) => criteria.filter((c) => serves.get(c)!.includes(key(name)));
   const checkItems = index(section(spec.doc, 'Constraint Checks')?.items ?? []);
   const constraintChecks = index(spec.constraintChecks);

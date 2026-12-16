@@ -58,7 +58,9 @@ In a project whose `config.yaml` has a [risk policy](workflow.md#the-risk-policy
 read it. Pass a `RiskPolicy` with all three classes to `parseIntentFile`, and the same one
 to `validateIntentFile` as `{ policy }`; without it the built-in rules apply. `settled:
 true` beside it says the intent is approved or canonical, which turns what the policy
-newly requires into warnings.
+newly requires into warnings. An outcome or constraint with no text, or a name still a
+placeholder such as `<name>`, is an `empty-item` error; `emptyItems: 'warning'` reports it
+as `ivk validate` does for a canonical file, and `emptyItems: 'off'` leaves it out.
 
 `loadChange` reads files; the others read nothing and write nothing.
 

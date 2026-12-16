@@ -72,7 +72,8 @@ project exits `2`. The findings:
 - **O.** `ivk/README.md`, the [project README](../file-formats.md#the-project-readme), was
   changed to anything other than what this `ivk`, the base branch's, writes from the pull
   request's canonical files. A README left as it is on the base passes, stale or not. No owner
-  step writes it, so the label does not cover it. A change to the README's format leaves the
+  step writes it, so the label does not cover it, and no finding the label covers, such as one
+  for a path in a `force_high` zone, turns it off. A change to the README's format leaves the
   README alone (`archive` does), and the next pull request rewrites it with `ivk init`.
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside

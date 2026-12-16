@@ -30,9 +30,12 @@ export function itemPlans(change: Change, merged: MergedCapability[] = mergedCap
   });
 }
 
-/** An intent file with the ids of its outcomes and constraints, after the change, for reading `Serves:` lines by id. */
-export function withIds(intent: IntentFile, ids: ReadonlyMap<string, string> | undefined): IntentFile {
-  return ids === undefined ? intent : { ...intent, ids };
+/**
+ * An intent file with the ids of its outcomes and constraints, after the change, for reading
+ * `Serves:` lines by id; `capability` is theirs, so that another capability's id names none of them.
+ */
+export function withIds(intent: IntentFile, ids: ReadonlyMap<string, string> | undefined, capability: string): IntentFile {
+  return ids === undefined ? intent : { ...intent, ids, idScope: capability };
 }
 
 /** The ids of a merged capability's outcomes and constraints after the change. */

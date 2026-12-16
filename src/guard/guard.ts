@@ -67,7 +67,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      `approved.ts`).
  *   O. changes the project README (`README_PATH`) to anything other than what the base
  *      branch's tool writes from the head's canonical files. No owner step writes it, so the
- *      label does not waive it.
+ *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
  * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
@@ -848,7 +848,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     };
     const now = read(head);
     // A canonical file already found changed outside an archive: what the README should be is not known.
-    const canonicalFound = found.some((f) => /^ivk\/(intents|contexts|rules|decisions)\//.test(f));
+    // Only a finding the label does not waive counts (readme-hardening): one it waives, such as a
+    // force_high zone finding on a canonical path, would otherwise turn this finding off with it.
+    const canonicalFound = found.some((f) => !owner.has(f) && /^ivk\/(intents|contexts|rules|decisions)\//.test(f));
     if (now !== read(base) && !canonicalFound) {
       let written: string | null = null;
       try {

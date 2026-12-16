@@ -237,7 +237,13 @@ A change has three gates:
   same delta again. When another archive alters or removes a named item, or adds one
   under a name the change adds, the gate closes and the reason names the item:
   `canonical changed: <capability>: <Kind> "<name>" altered by another archive`
-  (`removed`, `added`). A `REPLACED` section names no item. An approval recorded
+  (`removed`, `added`). When another archive supersedes a named outcome or constraint,
+  the reason says so, also when the successor keeps its name and text:
+  `canonical changed: <capability>: <Kind> "<name>" superseded by <id>`. For that the
+  approval also records, under `bound_ids:`, the id each named item had (`{}` when none
+  had one, as for items the change only adds); only an approval recorded before
+  `bound_ids:` existed is judged by name, closed by a superseded item of a named name. A `REPLACED`
+  section names no item. An approval recorded
   before `bound:` existed is bound the same way: the canonical intents it was made on
   are found in the git history by their `base` hash; without git or that history it
   closes on any change, as before.

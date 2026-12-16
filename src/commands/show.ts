@@ -205,7 +205,7 @@ function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = ne
     : intentChangeOutline(
         { intent: canonicalIntent, spec: specUsable ? canonicalSpec : null },
         {
-          intent: withIds(parseIntentFile(merged.intent.text!), ids),
+          intent: withIds(parseIntentFile(merged.intent.text!), ids, merged.capability),
           spec: specUsable ? parseSpec(merged.spec.text!) : null,
         },
       );
@@ -273,7 +273,7 @@ export function runShow(opts: ShowOptions): CommandResult {
       const entries = canonicalEntries(root, name);
       const block: Block2 = {
         capability: name,
-        items: withEntries(intentOutline(withIds(parseIntentFile(canonical), canonicalIds(root, name)), spec === null ? null : parseSpec(spec)), entries),
+        items: withEntries(intentOutline(withIds(parseIntentFile(canonical), canonicalIds(root, name), name), spec === null ? null : parseSpec(spec)), entries),
         ...sectionsOf(canonical, riskPolicy(root)),
         ended: endedLines(name, entries),
       };

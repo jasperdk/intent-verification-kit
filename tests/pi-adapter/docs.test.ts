@@ -17,6 +17,7 @@ test('the documentation names Pi, its version and its limits', () => {
   expect(limits).toMatch(/trust/i);
   expect(limits).toContain('--no-extensions');
   expect(limits).toMatch(/sandbox/i);
+  expect(limits).toMatch(/every extension under `\.pi\/extensions\/`[^\n]*\n?[^\n]*next start/);
   for (const path of ['docs/commands/hook.md', 'docs/commands/hooks.md']) expect(page(path), path).toContain('.pi/extensions/ivk.js');
   expect(page('docs/commands/hooks.md')).toContain('.pi/settings.json');
   expect(page('docs/commands/skills.md')).toMatch(/Pi[\s\S]*\.agents\/skills\/ivk-spec\/SKILL\.md|\.agents\/skills\/ivk-spec\/SKILL\.md[\s\S]*Pi/);
