@@ -17,6 +17,7 @@ import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } f
 import { emptyDeltaItemIssues } from '../intent/empty-items.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
+import { intentRuleIn } from '../intent-rule.js';
 import { guidanceIssues } from '../guidance.js';
 import { adapters, resolvedNames } from '../hooks/harness.js';
 import { hookStates } from '../hooks/installed.js';
@@ -157,6 +158,26 @@ export function zoneReports(root: string): FileReport[] {
 }
 
 /**
+ * The coverage rule (`require_intent`, `intent_exempt`) in `ivk/config.yaml`: an
+ * error for a value it cannot use, a warning for an exempt pattern that matches no file.
+ * Nothing for a project without the keys.
+ */
+export function intentRuleReports(root: string): FileReport[] {
+  const { exempt, issues } = intentRuleIn(root);
+  const found: Issue[] = [
+    ...issues.map((message): Issue => ({ level: 'error', code: 'require-intent-invalid', message })),
+    ...exempt
+      .filter((pattern) => matchingFiles(root, pattern).length === 0)
+      .map((pattern): Issue => ({
+        level: 'warning',
+        code: 'intent-exempt-no-match',
+        message: `intent_exempt: the pattern "${pattern}" matches no file of the project`,
+      })),
+  ];
+  return found.length === 0 ? [] : [{ path: 'ivk/config.yaml', risk: null, issues: found }];
+}
+
+/**
  * `ivk/config.yaml` checked as a whole: unknown and not-read keys, the
  * `version`, each read key's value (with the message of the command that reads it)
  * and the zones under `force_high`, as one report. `invalid` lists the read keys whose
@@ -173,6 +194,7 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
   const found = [
     ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
     ...zoneReports(root).flatMap((report) => report.issues),
+    ...intentRuleReports(root).flatMap((report) => report.issues),
   ];
   const path = 'ivk/config.yaml';
   const hinted = found.map((issue) => hintIssue(root, path, issue));
