@@ -161,6 +161,7 @@ const HOOK_FILE_SPELLINGS = [
   'cd .claude; mv settings.local.json /tmp/x',
   '(cd .claude && rm settings.json)',
   'pushd .claude && rm settings.json',
+  'cat <(cd .claude && rm settings.json)',
   'rm .claude/settings.jso?',
   'rm .claude/*',
   'rm .c*/settings.json',
@@ -204,6 +205,16 @@ const HOOK_FILE_SPELLINGS = [
   'shopt -s extglob\nrm .claude/@(settings).json',
   'rm .claude/!(x).json',
   'rm .github/workflows/ivk-guard<->.yml',
+  // Bracket classes, and groups with quotes or other groups inside or before them.
+  'rm .claude/[[:alpha:]]ettings.json',
+  'rm .claude/[[:lower:]]*.json',
+  'rm .[[:alpha:]]laude/settings.json',
+  'rm .claude/[[=s=]]ettings.json',
+  'rm ".claude/"@(settings).json',
+  'rm ".claude/"!(x).json',
+  "rm '.claude/'+(settings).json",
+  'rm .claude/"set"@(tings).json',
+  'rm .claude/!(x|@(y)).json',
 ];
 
 /**
@@ -212,7 +223,10 @@ const HOOK_FILE_SPELLINGS = [
  */
 const SHELL_SYNTAX = ['(', ')', '|', '<', '>', '!', '^', '{', '}', '#', '@', '+', '='];
 const SYNTAX_SPELLINGS = SHELL_SYNTAX.flatMap((c) => [`rm '.clau${c}de/settings.json'`, `rm '.claude/settings${c}json'`]);
-const SYNTAX_ORDINARY = ["rm 'notes (old).txt'", "rm 'a|b.txt'", "rm 'v<2>.log'", "rm 'release!.md'", "rm 'c#.txt'"];
+const SYNTAX_ORDINARY = [
+  "rm '[draft] notes.txt'",
+  'rm src/[[:alpha:]]*.ts',
+  'rm "build/"@(old).log',"rm 'notes (old).txt'", "rm 'a|b.txt'", "rm 'v<2>.log'", "rm 'release!.md'", "rm 'c#.txt'"];
 
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
 const NO_FOLDER = ['rm settings.json', 'mv settings.local.json /tmp/x'];

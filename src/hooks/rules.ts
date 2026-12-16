@@ -120,13 +120,16 @@ function patternOf(word: string, dots = true): RegExp {
       if (c === '*') out += '[^/]*';
       else if (c === '?') out += '[^/]';
       else if (c === '[') {
-        const end = part.indexOf(']', i + 2);
-        if (end === -1) out += '\\[';
-        else {
-          const body = part.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\');
-          out += `[${body}]`;
-          i = end;
+        // A bracket expression: a class (`[:alpha:]`), an equivalence or a collating element in it, or one the
+        // conversion cannot read exactly, matches any one character; an unclosed one may stand for any text.
+        const inner = /^\[(?:!|\^)?\]?(?:\[[:=.][^\]]*[:=.]\]|[^\]])*\]/.exec(part.slice(i));
+        if (inner === null) {
+          out += '[^/]*';
+          break;
         }
+        const body = inner[0].slice(1, -1);
+        out += /\[[:=.]|\\/.test(body) ? '[^/]' : `[${body.replace(/^!/, '^')}]`;
+        i += inner[0].length - 1;
       } else out += c.replace(/[.+^${}()|\\]/g, '\\$&');
     }
     return out;
@@ -232,10 +235,16 @@ function expansions(root: string, word: string): { paths: string[]; outside: boo
   } catch {}
   /** A folder outside the project is never read: no hook file is there, and a read there could outlast the timeout. */
   const inProject = (dir: string) => {
-    let real = dir;
+    // Outside by its path alone: decided without touching the file system.
+    const lexical = relative(root, dir);
+    if (lexical.startsWith('..') || isAbsolute(lexical)) return false;
+    // Inside by its path: a folder that is not there is inside; one that is there may still be a link that leads out.
+    let real: string;
     try {
       real = realpathSync(dir);
-    } catch {}
+    } catch {
+      return true;
+    }
     const rel = relative(realRoot, real);
     return !rel.startsWith('..') && !isAbsolute(rel);
   };
@@ -369,7 +378,8 @@ const FOLDER_OPTION = /^(?:-C.*|--(?:directory|git-dir|work-tree|cwd|chdir|prefi
  * hook does not read whole; anything else may run elsewhere.
  */
 function mayWorkElsewhere(command: string): boolean {
-  if (/[(){}`]|\$\(/.test(command)) return true;
+  // A subshell, a command group or a substitution; a group attached to a word is a pattern, judged as one.
+  if (/(?:^|[\s;&|])\(|[<>=]\(|(?:^|[\s;&|])\{\s|[`]|\$\(/.test(command)) return true;
   return simpleCommands(command).some((words) => words.some((word, i) => (i === 0 || words[i - 1] !== '--') && (FOLDER_CHANGERS.includes(basename(word)) || FOLDER_OPTION.test(word))));
 }
 
@@ -534,18 +544,30 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
  * which a shell option turns into patterns) read as the widest pattern it can be: `*`.
  */
 function widenGroups(command: string): string {
-  return command
-    .replace(/(?<=[^\s$<>=;&|(`'"])[?*+@!]?\([^()]*\)/g, '*')
-    .replace(/\([^()\s]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
-    // zsh's number range, attached to a word.
-    .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
+  // Quotes do not stop a group from being a pattern, and a group may hold another: read it without them, until nothing changes.
+  let text = command.replace(/['"]/g, '');
+  for (let pass = 0; pass < 16; pass++) {
+    const next = text
+      .replace(/[?*+@!]\([^()]*\)/g, '*')
+      .replace(/(?<=[^\s$<>=;&|(`])\([^()]*\)/g, '*')
+      .replace(/\([^()\s]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
+      // zsh's number range, attached to a word.
+      .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
+    if (next === text) break;
+    text = next;
+  }
+  return text;
 }
 
 function checkCommandIn(command: string, opts: RuleOptions, depth: number): string | null {
+  // The widest reading of the command's glob groups is for the hook files only: it is no reading of its other words.
   const widened = widenGroups(command);
   if (widened !== command) {
-    const wide = checkCommandIn(widened, opts, depth);
-    if (wide !== null) return wide;
+    const wideElsewhere = opts.elsewhere === true || mayWorkElsewhere(widened);
+    for (const words of simpleCommands(widened)) {
+      const wide = checkHookCommand(words, wideElsewhere, opts.root);
+      if (wide !== null) return wide;
+    }
   }
   const elsewhere = opts.elsewhere === true || mayWorkElsewhere(command);
   for (const words of simpleCommands(command)) {

@@ -103,7 +103,11 @@ never read for this (no hook file is there, and a read there could outlast the t
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any
 other pattern character of the shells an agent may run (sh, bash, zsh) that the matcher does
-not read exactly stands for any text, so syntax it does not understand errs toward refusal. A program that removes what it
+not read exactly stands for any text, so syntax it does not understand errs toward refusal.
+That holds whatever quoting surrounds it and however groups nest, and a bracket expression
+the conversion cannot read exactly (a class, for one) matches any one character. The widest
+reading serves the hook-file check only; a group attached to a word is a pattern, not a
+subshell, so it does not by itself make the command one that may work elsewhere. A program that removes what it
 finds, or runs another program on it, is refused when where it starts or what it looks for
 could reach a hook file. The adapters pass the project folder to the shell rules; a call
 whose input names no working folder counts as one that may work elsewhere.
