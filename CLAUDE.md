@@ -303,8 +303,9 @@ not done.
   reviewer included). Post it as a review on the pull request at the commit you
   reviewed. The first line starts with the verdict, with nothing before it:
   `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
-  full stop do not matter). Name the reviewed commit by its full 40-character hash; it
-  must be the commit the review is posted at, and no other full hash may come before it.
+  full stop do not matter). Name the reviewed commit, the one the review is posted at,
+  by its full 40-character hash, and no other commit in full: give the base or an
+  earlier round by a short hash. The check reads the first full hash in the text.
   For example:
 
   ```text

@@ -92,8 +92,8 @@ repository only: `ivk hooks install` does not write them.
 whose first line starts with `Verdict: approved` or `Verdict: changes requested`. Case does
 not matter, and bold and code marks are ignored. Nothing else is a verdict. It counts only
 from an account that GitHub says has write, maintain or admin permission. A review names the
-commit GitHub records for it. If its text names another full commit hash, it names no commit.
-A comment names the first full commit hash in its text. For example, a review posted at
+commit GitHub records for it. If the first full commit hash in its text is another commit, it
+names no commit. A comment names the first full commit hash in its text. For example, a review posted at
 `34e2e32dc7f622aca48be340668381e13693c126` that begins
 
 ```text
