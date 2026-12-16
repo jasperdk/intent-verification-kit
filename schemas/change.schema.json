@@ -91,6 +91,11 @@
           "description": "Flow 2 intent approvals with a delta: the named canonical items the approval is bound to, and their hashes.",
           "type": "object",
           "additionalProperties": { "type": ["string", "null"] }
+        },
+        "bound_ids": {
+          "description": "Recorded with every bound: the id each bound outcome or constraint had when the approval was given, by its key in bound; {} when none had one. Absent on approvals recorded before it was kept.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
         }
       }
     },
