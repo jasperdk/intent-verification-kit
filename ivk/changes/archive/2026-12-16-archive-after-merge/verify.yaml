@@ -625,3 +625,4 @@ runs:
         exit_code: 0
         duration_ms: 718
         tests: 1
+published: 2
