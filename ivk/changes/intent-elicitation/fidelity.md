@@ -1,6 +1,6 @@
 # Fidelity: intent-elicitation
 
-Verified: run 3 at 2026-12-16T22:28:34.344Z, 40 of 40 checks passed
+Verified: run 4 at 2026-12-16T22:59:08.790Z, 40 of 40 checks passed
 Removed: 2 item(s), in the rows marked removed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -109,45 +109,45 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 656 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: capabilities are listed with their README line"` | passed | 0 | 694 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: existing and new capabilities are chosen"` | passed | 0 | 883 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 710 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 677 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 701 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 686 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 674 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 666 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 661 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 820 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 822 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 665 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the new page describes capabilities and probes"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit proposes capabilities with reasons"` | passed | 0 | 668 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: no capability is named in the output"` | passed | 0 | 796 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: choosing none is named in the output"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a vague word is probed"` | passed | 0 | 658 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: an after-merge outcome is challenged"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: probing continues until nothing is added"` | passed | 0 | 671 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: no probe offers an answer"` | passed | 0 | 659 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit probes contradictions and assumptions"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: /done writes what was answered"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a plain done is an answer"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: depth by risk"` | passed | 0 | 674 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the word limit is named"` | passed | 0 | 692 ms | 1 |
-| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit shortens only with the person's words"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 598 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 1220 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 687 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 732 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 680 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: capabilities are listed with their README line"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: existing and new capabilities are chosen"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 745 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 778 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 718 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 771 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 903 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 808 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 670 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 673 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the new page describes capabilities and probes"` | passed | 0 | 649 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit proposes capabilities with reasons"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: no capability is named in the output"` | passed | 0 | 787 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: choosing none is named in the output"` | passed | 0 | 675 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a vague word is probed"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: an after-merge outcome is challenged"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: probing continues until nothing is added"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: no probe offers an answer"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit probes contradictions and assumptions"` | passed | 0 | 689 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: /done writes what was answered"` | passed | 0 | 689 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a plain done is an answer"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: depth by risk"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the word limit is named"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit shortens only with the person's words"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 603 ms | 1 |
 | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 699 ms | 1 |
 
 ## Dropped checks
