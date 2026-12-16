@@ -7,7 +7,7 @@ links to the file it comes from. It is a summary: the linked files are what coun
 
 ## Purpose
 
-No purpose is written yet. It is the `## Intent` section of the project rule set, `ivk/rules/intent.md`, which a change adds: start one with `ivk new <id> --capability rules`.
+No purpose is written yet. It is the `## Intent` section of the project rule set, `ivk/rules/intent.md`, which a change adds.
 
 ## Rules
 
