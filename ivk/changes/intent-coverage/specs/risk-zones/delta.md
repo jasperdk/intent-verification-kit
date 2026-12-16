@@ -63,7 +63,7 @@ Serves: Only the owner switches the rule off or widens it, Never an agent-settab
 The guard SHALL report a finding when a pull request turns `require_intent` from `true` to anything else or removes it, or adds an exempt pattern no exempt pattern of the base covers. It SHALL judge covered paths by the rule if any of base, tip and head switches it on, and by only those exempt patterns all three hold. Only the owner's `owner-step` label SHALL turn these and the coverage findings into notices.
 
 #### Scenario: Switching off and widening
-- GIVEN a base with the rule on and `docs/**` exempt, and heads that set `false`, remove the key, set `"yes"`, add `src/**` to the exemptions, and widen `docs/**` to `**`
+- GIVEN a base with the rule on and `docs/**` exempt, and heads that set `false`, remove the key, set `"yes"`, add `src/**` to the exemptions, and widen `docs/**` to `**`; and a base with the rule off and heads that add an exemption, alone and while switching the rule on
 - WHEN the guard compares base and head
 - THEN each is a finding naming the key and the owner's label
 - CHECK: `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"`
