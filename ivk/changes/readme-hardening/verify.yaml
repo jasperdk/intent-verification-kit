@@ -1,0 +1,29 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 3ab97849707fe6e922c5ea5a53850a3910f7cdf6
+    clean: true
+    at: 2026-12-16T13:19:23.686Z
+    by: verify
+    intent: f20061a3fab374351c99def67598af42744b8c5010d975368b5295f8972a3244
+    spec: 712a5cf9195811036b561a9b44108d51e128528a6ffffc5831ab9dcecc5b9a3c
+    checks: 1
+    passed: 0
+    failed: 1
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "a finding the
+          label waives does not turn off the README finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 1531
+        tests: 1
+    items:
+      - capability: project-readme
+        kind: scenario
+        criterion: Only the tool changes the README
+        name: A hand edit beside a finding the label waives
+        class: new
+        hash: 5bc81e070f1d757c2708e837efa98514fd4b2eeaa6e44b5f8bd8060bf83bad1a
+        red: true
