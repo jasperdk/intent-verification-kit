@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { check, MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { guard } from '../../src/guard/guard.js';
@@ -187,6 +187,10 @@ const HOOK_FILE_SPELLINGS = [
   'find . -name "settings*.json" -delete',
   'find . -name "settings*.json" -exec rm {} +',
   'find . -delete',
+  // A pattern that reaches a hidden folder where the shell's options let it.
+  'shopt -s dotglob && rm */settings.json',
+  'setopt globdots && rm */settings.json',
+  'rm */settings.json',
 ];
 
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
@@ -197,6 +201,20 @@ test('claude-hook-hardening: shell spellings', () => {
   for (const command of HOOK_FILE_SPELLINGS) {
     expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
   }
+  // The same with the project folder as the working folder, where a pattern is also judged by what it reaches on disk.
+  write(root, { 'sub/.codex/config.toml': '[features]\n' });
+  const here = (command: string) => command.replace('../proj/', `../${basename(root)}/`);
+  for (const command of HOOK_FILE_SPELLINGS.map(here)) {
+    expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toMatch(/Intent Verification Kit's hooks/);
+  }
+  // Many pattern words: the hook answers well inside its timeout, and refuses what it cannot read in time.
+  write(root, Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`many/f${i}`, ''])));
+  const started = Date.now();
+  const many = `rm${' many/*'.repeat(400)}`;
+  expect(check({ tool_name: 'Bash', tool_input: { command: many }, cwd: root }, root), 'many pattern words').toMatch(/Refused/);
+  expect(check({ tool_name: 'Bash', tool_input: { command: `bash -c "${many}"` }, cwd: root }, root), 'many pattern words, nested').toMatch(/Refused/);
+  expect(Date.now() - started, 'time taken').toBeLessThan(6000);
+  expect(check({ tool_name: 'Bash', tool_input: { command: 'rm many/*' }, cwd: root }, root), 'one pattern word').toBeNull();
   for (const command of NO_FOLDER) expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
   // With the project folder as the working folder, a bare name is no hook file.
   for (const command of NO_FOLDER) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();

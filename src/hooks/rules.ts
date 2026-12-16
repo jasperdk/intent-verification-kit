@@ -107,10 +107,11 @@ const IN_PLACE = ['sed', 'gsed', 'perl'];
 
 /**
  * A shell pattern word (`*`, `?`, `[…]`) as a regular expression over a path, ignoring
- * case. As in the shell, a segment of the pattern matches a name that starts with a dot
- * only when the segment starts with one too; `find` matches such names either way (`dots`).
+ * case. A segment matches a name that starts with a dot too: the shell's own options can
+ * let it, and they are not the hook's to see. Without `dots`, it does so only when the
+ * segment starts with a dot, as the shell does by default.
  */
-function patternOf(word: string, dots = false): RegExp {
+function patternOf(word: string, dots = true): RegExp {
   const segment = (part: string) => {
     let out = !dots && !part.startsWith('.') && PATTERN.test(part) ? '(?!\\.)' : '';
     for (let i = 0; i < part.length; i++) {
@@ -183,13 +184,29 @@ function namesConfig(word: string, elsewhere = false, root?: string): boolean {
 }
 
 /**
- * The paths a pattern word reaches in a folder, as the shell expands it there; null when
- * there are too many to read, so the caller errs toward refusal.
+ * What one check of a shell command may spend reading folders to expand its pattern words:
+ * names looked at and time, shared by every word, alternative and nested command, so that
+ * the hook answers well inside its harness's timeout. Past it the hook cannot tell, and
+ * the word counts as one that reaches a hook file. Folder reads are kept for the check.
+ */
+interface Scan {
+  names: number;
+  until: number;
+  folders: Map<string, string[] | null>;
+}
+const SCAN_NAMES = 20_000;
+const SCAN_MS = 2_000;
+let scan: Scan | null = null;
+
+/**
+ * The paths a pattern word reaches in a folder, as the shell expands it there (hidden names
+ * included); null when that cannot be read within the check's budget, so the caller errs
+ * toward refusal.
  */
 function expansions(root: string, word: string): string[] | null {
+  const budget = scan ?? { names: 0, until: Date.now() + SCAN_MS, folders: new Map<string, string[] | null>() };
   const parts = word.split('/');
   let paths = [word.startsWith('/') ? '/' : root];
-  let seen = 0;
   for (const part of parts) {
     if (part === '') continue;
     const next: string[] = [];
@@ -198,14 +215,18 @@ function expansions(root: string, word: string): string[] | null {
         next.push(join(dir, part));
         continue;
       }
-      let names: string[];
-      try {
-        names = readdirSync(dir);
-      } catch {
-        continue;
+      let names = budget.folders.get(dir);
+      if (names === undefined) {
+        try {
+          names = readdirSync(dir);
+        } catch {
+          names = null;
+        }
+        budget.folders.set(dir, names);
       }
-      seen += names.length;
-      if (seen > 5000) return null;
+      if (names === null) continue;
+      budget.names += names.length;
+      if (budget.names > SCAN_NAMES || Date.now() > budget.until) return null;
       const re = patternOf(part);
       for (const name of names) if (re.test(name)) next.push(join(dir, name));
     }
@@ -246,8 +267,8 @@ function namesConfigAs(word: string, elsewhere: boolean, root?: string): boolean
     if (plain()) return true;
     return names.some((name) => {
       const parts = segments(name);
-      // A hook file a harness reads in any folder, named without one, is judged by what the word reaches where that can be read.
-      if (reached !== null && parts.length === 1 && !name.startsWith('.') && wordParts.length > 1) return false;
+      // Where the word's folders put it below the project folder and the hook can read what it reaches, that decides.
+      if (reached !== null && wordParts.length > parts.length) return false;
       // A word ends in a hook path when its last segments could be that path, whatever folders come before them.
       if (wordParts.length >= parts.length && patternOf(wordParts.slice(-parts.length).join('/')).test(parts.join('/'))) return true;
       // Where the command may work in another folder, the word may be the end of a hook path.
@@ -458,6 +479,16 @@ function textsRun(words: Words, program: string[]): string[] {
 }
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  if (scan !== null) return checkCommandIn(command, opts, depth);
+  scan = { names: 0, until: Date.now() + SCAN_MS, folders: new Map() };
+  try {
+    return checkCommandIn(command, opts, depth);
+  } finally {
+    scan = null;
+  }
+}
+
+function checkCommandIn(command: string, opts: RuleOptions, depth: number): string | null {
   const elsewhere = opts.elsewhere === true || mayWorkElsewhere(command);
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.

@@ -92,10 +92,13 @@ overwriting position:
    "counts", so a form the matcher does not list fails toward refusal.
 
 A word is judged in each of its brace alternatives, and also as the shell decodes its
-quoting where it holds such quoting. A pattern word is judged by what it reaches: where the
-hook knows the folder the command runs in, by the files it expands to there, and also as
-written (what the shell passes on when it matches nothing); a hook path with a folder in it
-is also matched by name, wherever the folders before it. A program that removes what it
+quoting where it holds such quoting. A pattern may stand for a hidden name too, since the
+shell's own options can let it. A pattern word is judged by what it reaches: where the hook
+knows the folder the command runs in, by the files it expands to there, and also as written
+(what the shell passes on when it matches nothing); a word at the project folder's level, or
+any word where the folder is not known, is also matched by name. Reading folders for this
+shares one budget per command check (names read and time, well inside the harness's
+timeout); past it the hook cannot tell and refuses. A program that removes what it
 finds, or runs another program on it, is refused when where it starts or what it looks for
 could reach a hook file. The adapters pass the project folder to the shell rules; a call
 whose input names no working folder counts as one that may work elsewhere.
