@@ -51,6 +51,11 @@ test('the job that pushes runs only the tool from before the merge', () => {
   expect(job[0]).toContain('--tools "$RUNNER_TEMP/');
   const checkout = archive.steps.find((step) => step.uses?.startsWith('actions/checkout'));
   expect(checkout?.with).toMatchObject({ 'ssh-key': '${{ secrets.ARCHIVE_DEPLOY_KEY }}', 'fetch-depth': 0 });
+  // The commit the reports are of, never main's tip at the time (review of #560); the push goes to main.
+  expect(checkout?.with?.ref).toBe('${{ github.sha }}');
+  const resultsCheckout = others.results.steps.find((step) => step.uses?.startsWith('actions/checkout'));
+  expect(resultsCheckout?.with?.ref ?? '${{ github.sha }}').toBe('${{ github.sha }}');
+  expect(job[0]).toContain('--branch main');
   // Without the secret the job fails at once, and says what the owner sets up.
   const first = archive.steps[0];
   expect(first.run).toContain('ARCHIVE_DEPLOY_KEY');

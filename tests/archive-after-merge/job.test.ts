@@ -230,6 +230,30 @@ test('a refusal is recorded and the other archives are pushed', () => {
   expect(ledgerIds(repo.dir)).toEqual(['b']);
 });
 
+// Review of #560: the reports are those of the pushed commit. When main moved past it, the job
+// archives nothing with them: the run of the newer push archives what is queued.
+test('a push refused because main moved leaves the changes queued', () => {
+  const repo = ready(changeFiles('a'), ['a'], ['cap-a']);
+  land(repo, 'queue-a', [queuing('a')]);
+  // Another merge lands on origin while the job runs.
+  const other = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-other-')));
+  git(other, 'clone', '-q', repo.origin, 'clone');
+  writeFile(join(other, 'clone'), 'later.txt', 'later\n');
+  commitAll(join(other, 'clone'), 'a later merge');
+  git(join(other, 'clone'), 'push', '-q', 'origin', 'main');
+  const moved = originHead(repo);
+  const at = head(repo);
+
+  const r = runJob(repo, { push: true });
+  expect(r.exitCode, r.output).toBe(0);
+  expect(r.output).toContain('moved');
+  // Nothing pushed, nothing reset to the new tip: the change stays queued for the newer run.
+  expect(originHead(repo)).toBe(moved);
+  expect(git(repo.origin, 'log', '--format=%s', 'main')).not.toContain('archive: a');
+  expect(git(repo.dir, 'rev-parse', 'HEAD')).not.toBe(moved);
+  expect(git(repo.dir, 'merge-base', '--is-ancestor', at, 'HEAD')).toBe('');
+});
+
 test('a refusal already recorded pushes nothing', () => {
   const repo = ready(changeFiles('a'), ['a'], ['cap-a']);
   land(repo, 'queue-a', [queuing('a')]);

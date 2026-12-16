@@ -225,7 +225,7 @@ export function runJob(repo: MainRepo, options: { push?: boolean } = {}) {
   const tools = tmp('ivk-tools-');
   const r = spawnSync(
     'node',
-    [JOB, '--results', repo.results, '--tools', tools, '--build', 'true', ...(options.push ? ['--push'] : [])],
+    [JOB, '--results', repo.results, '--tools', tools, '--build', 'true', '--branch', 'main', ...(options.push ? ['--push'] : [])],
     { cwd: repo.dir, encoding: 'utf8', env: { ...process.env, IVK_TOOL_LOG: repo.log } },
   );
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr, output: `${r.stdout}${r.stderr}` };

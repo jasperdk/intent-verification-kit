@@ -11,12 +11,15 @@
 // check names is started. Protected like the guard workflow: a pull request that changes or
 // removes this file fails the guard.
 //
-//   node scripts/archive-job.mjs --results <dir> --tools <dir> [--build <command>] [--push]
+//   node scripts/archive-job.mjs --results <dir> --tools <dir> [--build <command>] [--branch <name>] [--push]
 //
-// --results  the test reports of the merged code (written by the read-only job)
+// --results  the test reports of the checked-out commit (written by the read-only job)
 // --tools    a folder outside the checkout: each pinned tool is built in <tools>/<commit>
 // --build    how a tool is built in its folder (default: npm ci && npm run build)
-// --push     push the commits to origin; on a non-fast-forward, fetch and start again
+// --branch   the branch to push to (default: the branch checked out)
+// --push     push the commits to origin. The checkout is the commit the reports are of; when
+//            the branch has moved past it, nothing is pushed and the changes stay queued for
+//            the run of the newer push, which has its own reports
 //
 // Exit 0: nothing refused (a change that only waits for the owner's acceptance stays queued).
 // Exit 1: a change was refused; each is named, and recorded in its refused.yaml when the
@@ -29,7 +32,6 @@ import { join, resolve } from 'node:path';
 const CHANGES = 'ivk/changes';
 const QUEUE_FILE = 'queued.yaml';
 const REFUSAL_FILE = 'refused.yaml';
-const ATTEMPTS = 5;
 
 function usage(message) {
   process.stderr.write(`archive job: ${message}\n`);
@@ -41,7 +43,7 @@ function options(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--push') opts.push = true;
-    else if (arg === '--results' || arg === '--tools' || arg === '--build') {
+    else if (arg === '--results' || arg === '--tools' || arg === '--build' || arg === '--branch') {
       if (argv[i + 1] === undefined) usage(`${arg} needs a value`);
       opts[arg.slice(2)] = argv[++i];
     } else usage(`unknown argument ${arg}`);
@@ -212,19 +214,24 @@ function archiveAll() {
 }
 
 if (git('status', '--porcelain', '--untracked-files=no').out !== '') usage('the checkout has uncommitted changes');
-const branch = must('rev-parse', '--abbrev-ref', 'HEAD');
-let outcome = { failures: [], lines: [] };
-for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-  const start = must('rev-parse', 'HEAD');
-  outcome = archiveAll();
-  if (!opts.push || must('rev-parse', 'HEAD') === start) break;
+const branch = opts.branch ?? must('rev-parse', '--abbrev-ref', 'HEAD');
+if (branch === 'HEAD') usage('the checkout is detached: give --branch <name>');
+const start = must('rev-parse', 'HEAD');
+const outcome = archiveAll();
+if (opts.push && must('rev-parse', 'HEAD') !== start) {
   const pushed = git('push', '-q', 'origin', `HEAD:${branch}`);
-  if (pushed.ok) break;
-  if (attempt === ATTEMPTS) usage(`push to origin/${branch} failed ${ATTEMPTS} times: ${pushed.err}`);
-  // The branch moved: start again from it. The pins are found anew and are the same.
-  process.stdout.write(`push refused (${pushed.err.split('\n')[0]}); fetching ${branch} and starting again\n`);
-  must('fetch', '-q', 'origin', branch);
-  must('reset', '-q', '--hard', `origin/${branch}`);
+  if (!pushed.ok) {
+    // Pushed onto a branch that moved: the reports are of the commit checked out, not of its
+    // new tip, so nothing is archived with them there. The newer push starts a run of its own.
+    must('fetch', '-q', 'origin', branch);
+    const tip = must('rev-parse', `origin/${branch}`);
+    if (tip === start) usage(`push to origin/${branch} failed: ${pushed.err}`);
+    process.stdout.write(
+      `archive job: ${branch} moved past ${start.slice(0, 12)} (now ${tip.slice(0, 12)}); nothing pushed. ` +
+        'The queued changes stay queued for the run of the newer push, which tests that commit.\n',
+    );
+    process.exit(0);
+  }
 }
 
 if (outcome.lines.length === 0 && outcome.failures.length === 0) process.stdout.write('archive job: nothing queued\n');

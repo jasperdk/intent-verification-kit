@@ -96,8 +96,11 @@ It runs no code of a merged pull request with write access:
 - the job `queued` lists the queued changes with the shell;
 - the job `results` runs `npm test` of the merged code with `IVK_TEST_RESULTS` set, without
   any credential, and uploads the reports;
-- the job `archive` is the only one that names the credential. It checks out `main` with the
-  deploy key and starts only `node scripts/archive-job.mjs`. For each queued change the script
+- the job `archive` is the only one that names the credential. It checks out the pushed commit
+  (the one the reports are of) with the deploy key and starts only
+  `node scripts/archive-job.mjs`. When `main` has moved past that commit by the time it pushes,
+  it pushes nothing and leaves every change queued: the run of the newer push, with reports of
+  its own commit, archives them. For each queued change the script
   finds, with plain `git`, its **queuing commit**: the newest commit on `main`'s first-parent
   chain that added or changed its `queued.yaml`. It builds `ivk` from that commit's first
   parent (`main` just before the pull request landed) in a folder of its own, outside the
