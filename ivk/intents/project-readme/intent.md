@@ -34,7 +34,7 @@ The purpose is the `## Intent` section of the project rule set, which the owner 
 `ivk validate` warns when the README is stale or missing, and names the command that rewrites it. *Owner's choice:* this is a warning, not an error, so that a new version of the tool that writes the README differently breaks no project.
 
 ### Outcome: Nobody edits it by hand
-The hooks refuse an edit of `ivk/README.md`. The guard fails a pull request that changes it to anything other than what the tool writes from that pull request's canonical files.
+The hooks refuse an edit of `ivk/README.md`. The guard fails a pull request that changes it to anything other than what the tool writes from that pull request's canonical files. The `owner-step` label never waives that finding, and no finding the label does waive, such as one for a path in a `force_high` zone, turns it off.
 
 ### Outcome: Agents are told to read it
 The instructions block that `init` writes into `AGENTS.md` tells an agent to read `ivk/README.md` before working on a change.
