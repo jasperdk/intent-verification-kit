@@ -9,8 +9,9 @@ The outcome it served is superseded by "The closing pull request queues the arch
 
 ### Criterion: The instructions say the closing pull request queues the archive
 Serves: The closing pull request queues the archive
-`ivk archive <change> --queue` SHALL refuse everything `ivk archive <change>` refuses, with
-the same exit codes, and also, with exit `1`, a check that is no test selection; on success SHALL write only the change's queue record: no ledger
+`ivk archive <change> --queue` SHALL refuse everything `ivk archive <change>` refuses but a
+missing acceptance, with the same exit codes, and also, with exit `1`, a check that is no
+test selection; on success SHALL write only the change's queue record: no ledger
 line, canonical file, project README or archive folder. `ivk instructions loop`,
 `README.md`, `CLAUDE.md` and `docs/commands/archive.md` SHALL say that the closing pull
 request ends with it.
@@ -26,6 +27,12 @@ request ends with it.
 - WHEN the agent runs `ivk archive <change> --queue`
 - THEN it exits `1` naming that check, and nothing is written
 - CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"`
+
+#### Scenario: Only the acceptance is missing
+- GIVEN a high-risk change with an unchecked row, verified, whose acceptance the owner has not recorded
+- WHEN the agent runs `ivk archive <change> --queue`
+- THEN it exits `0` and writes the queue record, and `ivk archive <change>` still refuses naming the acceptance
+- CHECK: `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"`
 
 #### Scenario: Refused as archive refuses
 - GIVEN a change whose intent gate is closed, and one whose latest run failed
@@ -78,7 +85,9 @@ branch's first-parent chain that last added or changed its queue record, whichev
 archives it, and only when that commit is a merge commit. A change without such a commit,
 or whose commit has one parent (a rebase or a squash), SHALL stay queued with the job
 failing, and no tool built from that commit's parent SHALL run.
-The job SHALL start no command a check names: a check the test reports or a reused run do
+A queued change whose only refusal is a missing acceptance SHALL be left queued, without a
+refusal record and without failing the job, and SHALL be archived by the first run after the
+acceptance is on the default branch. The job SHALL start no command a check names: a check the test reports or a reused run do
 not answer SHALL be a refusal. An archive commit SHALL be pushed only when the guard and
 `ivk ledger --check` pass on it.
 
@@ -93,6 +102,12 @@ not answer SHALL be a refusal. An archive commit SHALL be pushed only when the g
 - WHEN one run of the job archives both
 - THEN A is archived by the tool built from M1's first parent and B by the tool built from M2's first parent, and M1's code never runs in the job that pushes
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"`
+
+#### Scenario: Waiting for the acceptance, then archived
+- GIVEN a queued change whose acceptance is missing on the default branch
+- WHEN the job runs, and runs again after a merge that records the owner's acceptance
+- THEN the first run leaves it queued, writes no refusal record and does not fail; the second archives it
+- CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"`
 
 #### Scenario: A plain-command check on main
 - GIVEN a queued change whose spec gained a `CHECK:` that is a plain command after it was queued, and a checked file another merge changed

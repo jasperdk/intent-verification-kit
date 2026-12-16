@@ -114,7 +114,8 @@ change folder. A re-queue runs on a new branch, whose `HEAD` is never the commit
 earlier queuing, so the bytes differ. `--queue` refuses outside git, where it has no
 `HEAD`. Nothing reads `queued_on` to decide: the guard and the job recompute everything.
 
-It refuses everything `archive` refuses, with the same exit codes, and also, with exit `1`, a check that is no test selection (see "The job runs no check" below). A second `--queue` after an edit rewrites it. Not an approved
+It refuses everything `archive` refuses but a missing acceptance (see "Waiting for the
+acceptance" below), with the same exit codes, and also, with exit `1`, a check that is no test selection (see "The job runs no check" below). A second `--queue` after an edit rewrites it. Not an approved
 file; the hooks need no new rule: a hand-written queue record proves nothing, because the
 guard and the job both recompute everything from the change folder.
 
@@ -235,6 +236,19 @@ A hand-edited record changes nothing the job decides; the job recomputes everyth
 The workflow is an installed hook (`src/hooks/installed.ts`), so rule E fails a pull
 request that changes or removes it, like `ivk-guard.yml`.
 
+### Waiting for the acceptance
+
+At `high` risk with an unchecked row, `archive` refuses until the owner accepts. `--queue`
+does not wait for that: it queues when the acceptance is the only refusal. The guard judges
+such a queued change on the bench with every gate but `accept`. The job runs the full
+`archive`: when its only refusal is the missing acceptance it leaves the change queued,
+writes no refusal record and does not count it as a failure. The owner's `ivk accept` opens
+its own pull request (label `owner-step`) as today; once that merges, the next run of the job
+archives the change, and its guard run on the job's commit checks the acceptance like any
+archive's. The acceptance pull request does not touch `queued.yaml`, so the pin stays where
+the build pull request put it. This removes the second archive pull request an agent opens
+today after an acceptance; the owner's step is the same `ivk accept`.
+
 ### `ivk status`
 
 A queued change shows `queued`. When `refused.yaml` names the change's current queuing
@@ -264,14 +278,10 @@ published meanwhile) shows before the next run of the job.
 - The intent must still be on `main` before the pull request that queues its archive, as
   for an archive today.
 
-## Questions for the owner
+## The owner's choices (16 December 2026)
 
-1. **Option (a)?** Recommended. (b) needs a format change and the same writer; (c) saves
-   no review.
-2. **Credential:** a deploy key with write access, added as a bypass to the `main` ruleset
-   and as a secret, used only by the `archive` job. Recommended over a personal token,
-   which reaches every repository of the account.
-3. **Queue before an acceptance:** allow `--queue` when only the acceptance is missing, so
-   the job archives once the owner's `ivk accept` pull request merges and no agent opens a
-   second archive pull request. Recommended; it adds no owner step and removes one round
-   per accepted change.
+1. **Option (a)**: CI archives after the merge.
+2. **Credential**: a deploy key with write access, added as a bypass to the `main` ruleset
+   and as a secret, used only by the `archive` job.
+3. **Queue before an acceptance**: yes, `--queue` is allowed when only the acceptance is
+   missing.
