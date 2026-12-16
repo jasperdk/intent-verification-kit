@@ -20,7 +20,7 @@ Serves: A public repository is told what lets the guard start
 
 ### Criterion: The hooks page lists the policy beside branch protection
 Serves: A public repository is told what lets the guard start
-The hooks documentation SHALL, in the steps that follow installing the hooks and beside the branch protection steps, say that a public repository needs the policy and a private one does not, name where it is created in the settings, and give the API request that creates it: `POST /repos/{owner}/{repo}/actions/policies` with the guard workflow as the only included path and a `restrict_action_events` rule that allows `pull_request_target`. The README's limit on the required check SHALL name the policy, and the README stays within its line limit.
+The hooks documentation SHALL, in the steps that follow installing the hooks and beside the branch protection steps, say that a public repository needs the policy and a private one does not, name where it is created in the settings, and give the API request that creates it: `POST /repos/{owner}/{repo}/actions/policies` with `"target": "actions"`, the guard workflow as the only included path and a `restrict_action_events` rule that allows `pull_request_target`, as in the policy this repository uses. The README's limit on the required check SHALL name the policy, and the README stays within its line limit.
 
 #### Scenario: The pages
 - GIVEN the hooks documentation, the `hooks` command page and the README
@@ -30,8 +30,8 @@ The hooks documentation SHALL, in the steps that follow installing the hooks and
 
 ## ADDED Assumptions
 
-### Assumption: Only the documented request fields
-The issue's policy body carries `"target": "actions"`. GitHub's REST reference for creating a repository policy documents `name`, `enforcement`, `conditions` and `rules`, and names `target` only in the response, so the documentation prints the body without it. *My call:* the owner may confirm, since this repository's policy was created with it.
+### Assumption: The body of the policy that works
+The documentation prints the body of this repository's working policy, as issue #574 gives it, `"target": "actions"` included, and says that it follows that policy. GitHub's REST reference for creating a repository policy documents `name`, `enforcement`, `conditions` and `rules`, and names `target` only in the response; the body with it is the one form known to work.
 
 ### Assumption: Only the guard workflow is allowed the event
 The policy includes only `.github/workflows/ivk-guard.yml` and allows only `pull_request_target`, the one event that workflow runs on. A rule that restricts events is an allow list for the workflows it targets, so a wider path would block other events of other workflows, and a wider event list would allow more than the guard needs.
