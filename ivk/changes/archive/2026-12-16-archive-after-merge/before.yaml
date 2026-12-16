@@ -1,0 +1,1615 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: close-in-one-pr
+    files:
+      intent.md: >
+        # Close in one pull request
+
+
+        ## Intent
+
+
+        A change is finished when it is archived: only then are its intent and
+        spec the canonical ones and its line in the ledger. `openintend archive`
+        and the CI guard already accept an archive in the pull request that
+        builds the change, and about half of the intent-first changes were
+        closed that way. The other half needed a second pull request, and some a
+        new approval from the owner, for reasons that have nothing to do with
+        the change itself. Until that second pull request merges, the code is on
+        `main` and the change is still open, its capabilities are `pending`, and
+        somebody has to remember to finish it.
+
+
+        Four things cause this. An approval of a change with a delta is bound to
+        the whole canonical intent of the capability, so the archive of any
+        other change on that capability makes it stale. An archive inside a pull
+        request cannot be taken back, so a review fix or a merge of `main` after
+        it has to be done by hand on files nobody may edit by hand. Nothing says
+        that the pull request that finishes the build also archives. And an
+        intent can hold an outcome that only shows after the merge, which no
+        pull request can close.
+
+
+        Success is that merging one pull request finishes a change: the code,
+        the spec, the verify run and the archive land together. The owner
+        approves an intent once and is not asked again because another change
+        was archived first.
+
+
+        ## Domain Context
+
+
+        - **Closing pull request:** the pull request that completes the build of
+        a `flow: 2` change. For a change without a task list it is the only one;
+        for a change with a task list it is the pull request of the last task.
+
+        - **Canonical base:** the canonical `intent.md` of each capability a
+        change touches, as it is when the owner approves. An approval records a
+        hash of it, and today any difference makes the approval stale.
+
+        - **Named item:** an outcome or a constraint that a change's `delta.md`
+        lists under `MODIFIED` or `REMOVED`, or the name of one it lists under
+        `ADDED`.
+
+        - **Unrelated archive:** the archive of another change that alters a
+        capability's canonical intent without altering, removing or adding under
+        the same name any named item of this change.
+
+        - **Unmerged archive:** an archive whose ledger line is not on the
+        default branch of the remote.
+
+        - **Default branch:** the branch `origin/HEAD` names, `main` in this
+        repository.
+
+
+        ## Outcomes
+
+
+        ### Outcome: The closing pull request holds the archive
+
+        `openintend instructions loop`, `README.md` and `CLAUDE.md` say that the
+        closing pull request of a `flow: 2` change ends with its archive, and
+        that an implementer who leaves the archive out says in the pull request
+        which of the named exceptions applies.
+
+
+        ### Outcome: An approval survives an unrelated archive
+
+        The intent approval of a change with a delta stays current when an
+        unrelated archive changes the canonical base, so `openintend gate
+        <change> intent` still exits `0` and the CI guard reports nothing for
+        that change.
+
+
+        ### Outcome: A named item is still bound
+
+        When another archive alters or removes a named item of a change, or adds
+        an item under a name the change adds, the change's intent gate closes as
+        it does today, and the reason names the item.
+
+
+        ### Outcome: An unmerged archive can be taken back
+
+        One command restores an archived change to an open change, with the
+        canonical files and the ledger as they were before its archive, when the
+        archive is unmerged. *My call:* the command is `openintend archive
+        <change> --undo`, and anyone may run it.
+
+
+        ### Outcome: A merged archive is never taken back
+
+        For an archive whose ledger line is on the default branch, or when the
+        default branch cannot be read, the command refuses with exit `1`, says
+        why and writes nothing.
+
+
+        ### Outcome: A branch that archived can follow main
+
+        After an archive is taken back, the branch can merge the default branch,
+        be verified and be archived again with the CLI alone, without a hand
+        edit to the ledger, a canonical file or the archive, and the CI guard
+        accepts the resulting pull request.
+
+
+        ### Outcome: An intent holds only what can be checked before the merge
+
+        `openintend instructions intent` and `openintend instructions elicit`
+        say that an outcome must be checkable in the closing pull request, and
+        that what only shows once the work is merged or in use belongs to the
+        verdict or to a later change.
+
+
+        ## Constraints
+
+
+        ### Constraint: No new step for a person
+
+        Nothing is added for a person to approve, accept or tick, at any risk
+        class.
+
+
+        ### Constraint: Recorded approvals keep their state
+
+        An approval recorded before this change is current afterwards wherever
+        it is current today, without being recorded again.
+
+
+        ### Constraint: Records on the default branch only grow
+
+        No command of this change removes or alters a ledger line, a canonical
+        file or an archive folder that is on the default branch.
+
+
+        ### Constraint: The rules for the agent stay
+
+        The agent still never records an approval, an acceptance or a verdict,
+        and never edits the ledger, a canonical file or the archive by hand.
+        Taking an archive back is done by the CLI.
+
+
+        ### Constraint: A new capability is bound as today
+
+        A change that supplies a complete `intent.md` for a capability is bound
+        to its canonical base exactly as today.
+
+
+        ## Out of Scope
+
+
+        A `high` change with an unchecked row: `openintend accept` works on
+        files that are on the default branch, so that change is merged first,
+        accepted, and archived in a second pull request. It is the named
+        exception, and making `accept` work on a pull request branch is left out
+        because it would put the `owner-step` label on an implementation pull
+        request.
+
+
+        Changes without `flow: 2`. An archive made by CI at merge time. A CI
+        guard finding for a closing pull request that does not archive: *My
+        call:* the rule is in the instructions and is not enforced, because the
+        exception above and a stale approval are legitimate reasons. The format
+        of the ledger, including the chain the open change `ledger-binding`
+        adds: two pull requests that archive at the same time still conflict on
+        the ledger, and the second one takes its archive back, merges and
+        archives again. A warning from `validate` about an outcome that reads as
+        checkable only after the merge: the instructions say it, and nothing
+        detects it.
+
+
+        ## Ethical Considerations
+
+
+        The person affected is the owner, whose approval is the one decision a
+        person makes about a change. Today the approval of a delta covers the
+        whole canonical intent it was read against; after this change it covers
+        the delta and the items the delta names. The harm to avoid is an
+        approved change being published into a capability whose surrounding text
+        the owner would not have accepted it next to. Two things limit that:
+        every other archive on the capability comes from an intent the same
+        owner approved, and an item the change itself touches still closes the
+        gate. What is lost is that the owner is told when the surroundings
+        moved; what is gained is that the owner is no longer asked to approve
+        the same text twice, which teaches approving without reading.
+
+
+        Taking an archive back is a way to remove a ledger line and rewrite
+        canonical files, which is what the ledger exists to prevent. It is
+        limited to archives that are not on the default branch, so no record
+        that anyone has relied on can be withdrawn, and the guard still compares
+        every pull request with its base.
+      spec.md: >
+        # Spec: close-in-one-pr
+
+
+        ## Criteria
+
+
+        ### Criterion: The instructions say the closing pull request archives
+
+        Serves: The closing pull request holds the archive
+
+        `openintend instructions loop`, `README.md` and `CLAUDE.md` SHALL say
+        that the closing
+
+        pull request of a `flow: 2` change ends with `openintend archive
+        <change>`, SHALL name
+
+        the two exceptions (an acceptance is asked, the intent gate is closed),
+        and SHALL say
+
+        that an implementer who leaves the archive out says which exception
+        applies.
+
+
+        #### Scenario: The loop contract
+
+        - GIVEN a project
+
+        - WHEN an agent runs `openintend instructions loop`
+
+        - THEN it reads that the closing pull request ends with the archive, the
+        exceptions, that the pull request names the one that applies, and how to
+        undo an archive
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/docs.test.ts -t
+        "instructions loop says the closing pull request ends with its archive"`
+
+
+        #### Scenario: README and CLAUDE.md
+
+        - GIVEN this repository
+
+        - WHEN a person reads `README.md` or `CLAUDE.md`
+
+        - THEN each says the closing pull request ends with its archive and
+        names the exceptions and `--undo`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/docs.test.ts -t "README
+        and CLAUDE.md say the closing pull request"`
+
+
+        ### Criterion: An approval of a delta binds only its named items
+
+        Serves: An approval survives an unrelated archive
+
+        The intent gate of a change with a delta SHALL stay open when the
+        canonical intent
+
+        changes but no named item of the delta does, whether the approval
+        records its binding
+
+        or was recorded before bindings existed and its canonical base is in the
+        git history.
+
+
+        #### Scenario: Another archive adds an unrelated constraint
+
+        - GIVEN an approved change whose delta modifies outcome O and adds
+        outcome N
+
+        - WHEN the canonical intent gains a constraint B
+
+        - THEN `openintend gate <change> intent` exits 0
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        unrelated archive leaves the intent gate of a delta open"`
+
+
+        #### Scenario: Another archive made by the CLI, seen by the guard
+
+        - GIVEN two approved delta changes on one capability, one of them
+        verified
+
+        - WHEN the verified one is archived with the CLI
+
+        - THEN the other's intent gate is open and the guard reports nothing
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        unrelated archive made by the CLI leaves the gate open"`
+
+
+        #### Scenario: A replaced section is no named item
+
+        - GIVEN an approved delta that replaces the Domain Context
+
+        - WHEN another archive rewrites the Domain Context
+
+        - THEN the gate stays open
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a
+        change to a section the delta replaces is an unrelated archive"`
+
+
+        #### Scenario: An approval recorded before bindings existed
+
+        - GIVEN an approval without a recorded binding, committed in git, and
+        its canonical base committed
+
+        - WHEN an unrelated archive is committed
+
+        - THEN the gate is open, found from the history
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        approval recorded before this change survives an unrelated archive found
+        in git history"`
+
+
+        #### Scenario: The approval records the binding
+
+        - GIVEN a change with a delta
+
+        - WHEN its intent is approved
+
+        - THEN the approval holds a hash for each named item, null for an added
+        name
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        approval of a delta records the binding of its named items"`
+
+
+        ### Criterion: A moved named item closes the gate and is named
+
+        Serves: A named item is still bound
+
+        When another archive alters or removes a named item, or adds an item
+        under a name the
+
+        change adds, the intent gate SHALL close with the reason
+
+        `canonical changed: <capability>: <Kind> "<name>" altered|removed|added
+        by another archive`,
+
+        and the guard SHALL report the closed gate: as a notice when the pull
+        request's own
+
+        archive moved the item and no file of the change differs, and as a
+        finding otherwise.
+
+
+        #### Scenario: Altered
+
+        - GIVEN an approved delta that modifies outcome O
+
+        - WHEN another archive rewords O
+
+        - THEN the gate closes naming `cap: Outcome "O" altered`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a
+        named item altered by another archive closes the gate"`
+
+
+        #### Scenario: Removed
+
+        - GIVEN an approved delta that modifies outcome O
+
+        - WHEN another archive removes O
+
+        - THEN the gate closes naming `cap: Outcome "O" removed`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a
+        named item removed by another archive closes the gate"`
+
+
+        #### Scenario: Added under the same name, matched case-insensitively
+
+        - GIVEN an approved delta that adds outcome N
+
+        - WHEN another archive adds an outcome named n
+
+        - THEN the gate closes naming `cap: Outcome "N" added`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        item added under a name the change adds closes the gate"`
+
+
+        #### Scenario: The guard reports it
+
+        - GIVEN a pull request in which a named item of an approved delta
+        changes, once by the pull request's own archive and once by hand
+
+        - WHEN the guard compares it with its base
+
+        - THEN it reports the intent gate closed with the item in the reason, as
+        a notice that passes for the archive and as a finding for the hand edit
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "an
+        archive that closes the gate of another change passes|an edit of a
+        canonical file outside the archive"`
+
+
+        #### Scenario: An old approval closes on a named item too
+
+        - GIVEN an approval without a recorded binding whose base is in git
+        history
+
+        - WHEN a named item is altered
+
+        - THEN the gate closes and names it
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        approval recorded before this change still closes on a named item"`
+
+
+        ### Criterion: An unmerged archive is taken back by one command
+
+        Serves: An unmerged archive can be taken back
+
+        `openintend archive <change> --undo` SHALL restore the change folder,
+        the canonical
+
+        files and the ledger to what they were before the archive, when the
+        archive's ledger
+
+        line is the last line and is not on the default branch, without a
+        terminal.
+
+
+        #### Scenario: Committed on the branch
+
+        - GIVEN a branch that archived a change and committed it
+
+        - WHEN `archive --undo` runs
+
+        - THEN it exits 0 and the project is as before the archive, but for the
+        run archive made
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an
+        unmerged archive is taken back to exactly what was there before"`
+
+
+        #### Scenario: Not committed yet
+
+        - GIVEN an archive not yet committed
+
+        - WHEN `archive --undo` runs
+
+        - THEN the project is as before the archive
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an
+        archive not yet committed can be taken back too"`
+
+
+        #### Scenario: The record archive keeps
+
+        - GIVEN a change archived over an existing canonical intent
+
+        - WHEN the archive folder is read
+
+        - THEN `before.yaml` holds the canonical files it replaced
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive
+        keeps what it replaced in before.yaml"`
+
+
+        #### Scenario: Two archives, taken back in order
+
+        - GIVEN two archives on a branch
+
+        - WHEN the first is taken back while the second's line follows
+
+        - THEN it is refused; taking back the second then the first restores an
+        empty ledger
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the
+        last line of the ledger is taken back"`
+
+
+        #### Scenario: Nothing to take back, or wrong usage
+
+        - GIVEN an open change, or `--undo` with `--fresh`
+
+        - WHEN `archive --undo` runs
+
+        - THEN it exits 1 saying the change is not archived, or 2
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open
+        change is not archived|--undo with --fresh is wrong usage"`
+
+
+        ### Criterion: A merged archive is refused
+
+        Serves: A merged archive is never taken back
+
+        When the change's archive line is in the default branch's ledger, or the
+        default
+
+        branch cannot be read, `archive --undo` SHALL exit 1, say why and write
+        nothing.
+
+
+        #### Scenario: The archive is on the default branch
+
+        - GIVEN an archive pushed to origin/main and fetched
+
+        - WHEN `archive --undo` runs
+
+        - THEN it exits 1 naming origin/main and that a merged archive is never
+        taken back, and nothing changes
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged
+        archive is never taken back"`
+
+
+        #### Scenario: No default branch
+
+        - GIVEN a repository whose origin/HEAD is not set, or a project outside
+        git
+
+        - WHEN `archive --undo` runs
+
+        - THEN it exits 1 saying the default branch cannot be read, and nothing
+        changes
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "without
+        a readable default branch nothing is taken back|outside git nothing is
+        taken back"`
+
+
+        ### Criterion: A branch that archived follows main with the CLI alone
+
+        Serves: A branch that archived can follow main
+
+        After `archive --undo`, a branch SHALL merge the default branch without
+        a conflict,
+
+        verify and archive again, and the guard SHALL accept the result.
+
+
+        #### Scenario: Main archived an unrelated change meanwhile
+
+        - GIVEN a branch that archived c1 while main archived the unrelated c2
+        on the same capability
+
+        - WHEN the branch runs undo, merges origin/main, verifies and archives
+        c1
+
+        - THEN the canonical intent holds both, the ledger is c2 then c1, the
+        intent gate held, and `openintend guard origin/main` exits 0
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch
+        that archived follows main with the CLI alone"`
+
+
+        ### Criterion: The intent instructions keep outcomes checkable before
+        the merge
+
+        Serves: An intent holds only what can be checked before the merge
+
+        `openintend instructions intent` and `openintend instructions elicit`
+        SHALL say that an
+
+        outcome must be checkable in the closing pull request and that what only
+        shows once
+
+        merged or in use belongs to the verdict or to a later change.
+
+
+        #### Scenario: Both instructions
+
+        - GIVEN a project
+
+        - WHEN an agent runs `instructions intent` and `instructions elicit`
+
+        - THEN both say it
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/docs.test.ts -t
+        "instructions intent and elicit say an outcome must be checkable"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No new step for a person
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an
+        unmerged archive is taken back to exactly what was there before"`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        unrelated archive leaves the intent gate of a delta open"`
+
+
+        ### Constraint: Recorded approvals keep their state
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/self.test.ts`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an
+        approval current by its base is current|stays closed when its base is in
+        no history"`
+
+        - CHECK: `npx vitest run tests/self.test.ts`
+
+
+        ### Constraint: Records on the default branch only grow
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged
+        archive is never taken back|a canonical file that is as it is on the
+        default branch"`
+
+
+        ### Constraint: The rules for the agent stay
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/undo.test.ts -t "the
+        rules for the agent stay"`
+
+
+        ### Constraint: A new capability is bound as today
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a
+        change with a complete intent is bound to the whole canonical intent as
+        today"`
+
+        - CHECK: `npx vitest run tests/change/gates.test.ts -t "intent:
+        canonical changed after editing the canonical intent"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: A replaced section binds nothing
+
+        The Domain Context defines a named item as an outcome or a constraint,
+        so a `REPLACED`
+
+        section of a delta is not bound; an archive that only changes that
+        section is unrelated.
+
+
+        ### Assumption: The default branch is the local origin/HEAD, not fetched
+
+        `--undo` reads the local `origin/HEAD` ref and fetches nothing, so it
+        never touches the
+
+        network. The README tells the user to fetch first; a stale ref can only
+        let undo pass where a
+
+        fresh one would refuse, and the guard still reports a removed ledger
+        line against the base.
+
+
+        ### Assumption: Only the last ledger line is taken back
+
+        "The ledger as it was before its archive" holds exactly only when no
+        line follows; taking
+
+        back only the last line also keeps a hash chain between earlier lines
+        intact.
+
+
+        ### Assumption: The verify run archive made stays with the change
+
+        A run `archive` recorded is a real run of the checks, so undo keeps it
+        and removes only
+
+        `published:`; the canonical files and the ledger are restored exactly.
+
+
+        ### Assumption: An old approval's base is found in git history
+
+        An approval recorded before bindings existed carries only `base`, a
+        sha256 of the canonical
+
+        intents. The commit whose canonical intents hash to it holds the text
+        the owner read, so the
+
+        binding is computed from it; without that history the gate closes as
+        before.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 66084eb2db1688076366cbd6064ff386aa5f12e6
+      clean: true
+      at: 2026-12-16T13:24:48.751Z
+      by: verify
+      intent: 574a96e9bc89b0c7e4f34a955a121bb267645dad6b3a49468c24a2ba8c904d9f
+      spec: 3845c1f8929f587f563b6be80f0f3c083c8c96b1eff011e3d22e213c96ff82b1
+      checks: 22
+      passed: 0
+      failed: 22
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+            only the queue record"
+          status: failed
+          exit_code: 1
+          duration_ms: 3817
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses a check that is no test selection"
+          status: failed
+          exit_code: 1
+          duration_ms: 1477
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+            not wait for the acceptance"
+          status: failed
+          exit_code: 1
+          duration_ms: 1381
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses an acceptance reason that is no waiting"
+          status: failed
+          exit_code: 1
+          duration_ms: 1447
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses what archive refuses"
+          status: failed
+          exit_code: 1
+          duration_ms: 1562
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+            pull request queues the archive"
+          status: failed
+          exit_code: 1
+          duration_ms: 964
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+            archive the owner did not approve fails"
+          status: failed
+          exit_code: 1
+          duration_ms: 1336
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+            queued archive passes"
+          status: failed
+          exit_code: 1
+          duration_ms: 1368
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+            branches merge without a conflict"
+          status: failed
+          exit_code: 1
+          duration_ms: 1645
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+            are archived in merge order"
+          status: failed
+          exit_code: 1
+          duration_ms: 2002
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+            run pins the tool per queued change"
+          status: failed
+          exit_code: 1
+          duration_ms: 2015
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change waits for its acceptance without failing"
+          status: failed
+          exit_code: 1
+          duration_ms: 1141
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+            answer the fix queues and is archived once accepted"
+          status: failed
+          exit_code: 1
+          duration_ms: 1189
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+            reports do not answer is refused, never run"
+          status: failed
+          exit_code: 1
+          duration_ms: 1773
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+            commit that is no merge commit fails closed"
+          status: failed
+          exit_code: 1
+          duration_ms: 1569
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change without a queuing commit fails closed"
+          status: failed
+          exit_code: 1
+          duration_ms: 1539
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+            guard fails is not pushed"
+          status: failed
+          exit_code: 1
+          duration_ms: 1438
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+            queued archive stays queued and status names why"
+          status: failed
+          exit_code: 1
+          duration_ms: 1485
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+            after a refusal changes the queue record"
+          status: failed
+          exit_code: 1
+          duration_ms: 1269
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+            recorded and the other archives are pushed"
+          status: failed
+          exit_code: 1
+          duration_ms: 1994
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+            already recorded pushes nothing"
+          status: failed
+          exit_code: 1
+          duration_ms: 1454
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+            that pushes runs only the tool from before the merge"
+          status: failed
+          exit_code: 1
+          duration_ms: 735
+          tests: 1
+      items:
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: Queued
+          class: new
+          hash: ebc9efc969e9dfcf4e37f34e955b58bf630dada73c93a3a1a1d3658017543810
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: A check the job could not answer
+          class: new
+          hash: ebff42ff0b231f7e3cdde211740ea1be58ba5c278b10e17dc4708a5ec20fb642
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: Only the acceptance is missing
+          class: new
+          hash: c07710066aa6f5e3365e850321c53dcbb2e9bd05b6e9f09b650bee2202633034
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: "Not waiting: revise-intent, or fix without a newer run"
+          class: new
+          hash: f96d1b4525b95aff60b9e5777bfe39dfcee265b80097668f7d5f6125fa795d9b
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: Refused as archive refuses
+          class: new
+          hash: f070280677059a0964363db821c156056c94e73f1c97dd19161f787f2ea6c41a
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The instructions say the closing pull request queues the archive
+          name: The instructions
+          class: new
+          hash: 3ea3895aba29765df8e82a340b6a92e9df5cef9ee955f6f0cae7d502375a15f1
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The guard archives a queued change on the bench
+          name: Queued without the owner's approval
+          class: new
+          hash: fbed9728403780a46771c5b9938321dbdddb65a0ac11455613b9d1d34689f771
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The guard archives a queued change on the bench
+          name: Queued and covered
+          class: new
+          hash: 27b85f6d40c6e826a3c18cc27a770c049c25cc9ece1c51469a951d8a239199bb
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: Two queued pull requests merge cleanly
+          name: Merged one after the other
+          class: new
+          hash: 95e099255498b918b3f961654c225ff25d99e1e3d773d8a0f83cd0c75b94279f
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: Two queued changes
+          class: new
+          hash: be75640add07d7e95bb994e8f4a395e39f22b7389ecf31e8936f114abe6da95d
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: "Two merges, one run: each change is judged by the tool from before its
+            own merge"
+          class: new
+          hash: ceadf15a20db0cc4f1ea0f8f05c2a9677ecac21cc0cc58c437e0399f449d14e0
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: Waiting for the acceptance, then archived
+          class: new
+          hash: 8b97f4d0987bc9e37ebba886e6c454ab5710f80ea61553ebd37ce7b93bbc2f1c
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: After a fix answer, the fix queues and is archived once accepted
+          class: new
+          hash: 647f7ab143b985bb549687ee507edf67bc2b6d4624a1a93aa665fda6573b02ae
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: A plain-command check on main
+          class: new
+          hash: 28bd98286d0281fd16883d4f73e6d1a0f849033b713047a3737910f2676880b5
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: "Landed by a rebase: the pin would fall inside the pull request"
+          class: new
+          hash: 63f3e02dd08e39f57301db6e536933137cac8a6ec0e338862c80469e4703410b
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: No queuing commit, nothing archived
+          class: new
+          hash: 08af50616c654e3b4668b692dd5f52c520873bba5b63cda6e0f3ab2169cd97ee
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: The job archives queued changes in merge order
+          name: The guard fails on the job's commit
+          class: new
+          hash: 81dee1a46f5c84d15e562d23b39f0da2e8bf31cb157295e230f56b9216353055
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: A refused archive stays queued with its reason
+          name: Main moved a named item
+          class: new
+          hash: 122af9bf2d32b99256e78cffd43cfec6a4419748e27881fbe620e36f00b5ff2e
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: A refused archive stays queued with its reason
+          name: Re-queued after a squash landing
+          class: new
+          hash: 6c20080f199aea7494e83507b9f0e820fed733739ab992379b2870b0d1613659
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: A refused archive stays queued with its reason
+          name: One refused, one archived
+          class: new
+          hash: 44c6c7eb8043aa2cebea1b31efe149281432159d73b03be098602143573248f7
+          red: true
+        - capability: close-in-one-pr
+          kind: scenario
+          criterion: A refused archive stays queued with its reason
+          name: The same refusal again
+          class: new
+          hash: 306f8546cfae3c5501acfb7f4df4621fd910ea6909ab04392a59feb94b04e3ca
+          red: true
+        - capability: close-in-one-pr
+          kind: constraint
+          criterion: null
+          name: The pull request holds no ledger line
+          class: new
+          hash: 78665c04e67d07b43a4da803dd80c4a8595d2debacb5a00ad12d7a3a8e2fd0d7
+          red: true
+        - capability: close-in-one-pr
+          kind: constraint
+          criterion: null
+          name: The code of a pull request never runs with write access
+          class: new
+          hash: abaa7b3c397b6b179fb442b3aceec095816011a752e3dd675880482268c0c533
+          red: true
+        - capability: close-in-one-pr
+          kind: constraint
+          criterion: null
+          name: The chain is unchanged
+          class: new
+          hash: 8e8e1391caa6d605e339cd60590e2c8534a5a54bda5e0a6c56af2c85318f9313
+          red: true
+    - n: 2
+      at: 2026-12-16T13:38:28.983Z
+      by: verify
+      intent: 574a96e9bc89b0c7e4f34a955a121bb267645dad6b3a49468c24a2ba8c904d9f
+      spec: 3845c1f8929f587f563b6be80f0f3c083c8c96b1eff011e3d22e213c96ff82b1
+      state: 690601c18549e508c9cb1a484a05a4bfc9ba72f3d2ff8cf38226526431884fa2
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 49
+      passed: 49
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+            archive leaves the intent gate of a delta open"
+          status: passed
+          exit_code: 0
+          duration_ms: 755
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+            archive made by the CLI leaves the gate open"
+          status: passed
+          exit_code: 0
+          duration_ms: 794
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a
+            section the delta replaces is an unrelated archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            recorded before this change survives an unrelated archive found in git
+            history"
+          status: passed
+          exit_code: 0
+          duration_ms: 807
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of
+            a delta records the binding of its named items"
+          status: passed
+          exit_code: 0
+          duration_ms: 685
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+            altered by another archive closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+            removed by another archive closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 712
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added
+            under a name the change adds closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 717
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+            that closes the gate of another change passes|an edit of a canonical
+            file outside the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 1626
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            recorded before this change still closes on a named item"
+          status: passed
+          exit_code: 0
+          duration_ms: 793
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged
+            archive is taken back to exactly what was there before"
+          status: passed
+          exit_code: 0
+          duration_ms: 1029
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not
+            yet committed can be taken back too"
+          status: passed
+          exit_code: 0
+          duration_ms: 979
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps
+            what it replaced in before.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 933
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last
+            line of the ledger is taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 1086
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is
+            not archived|--undo with --fresh is wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 1038
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+            is never taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 1068
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a
+            readable default branch nothing is taken back|outside git nothing is
+            taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 966
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that
+            archived follows main with the CLI alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1638
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions
+            intent and elicit say an outcome must be checkable"
+          status: passed
+          exit_code: 0
+          duration_ms: 632
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+            only the queue record"
+          status: passed
+          exit_code: 0
+          duration_ms: 1151
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses a check that is no test selection"
+          status: passed
+          exit_code: 0
+          duration_ms: 1013
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+            not wait for the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 1167
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses an acceptance reason that is no waiting"
+          status: passed
+          exit_code: 0
+          duration_ms: 1356
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses what archive refuses"
+          status: passed
+          exit_code: 0
+          duration_ms: 1346
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+            pull request queues the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+            archive the owner did not approve fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 865
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+            queued archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1052
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+            branches merge without a conflict"
+          status: passed
+          exit_code: 0
+          duration_ms: 1543
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+            are archived in merge order"
+          status: passed
+          exit_code: 0
+          duration_ms: 3100
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+            run pins the tool per queued change"
+          status: passed
+          exit_code: 0
+          duration_ms: 3181
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change waits for its acceptance without failing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2525
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+            answer the fix queues and is archived once accepted"
+          status: passed
+          exit_code: 0
+          duration_ms: 3028
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+            reports do not answer is refused, never run"
+          status: passed
+          exit_code: 0
+          duration_ms: 1863
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+            commit that is no merge commit fails closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1317
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change without a queuing commit fails closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 2089
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+            guard fails is not pushed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1737
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+            queued archive stays queued and status names why"
+          status: passed
+          exit_code: 0
+          duration_ms: 1857
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+            after a refusal changes the queue record"
+          status: passed
+          exit_code: 0
+          duration_ms: 1274
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+            recorded and the other archives are pushed"
+          status: passed
+          exit_code: 0
+          duration_ms: 3123
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+            already recorded pushes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2875
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 716
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            current by its base is current|stays closed when its base is in no
+            history"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 2
+        - command: npx vitest run tests/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 902
+          tests: 3
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+            is never taken back|a canonical file that is as it is on the default
+            branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 1451
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the
+            agent stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 837
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with
+            a complete intent is bound to the whole canonical intent as today"
+          status: passed
+          exit_code: 0
+          duration_ms: 669
+          tests: 1
+        - command: 'npx vitest run tests/change/gates.test.ts -t "intent: canonical
+            changed after editing the canonical intent"'
+          status: passed
+          exit_code: 0
+          duration_ms: 666
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+            that pushes runs only the tool from before the merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 718
+          tests: 1
+    - n: 3
+      at: 2026-12-16T20:41:13.476Z
+      by: verify
+      intent: 574a96e9bc89b0c7e4f34a955a121bb267645dad6b3a49468c24a2ba8c904d9f
+      spec: 3845c1f8929f587f563b6be80f0f3c083c8c96b1eff011e3d22e213c96ff82b1
+      state: 6b47cc988c0e3fb6a162355e138703492ac0b5b28c0c18fab5b1bffd368d572c
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 49
+      passed: 49
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+            archive leaves the intent gate of a delta open"
+          status: passed
+          exit_code: 0
+          duration_ms: 831
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+            archive made by the CLI leaves the gate open"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a
+            section the delta replaces is an unrelated archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            recorded before this change survives an unrelated archive found in git
+            history"
+          status: passed
+          exit_code: 0
+          duration_ms: 794
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of
+            a delta records the binding of its named items"
+          status: passed
+          exit_code: 0
+          duration_ms: 664
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+            altered by another archive closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+            removed by another archive closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added
+            under a name the change adds closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+            that closes the gate of another change passes|an edit of a canonical
+            file outside the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 1353
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            recorded before this change still closes on a named item"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged
+            archive is taken back to exactly what was there before"
+          status: passed
+          exit_code: 0
+          duration_ms: 978
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not
+            yet committed can be taken back too"
+          status: passed
+          exit_code: 0
+          duration_ms: 938
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps
+            what it replaced in before.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 876
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last
+            line of the ledger is taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 1017
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is
+            not archived|--undo with --fresh is wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 1071
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+            is never taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 1052
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a
+            readable default branch nothing is taken back|outside git nothing is
+            taken back"
+          status: passed
+          exit_code: 0
+          duration_ms: 960
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that
+            archived follows main with the CLI alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1453
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions
+            intent and elicit say an outcome must be checkable"
+          status: passed
+          exit_code: 0
+          duration_ms: 602
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+            only the queue record"
+          status: passed
+          exit_code: 0
+          duration_ms: 1117
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses a check that is no test selection"
+          status: passed
+          exit_code: 0
+          duration_ms: 974
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+            not wait for the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 1144
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses an acceptance reason that is no waiting"
+          status: passed
+          exit_code: 0
+          duration_ms: 1186
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+            refuses what archive refuses"
+          status: passed
+          exit_code: 0
+          duration_ms: 1243
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+            pull request queues the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+            archive the owner did not approve fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 847
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+            queued archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 991
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+            branches merge without a conflict"
+          status: passed
+          exit_code: 0
+          duration_ms: 1494
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+            are archived in merge order"
+          status: passed
+          exit_code: 0
+          duration_ms: 3022
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+            run pins the tool per queued change"
+          status: passed
+          exit_code: 0
+          duration_ms: 2999
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change waits for its acceptance without failing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2598
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+            answer the fix queues and is archived once accepted"
+          status: passed
+          exit_code: 0
+          duration_ms: 2711
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+            reports do not answer is refused, never run"
+          status: passed
+          exit_code: 0
+          duration_ms: 2063
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+            commit that is no merge commit fails closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1397
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+            change without a queuing commit fails closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 2057
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+            guard fails is not pushed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1818
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+            queued archive stays queued and status names why"
+          status: passed
+          exit_code: 0
+          duration_ms: 1950
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+            after a refusal changes the queue record"
+          status: passed
+          exit_code: 0
+          duration_ms: 1275
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+            recorded and the other archives are pushed"
+          status: passed
+          exit_code: 0
+          duration_ms: 3259
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+            already recorded pushes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2787
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 655
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+            current by its base is current|stays closed when its base is in no
+            history"
+          status: passed
+          exit_code: 0
+          duration_ms: 767
+          tests: 2
+        - command: npx vitest run tests/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 885
+          tests: 3
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+            is never taken back|a canonical file that is as it is on the default
+            branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 1507
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the
+            agent stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 900
+          tests: 1
+        - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with
+            a complete intent is bound to the whole canonical intent as today"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 1
+        - command: 'npx vitest run tests/change/gates.test.ts -t "intent: canonical
+            changed after editing the canonical intent"'
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+            that pushes runs only the tool from before the merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 681
+          tests: 1
