@@ -99,7 +99,7 @@ test('the forms Pi converts on Windows are converted only there', async () => {
     ['/cygdrive/c/x/y', 'C:\\x\\y', '/cygdrive/c/x/y'],
     ['/c', 'C:\\', '/c'],
     ['/mnt/c', 'C:\\', '/mnt/c'],
-    ['/cc/x', 'C:\\cc\\x', '/cc/x'],
+    ['/mnt/c/Users/me', 'C:\\Users\\me', '/mnt/c/Users/me'],
     ['~\\project\\a.txt', 'C:\\Users\\me\\project\\a.txt', '/proj/~\\project\\a.txt'],
     ['file:///C:/proj/ivk/ledger.jsonl', 'C:\\proj\\ivk\\ledger.jsonl', '/C:/proj/ivk/ledger.jsonl'],
   ];
