@@ -81,6 +81,7 @@ An empty answer to a probe SHALL end the probing of that item, an answer of only
 - WHEN the person answers "done"
 - THEN "done" is written under Out of Scope and the dialogue goes on
 - CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a plain done is an answer"`
+- BASELINE: the dialogue already writes any answer as given, "done" included; this change adds /done beside it and must keep this
 
 ### Criterion: Depth follows the risk
 Serves: Depth follows the risk
@@ -147,12 +148,14 @@ The dialogue SHALL run only when standard input and standard output are both a t
 - WHEN it finishes
 - THEN its files and output equal those of `new` before this change, and nothing is asked
 - CHECK: `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"`
+- BASELINE: with a capability, new without a terminal already writes the same files and output; this change only adds output for a change that names no capability
 
 #### Scenario: --no-guide
 - GIVEN `ivk new --no-guide`
 - WHEN it finishes
 - THEN it writes today's template
 - CHECK: `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"`
+- BASELINE: --no-guide already writes the template and asks nothing; the scenario only names the command ivk
 
 #### Scenario: A delta
 - GIVEN a capability whose canonical intent is in the intent-driven format
