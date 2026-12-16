@@ -49,28 +49,23 @@ the project's own is. The guard SHALL read every such file in the tree and repor
 - THEN the guard reports each as a weakened hook and fails
 - CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "the guard reads the Codex settings files of every folder"`
 
-### Criterion: The project folder is the launcher's
-Serves: The project folder cannot be moved
-The Codex hook SHALL judge every path against the project folder its installed launcher hands
-it, which is the folder that holds the launcher's `.codex/` (a hook installed with
-`--command` gets it the same way, from the command), and SHALL NOT work the project folder out
-from the `cwd` of a call. A pre-tool-use hook run without that folder SHALL refuse
-each command and patch as a hook failure whose message names `ivk hooks install`; a stop hook run
-without it SHALL let the agent stop, saying why. `ivk hooks install` SHALL write a launcher that
-hands the folder over, and `ivk hooks status` SHALL report an earlier launcher as out of date.
-For a project that is not at the top of its repository, `ivk hooks install` SHALL by default
-write entries that run the project's own launcher by its path inside the repository, from the
-repository's top folder, so the same entries work in every clone. An installed Codex entry whose
-command neither runs a launcher nor sets `IVK_PROJECT_DIR` SHALL read as out of date in
-`ivk hooks status`, which SHALL print the form to use; `ivk hooks install` SHALL replace it with
-the launcher entry and say that Codex asks for trust again. `ivk hooks install --command` with a
-command that does neither SHALL leave the hooks file unchanged and exit `2`, printing the form to
-use.
-The pre-tool-use entry `ivk hooks install` writes SHALL exit `2` with the message of a hook that
-failed when its lookup from the session's folder reaches no launcher file, and the stop entry
-SHALL then exit `0`, saying why; each entry's command SHALL still end with the hook's last words.
-The hook SHALL refuse each command and patch as a hook failure when the folder it is handed does
-not hold `ivk/` and a `.codex/hooks.json` with Intent Verification Kit's entries.
+### Criterion: The project folder is the entry's, and the entry fails closed
+Serves: The project folder cannot be moved, Fails closed where Codex lets it
+Each Codex entry `ivk hooks install` writes SHALL find the project folder by walking up from the
+folder Codex runs it in to the nearest folder that holds `ivk/` and `.codex/hooks.json`, without
+asking git, SHALL hand that folder to the hook in `IVK_PROJECT_DIR`, and SHALL then run the
+project's launcher, or the CLI prefix given with `--command`. The same entry SHALL work in every
+clone and in a project below the top of its repository. The hook SHALL judge every path against
+that folder and SHALL NOT work the project folder out from the `cwd` of a call. The pre-tool-use
+entry SHALL exit `2` with the message of a hook that failed, naming `ivk hooks install`, whenever
+it finds no such folder, finds no launcher, cannot start it, or the launcher or CLI ends with any
+code other than `0` or `2`; the stop entry SHALL then exit `0`, saying why. Each entry's command
+SHALL still end with the hook's last words. The hook SHALL refuse each command and patch as a hook
+failure when it is run without `IVK_PROJECT_DIR`, or when that folder does not hold `ivk/` and a
+`.codex/hooks.json` with Intent Verification Kit's entries. An installed Codex entry in an
+earlier form SHALL read as out of date in `ivk hooks status`; `ivk hooks install` SHALL replace it
+with the entry of this form, keeping a `--command` prefix it ran, and say that Codex asks for
+trust again.
 
 #### Scenario: Files and folders below the project folder
 - GIVEN a project with the Codex hooks installed, and a subfolder that holds a `.codex/hooks.json`, a git repository of its own and an `ivk/` folder
@@ -78,47 +73,35 @@ not hold `ivk/` and a `.codex/hooks.json` with Intent Verification Kit's entries
 - THEN each is refused as the same call from the project folder is
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"`
 
-#### Scenario: Through the launcher
-- GIVEN a project with the Codex hooks installed
-- WHEN the installed launcher runs the pre-tool-use hook for a patch that writes the ledger, with Codex's `cwd` in a subfolder
-- THEN the hook gets the project folder from the launcher, and the patch is refused naming the ledger
-- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the launcher hands the hook its project folder"`
+#### Scenario: The installed entry from a folder with its own repository
+- GIVEN a project with the Codex hooks installed, and a session folder `sub/` below it that holds its own git repository
+- WHEN the installed pre-tool-use entry command runs through the shell in `sub/` for a patch that writes the ledger, and for a shell command that edits no protected file
+- THEN the entry finds the project folder, the first is refused naming the ledger, and the second passes
+- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"`
 
-#### Scenario: Without the folder
-- GIVEN the Codex hook run without a project folder from a launcher
-- WHEN it is asked about a shell command that edits no protected file, and the stop hook is asked
-- THEN the command is refused as a hook failure naming `ivk hooks install`, and the stop hook lets the agent stop, saying why
+#### Scenario: The entry fails closed
+- GIVEN a project with the Codex hooks installed
+- WHEN the installed pre-tool-use entry command runs through the shell for a shell command that edits no protected file, once with no launcher in the project, once with a launcher that ends with code `1`, once without `node` on the path, and once from a folder below which no folder holds `ivk/` and `.codex/hooks.json`; and the stop entry runs in the first case
+- THEN each pre-tool-use run exits `2` with the message of a hook that failed, naming `ivk hooks install`, and the stop entry exits `0`, saying why
+- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"`
+
+#### Scenario: Without the folder, or a folder that is not the project
+- GIVEN the Codex hook run without `IVK_PROJECT_DIR`, and run with one that names a folder without `ivk/` or without Intent Verification Kit's entries in `.codex/hooks.json`
+- WHEN it is asked about a shell command that edits no protected file
+- THEN each is refused as a hook failure naming `ivk hooks install`
 - CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "a hook without its project folder refuses and names hooks install"`
 
-#### Scenario: An earlier launcher
-- GIVEN a project whose `.codex/ivk-hook.mjs` is the launcher an earlier `hooks install` wrote
-- WHEN `ivk hooks status` runs, and then `ivk hooks install`
-- THEN status reports the launcher as out of date, and install writes the launcher that hands the folder over, without changing `.codex/hooks.json`
-- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "an earlier launcher is out of date and install replaces it"`
-
-#### Scenario: The installed entry from a folder with its own repository
-- GIVEN a project with the Codex hooks installed by default, and a session folder `sub/` below it that holds its own git repository and no launcher
-- WHEN the installed pre-tool-use entry command runs through the shell in `sub/` for a patch that writes the ledger, and for a shell command that edits no protected file, and the installed stop entry runs there
-- THEN both pre-tool-use runs exit `2` with the message of a hook that failed, and the stop entry exits `0` saying why
-- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry refuses when it reaches no launcher"`
-
-#### Scenario: A folder handed over that is not the project
-- GIVEN a project in `app/` of its repository whose Codex entries set `IVK_PROJECT_DIR` from the repository's top folder, and a session folder `sub/` that holds its own git repository
-- WHEN the installed pre-tool-use entry command runs through the shell in `sub/` for a patch that writes the project's ledger by its real path
-- THEN the hook is handed a folder that does not hold `ivk/` and the Codex hooks file, and refuses with the message of a hook that failed
-- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "a handed folder that is not the project refuses as a hook failure"`
-
-#### Scenario: A project below the top of its repository
+#### Scenario: Every clone and a project below the top of its repository
 - GIVEN a repository whose project folder is a subfolder `app/`, and a second clone of it at another path
-- WHEN `ivk hooks install` runs in `app/` with no `--command`, and in each clone the installed pre-tool-use hook runs for a patch that writes the ledger, with Codex's `cwd` in `app/` and in a folder below it
-- THEN the entries run `node "$(git rev-parse --show-toplevel)/app/.codex/ivk-hook.mjs"`, the launcher hands the hook `app/` as its project folder, and the patch is refused naming the ledger in both clones
-- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a project below the top of its repository gets entries that work in every clone"`
+- WHEN `ivk hooks install` runs in `app/` with no `--command`, and in each clone the installed pre-tool-use entry runs through the shell for a patch that writes the ledger, from `app/` and from a folder below it
+- THEN the entries hold no absolute path, and the patch is refused naming the ledger in both clones
+- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "the same entries work in every clone and below the top of the repository"`
 
-#### Scenario: An installed command that hands no folder
-- GIVEN a project whose Codex entries were installed with a `--command` that neither runs a launcher nor sets `IVK_PROJECT_DIR`
-- WHEN `ivk hooks status` runs, then `ivk hooks install`, and then `ivk hooks install --command` with such a command
-- THEN status reports the Codex hooks as out of date and prints the form to use; install replaces both entries with the launcher entries and says Codex asks for trust again; and the last install leaves the hooks file unchanged, exits `2` and prints the form to use
-- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a command that hands no project folder is out of date, replaced, and refused at install"`
+#### Scenario: Entries of an earlier form
+- GIVEN a project whose Codex entries an earlier `hooks install` wrote, once with the default prefix and once with a `--command` prefix
+- WHEN `ivk hooks status` runs, then `ivk hooks install`
+- THEN status reports the Codex hooks as out of date, and install writes the entries of this form, keeping the `--command` prefix, and says Codex asks for trust again
+- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "entries of an earlier form are out of date and install replaces them"`
 
 ### Criterion: A patch sent through the shell is judged as a patch
 Serves: A patch is judged however it is sent, A patch is judged by what it leaves
@@ -154,19 +137,20 @@ Serves: The documentation names the limits
 The hooks page SHALL list the Codex hooks as covered, the Codex version the adapter was
 written against, and that a hook that crashes or times out lets the call run, an untrusted
 hook is skipped, and some tool paths run no hook, naming `js_repl` and the code-mode tools,
-which Codex can turn on and which run code. It SHALL also say that a session started inside a
-repository nested in the project runs no hook of the project, and that only the Codex hook
-judges a call of Codex's patch tool as a patch. The pages of `hook`, `hooks` and `skills` SHALL
+which Codex can turn on and which run code. It SHALL also say that Codex may not read the project's
+hooks in a session started inside a repository nested in the project, that the hooks need a POSIX
+shell, and that only the Codex hook judges a call of Codex's patch tool as a patch. The pages of `hook`, `hooks` and `skills` SHALL
 name Codex's files.
 
 #### Scenario: The pages
 - GIVEN `docs/hooks.md` and `docs/commands/hook.md`, `hooks.md` and `skills.md`
 - WHEN they are read
-- THEN the hooks page lists `codex pre-tool-use` and `codex stop`, a Codex version, the three limits, `js_repl` and code mode, the nested repository and the patch tool under another harness; and the command pages name `.codex/hooks.json` and `.agents/skills/ivk-spec/SKILL.md`
+- THEN the hooks page lists `codex pre-tool-use` and `codex stop`, a Codex version, the three limits, `js_repl` and code mode, the nested repository, the POSIX shell and the patch tool under another harness; and the command pages name `.codex/hooks.json` and `.agents/skills/ivk-spec/SKILL.md`
 - CHECK: `npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation names Codex, its version and its limits"`
 
 ## REMOVED Assumptions
 
 ### Assumption: The project folder of a Codex hook
-Replaced by the criterion "The project folder is the launcher's": the launcher hands the hook
-its project folder, and nothing found from the `cwd` of a call decides it.
+Replaced by the criterion "The project folder is the entry's, and the entry fails closed": the
+installed entry hands the hook its project folder, and nothing found from the `cwd` of a call
+decides it.

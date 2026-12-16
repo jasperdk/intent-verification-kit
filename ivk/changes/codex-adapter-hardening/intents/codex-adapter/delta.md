@@ -21,12 +21,13 @@ the hook launcher below the project folder is refused and reported too, since th
 hooks are installed only at its root.
 
 ### Outcome: The project folder cannot be moved
-The Codex hook judges every path against the folder its installed launcher belongs to, which the
-launcher hands it, never against a folder it works out from where a call runs; a hook installed
-with a command of the person's own gets the folder the same way. No file or folder created below
-the project folder moves it: where the hook's entry cannot reach the project's own launcher, or is
-handed a folder that is not the project, it refuses. A hook run without that folder refuses each command
-and patch as a hook that failed, and names `ivk hooks install` as the fix.
+The Codex hook judges every path against the project folder its installed entry finds: the
+nearest folder, at or above the one Codex runs the hook in, that holds the project's `ivk/` and
+Codex hooks file. Nothing an agent may create below the project folder moves it, and the same
+entry works in every clone of the project and below the top of its repository. Whenever the entry
+cannot find the project folder or cannot start the hook, the call is refused, never let through,
+with the message of a hook that failed, naming `ivk hooks install`; the stop hook then lets the
+agent stop. A hook handed no project folder, or one that is not the project, refuses the same way.
 
 ### Outcome: A patch is judged however it is sent
 A shell command that runs Codex's patch tool, under any name Codex runs it by, is judged as an
@@ -42,5 +43,6 @@ The hooks page lists Codex as covered, the version the adapter was written again
 Codex leaves open: a hook that crashes or times out lets the call run, an untrusted hook is
 skipped, and some tool paths run no hook, among them the tools Codex can turn on that run code.
 It also says that Codex may not read the project's hooks at all in a session started inside a
-repository nested in the project, so no hook of the project runs there, and that only the Codex hook judges a call of Codex's patch tool as a patch, not the
+repository nested in the project, so no hook of the project runs there; that the hooks need a
+POSIX shell; and that only the Codex hook judges a call of Codex's patch tool as a patch, not the
 hook of another harness.
