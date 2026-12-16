@@ -41,6 +41,24 @@ test('the guard fails a pull request that edits the README by hand', async () =>
   }
 });
 
+test('a finding the label waives does not turn off the README finding', async () => {
+  // readme-hardening (#524): a zone finding on a canonical path is waived by the label; the README finding is not.
+  const base = project(
+    { ...fullFiles(), ...flow2Files('c1', { capability: 'wishlist' }) },
+    'version: 1\ndefault_risk: standard\nforce_high:\n  - "ivk/intents/**"\n',
+  );
+  makeVerified(base, 'c1');
+  await writeCurrent(base);
+  const head = copy(base);
+  archive(head);
+  writeFileSync(join(head, README), `${read(head, README)}- **Anything goes**\n`);
+  const result = guard({ base, head, allowOwnerStep: true });
+  expect(result.notices.some((n) => n.startsWith('ivk/intents/') && n.includes('force_high'))).toBe(true);
+  const found = result.violations.filter((v) => v.startsWith(`${README}:`));
+  expect(found.length).toBe(1);
+  expect(found[0]).toContain("not what the base branch's ivk writes from this pull request's canonical files");
+});
+
 test('the guard accepts a README the archive wrote, and one left unchanged', async () => {
   const base = project({ ...fullFiles(), ...flow2Files('c1', { capability: 'wishlist' }) });
   makeVerified(base, 'c1');
