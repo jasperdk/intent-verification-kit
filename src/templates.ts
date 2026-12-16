@@ -112,6 +112,33 @@ Required at risk high.
 ${extra}`;
 }
 
+/**
+ * The template of a rule set's intent (inherited-rules): its title, `## Intent` and
+ * `## Constraints` with one rule to fill, and no other section, so that once filled in it
+ * passes `validate` with no `rule-set-section` error. `name` is `rules` or `rules/<context>`.
+ */
+export function ruleSetTemplate(name: string): string {
+  return `# ${name}
+
+## Intent
+
+<!--
+Why these rules exist: what they protect, for the whole project or for this context, and
+for whom. A few sentences; no implementation detail.
+-->
+
+## Constraints
+
+### Constraint: <name>
+
+<!--
+Rename the rule above, then say what must hold for every capability the rule set is in
+scope for. Add one "### Constraint: <name>" per rule. A rule set holds rules only: no
+outcomes and no other section.
+-->
+`;
+}
+
 /** The empty heading of a project section the risk policy requires, as `new` writes it. */
 function projectSectionBlock(name: string): string {
   return `\n## ${name}\n\n<!--\nRequired by this project's risk policy (risk: in ivk/config.yaml).\n-->\n`;

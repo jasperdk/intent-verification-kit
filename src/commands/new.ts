@@ -1,5 +1,5 @@
 import { contextNames } from '../context/layout.js';
-import { isReservedRuleName, ruleSetContext } from '../rules/sets.js';
+import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isPerformer } from '../archive/preflight.js';
@@ -20,7 +20,7 @@ import {
 import { projectTemplate } from '../guidance.js';
 import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
 import { askValid, type Terminal } from '../prompt.js';
-import { changeYaml, deltaTemplate, intentTemplate, withSections } from '../templates.js';
+import { changeYaml, deltaTemplate, intentTemplate, ruleSetTemplate, withSections } from '../templates.js';
 import { projectSectionsAt, riskPolicy } from '../risk-policy.js';
 import { agentNext, ISSUE_FIXES, refused } from '../hints.js';
 
@@ -75,6 +75,8 @@ function capabilityFile(root: string, capability: string, risk: Risk): [string, 
   const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
   const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
   if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)];
+  // A rule set holds rules only: its own template, whatever the project's intent template has.
+  if (isRuleSetName(capability)) return [`intents/${capability}/intent.md`, ruleSetTemplate(capability)];
   // The project sections the risk policy requires at the change's class, as empty headings.
   const sections = projectSectionsAt(riskPolicy(root), risk);
   return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections) : withSections(own, sections)];
@@ -215,7 +217,8 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
         if ('exitCode' in plan) return plan;
       }
     }
-    const empty: string[] = [];
+    // Required elements left empty: of the capabilities at the change's risk, and of the rule sets.
+    const empty = { capability: [] as string[], ruleSet: [] as string[] };
     for (const entry of plan.files) {
       const capability = /^intents\/(.+)\/intent\.md$/.exec(entry[0])?.[1];
       if (capability === undefined) continue;
@@ -224,15 +227,18 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
           'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
       );
       const policy = riskPolicy(plan.root);
-      const answers = await askIntent(terminal, plan.risk, entry[1], policy);
+      const ruleSet = isRuleSetName(capability);
+      const answers = await askIntent(terminal, plan.risk, entry[1], policy, ruleSet);
       if (answers === null) return INTERRUPTED;
       entry[1] = guidedIntent(entry[1], answers);
-      for (const element of stillEmpty(answers, plan.risk, policy)) {
-        if (!empty.includes(element)) empty.push(element);
+      const list = ruleSet ? empty.ruleSet : empty.capability;
+      for (const element of stillEmpty(answers, plan.risk, policy, ruleSet)) {
+        if (!list.includes(element)) list.push(element);
       }
     }
     const lines = writePlan(plan);
-    if (empty.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.join(', ')}`);
+    if (empty.capability.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.capability.join(', ')}`);
+    if (empty.ruleSet.length > 0) lines.push(`Still empty, required in a rule set: ${empty.ruleSet.join(', ')}`);
     return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return usageFailure(cause);
