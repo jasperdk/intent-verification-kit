@@ -14,7 +14,7 @@ import { storedRisk } from '../change/merged.js';
 import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
 import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
-import { emptyDeltaItemIssues, emptyItemIssues } from '../intent/empty-items.js';
+import { emptyDeltaItemIssues } from '../intent/empty-items.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { guidanceIssues } from '../guidance.js';
@@ -415,10 +415,9 @@ export function validateFiles(
     }
     const language = place !== null && hasContextLanguage(root, place.capability);
     const ruleSet = place?.ruleSet === true;
-    const issues = validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet });
     // A canonical item nobody filled in is named, not failed: the file may no longer be edited.
-    if (place !== null) issues.push(...emptyItemIssues(text, 'warning'));
-    reports.push({ path, risk: fileRisk, issues });
+    const emptyItems = place !== null ? 'warning' : 'error';
+    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet, emptyItems }) });
   }
   for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
@@ -531,7 +530,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability));
   // A canonical intent is settled: it may no longer be edited.
   const ruleSet = isRuleSetName(capability.capability);
-  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet }), MERGED);
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet, emptyItems: 'off' }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }
@@ -607,7 +606,7 @@ function changeFileReport(
           wrongFormat('This intent is in the old format; a change needs an intent in the intent-driven format.'),
         );
       } else {
-        issues.push(...validateIntentFile(parse(text), fileRisk, check), ...emptyItemIssues(text, 'error'));
+        issues.push(...validateIntentFile(parse(text), fileRisk, check));
         // An old-format capability needs a complete spec.md as well.
         if (capability.oldFormat && mergedFile.file === path && capability.spec.source === 'none') {
           issues.push(...capability.spec.issues);
@@ -616,7 +615,7 @@ function changeFileReport(
     } else {
       issues.push(...mergedFile.issues, ...emptyDeltaItemIssues(text, 'error'));
       if (mergedFile.text !== null && !hasErrors(mergedFile.issues)) {
-        issues.push(...merged(validateIntentFile(parse(mergedFile.text), fileRisk, check), MERGED));
+        issues.push(...merged(validateIntentFile(parse(mergedFile.text), fileRisk, { ...check, emptyItems: 'off' }), MERGED));
       }
     }
     // The change keeps the canonical spec: it must still hold for the changed intent.

@@ -1,4 +1,4 @@
-import { INTENT_SCHEMA, parseIntentFile } from './intent-file.js';
+import { INTENT_SCHEMA, type IntentFile } from './intent-file.js';
 import { parseSectionDelta } from './section-delta.js';
 import { isEmptyBody } from './sections.js';
 import type { Issue } from './types.js';
@@ -34,8 +34,7 @@ function issuesOf(items: Item[], level: Issue['level']): Issue[] {
 }
 
 /** The empty or placeholder items of a complete intent or a rule set's intent. */
-export function emptyItemIssues(markdown: string, level: Issue['level']): Issue[] {
-  const file = parseIntentFile(markdown);
+export function emptyItemIssues(file: Pick<IntentFile, 'outcomes' | 'constraints'>, level: Issue['level']): Issue[] {
   return issuesOf(
     [
       ...file.outcomes.map((item) => ({ kind: 'Outcome' as const, name: item.name, body: item.body, line: item.line })),
