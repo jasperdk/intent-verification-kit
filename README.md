@@ -151,9 +151,9 @@ Intent Verification Kit follows only [intentdrivendevelopment.org](https://inten
 
 ## Commands
 
-Every command exits `0` on success, `1` when the workflow refuses or a check fails, and
-`2` for wrong usage or a project file it cannot use; for [`loop`](docs/commands/loop.md)
-the exit code is the answer. Every option is on its command's page; what they share is in [docs/commands.md](docs/commands.md).
+Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage or a project file it cannot use.
+Wrong usage includes what the command line parser finds: an unknown command or option, a missing or extra argument, or an option without its value.
+For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never reads as "keep working". Every option is on its command's page; what they share is in [docs/commands.md](docs/commands.md).
 
 | Command | What it does | Who |
 |---|---|---|

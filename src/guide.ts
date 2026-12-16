@@ -85,6 +85,9 @@ export interface ItemAnswers {
 /** Per element: its answer and follow-up answers, or its items. A missing element got no answer. */
 export type IntentAnswers = Record<string, string[] | ItemAnswers[]>;
 
+/** What a rule set's intent needs, whatever the risk (inherited-rules): its intent and at least one rule. */
+const RULE_SET_ELEMENTS = ['Intent', 'Constraints'];
+
 /** The dialogue runs only when both streams are a terminal and `--no-guide` is absent. */
 export function shouldGuide(o: { guide: boolean; stdinTTY: boolean | undefined; stdoutTTY: boolean | undefined }): boolean {
   return o.guide && o.stdinTTY === true && o.stdoutTTY === true;
@@ -161,13 +164,14 @@ export async function askIntent(
   risk: Risk,
   template: string = intentTemplate('<capability>'),
   policy: RiskPolicy = DEFAULT_POLICY,
+  ruleSet = false,
 ): Promise<IntentAnswers | null> {
-  const required = new Set(requiredElements(risk, policy));
+  const required = new Set(ruleSet ? RULE_SET_ELEMENTS : requiredElements(risk, policy));
   const present = new Set(sectionStarts(template).map((start) => start.step));
   const steps = GUIDE.filter((step) => present.has(step));
   const answers: IntentAnswers = {};
   for (const [index, step] of steps.entries()) {
-    const mark = required.has(step.element) ? ` (required at risk ${risk})` : '';
+    const mark = required.has(step.element) ? (ruleSet ? ' (required in a rule set)' : ` (required at risk ${risk})`) : '';
     terminal.write(`\n${index + 1}/${steps.length} ${step.element}${mark}\n`);
     if (step.kind === 'text') {
       const got = await askWithFollowUps(terminal, step.question, step.followUps);
@@ -224,9 +228,9 @@ export function guidedIntent(template: string, answers: IntentAnswers): string {
   return out;
 }
 
-/** The elements the risk requires that got no answer, in the template's order. */
-export function stillEmpty(answers: IntentAnswers, risk: Risk, policy: RiskPolicy = DEFAULT_POLICY): string[] {
-  return requiredElements(risk, policy).filter((element) => {
+/** The elements the risk requires (a rule set: its intent and a rule) that got no answer, in the template's order. */
+export function stillEmpty(answers: IntentAnswers, risk: Risk, policy: RiskPolicy = DEFAULT_POLICY, ruleSet = false): string[] {
+  return (ruleSet ? RULE_SET_ELEMENTS : requiredElements(risk, policy)).filter((element) => {
     const step = GUIDE.find((s) => s.element === element);
     return step === undefined || elementBody(step, answers[element]) === '';
   });

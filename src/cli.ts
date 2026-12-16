@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Command } from 'commander';
+import { Command, type CommanderError } from 'commander';
 import type { Risk } from './intent/types.js';
 import { runApprove, runApproveAll } from './commands/approve.js';
 import { runBlock } from './commands/block.js';
@@ -28,7 +28,7 @@ import type { CommandResult } from './project.js';
 import { earlierProjectError, findProjectRoot, usageFailure } from './project.js';
 import { createTerminal } from './prompt.js';
 import { gitUserName } from './git.js';
-import { ownerNext, usage } from './hints.js';
+import { agentNext, ownerNext, usage } from './hints.js';
 
 const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
 
@@ -51,6 +51,31 @@ function finish(raw: CommandResult): void {
 
 function packageJson(): { version: string; description: string } {
   return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string; description: string };
+}
+
+/** A command as it is typed: `ivk hooks install`. */
+const commandPath = (command: Command): string => (command.parent ? `${commandPath(command.parent)} ${command.name()}` : command.name());
+
+/**
+ * Wrong usage the parser finds exits 2, as a command's own usage error does: no command or
+ * an unknown one, an unknown option, a missing or extra argument, an option without its
+ * value. Commander exits 1 for these, which `loop` and `gate` would read as an answer.
+ * `--help` and `--version` still exit 0. The parser has printed its message on stderr;
+ * this adds the hint, and with `--json` the error object `withJson` gives on stdout.
+ */
+function parserErrorsExit2(command: Command): void {
+  for (const sub of command.commands) parserErrorsExit2(sub);
+  command.exitOverride((err: CommanderError) => {
+    if (err.exitCode === 0) return; // help or version: commander exits 0 itself
+    const path = commandPath(command);
+    // Help shown as an error: a command that needs a subcommand got none.
+    const noCommand = err.code === 'commander.help';
+    const message = noCommand ? `error: no command given to ${path}` : err.message;
+    const hint = agentNext(`run "${path} --help" for its usage`);
+    process.stderr.write(`${noCommand ? `${message}\n` : ''}${hint}\n`);
+    if (process.argv.slice(2).includes('--json')) process.stdout.write(`${withJson(usage(message.replace(/^error: /, ''), hint), true).stdout}\n`);
+    process.exit(2);
+  });
 }
 
 /** Steps as help names them: "a, b or c". */
@@ -385,5 +410,6 @@ export function buildProgram(): Command {
       finish(await runOverride({ cwd: process.cwd(), change, file, from: options.from, terminal, publish: { noPr: !options.pr } }));
     });
 
+  parserErrorsExit2(program);
   return program;
 }

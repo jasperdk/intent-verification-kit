@@ -191,7 +191,10 @@ loop's next step.
   global `defaultProjectTrust` is `always`). `hooks install` says so whenever it adds or updates
   the extension; `hooks status` cannot see whether the project is trusted.
 - **What it reads.** A shell command (`bash`, `powershell`) is checked as Claude Code's is. An
-  `edit` or `write` is checked with the text the file would hold afterwards. Pi's other tools
+  `edit` or `write` is checked with the text the file would hold afterwards, on the file Pi's
+  tools resolve its path to, in every form Pi 1.10 accepts (on Windows also the Git Bash, MSYS,
+  Cygwin and WSL drive forms Pi converts there); a path it cannot resolve as Pi does is refused
+  as a hook failure. Pi's other tools
   (`read`, `grep`, `find`, `ls`) and tools of other extensions or MCP servers are not checked,
   as Claude Code's hook checks only its shell and edit tools. A command the person types into Pi
   (`!` or `!!`) is not checked, as their own shell is not.
@@ -203,7 +206,9 @@ loop's next step.
 - **What it protects.** `.pi/extensions/ivk.js`, and `.pi/settings.json`, whose `extensions`
   list can turn the extension off (`"!ivk.js"`, `"-extensions/ivk.js"`), are protected as
   `.claude/settings.json` is: by the tool-call hooks and the guard, whether or not the project
-  still chooses Pi. An edit of the settings that leaves the extension on passes.
+  still chooses Pi. An edit of the settings that leaves the extension on passes. Each entry is
+  read after the normalisation Pi applies before it matches; an entry whose form or separators
+  the reader cannot match exactly as Pi does counts as turning the extension off.
 
 ## opencode
 
@@ -292,7 +297,8 @@ from the README's install steps reaches only your own machine, not CI.
 - **Pi loads the checks only when asked to.** Pi runs no extension of a project nobody
   trusted, nor any with `--no-extensions` (`-ne`), and the person who starts Pi chooses both.
   Pi has no sandbox: a program the agent runs can write any file, which the extension cannot
-  see. The guard in CI is the check that binds.
+  see. Pi loads every extension under `.pi/extensions/`, so one the agent adds there runs from
+  Pi's next start. The guard in CI is the check that binds.
 - **opencode has no stop check.** opencode has no event that keeps an agent from ending
   its turn, so there is no `opencode stop` hook and nothing prompts the agent again after
   its turn. A loop there rests on the agent running `ivk loop` as `AGENTS.md` tells it.

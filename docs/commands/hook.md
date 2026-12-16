@@ -165,7 +165,11 @@ web address, a path to a folder or package file (also `.` and `..` on their own)
 name followed by an address (`name@github:owner/name`), also as the value of `-p` or
 `--package`. Then the first word after the address, or after the CLI's name, is the
 command; with the address in `-p` or `--package`, the first word after the program,
-whatever the program is called. Elsewhere `yarn`, `pnpm` and `bun`
+whatever the program is called. An end-of-options marker (`--`) between the package, or the
+program, and the command hides nothing: `npx ivk -- approve <change>` is refused. `npx` and
+`bunx` have no word of their own, so a program named `exec`, `x` or `dlx` there is a program:
+`npx -p <address> exec approve <change>` is refused. Another tool's command of the same name
+may be refused with them. Elsewhere `yarn`, `pnpm` and `bun`
 run the project's own scripts and files, and an address there is none. The text of `-c`
 or `--call` given to the runner before the program is checked as a command, like the text
 of `bash -c`. Runners other than these, such as `deno` or `corepack`, are not read; the
