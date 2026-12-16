@@ -115,9 +115,9 @@ Serves: Without the setting, nothing changes
 Without `owners` on the base branch the guard SHALL ask GitHub nothing and report what it reported before, with and without the label, and `hooks install` SHALL write the guard workflow as before.
 
 #### Scenario: The label as today
-- GIVEN a project without `owners` and a branch with an added approval
+- GIVEN a project without `owners` and a branch with an added approval, and a base branch without `ivk/config.yaml` and a branch that adds the project
 - WHEN the guard runs without the label, and with it where a GitHub program would fail if asked
-- THEN it fails on the approval without the label and passes with it, and GitHub is not asked
+- THEN the first fails on the approval without the label and passes with it, the second passes with the label, and GitHub is not asked
 - BASELINE: without owners this is what the guard does today
 - CHECK: `npx vitest run tests/guard/owner-identities-unset.test.ts -t "owner-identities: without owners the label counts as today"`
 

@@ -326,9 +326,12 @@ first names, on a base branch that names none, pass with the label as it counts 
 When the label does not count, it covers no finding, and one more finding says why: who
 GitHub named for which act, and where the names are set
 (`the label "owner-step" does not count: GitHub says agent-bot added the label, and only a named owner's step counts. The owners are named under owners in ivk/config.yaml on the base branch: owner. …`).
-An owner whom GitHub named correctly but who is missing from the list corrects the names in
-an owner step; after someone else's push the owner reads what was pushed and adds the label
-again.
+After someone else's push, the owner reads what was pushed and adds the label again. An
+owner who is missing from the list, or whose login changed, cannot correct it alone: the base
+branch's names decide, so their own label does not count for the pull request that adds them.
+Another named owner corrects the names in an owner step, or the repository admin merges that
+pull request past the required check. Update `owners` when you rename your GitHub account: a
+login given up can be registered again by someone else.
 
 **Not knowing fails.** The guard asks GitHub with the `gh` program, with the token the
 guard workflow hands it: the issue events of the pull request (who added the label) and the

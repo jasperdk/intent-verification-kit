@@ -27,7 +27,7 @@ so the edits in `src/guard/guard.ts` and `src/commands/guard.ts` stay a few line
 
 | File | What it does |
 |---|---|
-| `src/owners.ts` (new) | `ownersOf(config)` and `ownersIn(root)`: `{ set, names, issues }`. `set` is whether `owners` is there and names at least one login; `names` are the valid logins in the order listed; `issues` one message per value that is not a list of GitHub logins. A config that does not read gives `set: null` (not known). |
+| `src/owners.ts` (new) | `ownersOf(config)` and `ownersIn(root)`: `{ set, names, issues }`. `set` is whether `owners` is there and names at least one login; `names` are the valid logins in the order listed; `issues` one message per value that is not a list of GitHub logins. A config that does not read gives `set: null` (not known); a project without `config.yaml` names no one. |
 | `src/guard/owners.ts` (new) | `ownerNameFindings(base, head)`: the finding when `owners` differs between base and head (compared as a set of logins, without regard to case, or as text when it does not read). `namesInEffect(base, tip)`: the names the guard accepts. `judgeOwnerStep(names, facts)`: accepted, or the finding that says why not. All pure. |
 | `src/guard/github.ts` (new) | `askGitHub(env)`: the facts about the pull request, or the reason they cannot be had. Reads the event of the workflow run (`GITHUB_EVENT_PATH`, `GITHUB_REPOSITORY`) and asks the GitHub API with `gh api` for the issue events of the pull request and the pushes to its branch. Never throws. |
 | `src/guard/guard.ts` | One line: each finding of `ownerNameFindings` goes through `byOwner`. |
@@ -56,7 +56,7 @@ so the edits in `src/guard/guard.ts` and `src/commands/guard.ts` stay a few line
 
 `gh` runs in the judge's folder with the token the workflow hands the step (`GH_TOKEN`),
 never in the pull request's folder. Git, which the guard runs in the pull request's folder,
-does not get the token.
+does not get the token, also where it reads the pull request's objects to copy them for judging (`src/guard/move.ts`).
 
 ## Decisions
 

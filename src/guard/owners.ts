@@ -96,8 +96,10 @@ export function namesInEffect(base: string, tip?: string): Names {
 const where = (names: string[]) =>
   `The owners are named under owners in ${CONFIG} on the base branch${names.length === 0 ? ', which names none that reads' : `: ${names.join(', ')}`}.`;
 
-const getBackIn =
-  ownerNext('when GitHub named the right person, correct the names in an owner step; when someone else did it, read what they pushed and add the label owner-step again');
+const getBackIn = ownerNext(
+  'when someone else did it, read what they pushed and add the label owner-step again; when GitHub named the right person but the names miss them, ' +
+    'a named owner corrects the names in an owner step (the base branch\'s names decide, so a person who is not named cannot), or the repository admin merges past the required check',
+);
 
 const UNKNOWN_HINT = ownerNext(
   'give the guard workflow read access to pull requests and its token (ivk hooks install writes it where owners are named), then run the check again',

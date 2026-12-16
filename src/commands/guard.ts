@@ -70,7 +70,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     try {
       const top = git('rev-parse', '--show-toplevel');
       const prefix = relative(realpathSync(top), realpathSync(head));
-      repo = { git, prefix: prefix === '' ? '' : `${prefix.split('\\').join('/')}/` };
+      repo = { git, prefix: prefix === '' ? '' : `${prefix.split('\\').join('/')}/`, env: gitEnv };
       sha = git('merge-base', opts.base, 'HEAD').trim();
       worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-'))), 'base');
       git('worktree', 'add', '--detach', '--quiet', worktree, sha);

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { asText, CONFIG_PATH, readYaml } from './project.js';
 
@@ -38,6 +39,8 @@ export function ownersOf(config: Record<string, unknown>): { set: boolean; names
 
 /** The owners of the project at `root`. A config that does not read is not known, and says why. */
 export function ownersIn(root: string): Owners {
+  // A project without config.yaml names no one, as one without the key.
+  if (!existsSync(join(root, CONFIG_PATH))) return { set: false, names: [], issues: [] };
   try {
     return ownersOf(readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml'));
   } catch (cause) {
