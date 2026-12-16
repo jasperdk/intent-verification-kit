@@ -1,7 +1,8 @@
 // @ts-check
 // The text of the launcher `ivk hooks install` writes into a project as
-// `.codex/ivk-hook.mjs`. Codex runs it for each hook in the session's folder, which can be a
-// subfolder, so the hook command finds it from the repository's top folder. It finds ivk
+// `.codex/ivk-hook.mjs`. Codex runs each hook in the session's folder, which can be a
+// subfolder: the entry finds the project folder, hands it over in IVK_PROJECT_DIR (which the
+// launcher passes on to the CLI) and runs the launcher there. It finds ivk
 // in the project's own packages or on the path, never through a package registry, and runs
 // `ivk hook codex <event>`. Where ivk is missing it refuses every command and patch with
 // exit 2, the code Codex blocks on, apart from exactly `npm ci`, which installs what the
@@ -10,13 +11,16 @@
 /** Where the launcher lives in a project. */
 export const LAUNCHER_FILE = '.codex/ivk-hook.mjs';
 
-/** The command prefix of the hooks that run through the launcher. */
-export const LAUNCHER_COMMAND = 'node "$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs"';
+/**
+ * The command prefix of the launcher's entries in their earlier form, which asked git for the
+ * project folder; `hooks status` reads such an entry as out of date and `hooks install` replaces it.
+ */
+export const EARLIER_LAUNCHER_COMMAND = 'node "$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs"';
 
 export const LAUNCHER = `#!/usr/bin/env node
 // Written by "ivk hooks install": runs "ivk hook codex <event>" with ivk from this
-// project's packages or the path, never from a package registry. Update it with
-// "ivk hooks install", not by hand.
+// project's packages or the path, never from a package registry, and passes on the project
+// folder the entry found (IVK_PROJECT_DIR). Update it with "ivk hooks install", not by hand.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';

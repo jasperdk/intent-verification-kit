@@ -35,6 +35,8 @@ export interface HookReport {
   /** Where it lives, relative to the project; for the pre-push hook as git names it. */
   file: string;
   state: HookState;
+  /** What its state does not say, from the harness's adapter. */
+  note?: string;
 }
 
 const PRE_PUSH_MARK = '# Written by "ivk hooks install"';
@@ -260,7 +262,7 @@ function upgradeOf(prefix: string | null): { upgrade?: string } {
  * entries alone weaken nothing. Choosing another prefix is `hooks install --command`'s,
  * run by a person.
  */
-export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string }> {
+export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string; note?: string }> {
   const b = new Map(seen(before).map((h) => [h.id, h]));
   return seen(after)
     .filter((a) => {
@@ -270,7 +272,7 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
       if (a.state === 'current' && was.upgrade !== undefined && a.prefix === was.upgrade) return false;
       return a.state !== 'current' || a.prefix !== was.prefix;
     })
-    .map(({ id, file }) => ({ id, file }));
+    .map(({ id, file, note }) => ({ id, file, ...(note === undefined ? {} : { note }) }));
 }
 
 /** A hook file's text; null when it is missing or no file (a folder or a submodule stands in its place). */
@@ -303,10 +305,11 @@ function prePushShown(root: string): string {
 /** The state of every hook of the chosen harnesses, the guard workflow and the pre-push hook. */
 export function hookStates(root: string, harnesses: HarnessAdapter[] = chosenAdapters(root)): HookReport[] {
   // The workflow under its earlier name is listed only where it is there.
-  return seen(readHookFiles(root), harnesses).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state }) => ({
+  return seen(readHookFiles(root), harnesses).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state, note }) => ({
     id,
     file: id === PRE_PUSH_ID ? prePushShown(root) : file,
     state,
+    ...(note === undefined ? {} : { note }),
   }));
 }
 

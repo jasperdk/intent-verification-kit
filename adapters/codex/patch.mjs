@@ -235,3 +235,107 @@ export function applyHunks(text, hunks) {
   for (const [start, count, replacement] of [...edits].sort((a, b) => b[0] - a[0])) out.splice(start, count, ...replacement);
   return out.length === 0 ? '' : `${out.join('\n')}\n`;
 }
+
+// --- The patch tool run from the shell ----------------------------------------------
+
+/** Codex's patch tool under each name Codex runs it by: its two names, and its binary with the apply-patch flag. */
+const TOOL = '(?:apply_patch|applypatch|codex[ \\t]+--codex-run-as-apply-patch)';
+const TOOL_NAMES = ['apply_patch', 'applypatch'];
+/** The tool with its patch in a here-document: the line that opens it. */
+const HEREDOC_HEAD = new RegExp(`^${TOOL}[ \\t]*<<(-?)[ \\t]*(?:'([A-Za-z_]\\w*)'|"([A-Za-z_]\\w*)"|([A-Za-z_]\\w*))[ \\t]*$`);
+/** The tool with its patch as one argument in single or double quotes (nothing the shell expands). */
+const ARGUMENT = new RegExp(`^${TOOL}[ \\t]+(?:'([^']*)'|"((?:[^"\\\\$\`]|\\\\[\\s\\S])*)")$`);
+
+const ONLY_EXACT =
+  "it may run Codex's patch tool in a way the hook does not read: only the patch tool alone, with its patch in one " +
+  "here-document (apply_patch <<'EOF' ... EOF) or one quoted argument and nothing before or after it, is judged as a patch";
+
+/** A double-quoted argument as the shell reads it: `\\`, `\"`, `\$` and a backquote lose their backslash; a backslash-newline goes. @param {string} text */
+const unquoted = (text) => text.replace(/\\([\\"$`\n])/g, (_, c) => (c === '\n' ? '' : c));
+
+/**
+ * The patch of a command that is exactly the patch tool with its patch, or why it cannot be
+ * taken out; null when the command is not of that form.
+ * @param {string} command
+ * @returns {{ patch: string } | { error: string } | null}
+ */
+function exactPatch(command) {
+  const text = command.replace(/^\s+|\s+$/g, '');
+  const lines = text.split('\n');
+  const head = HEREDOC_HEAD.exec(lines[0]);
+  if (head) {
+    const strip = head[1] === '-';
+    const delimiter = head[2] ?? head[3] ?? head[4];
+    const literal = head[2] !== undefined || head[3] !== undefined;
+    const end = lines.findIndex((line, i) => i > 0 && (strip ? line.replace(/^\t+/, '') : line) === delimiter);
+    if (end === -1) return { error: 'its here-document is not closed by its delimiter' };
+    if (end !== lines.length - 1) return { error: `${ONLY_EXACT}; something follows its here-document` };
+    const body = lines.slice(1, end);
+    if (strip && body.some((line) => line.startsWith('\t'))) return { error: 'its here-document strips tabs, so the patch the tool reads cannot be told' };
+    if (!literal && body.some((line) => /[$`\\]/.test(line))) {
+      return { error: 'the shell expands its unquoted here-document, so the patch the tool reads cannot be told' };
+    }
+    return { patch: body.join('\n') };
+  }
+  const argument = ARGUMENT.exec(text);
+  if (argument) return { patch: argument[1] ?? unquoted(argument[2]) };
+  return null;
+}
+
+/**
+ * Helpers that read a shell command, from the harness-neutral rules.
+ * @typedef {{
+ *   commands: (command: string) => Array<string[] & { heredocs?: string[], substitutions?: string[] }>,
+ *   program: (words: string[]) => string[],
+ *   shells: readonly string[],
+ * }} Shell
+ */
+
+/**
+ * Whether a command may run the patch tool: a simple command whose program is one of its
+ * names, or a word the hook cannot tell (a variable, a glob, a brace), or the apply-patch flag
+ * anywhere; looking also inside what a shell's `-c`, here-documents and here-strings, `eval`
+ * and command substitutions run.
+ * @param {string} command @param {Shell} shell @param {number} depth
+ * @returns {boolean}
+ */
+function mayRunTool(command, shell, depth) {
+  for (const words of shell.commands(command)) {
+    const program = shell.program(words);
+    const first = program[0] ?? '';
+    const name = (first.split('/').pop() ?? '').toLowerCase();
+    if (TOOL_NAMES.includes(name)) return true;
+    // A program word the shell expands: what it runs cannot be told.
+    if (/[$`*?]/.test(first) || (first.includes('[') && first !== '[' && first !== '[[') || /\{[^}]*,[^}]*\}/.test(first)) return true;
+    if (words.some((word) => /run-as-apply-patch/i.test(word))) return true;
+    if (depth >= 3) continue;
+    /** @type {string[]} */
+    const texts = [...(words.substitutions ?? [])];
+    if (name === 'eval') texts.push(program.slice(1).join(' '));
+    if (shell.shells.includes(name)) {
+      const flag = program.findIndex((word) => /^-[a-z]*c[a-z]*$/.test(word));
+      if (flag !== -1 && program[flag + 1] !== undefined) texts.push(program[flag + 1]);
+      texts.push(...(words.heredocs ?? []));
+    }
+    words.forEach((word, i) => {
+      if (word === '<<<' && words[i + 1] !== undefined) texts.push(words[i + 1]);
+    });
+    if (texts.some((text) => mayRunTool(text, shell, depth + 1))) return true;
+  }
+  return false;
+}
+
+/**
+ * The patch a shell command hands Codex's patch tool, for the hook to judge as an `apply_patch`
+ * call: the command must be exactly the tool with its patch, in one here-document or one quoted
+ * argument. A command that may run the tool any other way (after a `cd`, in a subshell, behind
+ * `env`, with a redirection or a pipe, after another command, under a name the hook cannot
+ * tell) gives why it cannot be judged. Null when the command does not run the tool.
+ * @param {string} command @param {Shell} shell
+ * @returns {{ patch: string } | { error: string } | null}
+ */
+export function shellPatch(command, shell) {
+  const exact = exactPatch(command);
+  if (exact !== null) return exact;
+  return mayRunTool(command, shell, 0) ? { error: ONLY_EXACT } : null;
+}

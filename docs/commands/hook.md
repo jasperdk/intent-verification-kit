@@ -33,13 +33,20 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
 
 - `pre-tool-use`: exit `2` with the refusal on stderr, which Codex gives the agent, or `0`
   with nothing printed. A `Bash` call (Codex's shell, unified exec included) is read as a
-  shell command by the same rules as Claude Code's, with the same message. An `apply_patch`
+  shell command by the same rules as Claude Code's, with the same message, except that a
+  command that runs Codex's patch tool (`apply_patch`, `applypatch`, or the Codex binary with
+  its apply-patch flag) is judged as an `apply_patch` call with the same patch. Such a command
+  must be exactly the tool with its patch, in one here-document (`apply_patch <<'EOF'` … `EOF`;
+  an unquoted delimiter only where the body holds nothing the shell expands) or one quoted
+  argument. Anything else that may run the tool (a `cd`, a subshell, `env`, a redirection or a
+  pipe, another command in the same list, a program name the hook cannot tell, such as a
+  variable) is refused with the message of a hook that failed. An `apply_patch`
   call is read file by file: every file the patch adds, updates, moves or deletes is asked
   about with the text it would hold afterwards (none for a deleted file or the old path of a
   moved one), and one refused file refuses the patch. The patch is played through in order, as
   Codex applies it: each operation is judged on what the earlier ones left, so a file changed and
-  then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
-  `cwd`. Only the plain here-document (`apply_patch <<'EOF'` … `EOF`) may stand around the
+  then moved onto a protected path is judged by the text it arrives with. Relative paths are
+  resolved against the call's `cwd`, and judged against the project folder. Only the plain here-document (`apply_patch <<'EOF'` … `EOF`) may stand around the
   patch; any other text, a `cd` included, is refused as unreadable. The lines that shape the patch
   are read exactly. A hunk is placed only where its old lines, and its `@@` context line if it
   has one, each occur exactly once in the file, exactly as written, and where Codex looks for
@@ -55,8 +62,13 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   failed. Other tools pass. A refusal names `AGENTS.md` when it holds the block `ivk init`
   writes, otherwise "the rules that `ivk init` writes into AGENTS.md"; never `CLAUDE.md`,
   which Codex does not read.
-- The project is the nearest folder at or above the session's `cwd` that holds
-  `.codex/hooks.json`: Codex names none, and a session can start in a subfolder.
+- The project folder is the one the installed entry hands over in `IVK_PROJECT_DIR` (see
+  [hooks install](hooks.md#ivk-hooks-install)):
+  Codex names none, and a session can start in a subfolder. The hook judges every path against
+  it, and never works it out from a call's `cwd`. Without `IVK_PROJECT_DIR`, or when the folder it
+  names holds no `ivk/` or no Intent Verification Kit entries in `.codex/hooks.json`, every
+  command and patch is refused with the message of a hook that failed, naming `ivk hooks install`;
+  the stop hook then lets the agent stop and says why.
 - `stop`: as for Claude Code, with nothing on stdout (Codex takes plain stdout on a stop
   as invalid): exit `2` with the loop's line on stderr while `ivk loop` says continue, which
   Codex gives the agent as its next prompt; otherwise `0`.

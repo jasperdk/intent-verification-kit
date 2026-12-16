@@ -13,17 +13,25 @@
 // hook fails closed where it can: input it cannot read, or a failure while it decides, is
 // exit 2 too. Stop: exit 2 keeps the agent working, with stderr as its next prompt; plain
 // stdout on exit 0 is invalid for Stop, so the hook prints none.
+//
+// Codex names no project folder. The entries `hooks install` writes find it themselves (a
+// POSIX `sh -c` wrapper walks up to the nearest folder that holds `ivk/` and
+// `.codex/hooks.json`) and hand it to the hook in IVK_PROJECT_DIR; whenever they cannot find
+// it or start the hook they exit 2, so "not found" is never "allowed". The hook judges every
+// path against that folder and refuses without it.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
-import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
+import { commandWords, SHELLS, simpleCommands } from '../../dist/hooks/shell.js';
+import { failedWhileChecking, HOOK_FAILED, unreadable } from '../../dist/hooks/answers.js';
+import { PROJECT_FOLDER } from '../../dist/project.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
-import { LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_FILE } from './launcher.mjs';
-import { applyHunks, parsePatch } from './patch.mjs';
-import { hooksOff } from './toml.mjs';
+import { EARLIER_LAUNCHER_COMMAND, LAUNCHER, LAUNCHER_FILE } from './launcher.mjs';
+import { applyHunks, parsePatch, shellPatch } from './patch.mjs';
+import { readHooks } from './toml.mjs';
 
 export { LAUNCHER_FILE };
 export const name = 'codex';
@@ -39,6 +47,16 @@ export const MATCHER = `^(${SHELL_TOOL}|${PATCH_TOOL})$`;
 export const TIMEOUT = 30;
 export const files = [HOOKS, CONFIG, LAUNCHER_FILE];
 export const dirs = ['.codex'];
+
+const CONFIG_PATH = /(?:^|\/)\.codex\/config\.toml$/i;
+const BELOW_PATH = /(?:^|\/)\.codex\/(?:hooks\.json|ivk-hook\.mjs)$/i;
+/**
+ * The files Codex reads in any folder of the project that can turn its hooks off or wire
+ * hooks of their own: Codex reads the `.codex/` folder of each folder between the project and
+ * the folder a session starts in. The hooks and the guard read and protect them wherever they are.
+ * @param {string} path a project path
+ */
+export const owns = (path) => CONFIG_PATH.test(path) || BELOW_PATH.test(path);
 
 const PRE_TOOL_USE = 'codex pre-tool-use';
 const STOP = 'codex stop';
@@ -90,16 +108,28 @@ export function skillFile(skill, mark) {
 // --- The hook input ---------------------------------------------------------------
 
 /**
- * The project folder of a Codex session: Codex names none, and its `cwd` can be a
- * subfolder. The nearest folder at or above it that holds the hooks file, else `cwd`.
- * @param {string} cwd
+ * Why a folder handed to the hook is not its project folder, or null when it is: an absolute
+ * folder that holds the project folder `ivk/` and a `.codex/hooks.json` with Intent
+ * Verification Kit's entries.
+ * @param {string | undefined} root
+ * @returns {string | null}
  */
-export function projectDir(cwd) {
-  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, HOOKS))) return dir;
-    if (dirname(dir) === dir) return resolve(cwd);
+function notTheProject(root) {
+  if (root === undefined || root === '') return 'it was handed no project folder in IVK_PROJECT_DIR';
+  if (!isAbsolute(root)) return `the project folder it was handed, ${root}, is not an absolute path`;
+  const folder = join(root, PROJECT_FOLDER);
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) return `the folder it was handed, ${root}, holds no ${PROJECT_FOLDER}/ folder`;
+  const hooksFile = parse(existsSync(join(root, HOOKS)) && statSync(join(root, HOOKS)).isFile() ? readFileSync(join(root, HOOKS), 'utf8') : null);
+  if (findEntry(hooksFile, 'PreToolUse', PRE_TOOL_USE_TAIL) === null) {
+    return `the folder it was handed, ${root}, holds no Intent Verification Kit entries in ${HOOKS}`;
   }
+  return null;
 }
+
+/** The refusal of a hook without its project folder. @param {string} why */
+const NO_PROJECT = (why) =>
+  `Refused: Intent Verification Kit's Codex hook cannot use its project folder (${why}), so it cannot tell whether ` +
+  `this call keeps the rules. Run "ivk hooks install" in the project: its Codex entries find the folder and hand it to the hook. ${HOOK_FAILED}`;
 
 /**
  * The file a refusal names for the numbered rules: AGENTS.md, which Codex reads, when it
@@ -179,36 +209,41 @@ function checkPatch(patch, cwd, root, rules) {
 
 /**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
- * rules for is refused.
+ * rules for is refused, and so is a call without its project folder. Every path is judged
+ * against the project folder; the call's `cwd` only resolves a patch's relative paths.
  * @param {{ tool_name?: unknown, tool_input?: unknown, cwd?: unknown, [key: string]: unknown }} input
- * @param {string} [fallback] the folder when the input names none
+ * @param {string | undefined} root the project folder the installed entry found (IVK_PROJECT_DIR)
  * @returns {string | null} the refusal, or null to let the call through
  */
-export function check(input, fallback = process.cwd()) {
+export function check(input, root) {
   const tool = input?.tool_name;
   if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
   if (tool !== SHELL_TOOL && tool !== PATCH_TOOL) return null;
   const args = input.tool_input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
   if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
-  const cwd = typeof input.cwd === 'string' && input.cwd !== '' ? input.cwd : fallback;
-  const root = projectDir(cwd);
-  if (tool === SHELL_TOOL) return checkCommand(args.command, rulesOf(root));
-  return checkPatch(args.command, cwd, root, rulesOf(root));
+  const why = notTheProject(root);
+  if (why !== null || root === undefined) return NO_PROJECT(why ?? 'none');
+  const cwd = typeof input.cwd === 'string' && input.cwd !== '' && isAbsolute(input.cwd) ? input.cwd : root;
+  if (tool === PATCH_TOOL) return checkPatch(args.command, cwd, root, rulesOf(root));
+  // Codex's patch tool run from the shell is judged as the patch it is, or refused where it cannot be.
+  const viaShell = shellPatch(args.command, { commands: simpleCommands, program: commandWords, shells: SHELLS });
+  if (viaShell !== null) return 'error' in viaShell ? unreadable(viaShell.error) : checkPatch(viaShell.patch, cwd, root, rulesOf(root));
+  return checkCommand(args.command, rulesOf(root));
 }
 
 /**
- * PreToolUse: exit 2 with the refusal, or 0. Input it cannot read, and a failure while it
- * decides, are refused: the hook's failure is never why a call goes through.
- * @param {string} text @param {NodeJS.ProcessEnv} _env @param {string} cwd
+ * PreToolUse: exit 2 with the refusal, or 0. Input it cannot read, a missing project folder,
+ * and a failure while it decides, are refused: the hook's failure is never why a call goes through.
+ * @param {string} text @param {NodeJS.ProcessEnv} env
  * @returns {CommandResult}
  */
-function preToolUse(text, _env, cwd) {
+function preToolUse(text, env) {
   const input = parse(text);
   if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
   let refusal;
   try {
-    refusal = check(input, cwd);
+    refusal = check(input, env.IVK_PROJECT_DIR);
   } catch (error) {
     refusal = failedWhileChecking(error);
   }
@@ -216,20 +251,29 @@ function preToolUse(text, _env, cwd) {
 }
 
 /**
- * Stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop` answers: its
- * continue (exit 1) becomes exit 2 with its line, which Codex gives the agent as its next
- * prompt; a stop, or no answer, lets it stop, with nothing on stdout.
- * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
+ * Stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop` answers for the project
+ * folder the entry handed over: its continue (exit 1) becomes exit 2 with its line, which
+ * Codex gives the agent as its next prompt; a stop, no answer, or no project folder lets it
+ * stop, with nothing on stdout.
+ * @param {string} _text @param {NodeJS.ProcessEnv} env
  * @returns {CommandResult}
  */
-function stop(text, env, cwd) {
+function stop(_text, env) {
   const change = env.IVK_CHANGE;
   if (!change) return { exitCode: 0, stdout: '', stderr: '' };
-  const input = parse(text) ?? {};
+  const root = env.IVK_PROJECT_DIR;
+  const why = notTheProject(root);
+  if (why !== null || root === undefined) {
+    return {
+      exitCode: 0,
+      stdout: '',
+      stderr: `Intent Verification Kit's Codex stop hook cannot use its project folder (${why ?? 'none'}), so the agent may stop. Run "ivk hooks install" in the project.`,
+    };
+  }
   // Loaded only here: a PreToolUse call runs before every tool call and needs none of it.
   /** @type {{ runLoop: (opts: { cwd: string, change: string }) => CommandResult }} */
   const { runLoop } = createRequire(import.meta.url)('../../dist/commands/loop.js');
-  const r = runLoop({ cwd: projectDir(typeof input.cwd === 'string' && input.cwd !== '' ? input.cwd : cwd), change });
+  const r = runLoop({ cwd: root, change });
   if (r.exitCode === 1) return { exitCode: 2, stdout: '', stderr: r.stderr || r.stdout };
   return { exitCode: 0, stdout: '', stderr: r.exitCode === 2 ? r.stderr : '' };
 }
@@ -238,14 +282,85 @@ export const events = { 'pre-tool-use': preToolUse, stop };
 
 // --- The hooks file ---------------------------------------------------------------
 
-/** The PreToolUse entry install writes. @param {string} prefix @returns {Json} */
-export function preToolUseEntry(prefix) {
-  return { matcher: MATCHER, hooks: [{ type: 'command', command: `${prefix} ${PRE_TOOL_USE_TAIL}`, timeout: TIMEOUT }] };
+/** What the entry runs by default: the project's launcher, in the folder the entry found. */
+const LAUNCHER_RUN = 'node "$d/.codex/ivk-hook.mjs"';
+
+/** What an entry says when it cannot find the project folder or start the hook. Plain words only: it stands in double quotes in a shell script. */
+const ENTRY_FAILED =
+  'Refused: the Codex hook of Intent Verification Kit cannot find its project folder or cannot start, so it cannot check this call: ' +
+  'the hook is failing, not a rule. Run ivk hooks install in the project, and check the hook with ivk hooks status.';
+const STOP_FAILED =
+  'The Codex stop hook of Intent Verification Kit cannot find its project folder or cannot start, so the agent may stop. ' +
+  'Run ivk hooks install in the project.';
+
+/** A text in single quotes for the shell. @param {string} text */
+const quoted = (text) => `'${text.replaceAll("'", "'\\''")}'`;
+
+/**
+ * The script an entry runs with `sh -c`, POSIX only and with no program but the one it starts:
+ * walk up from the folder Codex runs it in to the nearest folder that holds `ivk/` and
+ * `.codex/hooks.json`, hand it to the hook in IVK_PROJECT_DIR, and run the launcher (or the
+ * `--command` prefix) with the hook's words. The pre-tool-use entry exits 2 whenever it finds
+ * no folder or launcher, or the hook ends with any code but 0 or 2; the stop entry exits 0
+ * then, and keeps 2 (the agent keeps working).
+ * @param {string | null} command the `--command` prefix, or null for the launcher
+ * @param {boolean} pre whether it is the pre-tool-use entry
+ */
+function entryScript(command, pre) {
+  const [code, message] = pre ? ['2', ENTRY_FAILED] : ['0', STOP_FAILED];
+  const failed = `{ echo "${message}" >&2; exit ${code}; }`;
+  const walk =
+    `d=$PWD; while [ ! -d "$d/${PROJECT_FOLDER}" ] || [ ! -f "$d/${HOOKS}" ]; do ` +
+    `if [ -z "$d" ] || [ "$d" = / ]; then ${failed}; fi; d=\${d%/*}; [ -n "$d" ] || d=/; done; `;
+  const launcher = command === null ? `[ -f "$d/${LAUNCHER_FILE}" ] || ${failed}; ` : '';
+  const run = `IVK_PROJECT_DIR="$d" ${command ?? LAUNCHER_RUN} "$@"; s=$?; `;
+  const end = pre
+    ? `[ "$s" = 0 ] || [ "$s" = 2 ] || ${failed}; exit "$s"`
+    : `[ "$s" = 2 ] && exit 2; [ "$s" = 0 ] || echo "${message}" >&2; exit 0`;
+  return walk + launcher + run + end;
 }
 
-/** The Stop entry install writes. @param {string} prefix @returns {Json} */
-export function stopEntry(prefix) {
-  return { hooks: [{ type: 'command', command: `${prefix} ${STOP_TAIL}`, timeout: TIMEOUT }] };
+/** An entry's command before the hook's last words: the wrapper, with `ivk` as the script's `$0`. @param {string | null} command @param {boolean} pre */
+const wrapper = (command, pre) => `sh -c ${quoted(entryScript(command, pre))} ivk`;
+
+/**
+ * What an installed entry's command before the hook's words is: the wrapper of this version
+ * (`command` null for the launcher), or an earlier form (a plain prefix).
+ * @param {string} prefix @param {boolean} pre
+ * @returns {{ wrapped: true, command: string | null } | { wrapped: false }}
+ */
+function formOf(prefix, pre) {
+  if (prefix === wrapper(null, pre)) return { wrapped: true, command: null };
+  const [head, tail] = wrapper('\u0000', pre).split('\u0000');
+  if (prefix.startsWith(head) && prefix.endsWith(tail) && prefix.length > head.length + tail.length) {
+    const command = prefix.slice(head.length, prefix.length - tail.length).replaceAll("'\\''", "'");
+    if (wrapper(command, pre) === prefix) return { wrapped: true, command };
+  }
+  return { wrapped: false };
+}
+
+/**
+ * How an entry runs the CLI, as `hooks status` and the guard compare it: the launcher or the
+ * `--command` prefix inside the wrapper. An earlier form keeps its own prefix, and what install
+ * writes in its place is its upgrade.
+ * @param {string} prefix @param {boolean} pre
+ * @returns {{ prefix: string, command: string | null, earlier: boolean, upgrade?: string }}
+ */
+function runsBy(prefix, pre) {
+  const form = formOf(prefix, pre);
+  if (form.wrapped) return { prefix: form.command ?? LAUNCHER_RUN, command: form.command, earlier: false };
+  const command = prefix === EARLIER_LAUNCHER_COMMAND ? null : prefix;
+  return { prefix, command, earlier: true, upgrade: command ?? LAUNCHER_RUN };
+}
+
+/** The PreToolUse entry install writes. @param {string | null} command the `--command` prefix, or null for the launcher @returns {Json} */
+export function preToolUseEntry(command) {
+  return { matcher: MATCHER, hooks: [{ type: 'command', command: `${wrapper(command, true)} ${PRE_TOOL_USE_TAIL}`, timeout: TIMEOUT }] };
+}
+
+/** The Stop entry install writes. @param {string | null} command @returns {Json} */
+export function stopEntry(command) {
+  return { hooks: [{ type: 'command', command: `${wrapper(command, false)} ${STOP_TAIL}`, timeout: TIMEOUT }] };
 }
 
 /** @param {unknown} command @param {string} tail */
@@ -274,37 +389,92 @@ function findEntry(hooksFile, event, tail) {
   return null;
 }
 
-/** @typedef {{ id: string, event: 'PreToolUse' | 'Stop', tail: string, make: (prefix: string) => Json }} Hook */
+/** @typedef {{ id: string, event: 'PreToolUse' | 'Stop', tail: string, pre: boolean, make: (command: string | null) => Json }} Hook */
 /** @type {Hook[]} */
 const HOOK_LIST = [
-  { id: PRE_TOOL_USE, event: 'PreToolUse', tail: PRE_TOOL_USE_TAIL, make: preToolUseEntry },
-  { id: STOP, event: 'Stop', tail: STOP_TAIL, make: stopEntry },
+  { id: PRE_TOOL_USE, event: 'PreToolUse', tail: PRE_TOOL_USE_TAIL, pre: true, make: preToolUseEntry },
+  { id: STOP, event: 'Stop', tail: STOP_TAIL, pre: false, make: stopEntry },
 ];
 
 /**
- * Its two hooks as the files hold them. Whether `config.toml` turns hooks off is part of
- * each hook's text and state, so turning them off reads as weakening them.
+ * How the project's Codex settings files read: whether any `config.toml` (the project's, or one
+ * in a subfolder, which Codex reads for a session started there) turns hooks off or cannot be
+ * read, and the hooks files and launchers below the project folder.
+ * @param {Record<string, string | null>} texts
+ */
+function settingsOf(texts) {
+  /** @type {'on' | 'off' | 'unreadable'} */
+  let off = 'on';
+  /** @type {string[]} */
+  const unread = [];
+  /** @type {Record<string, string>} */
+  const below = {};
+  for (const [path, text] of Object.entries(texts)) {
+    if (text == null) continue;
+    if (CONFIG_PATH.test(path)) {
+      const reading = readHooks(text);
+      if (reading === 'unreadable') unread.push(path);
+      if (reading === 'unreadable' || (reading === 'off' && off === 'on')) off = reading;
+    } else if (BELOW_PATH.test(path) && path !== HOOKS && path !== LAUNCHER_FILE) below[path] = text;
+  }
+  /** @type {string[]} */
+  const notes = [];
+  if (unread.length > 0) {
+    notes.push(
+      `${unread.join(', ')}: Intent Verification Kit cannot read this text exactly as Codex does, so it counts as turning the ` +
+        'Codex hooks off. Write it in a plain form, a "[features]" table with one key on each line and plain strings, and it can be read.',
+    );
+  }
+  if (Object.keys(below).length > 0) {
+    notes.push(
+      `${Object.keys(below).join(', ')}: a Codex hooks file or launcher below the project folder. Intent Verification Kit's hooks ` +
+        'are installed only at the project folder, and one below it could move it, so it counts as weakening them.',
+    );
+  }
+  return { off, below, note: notes.length > 0 ? notes.join(' ') : undefined };
+}
+
+/**
+ * Its two hooks as the files hold them. Whether a `config.toml` turns hooks off, and any hooks
+ * file or launcher below the project folder, are part of each hook's text and state, so turning
+ * them off, or adding such a file, reads as weakening them.
  * @param {Record<string, string | null>} texts
  */
 export function seen(texts) {
   const hooksFile = parse(texts[HOOKS]);
-  const off = hooksOff(texts[CONFIG]);
-  return HOOK_LIST.map(({ id, event, tail, make }) => {
+  const settings = settingsOf(texts);
+  return HOOK_LIST.map(({ id, event, tail, pre, make }) => {
     const found = findEntry(hooksFile, event, tail);
-    const prefix = found?.prefix ?? null;
+    const runs = found === null ? null : runsBy(found.prefix, pre);
     // Through the launcher, the hook is the entry and the launcher's text together.
-    const launcher = prefix === LAUNCHER_COMMAND ? (texts[LAUNCHER_FILE] ?? null) : undefined;
-    const text = JSON.stringify({ entry: found?.entry ?? null, off, ...(launcher === undefined ? {} : { launcher }) });
-    const fits = found !== null && same(found.entry, make(found.prefix)) && (launcher === undefined || launcher === LAUNCHER);
+    const launcher = runs !== null && runs.command === null ? (texts[LAUNCHER_FILE] ?? null) : undefined;
+    const text = JSON.stringify({
+      entry: found?.entry ?? null,
+      off: settings.off,
+      ...(launcher === undefined ? {} : { launcher }),
+      ...(Object.keys(settings.below).length === 0 ? {} : { below: settings.below }),
+    });
+    const fits =
+      found !== null && runs !== null && !runs.earlier && same(found.entry, make(runs.command)) && (launcher === undefined || launcher === LAUNCHER);
+    const weak = settings.off !== 'on' || Object.keys(settings.below).length > 0;
     /** @type {'current' | 'out of date' | 'missing' | 'disabled'} */
-    const state = found === null ? 'missing' : off ? 'disabled' : fits ? 'current' : 'out of date';
-    return { id, file: HOOKS, state, text, prefix };
+    const state = found === null ? 'missing' : weak ? 'disabled' : fits ? 'current' : 'out of date';
+    return {
+      id,
+      file: HOOKS,
+      state,
+      text,
+      prefix: runs?.prefix ?? null,
+      ...(runs?.upgrade === undefined ? {} : { upgrade: runs.upgrade }),
+      ...(found !== null && settings.note !== undefined ? { note: settings.note } : {}),
+    };
   });
 }
 
 /**
  * Its two entries merged into `.codex/hooks.json`: every key and entry it did not write
- * is kept in order; its own entry, when out of date, is replaced where it is.
+ * is kept in order; its own entry, when out of date or of an earlier form, is replaced where
+ * it is, keeping a `--command` prefix it ran.
  * @param {Record<string, string | null>} texts
  * @param {{ command?: string, defaultCommand: string }} opts
  */
@@ -329,9 +499,12 @@ export function install(texts, opts) {
   }
   const hooks = isObject(hooksFile.hooks) ? hooksFile.hooks : {};
   let changed = false;
-  for (const { id, event, tail, make } of HOOK_LIST) {
+  let usesLauncher = false;
+  for (const { id, event, tail, pre, make } of HOOK_LIST) {
     const found = findEntry(hooksFile, event, tail);
-    const entry = make(opts.command ?? found?.prefix ?? LAUNCHER_COMMAND);
+    const command = opts.command ?? (found === null ? null : runsBy(found.prefix, pre).command);
+    if (command === null) usesLauncher = true;
+    const entry = make(command);
     if (found !== null && same(found.entry, entry)) {
       lines.push({ id, file: HOOKS, action: 'unchanged' });
       continue;
@@ -342,16 +515,17 @@ export function install(texts, opts) {
     hooks[event] = list;
     hooksFile.hooks = hooks;
     changed = true;
-    lines.push({ id, file: HOOKS, action: found === null ? 'added' : 'updated', detail: JSON.stringify(entry) });
+    lines.push({ id, file: HOOKS, action: found === null ? 'added' : 'updated', detail: `runs ${command ?? LAUNCHER_FILE} in the project folder the entry finds` });
   }
   // The launcher the entries run, written whenever one of them uses it.
-  const usesLauncher = HOOK_LIST.some(({ event, tail }) => findEntry(hooksFile, event, tail)?.prefix === LAUNCHER_COMMAND);
   if (usesLauncher && texts[LAUNCHER_FILE] !== LAUNCHER) {
     writes[LAUNCHER_FILE] = LAUNCHER;
     lines.push({ id: 'codex launcher', file: LAUNCHER_FILE, action: texts[LAUNCHER_FILE] == null ? 'added' : 'updated' });
   }
   if (changed) writes[HOOKS] = `${JSON.stringify(hooksFile, null, 2)}\n`;
   if (Object.keys(writes).length > 0) notes.push(TRUST_NOTE);
-  if (hooksOff(texts[CONFIG])) notes.push(`${CONFIG}: note: hooks are turned off by "[features] hooks = false"; install does not change that setting`);
+  const settings = settingsOf(texts);
+  if (settings.off === 'off') notes.push(`${CONFIG}: note: hooks are turned off by "[features] hooks = false"; install does not change that setting`);
+  if (settings.note !== undefined) notes.push(`note: ${settings.note} Install does not change these files.`);
   return { writes, lines, notes, refused };
 }

@@ -619,9 +619,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
     ...(tip === undefined ? [] : weakened(readHookFiles(tip, false), readHookFiles(head, false)).filter((hook) => touchedKind(hook.file))),
   ].filter((hook, i, all) => all.findIndex((h) => h.id === hook.id && h.file === hook.file) === i);
-  for (const { id, file } of weakenedHooks) {
+  for (const { id, file, note } of weakenedHooks) {
     found.push(
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
+        (note === undefined ? '' : `${note} `) +
         'Agents never weaken the hooks; "ivk hooks install" adds or updates them. ' +
           putBack(file, 'or run ivk hooks install to bring the hooks up to date'),
     );
