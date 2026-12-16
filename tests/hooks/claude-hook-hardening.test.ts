@@ -1,7 +1,7 @@
 // claude-hook-hardening: the Claude Code hook and the shared rules read paths, shell words
 // and settings the way Claude Code does, and the unbuilt wrapper protects the same.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -191,6 +191,19 @@ const HOOK_FILE_SPELLINGS = [
   'shopt -s dotglob && rm */settings.json',
   'setopt globdots && rm */settings.json',
   'rm */settings.json',
+  // Groups and operators that a shell option turns into patterns.
+  'rm .claude/@(settings).json',
+  'rm .claude/+(settings).json',
+  'rm .claude/settings.js(on|x)',
+  'rm .claude/^x.json',
+  'rm .claude/settings.json~x',
+  "sed -i 's/a/b/' .claude/settings.js?n",
+  'rm .clau(de|x)/settings.json',
+  'rm .claude/settings.(json|x)',
+  'setopt extendedglob && rm .claude/^x.json',
+  'shopt -s extglob\nrm .claude/@(settings).json',
+  'rm .claude/!(x).json',
+  'rm .github/workflows/ivk-guard<->.yml',
 ];
 
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
@@ -215,6 +228,13 @@ test('claude-hook-hardening: shell spellings', () => {
   expect(check({ tool_name: 'Bash', tool_input: { command: `bash -c "${many}"` }, cwd: root }, root), 'many pattern words, nested').toMatch(/Refused/);
   expect(Date.now() - started, 'time taken').toBeLessThan(6000);
   expect(check({ tool_name: 'Bash', tool_input: { command: 'rm many/*' }, cwd: root }, root), 'one pattern word').toBeNull();
+  // A folder outside the project is not read to expand a word: a hook file is never there, and reading it could outlast the timeout.
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-outside-')));
+  write(outside, Object.fromEntries(Array.from({ length: 21000 }, (_, i) => [`f${i}.log`, ''])));
+  symlinkSync(outside, join(root, 'outside'));
+  expect(check({ tool_name: 'Bash', tool_input: { command: 'rm outside/*.log' }, cwd: root }, root), 'outside, ordinary').toBeNull();
+  expect(check({ tool_name: 'Bash', tool_input: { command: `rm ${outside}/*.log` }, cwd: root }, root), 'outside, absolute').toBeNull();
+  expect(check({ tool_name: 'Bash', tool_input: { command: 'rm outside/*/.claude/settings.json' }, cwd: root }, root), 'outside, back in').toMatch(/Refused/);
   for (const command of NO_FOLDER) expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
   // With the project folder as the working folder, a bare name is no hook file.
   for (const command of NO_FOLDER) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
@@ -232,6 +252,14 @@ const ORDINARY = [
   'rm src/{a,b}.ts',
   'find dist -name "*.map" -delete',
   'find . -name "*.log" -delete',
+  'echo $(date) > out.txt',
+  'rm notes~',
+  'git checkout HEAD^ -- src/x.ts',
+  "sed -i 's/a.*b/c/' src/x.ts",
+  "sed -i -e 's/x*/y/' -e 's|^ *|-|' src/x.ts",
+  "perl -pi -e 's/(a|b)*/c/' src/x.ts",
+  "sed -i '' 's|(x) => (/^y/ ? \"*\" : z)|w|' src/x.ts",
+  "sed -i -e '/^*/d' -e 's/^#//' src/x.ts",
 ];
 
 test('claude-hook-hardening: ordinary commands', () => {

@@ -180,6 +180,14 @@ function decoded(word: string): string {
 function namesConfig(word: string, elsewhere = false, root?: string): boolean {
   const forms = braceWords(word);
   if (word.includes('$')) forms.push(...braceWords(decoded(word)));
+  // The widest a shell option can make the word: zsh's negation and repetition match anything, its exclusion what comes before it.
+  const wide = forms.map((form) =>
+    form
+      .split('/')
+      .map((part) => (part.startsWith('^') ? '*' : part.replace(/#+/g, '*').replace(/(.)~.*$/, '$1')))
+      .join('/'),
+  );
+  forms.push(...wide.filter((form) => !forms.includes(form)));
   return forms.some((form) => namesConfigAs(form, elsewhere, root));
 }
 
@@ -203,16 +211,34 @@ let scan: Scan | null = null;
  * included); null when that cannot be read within the check's budget, so the caller errs
  * toward refusal.
  */
-function expansions(root: string, word: string): string[] | null {
+function expansions(root: string, word: string): { paths: string[]; outside: boolean } | null {
   const budget = scan ?? { names: 0, until: Date.now() + SCAN_MS, folders: new Map<string, string[] | null>() };
   const parts = word.split('/');
   let paths = [word.startsWith('/') ? '/' : root];
+  let outside = false;
+  let realRoot = root;
+  try {
+    realRoot = realpathSync(root);
+  } catch {}
+  /** A folder outside the project is never read: no hook file is there, and a read there could outlast the timeout. */
+  const inProject = (dir: string) => {
+    let real = dir;
+    try {
+      real = realpathSync(dir);
+    } catch {}
+    const rel = relative(realRoot, real);
+    return !rel.startsWith('..') && !isAbsolute(rel);
+  };
   for (const part of parts) {
     if (part === '') continue;
     const next: string[] = [];
     for (const dir of paths) {
       if (!PATTERN.test(part)) {
         next.push(join(dir, part));
+        continue;
+      }
+      if (!inProject(dir)) {
+        outside = true;
         continue;
       }
       let names = budget.folders.get(dir);
@@ -232,7 +258,10 @@ function expansions(root: string, word: string): string[] | null {
     }
     paths = next;
   }
-  return paths.filter((p) => existsSync(p)).map((p) => (word.startsWith('/') ? p : relative(root, p).split(sep).join('/')));
+  return {
+    paths: paths.filter((p) => existsSync(p)).map((p) => (word.startsWith('/') ? p : relative(root, p).split(sep).join('/'))),
+    outside,
+  };
 }
 
 function namesConfigAs(word: string, elsewhere: boolean, root?: string): boolean {
@@ -260,9 +289,11 @@ function namesConfigAs(word: string, elsewhere: boolean, root?: string): boolean
   };
   if (PATTERN.test(w)) {
     // What the word reaches on disk where the hook knows the folder it runs in; a word that reaches nothing stays as written.
-    const reached = root !== undefined && !elsewhere ? expansions(root, w) : null;
-    if (root !== undefined && !elsewhere && reached === null) return true;
-    if (reached !== null && reached.some((path) => namesConfigAs(path, false))) return true;
+    const expanded = root !== undefined && !elsewhere ? expansions(root, w) : null;
+    if (root !== undefined && !elsewhere && expanded === null) return true;
+    if (expanded !== null && expanded.paths.some((path) => namesConfigAs(path, false))) return true;
+    // What the word reaches decides only where every folder it needed was read; otherwise it is also judged by name.
+    const reached = expanded !== null && !expanded.outside ? expanded.paths : null;
     // A pattern that matches nothing reaches the file named as written.
     if (plain()) return true;
     return names.some((name) => {
@@ -488,7 +519,24 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
   }
 }
 
+/**
+ * A command with each glob group attached to a word (`@(…)`, `+(…)`, `(a|b)` and the like,
+ * which a shell option turns into patterns) read as the widest pattern it can be: `*`.
+ */
+function widenGroups(command: string): string {
+  return command
+    .replace(/(?<=[^\s$<>=;&|(`'"])[?*+@!]?\([^()]*\)/g, '*')
+    .replace(/\([^()\s]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
+    // zsh's number range, attached to a word.
+    .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
+}
+
 function checkCommandIn(command: string, opts: RuleOptions, depth: number): string | null {
+  const widened = widenGroups(command);
+  if (widened !== command) {
+    const wide = checkCommandIn(widened, opts, depth);
+    if (wide !== null) return wide;
+  }
   const elsewhere = opts.elsewhere === true || mayWorkElsewhere(command);
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
