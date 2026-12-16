@@ -1,0 +1,141 @@
+// The change review-check (#542): the workflows that set the required status "review" run only
+// the base branch's script, hold one write right, and are documented with the owner's one step.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+import { parse } from 'yaml';
+import { inZone, zonesIn } from '../../src/guard/zones.js';
+import { REPO } from '../helpers/build.js';
+
+const WORKFLOW = '.github/workflows/review.yml';
+const EVENT_WORKFLOW = '.github/workflows/review-event.yml';
+const SCRIPT = 'scripts/review-check.mjs';
+const text = (path: string) => readFileSync(join(REPO, path), 'utf8');
+
+interface Step {
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, unknown>;
+}
+interface Job {
+  'timeout-minutes'?: number;
+  permissions?: unknown;
+  steps: Step[];
+}
+interface Workflow {
+  name: string;
+  on: Record<string, { types?: string[]; workflows?: string[] } | null>;
+  permissions: unknown;
+  concurrency?: { group: string; 'cancel-in-progress': boolean };
+  jobs: Record<string, Job>;
+}
+const workflow = () => parse(text(WORKFLOW)) as Workflow;
+const eventWorkflow = () => parse(text(EVENT_WORKFLOW)) as Workflow;
+const onlyJob = (w: Workflow) => {
+  const jobs = Object.values(w.jobs);
+  expect(jobs).toHaveLength(1);
+  return jobs[0];
+};
+
+test('the review check runs on pushes, reviews, comments and labels', () => {
+  const on = workflow().on;
+  expect(Object.keys(on).sort()).toEqual(['issue_comment', 'pull_request_target', 'workflow_run']);
+  expect(on.pull_request_target!.types).toEqual(expect.arrayContaining(['opened', 'reopened', 'synchronize', 'edited', 'labeled', 'unlabeled']));
+  expect(on.issue_comment!.types).toEqual(expect.arrayContaining(['created', 'edited', 'deleted']));
+  // A review starts the review event workflow; its end starts the check from the base branch.
+  const events = eventWorkflow();
+  expect(on.workflow_run!.workflows).toEqual([events.name]);
+  expect(on.workflow_run!.types).toEqual(['completed']);
+  expect(Object.keys(events.on)).toEqual(['pull_request_review']);
+  expect(events.on.pull_request_review!.types).toEqual(expect.arrayContaining(['submitted', 'edited', 'dismissed']));
+  // Runs for one pull request wait for each other, so the last event's run writes last.
+  expect(workflow().concurrency?.['cancel-in-progress']).toBe(false);
+  expect(workflow().concurrency?.group).toContain('github.event.pull_request.number');
+  expect(workflow().concurrency?.group).toContain('github.event.issue.number');
+});
+
+test('the review check runs only base branch code with one write right', () => {
+  const w = workflow();
+  // No event that takes the workflow from the pull request.
+  for (const event of ['pull_request', 'pull_request_review', 'pull_request_review_comment', 'push', 'workflow_dispatch']) {
+    expect(Object.keys(w.on)).not.toContain(event);
+  }
+  expect(w.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'write' });
+  const job = onlyJob(w);
+  expect(job.permissions).toBeUndefined();
+  const checkouts = job.steps.filter((s) => s.uses?.startsWith('actions/checkout'));
+  expect(checkouts).toHaveLength(1);
+  const checkout = checkouts[0].with ?? {};
+  // The base branch's copy (the default ref of these events), only the script, no credential kept.
+  expect(checkout.ref).toBeUndefined();
+  expect(checkout.repository).toBeUndefined();
+  expect(checkout['persist-credentials']).toBe(false);
+  expect(String(checkout['sparse-checkout']).trim()).toBe(SCRIPT);
+  expect(JSON.stringify(w)).not.toMatch(/head\.sha|head_sha|head\.ref|secrets\./);
+  const runs = job.steps.flatMap((s) => (s.run === undefined ? [] : [s.run.trim()]));
+  expect(runs).toEqual([`node ${SCRIPT}`]);
+  const env = job.steps.find((s) => s.run !== undefined)!.env ?? {};
+  expect(env.GITHUB_TOKEN).toBe('${{ github.token }}');
+  // The script reads only the event and the API, never a file of the pull request.
+  const script = text(SCRIPT);
+  expect(script).not.toMatch(/child_process|from '\.\.\/(dist|src)\//);
+});
+
+test('the review event workflow holds no right', () => {
+  const w = eventWorkflow();
+  expect(w.permissions).toEqual({});
+  const job = onlyJob(w);
+  expect(job.permissions ?? {}).toEqual({});
+  expect(JSON.stringify(w)).not.toContain('secrets.');
+  for (const step of job.steps) {
+    expect(step.uses).toBeUndefined();
+    expect(step.run?.trim()).toMatch(/^echo /);
+    // The review's own text is never put into the shell.
+    expect(step.run).not.toContain('${{');
+  }
+});
+
+test('the review check installs nothing and stops within two minutes', () => {
+  const job = onlyJob(workflow());
+  expect(job['timeout-minutes']).toBeLessThanOrEqual(2);
+  const all = JSON.stringify(job.steps);
+  expect(all).not.toMatch(/\bnpm\b|\bnpx\b|yarn|pnpm|cache/);
+  expect(job.steps.filter((s) => s.run !== undefined)).toHaveLength(1);
+  expect(onlyJob(eventWorkflow())['timeout-minutes']).toBeLessThanOrEqual(1);
+});
+
+test("the review check's files are a zone", () => {
+  const { patterns, issues } = zonesIn(REPO);
+  expect(issues).toEqual([]);
+  for (const path of [WORKFLOW, EVENT_WORKFLOW, SCRIPT]) expect(inZone(patterns, path), path).toBeDefined();
+  expect(patterns).toContain(SCRIPT);
+});
+
+test("the documentation names the owner's one step", () => {
+  const ci = text('docs/ci.md');
+  const section = ci.slice(ci.indexOf('## The review check'));
+  expect(section.startsWith('## The review check')).toBe(true);
+  const flat = section.replace(/\s+/g, ' ');
+  expect(flat).toContain('`Verdict: approved`');
+  expect(flat).toContain('`Verdict: changes requested`');
+  expect(flat).toContain('add `review` as a required status check in the `Main` ruleset');
+  expect(flat).toContain('stops an accidental merge, not a deliberate one');
+  expect(flat).toContain('`owner-step/`');
+  expect(text('README.md')).toContain('docs/ci.md#the-review-check');
+  expect(text('CLAUDE.md').replace(/\s+/g, ' ')).toContain('`review` check');
+});
+
+test('the CLI and its dependencies are untouched by the review check', () => {
+  const pkg = JSON.parse(text('package.json')) as { files: string[]; dependencies: Record<string, string> };
+  expect(Object.keys(pkg.dependencies).sort()).toEqual(['commander', 'yaml']);
+  expect(pkg.files.some((f) => f === 'scripts' || f.startsWith('scripts/'))).toBe(false);
+  const walk = (dir: string): string[] =>
+    readdirSync(join(REPO, dir)).flatMap((name) => {
+      const path = `${dir}/${name}`;
+      return statSync(join(REPO, path)).isDirectory() ? walk(path) : [path];
+    });
+  for (const dir of ['src', 'adapters', 'bin'].filter((d) => existsSync(join(REPO, d)))) {
+    for (const path of walk(dir)) expect(text(path), path).not.toMatch(/review-check|review\.yml|review-event/);
+  }
+});
