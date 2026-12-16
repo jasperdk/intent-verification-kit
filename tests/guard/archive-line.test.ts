@@ -14,6 +14,7 @@ import { guard } from '../../src/guard/guard.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
+import { changeWith, decision } from '../decisions/fixture.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -168,4 +169,23 @@ test('every honest archive passes', () => {
   const r = guard({ base, head, allowOwnerStep: true });
   expect(factFindings(r), r.violations.join('\n')).toEqual([]);
   expect(r.violations).toEqual([]);
+});
+
+// guard-base-ledger: the change a correction names is on the base branch's ledger.
+test('a correction with decisions is worked out with the base ledger', () => {
+  const head = project({
+    ...flow2Files('first', { capability: 'c-first' }),
+    ...changeWith('fix', [decision('Keep it plain')], { capability: 'c-fix', extra: 'corrects: [first]\n' }),
+  });
+  makeVerified(head, 'first');
+  archive(head, 'first');
+  const base = copy(head);
+  makeVerified(head, 'fix');
+  archive(head, 'fix');
+  const line = JSON.parse(readFileSync(join(head, LEDGER), 'utf8').trimEnd().split('\n').at(-1)!) as Record<string, unknown>;
+  expect(line.corrects).toEqual(['first']);
+  expect(Object.keys(line.decisions as object)).toHaveLength(1);
+
+  const r = guard({ base, head, allowOwnerStep: true });
+  expect(r.violations, r.violations.join('\n')).toEqual([]);
 });
