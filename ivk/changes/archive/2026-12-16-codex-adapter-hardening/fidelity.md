@@ -1,6 +1,6 @@
 # Fidelity: codex-adapter-hardening
 
-Verified: run 3 at 2026-12-16T14:29:14.077Z, 65 of 65 checks passed
+Verified: run 4 at 2026-12-16T14:30:28.215Z, 65 of 65 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -125,71 +125,71 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 2029 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 1247 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a tool the rules do not cover passes"` | passed | 0 | 884 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "the recorded session input gets the answers it got"` | passed | 0 | 803 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch gets the answer Claude Code gives for the same file and text"` | passed | 0 | 1248 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "one protected file refuses the whole patch"` | passed | 0 | 843 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a move is judged at both paths"` | passed | 0 | 855 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk leaves in change.yaml decides"` | passed | 0 | 882 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of one patch are judged in order"` | passed | 0 | 963 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File that fits the end only without whitespace is refused"` | passed | 0 | 792 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is placed exactly at the end or not at all"` | passed | 0 | 848 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"` | passed | 0 | 1014 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"` | passed | 0 | 1026 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return leaves the text unknown and refuses where it is needed"` | passed | 0 | 898 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a carriage return in the file or the patch is not placed"` | passed | 0 | 777 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the text the patch leaves"` | passed | 0 | 784 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "patch paths are resolved against the session's folder"` | passed | 0 | 853 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "text around the patch is ignored"` | passed | 0 | 837 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"` | passed | 0 | 846 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only by ignoring whitespace is refused where the text is needed"` | passed | 0 | 988 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "the lines that shape a patch are read exactly"` | passed | 0 | 836 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk that does not fit is refused only where the text is needed"` | passed | 0 | 839 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1384 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a failure while deciding refuses the call"` | passed | 0 | 802 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hook failure reads the same in both adapters"` | passed | 0 | 846 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop keeps the agent working while the loop says continue"` | passed | 0 | 969 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop lets the agent stop and prints nothing on stdout"` | passed | 0 | 1188 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop finds the project from a subfolder"` | passed | 0 | 960 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "install merges both hooks and keeps the rest"` | passed | 0 | 1082 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a second install changes nothing"` | passed | 0 | 1157 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a hooks file that is not an object is left alone"` | passed | 0 | 1356 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "status lists the Codex hooks and their state"` | passed | 0 | 1792 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "the launcher refuses without ivk and lets npm ci through"` | passed | 0 | 1359 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a change that weakens a Codex hook is refused"` | passed | 0 | 1006 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "an edit that keeps the Codex hooks passes"` | passed | 0 | 901 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "the guard reports a weakened Codex hook"` | passed | 0 | 994 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "install tells the person about trust when a Codex hook changes"` | passed | 0 | 1454 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "status says it cannot see trust"` | passed | 0 | 1131 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "skills install writes the Codex skill and status reports it"` | passed | 0 | 1230 ms | 1 |
-| `npx vitest run tests/codex-adapter/session.test.ts -t "the session record shows the four calls and the version"` | passed | 0 | 669 ms | 1 |
-| `npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation names Codex, its version and its limits"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch is judged by the text Codex leaves, hunk by hunk"` | passed | 0 | 838 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk with an empty context leaves the text untold and refuses where it is needed"` | passed | 0 | 1015 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk with an empty context is not placed"` | passed | 0 | 757 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk whose lines occur more than once leaves the text untold and refuses where it is needed"` | passed | 0 | 935 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk is placed only where its lines occur exactly once"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/codex-adapter/patch.test.ts -t "the reader gives Codex's text for every recorded patch it does not leave untold by name"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "the config reader gives Codex's answer or off"` | passed | 0 | 797 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1059 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config Codex reads as off is refused, reported and fails the guard"` | passed | 0 | 3983 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a Codex settings file in a subfolder is guarded as the root's"` | passed | 0 | 902 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "the guard reads the Codex settings files of every folder"` | passed | 0 | 988 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 924 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1330 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 962 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "a hook without its project folder refuses and names hooks install"` | passed | 0 | 1357 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "the same entries work in every clone and below the top of the repository"` | passed | 0 | 2394 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "entries of an earlier form are out of date and install replaces them"` | passed | 0 | 2255 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch sent through the shell gets the answer the same apply_patch gets"` | passed | 0 | 1495 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch the hook cannot take out is refused as a hook failure"` | passed | 0 | 803 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch after anything that could move it is refused as a hook failure"` | passed | 0 | 855 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "the Codex adapter holds no rule and only it names Codex"` | passed | 0 | 820 ms | 1 |
-| `npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests start no Codex and use no network"` | passed | 0 | 677 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 773 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell command gets the answer Claude Code gives"` | passed | 0 | 766 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "pre-tool-use exits 2 on a refusal and 0 otherwise"` | passed | 0 | 1242 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a tool the rules do not cover passes"` | passed | 0 | 797 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "the recorded session input gets the answers it got"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch gets the answer Claude Code gives for the same file and text"` | passed | 0 | 1112 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "one protected file refuses the whole patch"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a move is judged at both paths"` | passed | 0 | 775 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk leaves in change.yaml decides"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of one patch are judged in order"` | passed | 0 | 956 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End of File that fits the end only without whitespace is refused"` | passed | 0 | 1019 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End of File is placed exactly at the end or not at all"` | passed | 0 | 872 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"` | passed | 0 | 881 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"` | passed | 0 | 947 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return leaves the text unknown and refuses where it is needed"` | passed | 0 | 941 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a carriage return in the file or the patch is not placed"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the text the patch leaves"` | passed | 0 | 766 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "patch paths are resolved against the session's folder"` | passed | 0 | 881 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "text around the patch is ignored"` | passed | 0 | 872 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not a patch is refused as a hook failure"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only by ignoring whitespace is refused where the text is needed"` | passed | 0 | 908 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "the lines that shape a patch are read exactly"` | passed | 0 | 841 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk that does not fit is refused only where the text is needed"` | passed | 0 | 863 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "unreadable input is refused as a hook failure"` | passed | 0 | 1473 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a failure while deciding refuses the call"` | passed | 0 | 1652 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hook failure reads the same in both adapters"` | passed | 0 | 1160 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop keeps the agent working while the loop says continue"` | passed | 0 | 1058 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop lets the agent stop and prints nothing on stdout"` | passed | 0 | 1137 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "stop finds the project from a subfolder"` | passed | 0 | 948 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "install merges both hooks and keeps the rest"` | passed | 0 | 957 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a second install changes nothing"` | passed | 0 | 1493 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a hooks file that is not an object is left alone"` | passed | 0 | 1893 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "status lists the Codex hooks and their state"` | passed | 0 | 1880 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "the launcher refuses without ivk and lets npm ci through"` | passed | 0 | 1324 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a change that weakens a Codex hook is refused"` | passed | 0 | 983 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "an edit that keeps the Codex hooks passes"` | passed | 0 | 949 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "the guard reports a weakened Codex hook"` | passed | 0 | 963 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "install tells the person about trust when a Codex hook changes"` | passed | 0 | 1212 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "status says it cannot see trust"` | passed | 0 | 1125 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "skills install writes the Codex skill and status reports it"` | passed | 0 | 1146 ms | 1 |
+| `npx vitest run tests/codex-adapter/session.test.ts -t "the session record shows the four calls and the version"` | passed | 0 | 608 ms | 1 |
+| `npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation names Codex, its version and its limits"` | passed | 0 | 615 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch is judged by the text Codex leaves, hunk by hunk"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk with an empty context leaves the text untold and refuses where it is needed"` | passed | 0 | 846 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk with an empty context is not placed"` | passed | 0 | 822 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk whose lines occur more than once leaves the text untold and refuses where it is needed"` | passed | 0 | 866 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk is placed only where its lines occur exactly once"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/codex-adapter/patch.test.ts -t "the reader gives Codex's text for every recorded patch it does not leave untold by name"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "the config reader gives Codex's answer or off"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1237 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config Codex reads as off is refused, reported and fails the guard"` | passed | 0 | 3912 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a Codex settings file in a subfolder is guarded as the root's"` | passed | 0 | 835 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "the guard reads the Codex settings files of every folder"` | passed | 0 | 918 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 781 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1248 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 879 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "a hook without its project folder refuses and names hooks install"` | passed | 0 | 1281 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "the same entries work in every clone and below the top of the repository"` | passed | 0 | 1896 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "entries of an earlier form are out of date and install replaces them"` | passed | 0 | 2014 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a patch sent through the shell gets the answer the same apply_patch gets"` | passed | 0 | 1288 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch the hook cannot take out is refused as a hook failure"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch after anything that could move it is refused as a hook failure"` | passed | 0 | 797 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "the Codex adapter holds no rule and only it names Codex"` | passed | 0 | 804 ms | 1 |
+| `npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests start no Codex and use no network"` | passed | 0 | 613 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node: the runtime dependencies stay commander and yaml"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 710 ms | 1 |
 
 ## Dropped checks
 
