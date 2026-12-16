@@ -47,6 +47,7 @@ On the `github` route in a git repository with a remote `origin` and without `--
 - WHEN `approve`, `approve --all`, `accept` and `verdict` are run with piped input
 - THEN each exits `2` for the missing terminal, `gh` is never called, and nothing is recorded
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: without a terminal the check does not run"`
+- BASELINE: the terminal check comes first today; the check guards that the new check keeps that order
 
 #### Scenario: Half an identity
 - GIVEN a clone where git has a name and no email
