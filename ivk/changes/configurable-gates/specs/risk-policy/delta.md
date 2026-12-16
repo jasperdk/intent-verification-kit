@@ -107,14 +107,20 @@ Serves: Nobody to hand to, still blocked, An intent without a person
 - CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: instructions without a person"`
 
 ### Criterion: Some steps never go to the policy
-Serves: Some steps are always a person's, A weaker policy needs the owner
-A change that weakens the risk policy or `force_high`, holds a risk statement or a risk below `default_risk` SHALL keep its `intent` gate closed until `ivk approve`, whatever the intent rule; `override` and `verdict` SHALL need a terminal as today; the hook SHALL refuse an edit that weakens the risk policy.
+Serves: Some steps are always a person's, A weaker policy needs the owner, The intent approval is a setting per class
+The intent rule SHALL be read at the governing class: the highest of the change's risk, `default_risk`, the stored risk of every capability it touches and any zone raise. A change that weakens the risk policy or `force_high`, holds a risk statement or a risk below `default_risk` SHALL keep its `intent` gate closed until `ivk approve`, whatever the intent rule; `override` and `verdict` SHALL need a terminal as today; the hook SHALL refuse an edit that weakens the risk policy.
 
 #### Scenario: A change that lowers a risk
 - GIVEN a lights-off project and a change with a risk statement
 - WHEN `gate <change> intent` runs
 - THEN it exits `1` and names `ivk approve`
 - CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: risk statements stay a person's"`
+
+#### Scenario: A lower declared class
+- GIVEN `risk.standard.intent: policy`, `risk.high.intent: person`, and a change with `risk: standard` that touches a capability stored at `high`, or a path in `force_high`
+- WHEN `gate <change> intent` runs, and the guard judges a policy record for it
+- THEN the gate exits `1` naming `ivk approve`, and the guard reports the record
+- CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the governing class decides"`
 
 #### Scenario: The hook
 - GIVEN an edit that sets `risk.high.intent: policy` in `ivk/config.yaml`

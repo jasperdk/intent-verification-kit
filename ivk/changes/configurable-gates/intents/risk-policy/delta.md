@@ -27,7 +27,7 @@ Success is that a project can hand each person step to its policy, per risk clas
 The README and `docs/` list every person step, the setting that hands it to the policy, and the steps no setting hands over.
 
 ### Outcome: The intent approval is a setting per class
-`risk.<class>.intent` is `person` or `policy`. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
+`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk`, the stored risk of every capability it touches and any zone raise. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
 
 ### Outcome: Lights off is possible
 In a lights-off project a change goes from `ivk new` to `ivk archive` with no command answered by a person.
@@ -61,7 +61,7 @@ The guard reports a finding when a pull request makes the risk policy weaker, in
 No setting skips `validate`, the red run, `verify`, the replay or the guard, or opens a gate a failing check keeps closed.
 
 ### Constraint: Some steps are always a person's
-Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`.
+Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class.
 
 ### Constraint: The default is today
 Without an intent rule every command, record and guard result is as before. This repository keeps `person` at every class.
