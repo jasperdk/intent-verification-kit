@@ -181,7 +181,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
-run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates, in
+run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). `owners` in `config.yaml` names the owners' GitHub logins: the guard then counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it, and fails when it cannot find out ([Owners](docs/commands/guard.md#owners-who-may-make-an-owner-step)). A project can replace the templates, in
 `ivk/templates/`, and add rules, in `ivk/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and

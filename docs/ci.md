@@ -79,7 +79,15 @@ judged by the base branch's guard and CLI build, not its own. It also runs when 
 request is `edited`, which is how GitHub reports a new target branch. A pull request from a fork is
 fetched too, after the base branch's packages are installed, and moved outside the judge's
 folder: it is read, never run (see [A pull request from a fork](hooks.md)). The owner step that recorded it
-adds the label when it opens the pull request; only the owner adds it otherwise.
+adds the label when it opens the pull request; only the owner adds it otherwise. A project
+that names its owners (`owners` in `config.yaml`) has the guard check that: the label counts
+only when GitHub says a named owner opened the pull request, added the label and made every
+push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)). For that,
+`ivk hooks install` writes the guard workflow with one more permission, `pull-requests: read`,
+beside `contents: read`, and hands the job's token (`GH_TOKEN`) to the guard step only, which
+runs after the pull request is read and moved out of the judge's folder. The job can still
+write nothing. Without `owners` the workflow is as before. Run `ivk hooks install` again after
+naming owners, in the same owner step or after it.
 
 ## The review check
 

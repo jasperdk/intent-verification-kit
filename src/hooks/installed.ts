@@ -3,6 +3,7 @@ import { chmodSync, type Dirent, existsSync, mkdirSync, readdirSync, readFileSyn
 import { dirname, isAbsolute, join } from 'node:path';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
 import { adapters, chosenAdapters, type HarnessAdapter, type HookState, type SeenHook } from './harness.js';
+import { ownersIn } from '../owners.js';
 
 export { movedCommand };
 
@@ -53,8 +54,14 @@ export const READ_PR_FOLDER = '"$RUNNER_TEMP/ivk-pr"';
  * the base is checked out, its packages installed and its CLI run. The pull request is
  * fetched after that, also from a fork, without credentials, and moved out of the judge's
  * folder; the guard only reads it, by `guard --head`.
+ *
+ * With `owners` (owner-identities: the project names its owners) the job may also read pull
+ * requests, and the guard step alone gets the job's token, to ask GitHub who opened the pull
+ * request, added the label and pushed to it. Without, the text is as before.
  */
-export function workflowText(prefix: string): string {
+export function workflowText(prefix: string, { owners = false }: { owners?: boolean } = {}): string {
+  const readPullRequests = owners ? '\n  pull-requests: read # owner-identities: who opened the pull request, added the label and pushed' : '';
+  const token = owners ? '\n          GH_TOKEN: ${{ github.token }} # read-only: contents and pull requests' : '';
   return `name: Guard
 
 # Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
@@ -69,7 +76,7 @@ on:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
-  contents: read
+  contents: read${readPullRequests}
 
 concurrency:
   group: guard-\${{ github.event.pull_request.number }}
@@ -106,7 +113,7 @@ jobs:
       - name: Intent Verification Kit guard
         env:
           BASE_REF: \${{ github.base_ref }}
-          GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
+          GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}${token}
         run: ${prefix} guard "origin/$BASE_REF" --head ${READ_PR_FOLDER}
 `;
 }
@@ -233,7 +240,10 @@ function seen(files: HookFiles, harnesses: HarnessAdapter[] = adapters()): SeenH
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
+      // With or without the read access owner-identities adds: either is current.
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) =>
+        [false, true].some((owners) => text === workflowText(workflowPrefix(text)!, { owners })),
+      ),
     },
     // Each name is compared with what was there under it: a file under one name cannot
     // stand in for a change to the other. Under its earlier name it is never current.
@@ -398,7 +408,8 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
       lines.push(`${EARLIER_WORKFLOW}: ${opts.dryRun ? 'would remove' : 'removed'} the ${WORKFLOW_ID} under its earlier name (now ${WORKFLOW})`);
       if (!opts.dryRun) rmSync(join(root, EARLIER_WORKFLOW));
     }
-    const text = workflowText(ciPrefix);
+    // Read access to pull requests only where the project names owners (owner-identities).
+    const text = workflowText(ciPrefix, { owners: ownersIn(root).set === true });
     if (workflow === text) lines.push(`${WORKFLOW}: unchanged ${WORKFLOW_ID}`);
     else {
       lines.push(`${WORKFLOW}: ${verb(workflow === null ? 'added' : 'updated')} ${WORKFLOW_ID} (runs "${ciPrefix} guard")`);

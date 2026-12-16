@@ -40,6 +40,10 @@ project exits `2`. The findings:
 - **Q.** the coverage rule was made weaker: `require_intent` no longer `true`, or an
   exempt pattern under `intent_exempt` added or widened, also while the rule is off
   (`ivk/config.yaml: the coverage rule is weaker: …`);
+- **R.** the owners' names (`owners` in `config.yaml`) were added, changed or removed, or
+  a changed value does not read; the same logins in another order or case are no change
+  (`ivk/config.yaml: the names of the owners changed (owners: none -> owner). …`). See
+  [Owners](#owners-who-may-make-an-owner-step);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
   longer requires a section it required, or asks for an acceptance less often, including
   by removing `risk:`. The policies in effect are compared, not the text; the finding
@@ -294,9 +298,49 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `ivk override` writes it;
 - the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
-  owner-event finding **I** and the publish finding **J**, which only the owner's label waives.
+  owner-event finding **I**, the publish finding **J**, the coverage findings **P** and
+  **Q** and the owners finding **R**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it
 would cover is marked `(an owner step's finding: the label "owner-step" covers it)`.
 Nothing an agent can set waives any other finding.
+
+### Owners: who may make an owner step
+
+Anyone who may label a pull request can add `owner-step`, an agent with a GitHub identity
+of its own too. A project that names its owners' GitHub logins under `owners` in
+`ivk/config.yaml` has the guard check who did it. Where the base branch names owners (where
+the branch started and the base branch's tip both name some, only the logins both name),
+the label counts only when GitHub says that:
+
+- a named owner opened the pull request;
+- a named owner added the label last; and
+- no one but a named owner pushed to the pull request's branch from the second the label
+  was added. A push by someone else ends it until a named owner adds the label again.
+
+Logins are compared without regard to case. The names a pull request adds or changes do
+not count for it, and changing them is finding **R**, which only the label covers. The
+first names, on a base branch that names none, pass with the label as it counts today.
+
+When the label does not count, it covers no finding, and one more finding says why: who
+GitHub named for which act, and where the names are set
+(`the label "owner-step" does not count: GitHub says agent-bot added the label, and only a named owner's step counts. The owners are named under owners in ivk/config.yaml on the base branch: owner. …`).
+An owner whom GitHub named correctly but who is missing from the list corrects the names in
+an owner step; after someone else's push the owner reads what was pushed and adds the label
+again.
+
+**Not knowing fails.** The guard asks GitHub with the `gh` program, with the token the
+guard workflow hands it: the issue events of the pull request (who added the label) and the
+repository's activity for its branch (who pushed). Who opened it and the commit judged come
+from the event of the workflow run. When any of that cannot be had (no run event, GitHub
+refusing or not answering, no record of the label, a pull request from another repository,
+no recorded push of the commit judged), or the names on the base branch do not read, the
+label does not count either
+(`the label "owner-step" does not count: the guard could not find out who opened the pull request, added the label and pushed to it (…). …`).
+`ivk hooks install` writes the workflow with the read access this needs where the project
+names owners (see [CI](../ci.md)).
+
+Without `owners` on the base branch, or with an empty list, nothing changes: GitHub is not
+asked and the label counts as before. This helps only where agents work under a GitHub
+identity of their own: under the owner's account, GitHub cannot tell them apart.

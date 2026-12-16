@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { unseen } from '../guard/unseen.js';
+import { askGitHub } from '../guard/github.js';
+import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
 import { oneLine } from '../visible.js';
 import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository, twoNames } from '../guard/move.js';
 import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
@@ -16,6 +18,8 @@ export interface GuardCommandOptions {
   /** The project to check (default: `cwd`): the CI guard workflow names the pull request's checkout, read and never run. */
   head?: string;
   env?: NodeJS.ProcessEnv;
+  /** What GitHub says about the pull request (owner-identities); by default asked with `gh` (`askGitHub`). */
+  github?: () => Asked;
 }
 
 /**
@@ -27,7 +31,10 @@ export interface GuardCommandOptions {
  * Exit `0` ok, `1` findings, `2` when the base cannot be checked out.
  * `GUARD_ALLOW_OWNER_STEP=1` reports the findings an owner step causes as notices; every
  * other finding still fails. The CI guard workflow sets it from the `owner-step` label,
- * which only the owner adds.
+ * which only the owner adds. Where the base branch names owners (`owners` in config.yaml),
+ * the label counts only when GitHub says a named owner opened the pull request, added the
+ * label and made every push after it (owner-identities); otherwise it covers nothing, and
+ * one more finding says why.
  */
 export function runGuard(opts: GuardCommandOptions): CommandResult {
   return usageGuard(() => {
@@ -44,7 +51,9 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     const { root: head, folder: headFolder } = found;
     // No system or user configuration: a filter or other program it defines would start on the
     // pull request's files, and git is the only program the guard starts there (guard-low-points).
-    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+    // Nor the token the workflow hands the guard to ask GitHub (owner-identities).
+    const { GH_TOKEN: _token, GITHUB_TOKEN: _github, ...quiet } = process.env;
+    const gitEnv = { ...quiet, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
     const git = (...args: string[]) => {
       const r = spawnSync('git', args, { cwd: head, encoding: 'utf8', maxBuffer: 1 << 30, env: gitEnv });
       if (r.error || r.status !== 0) throw new Error((r.stderr || r.error?.message || 'git failed').trim());
@@ -135,19 +144,25 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         }
         copy = dirname(judged);
       }
+      // The label counts only from a named owner, where the base branch names owners (owner-identities).
+      const label: Judgement | null =
+        env.GUARD_ALLOW_OWNER_STEP === '1' ? judgeLabel(base, tip, opts.github ?? (() => askGitHub(env, opts.cwd))) : null;
       let result: ReturnType<typeof guard>;
       try {
-        result = guard({ base, head: judged, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1', tip, tracked });
+        result = guard({ base, head: judged, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' && (label === null || label.accepted), tip, tracked });
       } finally {
         if (copy !== null) rmSync(copy, { recursive: true, force: true });
       }
-      const violations = result.violations.map(named);
+      const violations = [...(label !== null && !label.accepted ? [label.finding] : []), ...result.violations.map(named)];
       const notices = result.notices.map(named);
       const ownerStep = result.ownerStep.map(named);
       const closedGates = result.closedGates.map(named);
-      const covered = ` (an owner step's finding: the label "owner-step" covers it)`;
+      const covered =
+        label !== null && !label.accepted
+          ? ` (an owner step's finding: a named owner's label "owner-step" covers it)`
+          : ` (an owner step's finding: the label "owner-step" covers it)`;
       const lines = [
-        ...[...closedGates, ...notices].map((f) => line('notice', f)),
+        ...[...closedGates, ...notices, ...(label?.accepted === true ? [label.notice] : [])].map((f) => line('notice', f)),
         ...violations.map((f) => (ownerStep.includes(f) ? `${f}${covered}` : f)).map((f) => line('error', f)),
       ];
       if (notices.length > 0) {

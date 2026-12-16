@@ -40,6 +40,7 @@ import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
 import { README_PATH, readmeState } from '../readme/render.js';
+import { ownersIn } from '../owners.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -177,6 +178,13 @@ export function intentRuleReports(root: string): FileReport[] {
   return found.length === 0 ? [] : [{ path: 'ivk/config.yaml', risk: null, issues: found }];
 }
 
+/** `owners` (owner-identities): an error for each value that is not a GitHub login. A config that does not read is reported elsewhere. */
+function ownersReport(root: string): Issue[] {
+  const owners = ownersIn(root);
+  if (owners.set === null) return [];
+  return owners.issues.map((message): Issue => ({ level: 'error', code: 'owners-invalid', message }));
+}
+
 /**
  * `ivk/config.yaml` checked as a whole: unknown and not-read keys, the
  * `version`, each read key's value (with the message of the command that reads it)
@@ -195,6 +203,7 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
     ...zoneReports(root).flatMap((report) => report.issues),
     ...intentRuleReports(root).flatMap((report) => report.issues),
+    ...ownersReport(root),
   ];
   const path = 'ivk/config.yaml';
   const hinted = found.map((issue) => hintIssue(root, path, issue));
