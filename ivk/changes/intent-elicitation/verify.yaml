@@ -1,0 +1,250 @@
+runs:
+  - n: 1
+    kind: red
+    commit: f2b83430a4ecb2401c00a41a183394fdfe2d620f
+    clean: true
+    at: 2026-12-16T22:21:11.196Z
+    by: verify
+    intent: 7488d0b09d5e276d76e008938e4d50b3fc0183e71ff406eac093bcced95b2d7c
+    spec: 8714d78a05114cc0f9249ba243d281cf9fc71f9edd4cee146f7ebd599c09660f
+    checks: 18
+    passed: 3
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: capabilities are listed with their README line"'
+        status: failed
+        exit_code: 1
+        duration_ms: 869
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: existing and new capabilities are chosen"'
+        status: failed
+        exit_code: 1
+        duration_ms: 714
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "without a terminal new
+          writes today's template and asks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 977
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the --no-guide option
+          writes today's template"
+        status: passed
+        exit_code: 0
+        duration_ms: 871
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the new page describes capabilities and probes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 708
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit proposes capabilities with reasons"'
+        status: failed
+        exit_code: 1
+        duration_ms: 664
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no capability is named in the output"'
+        status: failed
+        exit_code: 1
+        duration_ms: 783
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: choosing none is named in the output"'
+        status: failed
+        exit_code: 1
+        duration_ms: 652
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a vague word is probed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 666
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: an after-merge outcome is challenged"'
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: probing continues until nothing is added"'
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no probe offers an answer"'
+        status: failed
+        exit_code: 1
+        duration_ms: 698
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit probes contradictions and assumptions"'
+        status: failed
+        exit_code: 1
+        duration_ms: 712
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: /done writes what was answered"'
+        status: failed
+        exit_code: 1
+        duration_ms: 768
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a plain done is an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: depth by risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 690
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the word limit is named"'
+        status: failed
+        exit_code: 1
+        duration_ms: 674
+        tests: 1
+      - command: "npx vitest run tests/intent-elicitation.test.ts -t
+          \"intent-elicitation: elicit shortens only with the person's words\""
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+    items:
+      - capability: guided-intent
+        kind: scenario
+        criterion: The capability is asked for when none is given
+        name: The capabilities are listed
+        class: new
+        hash: 68994228a8e7d6e131cbd06a4978796163b00cff6502b16d8561e0100d451826
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The capability is asked for when none is given
+        name: Existing and new
+        class: new
+        hash: d9fb2cdfe2f351e6dc98cd666cde4b453601666d38cba7a36007e2af8baa63b7
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Without a terminal nothing changes
+        name: A script runs new
+        class: baseline
+        hash: cb5329d15599905ae97f73aaef6634e3e059908e1c3e59d1a77edba8eaa9e689
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Without a terminal nothing changes
+        name: --no-guide
+        class: baseline
+        hash: eb3c76661ead5c2c0c905fb046f4ddbd037600a11bbbfe37c975f7e774ccaf21
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The README describes it
+        name: README
+        class: new
+        hash: f3881603d9597eecd537c37563df923e3d35b7d309403f054e976ea5d1eec3c6
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The agent proposes capabilities with reasons
+        name: What the guide says about capabilities
+        class: new
+        hash: e16b03f2ce89b63a7f7eeceb936712b91d0b26f5e746c55dd54f3d3cdefa0336
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: A change without a capability is named
+        name: A script starts a change without a capability
+        class: new
+        hash: 1afdc68ae75d78816ec403b106534d6221b33b0370e48d15f00cc104bce62591
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: A change without a capability is named
+        name: The person names none
+        class: new
+        hash: 608fba5ec723c343ebedcb08dac132df8242d1871d5333b01b42a1f3053548f0
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Answers are probed
+        name: A vague word is probed
+        class: new
+        hash: 31c5083c56123bd733cf086e1b02a61990cc5902d0354d3b8c5e8e17b581625f
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Answers are probed
+        name: An outcome seen only after the merge is challenged
+        class: new
+        hash: 10c3fcb68af7ac5134167be127e976255b6682397bb88b2224ef0af3d667dc89
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Answers are probed
+        name: Probing goes on while the person adds something
+        class: new
+        hash: fd68cb5b6fab2f4691b6697df51c49f5eb687e36e67af50e9fb5996e9b9033af
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Answers are probed
+        name: No probe offers an answer
+        class: new
+        hash: a2d1b6c0c0e337ef89a95ca24ee92807223693cef8c6d878000c51bd2f3b6844
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The agent probes further
+        name: What the guide says about probing
+        class: new
+        hash: 29976c95e07334e686e6567a51df925d1ea5e4350f801659bd0e904fd68db023
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The dialogue can be cut short
+        name: /done
+        class: new
+        hash: 8308f45be2730b90bf735d9e57e593813d8ab7f42de90630e9e0eb16987335d8
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The dialogue can be cut short
+        name: A plain done is an answer
+        class: baseline
+        hash: 832361a3926069f3fca558429e0b562fff4867163767395b6bde50af3532916f
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: Depth follows the risk
+        name: Three risks
+        class: new
+        hash: e7f3106148603d9249760081918fb834200ec739a12de75490083e13ba708971
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The length is shown before writing
+        name: Too long
+        class: new
+        hash: 7534ecd34c080bb050487c072500e1ff2106e1306099928f562b4668fe8c275e
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The length is shown before writing
+        name: The agent shortens only with the person's words
+        class: new
+        hash: 5992c1a5b724cee58564e764019e12a319c374d3f30a591dc0f3c739e554672d
+        red: true
