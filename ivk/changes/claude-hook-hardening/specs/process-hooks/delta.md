@@ -46,7 +46,7 @@ The installed Claude Code hook entry SHALL name every built-in Claude Code tool 
 
 ### Criterion: Hook files are found in any spelling of a shell word
 Serves: A hook file is named in any spelling
-The shell rules SHALL refuse a command that removes, moves or overwrites a hook file however its words spell the path, SHALL refuse where a word could match a hook file or the hook cannot tell, and SHALL allow commands that touch no hook file as before.
+The shell rules SHALL refuse a command that removes, moves or overwrites a hook file however its words spell the path, SHALL refuse where a word could match a hook file as a pattern, SHALL count a bare hook file name as naming the hook file where the command may work in another folder, and SHALL allow commands that touch no hook file as before.
 
 #### Scenario: Other spellings of a hook file
 - GIVEN the installed hooks
@@ -62,40 +62,58 @@ The shell rules SHALL refuse a command that removes, moves or overwrites a hook 
 
 ### Criterion: Settings Claude Code would not load read as off
 Serves: Claude Code settings it would skip read as turned off
-`ivk hooks status`, the tool-call hook and `ivk guard` SHALL count the installed Claude Code hooks as turned off when the project settings hold a value that makes Claude Code skip the file or its hooks, a hooks setting Claude Code would not run, or a setting that turns hooks off or keeps only managed hooks, and where they cannot tell.
+`ivk hooks status`, the tool-call hook and `ivk guard` SHALL count the installed Claude Code hooks as turned off when the settings file that holds them is not a JSON object, when it holds a value of the wrong kind for a setting whose kind Claude Code checks, a hooks setting or hook entry of a shape Claude Code would not run, or a setting that turns hooks off or keeps only managed hooks with any value other than `false`, and when the local settings file turns hooks off. A setting they do not know SHALL leave the state they read unchanged.
 
 #### Scenario: Settings that keep our entries but would be skipped
-- GIVEN project settings that keep the installed entries unchanged and add one such value
+- GIVEN project settings that keep the installed entries unchanged and add one such value, for each kind of value above
 - WHEN `ivk hooks status` runs, the hook is asked about the edit that writes them, and the guard compares a branch that adds them
 - THEN status reports the hooks as turned off, the hook exits `2`, and the guard reports a finding
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: skipped settings"`
 
+#### Scenario: A setting nobody knows yet
+- GIVEN project settings that keep the installed entries unchanged and add a setting Intent Verification Kit does not know
+- WHEN `ivk hooks status` runs, the hook is asked about the edit that writes it, and the guard compares a branch that adds it
+- THEN status reports the hooks as current, the hook exits `0`, and the guard reports nothing for the hooks
+- CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unknown setting"`
+
 ### Criterion: A second tool-call hook is refused
 Serves: A second tool-call hook cannot change a call after ours
-The Claude Code hook SHALL exit `2` for an edit or a shell command that adds a tool-call hook entry to the project settings beside the installed one, and SHALL allow other edits of those settings as before.
+The Claude Code hook SHALL exit `2` for an edit or a shell command that, in `.claude/settings.json` or `.claude/settings.local.json`, adds a tool-call hook entry beside the installed one, turns on a plugin, or adds a source of plugins, including through Claude Code's own command for plugins at project or local scope. It SHALL allow removing them, and other edits of those settings, as before. `ivk guard` SHALL report none of these.
 
-#### Scenario: Adding a sibling hook
+#### Scenario: Adding a sibling hook or a plugin
 - GIVEN the installed hooks
-- WHEN the hook is asked about an edit that adds another tool-call hook entry to the project settings
-- THEN it exits `2`, and an edit that adds a permission exits `0`
+- WHEN the hook is asked about edits of each settings file that add another tool-call hook entry, turn on a plugin, or add a source of plugins, and about the plugin commands that do the same at project or local scope
+- THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: sibling hook"`
+
+#### Scenario: Other edits of the settings pass
+- GIVEN the installed hooks, another tool-call hook entry and a plugin turned on
+- WHEN the hook is asked about edits that add a permission, remove the other entry and turn the plugin off, and the guard compares a branch that adds a sibling hook
+- THEN each edit exits `0`, and the guard reports nothing for the hooks
+- CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: other settings edits"`
 
 ### Criterion: The unbuilt wrapper reads paths as the hook does
 Serves: Before a build, the same paths are protected
-`scripts/claude-hook.mjs`, with no built code beside it, SHALL exit `2` for an edit of a protected path in every spelling of the criterion "An edit path is read as Claude Code reads it" that it can resolve without the built code.
+`scripts/claude-hook.mjs`, with no built code beside it, SHALL exit `2` for an edit of every path it protects (the project folder and the hook files) in every spelling of the criterion "An edit path is read as Claude Code reads it" and in another letter case on any file system. It SHALL judge every tool the installed matcher names that runs a shell command as it judges `Bash`, and SHALL exit `2` for a shell command that names a hook file in a spelling the criterion "Hook files are found in any spelling of a shell word" refuses.
 
 #### Scenario: Spellings before a build
 - GIVEN a copy of the hook script with no `dist/` beside it
-- WHEN it is asked about edits of the ledger in spellings with surrounding white space and in another letter case
+- WHEN it is asked about edits of each path it protects in each spelling the built hook refuses and in another letter case
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt spellings"`
 
+#### Scenario: Shell tools and hook files before a build
+- GIVEN a copy of the hook script with no `dist/` beside it
+- WHEN it is asked, through each shell tool the installed matcher names, about each shell command the built rules refuse for naming a hook file
+- THEN each exits `2`, and the build commands exit `0`
+- CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt shell"`
+
 ### Criterion: The documentation names what is left
 Serves: The limits say what is left
-`docs/hooks.md` SHALL list under its limits settings outside the project that an agent's edit can reach where its harness lets it, a second hook added in a pull request, and the Windows path forms no test shows, and SHALL list the tools the Claude Code hook checks.
+`docs/hooks.md` SHALL list under its limits settings outside the project that an agent's edit can reach where its harness lets it, a second hook or plugin added in a pull request, a second hook, plugin or extension an agent adds in a harness other than Claude Code, and the Windows path forms no test shows, and SHALL list the tools the Claude Code hook checks. `README.md` SHALL name the same four limits.
 
 #### Scenario: The limits are listed
-- GIVEN `docs/hooks.md`
-- WHEN it is read
-- THEN its limits name each of the three, and its Claude Code section names every tool the installed matcher names
+- GIVEN `docs/hooks.md` and `README.md`
+- WHEN they are read
+- THEN the limits of each name all four, and the Claude Code section of `docs/hooks.md` names every tool the installed matcher names
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: documented limits"`
