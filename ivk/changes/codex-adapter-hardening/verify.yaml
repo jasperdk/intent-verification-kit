@@ -1,0 +1,225 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 75012944b78f6f6b8a7df85f823b14429b2931c8
+    clean: true
+    at: 2026-12-16T13:23:44.372Z
+    by: verify
+    intent: eaba883b3bdba05fb7c89ad467b74015cd1624a48c47d8ef69b2ab6eacfda59a
+    spec: c9b3de3b9279fd68f774144fd28bc1a390ac75d78cf4a3f961647859587e8aec
+    checks: 15
+    passed: 0
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation
+          names Codex, its version and its limits"
+        status: failed
+        exit_code: 1
+        duration_ms: 850
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the config reader
+          gives Codex's answer or off"
+        status: failed
+        exit_code: 1
+        duration_ms: 1874
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: failed
+        exit_code: 1
+        duration_ms: 2035
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config Codex
+          reads as off is refused, reported and fails the guard"
+        status: failed
+        exit_code: 1
+        duration_ms: 6660
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a Codex settings
+          file in a subfolder is guarded as the root's"
+        status: failed
+        exit_code: 1
+        duration_ms: 1891
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the guard reads
+          the Codex settings files of every folder"
+        status: failed
+        exit_code: 1
+        duration_ms: 2248
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: failed
+        exit_code: 1
+        duration_ms: 2221
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: failed
+        exit_code: 1
+        duration_ms: 1923
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: failed
+        exit_code: 1
+        duration_ms: 1928
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "a hook without its
+          project folder refuses and names hooks install"
+        status: failed
+        exit_code: 1
+        duration_ms: 2729
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the same entries
+          work in every clone and below the top of the repository"
+        status: failed
+        exit_code: 1
+        duration_ms: 2410
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "entries of an
+          earlier form are out of date and install replaces them"
+        status: failed
+        exit_code: 1
+        duration_ms: 2617
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch sent
+          through the shell gets the answer the same apply_patch gets"
+        status: failed
+        exit_code: 1
+        duration_ms: 1722
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch the
+          hook cannot take out is refused as a hook failure"
+        status: failed
+        exit_code: 1
+        duration_ms: 1948
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch after
+          anything that could move it is refused as a hook failure"
+        status: failed
+        exit_code: 1
+        duration_ms: 1860
+        tests: 1
+    items:
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The documentation names Codex and its limits
+        name: The pages
+        class: new
+        hash: 2d127628430df6ffd4f1c37f26e10ca72831b5c6648c185f37dfb9ba8ed579d6
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The off switch is read as Codex reads it
+        name: Forms Codex reads
+        class: new
+        hash: f021ae38c10cbb0f7a152939050adf44990f7187d264d8c1ab067abb1799344e
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The off switch is read as Codex reads it
+        name: A valid text the reader does not read
+        class: new
+        hash: bb6f27d25db6429b17022861fa3925ef54c61f3c4e2973e1c0a040d8fd15b95d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The off switch is read as Codex reads it
+        name: The hook, status and the guard
+        class: new
+        hash: 68c2b0838db337e58be8852210d072d1c641881267a445b0d2d01301377cfd1f
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Codex settings files in subfolders are guarded
+        name: Edits through a tool call
+        class: new
+        hash: 5e94a66f0b71033bfbe6dca8196113fbb6872891f664ba90c9a8c069cc65ab68
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: Codex settings files in subfolders are guarded
+        name: The guard
+        class: new
+        hash: 6abf952f5a7ff891f3321c68148c66b57bfc18cc16eac1910ba72d6e560d80ae
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: Files and folders below the project folder
+        class: new
+        hash: 13aeed21d80002ea53b33bcbac14a9351f7e10a88d949051a10634c0f6ef1f32
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: The installed entry from a folder with its own repository
+        class: new
+        hash: 0a092afeb1e934f30c38158d2b124e68b07b9fe3151d5c44026742de70676085
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: The entry fails closed
+        class: new
+        hash: d6d2548f597d5d16a0a007a1d2911e43adde73e631f8f98bfe9a5953a30a5bc9
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: Without the folder, or a folder that is not the project
+        class: new
+        hash: b7c05368c23d358fce41190d1fcd821fa0881e03b1e3eaf1e7e1ba8e13ca13ae
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: Every clone and a project below the top of its repository
+        class: new
+        hash: 17e0e5e51f31f4e3ed0c96a420372792af591b7b2bfc65f7c5c9b6c63731a38d
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: The project folder is the entry's, and the entry fails closed
+        name: Entries of an earlier form
+        class: new
+        hash: ff6abb560e9c691f645672cd1b36f37f25c87f020dc8a56dc18f28daa0bdc146
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch sent through the shell is judged as a patch
+        name: Under each name and in each form
+        class: new
+        hash: af1547571d37fa4d43ba09e8f1c8ba3cc8907e1d067ff2bd333a27ee74968543
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch sent through the shell is judged as a patch
+        name: A patch it cannot take out
+        class: new
+        hash: 87ac2344bf1b03483b7e363e9246f90fa90d8863a3e1f9854b26e16e751443d5
+        red: true
+      - capability: codex-adapter
+        kind: scenario
+        criterion: A patch sent through the shell is judged as a patch
+        name: Something that could move the patch tool
+        class: new
+        hash: b9b0076416706760f89c28202bef091b2e8f59bcaf5591520805b88a11c46480
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: The Codex entry finds the project itself and fails closed
+        class: decision
+        hash: 08fd3cbc495ad19596aa3a5f92d1dd627830987712df1f9b45c33f69ef4d5180
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: A Codex config the reader cannot read counts as off
+        class: decision
+        hash: 66ebe09e9dd45cba484b67442b721f7547c8a62d76e37ac6b614df2eb6a86808
+        red: true
