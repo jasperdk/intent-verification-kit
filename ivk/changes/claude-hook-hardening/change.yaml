@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["process-hooks"]
-approvals: []
+corrects: [ "process-hooks" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T20:41:43.663Z, digest: 3573ebf5a6c99cda2a07c79c7391659191da7c3dac29e44315380fd5efadcbc7, base: d9ab2c7a7e041490e8bf58670b508110fdb9e1003846a579e6a2c6d15444e0fb, bound: { 'process-hooks: Outcome "A file edit is judged at the file the harness writes"': null, 'process-hooks: Outcome "A protected file is the same file in any letter case"': null, 'process-hooks: Outcome "Every Claude Code tool that runs a shell command is checked"': null, 'process-hooks: Outcome "A hook file is named in any spelling"': null, 'process-hooks: Outcome "Claude Code settings it would skip read as turned off"': null, 'process-hooks: Outcome "A second tool-call hook cannot change a call after ours"': null, 'process-hooks: Outcome "Before a build, the same paths are protected"': null, 'process-hooks: Outcome "The limits say what is left"': null }, bound_ids: {} } ]
