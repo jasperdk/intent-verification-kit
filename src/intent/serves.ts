@@ -35,6 +35,13 @@ export function splitServes(line: string): string[] {
     .filter((name) => name !== '');
 }
 
+/** A part as an id of the capability `scope`: `O3` as it is, `<scope>#O3` without its capability; null for another capability's. */
+function localId(text: string, scope: string | undefined): string | null {
+  const full = /^([^#\s]+)#(\S+)$/.exec(text.trim());
+  if (full === null) return text.trim();
+  return scope !== undefined && full[1].toLowerCase() === scope.toLowerCase() ? full[2] : null;
+}
+
 /** A name compared case-insensitively, whitespace collapsed and ignored around commas. */
 const key = (name: string) =>
   name
@@ -49,9 +56,11 @@ const key = (name: string) =>
  * their commas is a name of the intent becomes that name, as the intent writes it; a
  * part that starts no such run is a name on its own, trimmed. A name in double quotes
  * is one name. Without comma names in `names` this is `splitServes`. A part that is an id
- * in `ids` (an outcome's or a constraint's, `item-states`) is the name it maps to. Pure.
+ * in `ids` (an outcome's or a constraint's, `item-states`) is the name it maps to; written in
+ * full (`<capability>#O3`) only when its capability is `scope`, the capability of `ids`. A full
+ * id of another capability is a name on its own, which names no item (item-states-hardening). Pure.
  */
-export function servedNames(line: string, names: string[], ids?: ReadonlyMap<string, string>): string[] {
+export function servedNames(line: string, names: string[], ids?: ReadonlyMap<string, string>, scope?: string): string[] {
   const known = new Map<string, string>();
   for (const name of names) if (!known.has(key(name))) known.set(key(name), name);
   const parts = partsOf(line);
@@ -59,7 +68,7 @@ export function servedNames(line: string, names: string[], ids?: ReadonlyMap<str
   let i = 0;
   while (i < parts.length) {
     // An item named by its id (`item-states`): `O3`, or `<capability>#O3`.
-    const byId = parts[i].quoted ? undefined : ids?.get(parts[i].text.trim().replace(/^[^#\s]+#/, ''));
+    const byId = parts[i].quoted ? undefined : ids?.get(localId(parts[i].text, scope) ?? '');
     if (byId !== undefined) {
       out.push(byId);
       i++;
