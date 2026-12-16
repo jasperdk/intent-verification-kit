@@ -40,6 +40,15 @@
         "remove": { "type": ["array", "null"], "items": { "type": "string", "pattern": "\\S" } }
       }
     },
+    "items": {
+      "description": "Flow 2: the outcomes and constraints this change supersedes and removes (item-states), as <capability>#<id>. Approved with the change.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "supersede": { "type": ["array", "null"], "items": { "type": "string", "pattern": "\\S" } },
+        "remove": { "type": ["array", "null"], "items": { "type": "string", "pattern": "\\S" } }
+      }
+    },
     "risk_statements": {
       "description": "Flow 2: the stored risks this change sets, approved with it (stored-risk). to is no higher than from.",
       "type": ["array", "null"],
