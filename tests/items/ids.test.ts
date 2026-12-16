@@ -81,3 +81,34 @@ test('a new item never gets the id of an ended one', () => {
   expect(lineOf(out, 'Outcome: Third')).toContain('[O3, active]');
   expect(lineOf(out, 'Criterion: Third works')).toContain('[R3, active]');
 });
+
+// item-states-hardening (#521): a Serves line names only its own capability's items.
+const servesIn = (serves: string) =>
+  project({
+    ...canonical('a'),
+    ...change('c1', {
+      capability: 'a',
+      spec: specDelta(
+        `## MODIFIED Criteria\n\n### Criterion: Second works\nServes: ${serves}\nIt SHALL do the second, better.\n\n#### Scenario: S2\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: \`check-2\`\n`,
+      ).replace('# Spec delta: cap', '# Spec delta: a'),
+    }),
+  });
+
+test("Serves with another capability's id is reported, not read as a local item", () => {
+  const root = servesIn('b#O2');
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode, r.stdout).toBe(1);
+  const reported = r.stdout.split('\n').filter((l) => l.includes('b#O2'));
+  expect(reported.length, r.stdout).toBeGreaterThan(0);
+  // The line of the Serves: in the spec delta, line 7.
+  expect(reported.join('\n')).toMatch(/:7\b|line 7/);
+  expect(lineOf(show(root, 'c1'), 'Criterion: Second works')).not.toContain('→ Second');
+});
+
+test("Serves with the own capability's id serves that item", () => {
+  const root = servesIn('a#O2');
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode, r.stdout).toBe(0);
+  expect(r.stdout).not.toContain('a#O2');
+  expect(lineOf(show(root, 'c1'), 'Criterion: Second works')).toContain('→ Second');
+});
