@@ -68,13 +68,19 @@ Serves: The agent also probes what a list cannot, Answers are probed
 
 ### Criterion: The dialogue can be cut short
 Serves: The person can cut it short
-An empty answer to a probe SHALL end the probing of that item, and the answer `done` SHALL end the dialogue and write the file from the answers given so far.
+An empty answer to a probe SHALL end the probing of that item, an answer of only `/done` SHALL end the dialogue and write the file from the answers given so far, and any other answer, a plain "done" included, SHALL be an answer.
 
-#### Scenario: done
+#### Scenario: /done
 - GIVEN the dialogue after the Intent has been answered
-- WHEN the person answers `done`
+- WHEN the person answers `/done`
 - THEN `intent.md` holds the Intent answer and every other element as in the template, and nothing more is asked
-- CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: done writes what was answered"`
+- CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: /done writes what was answered"`
+
+#### Scenario: A plain done is an answer
+- GIVEN the dialogue at the question for Out of Scope
+- WHEN the person answers "done"
+- THEN "done" is written under Out of Scope and the dialogue goes on
+- CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: a plain done is an answer"`
 
 ### Criterion: Depth follows the risk
 Serves: Depth follows the risk
@@ -156,10 +162,10 @@ The dialogue SHALL run only when standard input and standard output are both a t
 
 ### Criterion: The README describes it
 Serves: The README says how
-The page of `ivk new` (`docs/commands/new.md`), linked from `README.md`, SHALL describe choosing capabilities, the guided dialogue, its probes and their depth by risk, `done`, `--no-guide`, empty answers, Ctrl+C and `instructions elicit`.
+The page of `ivk new` (`docs/commands/new.md`), linked from `README.md`, SHALL describe choosing capabilities, the guided dialogue, its probes and their depth by risk, `/done`, `--no-guide`, empty answers, Ctrl+C and `instructions elicit`.
 
 #### Scenario: README
 - GIVEN `docs/commands/new.md`
 - WHEN it is read
-- THEN it names choosing capabilities, probes, depth by risk, `done`, `--no-guide`, Ctrl+C, empty answers and `instructions elicit`
+- THEN it names choosing capabilities, probes, depth by risk, `/done`, `--no-guide`, Ctrl+C, empty answers and `instructions elicit`
 - CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the new page describes capabilities and probes"`
