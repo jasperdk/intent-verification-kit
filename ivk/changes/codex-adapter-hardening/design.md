@@ -47,7 +47,10 @@ hooks page is extended. No rule moves into the adapter and no rule names Codex.
 - `adapters/codex/launcher.mjs`: the launcher passes `IVK_PROJECT_DIR`.
 - `adapters/codex/patch.mjs`: the here-document and argument extraction is shared with the shell
   branch.
-- `docs/hooks.md`, `docs/commands/hook.md`, `docs/commands/hooks.md`: the variable, `--command`,
+- `src/commands/hooks.ts`: the project's path inside its repository, given to the Codex
+  adapter's `install` for its default prefix, if the adapter cannot work it out itself.
+- `docs/hooks.md`, `docs/commands/hook.md`, `docs/commands/hooks.md`: the variable, the default
+  entry for a project below the top of its repository (no `--command` needed any more), `--command`,
   the new limits (code-running tools, a nested repository, the patch tool under another harness).
 - `tests/codex-adapter/`: the new scenarios, red first.
 
@@ -55,9 +58,21 @@ hooks page is extended. No rule moves into the adapter and no rule names Codex.
 
 ### Decision: The Codex hook gets its project folder from the launcher
 Applies to: project
-Chosen: the launcher passes the folder that holds its `.codex/` in `IVK_PROJECT_DIR`; a hook
-installed with `--command` must set the variable itself, and `hooks install --command` says so.
-Without it the hook fails closed.
+Chosen: the launcher passes the folder that holds its `.codex/` in `IVK_PROJECT_DIR`. Install's
+default entry runs the project's own launcher by its path inside the repository, from the
+repository's top folder: `node "$(git rev-parse --show-toplevel)/.codex/ivk-hook.mjs"` at the
+top, and for a project in `app/`, `node "$(git rev-parse --show-toplevel)/app/.codex/ivk-hook.mjs"`.
+The path is relative to the repository, so the entry works in every clone, and a subfolder
+project needs no `--command`. A prefix counts as running a launcher when it is
+`node "<…>/.codex/ivk-hook.mjs"`; install writes the launcher for it and `seen()` compares the
+launcher's text, as for the default. A `--command` that runs no launcher must set the variable
+itself, for example `IVK_PROJECT_DIR="$(git rev-parse --show-toplevel)/app" npx --no-install ivk`.
+An installed entry whose prefix does neither is how an install from before this change looks:
+`seen()` reads it as out of date and `hooks status` prints the default form; `hooks install`
+replaces it (a third exception to "an installed prefix is kept", since that prefix can only fail
+closed now), and prints Codex's trust note because the entry changed. `hooks install --command`
+with such a prefix writes nothing, exits `2` and prints both forms. Without the variable the hook
+fails closed, and its refusal names `ivk hooks install`, which now fixes it.
 Reason: the launcher's own location cannot be moved by a file below the project folder, and a
 second launcher below the root is refused; the `cwd` Codex sends, a git work tree or the nearest
 `ivk/` can each be moved from a subfolder.
@@ -66,6 +81,7 @@ nearest folder that holds `ivk/` (a subfolder `ivk/` moves it); refusing nested 
 `ivk/` folders in the shell rules (a long list of commands, and a program the agent runs is not
 seen); recording what Codex sends as `cwd` (it would hold for one Codex version only).
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"`
+- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a command that hands no project folder is out of date, replaced, and refused at install"`
 
 ### Decision: A Codex config the reader cannot read counts as off
 Applies to: project

@@ -58,6 +58,14 @@ from the `cwd` of a call. A pre-tool-use hook run without that folder SHALL refu
 each command and patch as a hook failure whose message names `ivk hooks install`; a stop hook run
 without it SHALL let the agent stop, saying why. `ivk hooks install` SHALL write a launcher that
 hands the folder over, and `ivk hooks status` SHALL report an earlier launcher as out of date.
+For a project that is not at the top of its repository, `ivk hooks install` SHALL by default
+write entries that run the project's own launcher by its path inside the repository, from the
+repository's top folder, so the same entries work in every clone. An installed Codex entry whose
+command neither runs a launcher nor sets `IVK_PROJECT_DIR` SHALL read as out of date in
+`ivk hooks status`, which SHALL print the form to use; `ivk hooks install` SHALL replace it with
+the launcher entry and say that Codex asks for trust again. `ivk hooks install --command` with a
+command that does neither SHALL leave the hooks file unchanged and exit `2`, printing the form to
+use.
 
 #### Scenario: Files and folders below the project folder
 - GIVEN a project with the Codex hooks installed, and a subfolder that holds a `.codex/hooks.json`, a git repository of its own and an `ivk/` folder
@@ -82,6 +90,18 @@ hands the folder over, and `ivk hooks status` SHALL report an earlier launcher a
 - WHEN `ivk hooks status` runs, and then `ivk hooks install`
 - THEN status reports the launcher as out of date, and install writes the launcher that hands the folder over, without changing `.codex/hooks.json`
 - CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "an earlier launcher is out of date and install replaces it"`
+
+#### Scenario: A project below the top of its repository
+- GIVEN a repository whose project folder is a subfolder `app/`, and a second clone of it at another path
+- WHEN `ivk hooks install` runs in `app/` with no `--command`, and in each clone the installed pre-tool-use hook runs for a patch that writes the ledger, with Codex's `cwd` in `app/` and in a folder below it
+- THEN the entries run `node "$(git rev-parse --show-toplevel)/app/.codex/ivk-hook.mjs"`, the launcher hands the hook `app/` as its project folder, and the patch is refused naming the ledger in both clones
+- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a project below the top of its repository gets entries that work in every clone"`
+
+#### Scenario: An installed command that hands no folder
+- GIVEN a project whose Codex entries were installed with a `--command` that neither runs a launcher nor sets `IVK_PROJECT_DIR`
+- WHEN `ivk hooks status` runs, then `ivk hooks install`, and then `ivk hooks install --command` with such a command
+- THEN status reports the Codex hooks as out of date and prints the form to use; install replaces both entries with the launcher entries and says Codex asks for trust again; and the last install leaves the hooks file unchanged, exits `2` and prints the form to use
+- CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a command that hands no project folder is out of date, replaced, and refused at install"`
 
 ### Criterion: A patch sent through the shell is judged as a patch
 Serves: A patch is judged however it is sent, A patch is judged by what it leaves
