@@ -4,9 +4,12 @@
 // under `.pi/extensions/` (`isEnabledByOverrides` in its package manager): `!<glob>` excludes,
 // `+<path>` force-includes, `-<path>` force-excludes; plain entries add extensions and drop none.
 // A glob is matched against the path relative to `.pi/`, the file name and the absolute path.
-// Where this reader cannot tell, it errs toward "off", never toward "on".
+// Each entry is first normalised as Pi does (`normalizePath`: `~` and file URLs), and a glob is
+// also read with its repeated separators and `.` and `..` segments folded, as minimatch reads
+// them. Where this reader cannot tell, it errs toward "off", never toward "on".
 
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, posix as posixPath } from 'node:path';
+import { normalizePiPath } from './paths.mjs';
 
 /** The extension file under `.pi/`, as Pi's settings name it. */
 export const EXTENSION_REL = 'extensions/ivk.js';
@@ -54,10 +57,26 @@ function globMatches(glob, names) {
   return re === null || names.some((name) => re.test(name));
 }
 
-/** Whether an exact path names the extension. @param {string} path @param {string[]} names */
+/** An entry as Pi normalises it before matching, or null when Pi's normalisation cannot read it. @param {string} entry */
+function normalised(entry) {
+  try {
+    return posix(normalizePiPath(entry));
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a glob, as Pi normalises and minimatch reads it, matches. @param {string} entry @param {string[]} names */
+function globNames(entry, names) {
+  const glob = normalised(entry);
+  if (glob === null) return true;
+  return globMatches(glob, names) || globMatches(posixPath.normalize(glob), names);
+}
+
+/** Whether an exact path names the extension: Pi drops a leading `./`, then normalises. @param {string} path @param {string[]} names */
 function exactMatches(path, names) {
-  const p = posix(path.startsWith('./') || path.startsWith('.\\') ? path.slice(2) : path);
-  return names.includes(p);
+  const p = normalised(path.startsWith('./') || path.startsWith('.\\') ? path.slice(2) : path);
+  return p === null || names.includes(p);
 }
 
 /**
@@ -80,10 +99,14 @@ export function turnedOff(text, root) {
   if (root) names.push(posix(join(root, '.pi', EXTENSION_REL)));
   const exactNames = root ? [EXTENSION_REL, posix(join(root, '.pi', EXTENSION_REL))] : [EXTENSION_REL];
   // Without the project folder an absolute pattern cannot be compared: it counts as naming the extension when it turns something off.
-  const unknown = (/** @type {string} */ p) => !root && (isAbsolute(p) || p.startsWith('~'));
+  const unknown = (/** @type {string} */ p) => {
+    if (root) return false;
+    const n = normalised(p);
+    return n === null || isAbsolute(n) || isAbsolute(p) || p.startsWith('~');
+  };
   let on = true;
-  if (entries.some((e) => e.startsWith('!') && (unknown(e.slice(1)) || globMatches(e.slice(1), names)))) on = false;
-  if (entries.some((e) => e.startsWith('+') && exactMatches(e.slice(1), exactNames))) on = true;
+  if (entries.some((e) => e.startsWith('!') && (unknown(e.slice(1)) || globNames(e.slice(1), names)))) on = false;
+  if (entries.some((e) => e.startsWith('+') && normalised(e.slice(1)) !== null && exactMatches(e.slice(1), exactNames))) on = true;
   if (entries.some((e) => e.startsWith('-') && (unknown(e.slice(1)) || exactMatches(e.slice(1), exactNames)))) on = false;
   return !on;
 }

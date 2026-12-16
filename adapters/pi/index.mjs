@@ -11,13 +11,13 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
 import { EXTENSION_DEFAULT, EXTENSION_FILE, EXTENSION_MARK, extensionText } from './extension.mjs';
+import { resolvePiPath } from './paths.mjs';
 import { turnedOff } from './settings.mjs';
 
 export const name = 'pi';
@@ -82,18 +82,6 @@ export function skillFile(skill, mark) {
 }
 
 // --- The tool call ------------------------------------------------------------------
-
-/** Unicode spaces Pi turns into plain ones in a path. */
-const UNICODE_SPACES = /[  -   　]/g;
-
-/** A path as Pi's tools resolve it: a leading `@` dropped, `~` expanded, against the working folder. @param {string} path @param {string} base */
-function piPath(path, base) {
-  let p = path.replace(UNICODE_SPACES, ' ');
-  if (p.startsWith('@')) p = p.slice(1);
-  if (p === '~') p = homedir();
-  else if (p.startsWith('~/')) p = resolve(homedir(), p.slice(2));
-  return isAbsolute(p) ? p : resolve(base, p);
-}
 
 /** @param {string} text */
 const toLF = (text) => text.replace(/\r\n?/g, '\n');
@@ -168,7 +156,12 @@ export function check(call, root) {
   }
   if (typeof args.path !== 'string' || args.path === '') return unreadable(`the ${tool} call names no file`);
   const base = typeof call.cwd === 'string' && call.cwd !== '' ? call.cwd : root;
-  const abs = piPath(args.path, base);
+  let abs;
+  try {
+    abs = resolvePiPath(args.path, base);
+  } catch {
+    return unreadable(`it cannot resolve the path of this ${tool} call as Pi does: ${args.path}`);
+  }
   if (tool === 'write') {
     if (typeof args.content !== 'string') return unreadable('the write call has no content');
     return checkWrite(root, abs, args.content, rules);
