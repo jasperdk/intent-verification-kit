@@ -1,0 +1,52 @@
+name: Review
+
+# The required status "review" (change review-check, docs/ci.md#the-review-check). It passes
+# only when the latest review verdict on the pull request ("Verdict: approved" or
+# "Verdict: changes requested" as the first line, from an account with write access) names the
+# head commit and says approved. An owner step's pull request (label owner-step on a branch
+# owner-step/...) passes without one.
+#
+# Every event here takes this workflow from the base branch, and the job checks out only the
+# base branch's script: no code of the pull request runs, and it is never checked out. A review
+# reaches this workflow through "Review event" (review-event.yml), which holds no right.
+#
+# The limit: verdicts are posted from the owner's account, whose token agents also use, so this
+# stops an accidental merge, not a deliberate one. Make "review" a required status check.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_run:
+    workflows: [Review event]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+# One run per pull request at a time, never cancelled: the last event's run writes last.
+concurrency:
+  group: review-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    if: ${{ github.event_name != 'issue_comment' || github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check out the base branch's script (nothing of the pull request)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/review-check.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Decide and set the status "review" on the head commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/review-check.mjs

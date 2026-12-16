@@ -1,0 +1,9 @@
+id: "public-repo-policy"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-16"
+approvals: []

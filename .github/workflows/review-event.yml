@@ -1,0 +1,18 @@
+name: Review event
+
+# A review starts the required status "review" (review.yml) through this workflow's end.
+# GitHub runs pull_request_review with the pull request's own copy of a workflow, so this one
+# holds no right, names no secret and runs nothing but a message; review.yml, from the base
+# branch, reads the reviews itself (change review-check, docs/ci.md#the-review-check).
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "A review was posted; the workflow Review decides the status review from the base branch."

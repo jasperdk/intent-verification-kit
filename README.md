@@ -24,7 +24,7 @@ Its command is `ivk`, and a project keeps its files in `ivk/`.
 - [Library](docs/library.md): what is public, the functions and the JSON Schemas.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
-- [CI](docs/ci.md), [Development](docs/development.md): what CI runs, the guard workflow, tests, task issues and the evals.
+- [CI](docs/ci.md), [Development](docs/development.md): what CI runs, the guard workflow, this repository's [review check](docs/ci.md#the-review-check), tests, task issues and the evals.
 - [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): how to read what the workflow before this one recorded, and planned features.
 
 [docs/README.md](docs/README.md) lists every page. See also the
