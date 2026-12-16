@@ -112,6 +112,7 @@ With the coverage rule off, and with no `force_high`, an empty one, or a pull re
 - GIVEN projects without the coverage rule, with no `force_high`, with `force_high:` empty and with `[]`, and a pull request that changes source files
 - WHEN the guard and `validate` run
 - THEN neither reports anything new
+- BASELINE: without the coverage rule this is what the guard and validate do today; only the wording says the rule is off
 - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"`
 - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"`
 
@@ -119,6 +120,7 @@ With the coverage rule off, and with no `force_high`, an empty one, or a pull re
 - GIVEN a project with zones, without the coverage rule, and a pull request that touches only other files
 - WHEN the guard compares base and head
 - THEN there is no finding
+- BASELINE: without the coverage rule this is what the guard does today; only the wording says the rule is off
 - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"`
 
 #### Scenario: Archived before the zones

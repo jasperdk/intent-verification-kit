@@ -335,7 +335,9 @@ from the README's install steps reaches only your own machine, not CI.
   unchecked; a plugin that loads and fails while checking rejects the call.
 - **The hooks do not hold back product code while the intent gate is closed.** They refuse
   edits of protected files only. Rule 3 in `AGENTS.md` asks the agent to check the gate before it
-  builds; nothing checks that it did, except the guard for a path in a `force_high` zone.
+  builds; nothing checks that it did, except the guard for a path in a `force_high` zone, and
+  for every path outside `ivk/` when the project switches on the
+  [coverage rule](workflow.md#coverage-no-work-without-an-intent) (`require_intent`).
 - **The choice covers what is installed, not who runs.** `harnesses` decides which hooks are
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.

@@ -157,7 +157,8 @@ force_high:
 Good zones are security and compliance paths, and the code that enforces your own
 process. Keep the list short: a zone makes every change that touches it `high`, and a
 list that covers most of the code brings back the uniform review that risk classes
-exist to remove. Outside the zones nothing changes, and nobody is asked anything new.
+exist to remove. Outside the zones nothing changes, and nobody is asked anything new,
+unless the project switches on the [coverage rule](#coverage-no-work-without-an-intent).
 
 A pattern is a path relative to the project root, with `/` between segments:
 
@@ -203,6 +204,53 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
 Only the owner's label `owner-step` turns these findings into notices. No option,
 environment variable or file an agent can set waives them. Changes archived before a
 zone existed are never reported: the guard looks only at what a pull request changes.
+
+## Coverage: no work without an intent
+
+The zones hold back only the paths they name. A project where agents work unattended can
+ask for more: that no file outside `ivk/` changes unless a change with an approved intent
+is behind the pull request, at any risk class. It switches this **coverage rule** on in
+`config.yaml`, and names the paths it leaves out:
+
+```yaml
+require_intent: true
+intent_exempt:
+  - "docs/**"
+  - "README.md"
+```
+
+`require_intent` is `true` or `false`; without it the rule is off and nothing changes.
+`intent_exempt` is a list of patterns in the syntax of the zones; without it nothing but
+`ivk/` is exempt. `validate` reports a `require_intent` that is not `true` or `false`, or
+an `intent_exempt` that is not a list of valid patterns, as `require-intent-invalid`
+(error), and an exempt pattern that matches no file as `intent-exempt-no-match` (warning).
+
+With the rule on, the [guard](commands/guard.md) reports each file outside `ivk/` and not
+exempt that the pull request adds, changes or removes, unless a **covering change** is behind
+the pull request: a change with `flow: 2` and an open intent gate, at any risk, that
+
+- is open and that the pull request works on (it changes a file in the change's folder,
+  such as its spec, `progress.md` or `verify.yaml`), or
+- the pull request archives. A change archived earlier covers no later pull request.
+
+The intent gate counts however it was opened. One covering change covers every such file
+of the pull request. The finding:
+
+```
+src/hello.js: outside ivk/ and not exempt, and no change with an open intent gate covers this pull request (require_intent in ivk/config.yaml). Do this work in a change with "flow: 2" whose intent is approved, and change a file in its folder in this pull request.
+```
+
+To resolve it, do the work in a change (`ivk new <id>`) whose intent the owner approved,
+or, for a file that needs none, ask the owner to exempt it.
+
+Only the owner switches the rule off or widens it. A pull request that sets
+`require_intent` to anything but `true`, removes it, or adds or widens an exempt pattern
+(also while the rule is off) is a finding: `ivk/config.yaml: the coverage rule is weaker:
+require_intent is no longer true.` A pull request is judged by the strictest of its base,
+the tip of the base branch and its own head: switching the rule on applies to it at once,
+and an exemption it adds exempts nothing in it. The Claude Code hook refuses an edit of
+`config.yaml` that would do either. Only the owner's label `owner-step` turns these
+findings into notices.
 
 ## Changes and gates
 

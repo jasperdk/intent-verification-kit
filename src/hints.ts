@@ -147,6 +147,8 @@ export const ISSUE_FIXES: Record<string, string> = {
   'change-empty': 'write its intent: ivk instructions intent says how, under intents/<capability>/intent.md of the change',
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
   'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
+  'require-intent-invalid': 'write `require_intent` as true or false, and `intent_exempt` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
+  'intent-exempt-no-match': 'take the pattern out of `intent_exempt`, or correct it so that it matches a file of the project (a pattern that exempts more needs the owner\'s label owner-step)',
   'risk-policy-invalid': 'give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always',
   'config-unknown-key': 'rename the key to the known key the message names, or take it out',
   'config-invalid-value': 'give the key a value the message allows',
