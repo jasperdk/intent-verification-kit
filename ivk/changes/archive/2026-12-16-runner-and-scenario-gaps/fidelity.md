@@ -1,6 +1,6 @@
 # Fidelity: runner-and-scenario-gaps
 
-Verified: run 4 at 2026-12-16T14:28:10.923Z, 100 of 100 checks passed
+Verified: run 5 at 2026-12-16T14:30:25.530Z, 100 of 100 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -184,106 +184,106 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/fork.test.ts -t "only the checkout of the pull request asks for a fork's files"` | passed | 0 | 1733 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "this repository's guard workflow is the one install writes"` | passed | 0 | 635 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "a commit that is on no branch of the project is judged"` | passed | 0 | 1749 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "a workflow from before is out of date and updated in place"` | passed | 0 | 1456 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "the job installs before it fetches, and gives the pull request nothing to run with"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its own guard, CLI and workflow is judged by the base build"` | passed | 0 | 1111 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an approved change that is deleted is a finding the label covers"` | passed | 0 | 862 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an approval that went stale still makes the deletion visible"` | passed | 0 | 716 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to another name is reported as dropped"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved change can be deleted, and an archived one is not dropped"` | passed | 0 | 746 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "a name in other case beside each protected place"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "the same accent in another Unicode form"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "a zone without files is protected by its pattern"` | passed | 0 | 671 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "what is no double of a protected path"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is named with both values"` | passed | 0 | 1251 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "two archives are worked out in their order"` | passed | 0 | 896 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "facts of the agent's machine and unknown keys are left alone"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "every honest archive passes"` | passed | 0 | 1699 ms | 1 |
-| `npx vitest run tests/guard/archived-loop.test.ts -t "an event that is gone or altered in the archive fails"` | passed | 0 | 949 ms | 1 |
-| `npx vitest run tests/guard/archived-loop.test.ts -t "a record that grew, or never was, passes"` | passed | 0 | 865 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command through a package address is refused"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an address without an owner-only command after it is allowed"` | passed | 0 | 604 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "options before and after the runner's word hide nothing"` | passed | 0 | 610 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "a command passed as text is read"` | passed | 0 | 608 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "text that is no command is allowed"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts -t "guard-gaps"` | passed | 0 | 594 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command after a renamed program is refused"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the package is an address"` | passed | 0 | 621 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "no filter of the machine runs on the pull request"` | passed | 0 | 1153 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before the command"` | passed | 0 | 638 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "a program named like a runner's word"` | passed | 0 | 621 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused stays refused"` | passed | 0 | 621 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts tests/guard/archived-approvals.test.ts tests/lasting-decisions` | passed | 0 | 18090 ms | 117 |
-| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts` | passed | 0 | 3981 ms | 309 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an unrelated archive leaves the acceptance current and the checks must pass again"` | passed | 0 | 869 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an unrelated archive of another capability the change touches"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row that is no longer unchecked ends no acceptance"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "the five acceptances of docs-split"` | passed | 0 | 907 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit of the change's own files ends the acceptance"` | passed | 0 | 689 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit of the intent ends the acceptance"` | passed | 0 | 730 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a criterion the change names, altered, removed or added"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an outcome the change names that moved ends the acceptance"` | passed | 0 | 692 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a constraint and the constraint check of the same name are told apart"` | passed | 0 | 733 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row that became unchecked, or is unchecked in other words"` | passed | 0 | 924 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a change with complete files is bound to the whole canonical files"` | passed | 0 | 800 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "several reasons are all named"` | passed | 0 | 686 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "canonical text that moved since the prompt was shown is another prompt"` | passed | 0 | 761 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record of what an acceptance was made on that cannot be read"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes"` | passed | 0 | 1164 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "the notice is printed with the label too"` | passed | 0 | 1270 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "in GitHub Actions the notice is an annotation"` | passed | 0 | 1286 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|differs only in bytes that are not text\|the label does not turn an edited change"` | passed | 0 | 4831 ms | 3 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "canonical text the archive did not write\|an intent that was altered before it was archived"` | passed | 0 | 3371 ms | 2 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "two archives in one pull request"` | passed | 0 | 1463 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound to a whole canonical intent is reported"` | passed | 0 | 1428 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "once a moved item closed the gate the agent may correct the intents"` | passed | 0 | 1105 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "change.yaml stays protected, the gate stays closed"` | passed | 0 | 897 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "an agent cannot open the door with an edit"` | passed | 0 | 1201 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason"` | passed | 0 | 936 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "an older approval opens the door only when the history"` | passed | 0 | 1006 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a change with a complete intent may be corrected"` | passed | 0 | 940 ms | 1 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a change whose files cannot be read keeps its intents protected"` | passed | 0 | 811 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a first approval shows nothing about an earlier one"` | passed | 0 | 825 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when a moved item is all that changed"` | passed | 0 | 1067 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a corrected delta shows the old and the new text"` | passed | 0 | 1315 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edited section, a setting and a capability"` | passed | 0 | 948 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edit that changes no item"` | passed | 0 | 1143 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an intent sent back and unchanged says that nothing differs"` | passed | 0 | 911 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when the earlier text cannot be found"` | passed | 0 | 910 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "approve --all shows the same block"` | passed | 0 | 917 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "text that moves again after the prompt was shown"` | passed | 0 | 904 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance asked again ends with the names of what changed"` | passed | 0 | 947 ms | 1 |
-| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance asked after a fix, and one whose text was not recorded"` | passed | 0 | 870 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "during the merge the ledger line follows the default branch"` | passed | 0 | 2114 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "after the merge is committed with both lines kept"` | passed | 0 | 2792 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a conflict git shows with the text both sides started from"` | passed | 0 | 1920 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "it follows as often as the default branch moves"` | passed | 0 | 2453 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a verdict on the default branch publishes nothing"` | passed | 0 | 1841 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "with --json it says that the line was moved"` | passed | 0 | 2535 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "an archive whose ledger is in order is left alone"` | passed | 0 | 1741 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses during the merge"` | passed | 0 | 2213 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses after a merge"` | passed | 0 | 2304 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses with both lines kept"` | passed | 0 | 1656 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a line of the default branch that is missing or altered"` | passed | 0 | 1871 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a merge of an older default branch is refused"` | passed | 0 | 2018 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "what cannot be told apart is refused\|a line of the default branch without content is refused"` | passed | 0 | 4176 ms | 2 |
-| `npx vitest run tests/lasting-decisions/docs.test.ts -t "docs/workflow.md says what ends a decision"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of approve and accept"` | passed | 0 | 744 ms | 1 |
-| `npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of archive and guard"` | passed | 0 | 856 ms | 1 |
-| `npx vitest run tests/lasting-decisions/docs.test.ts -t "CLAUDE.md says what an agent does"` | passed | 0 | 660 ms | 1 |
-| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling scenario is edited"` | passed | 0 | 776 ms | 1 |
-| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling scenario the change names is edited"` | passed | 0 | 822 ms | 1 |
-| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the unchecked scenario or its criterion is edited"` | passed | 0 | 786 ms | 1 |
-| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling becomes unchecked"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an acceptance recorded before the narrowing"` | passed | 0 | 763 ms | 1 |
-| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an acceptance recorded without what it was made on\|a fix answer still closes the gate"` | passed | 0 | 865 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 845 ms | 1 |
-| `npx vitest run tests/lasting-decisions/docs.test.ts -t "nothing new is asked of a person\|no label is named that was not there"` | passed | 0 | 673 ms | 2 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 750 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "only the checkout of the pull request asks for a fork's files"` | passed | 0 | 655 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "this repository's guard workflow is the one install writes"` | passed | 0 | 726 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "a commit that is on no branch of the project is judged"` | passed | 0 | 1896 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "a workflow from before is out of date and updated in place"` | passed | 0 | 791 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "the job installs before it fetches, and gives the pull request nothing to run with"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its own guard, CLI and workflow is judged by the base build"` | passed | 0 | 1207 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an approved change that is deleted is a finding the label covers"` | passed | 0 | 840 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an approval that went stale still makes the deletion visible"` | passed | 0 | 785 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to another name is reported as dropped"` | passed | 0 | 747 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved change can be deleted, and an archived one is not dropped"` | passed | 0 | 804 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "a name in other case beside each protected place"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "the same accent in another Unicode form"` | passed | 0 | 723 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "a zone without files is protected by its pattern"` | passed | 0 | 953 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "what is no double of a protected path"` | passed | 0 | 864 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is named with both values"` | passed | 0 | 1764 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "two archives are worked out in their order"` | passed | 0 | 1146 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "facts of the agent's machine and unknown keys are left alone"` | passed | 0 | 958 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "every honest archive passes"` | passed | 0 | 2073 ms | 1 |
+| `npx vitest run tests/guard/archived-loop.test.ts -t "an event that is gone or altered in the archive fails"` | passed | 0 | 1089 ms | 1 |
+| `npx vitest run tests/guard/archived-loop.test.ts -t "a record that grew, or never was, passes"` | passed | 0 | 1048 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command through a package address is refused"` | passed | 0 | 716 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an address without an owner-only command after it is allowed"` | passed | 0 | 706 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "options before and after the runner's word hide nothing"` | passed | 0 | 759 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "a command passed as text is read"` | passed | 0 | 725 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "text that is no command is allowed"` | passed | 0 | 1048 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts -t "guard-gaps"` | passed | 0 | 1060 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command after a renamed program is refused"` | passed | 0 | 986 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the package is an address"` | passed | 0 | 756 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "no filter of the machine runs on the pull request"` | passed | 0 | 1292 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before the command"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "a program named like a runner's word"` | passed | 0 | 707 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused stays refused"` | passed | 0 | 671 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts tests/guard/archived-approvals.test.ts tests/lasting-decisions` | passed | 0 | 19717 ms | 117 |
+| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts` | passed | 0 | 4624 ms | 309 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an unrelated archive leaves the acceptance current and the checks must pass again"` | passed | 0 | 907 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an unrelated archive of another capability the change touches"` | passed | 0 | 761 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row that is no longer unchecked ends no acceptance"` | passed | 0 | 748 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "the five acceptances of docs-split"` | passed | 0 | 954 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit of the change's own files ends the acceptance"` | passed | 0 | 762 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit of the intent ends the acceptance"` | passed | 0 | 794 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a criterion the change names, altered, removed or added"` | passed | 0 | 827 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an outcome the change names that moved ends the acceptance"` | passed | 0 | 768 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a constraint and the constraint check of the same name are told apart"` | passed | 0 | 811 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row that became unchecked, or is unchecked in other words"` | passed | 0 | 883 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a change with complete files is bound to the whole canonical files"` | passed | 0 | 768 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "several reasons are all named"` | passed | 0 | 749 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "canonical text that moved since the prompt was shown is another prompt"` | passed | 0 | 742 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record of what an acceptance was made on that cannot be read"` | passed | 0 | 745 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes"` | passed | 0 | 1253 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "the notice is printed with the label too"` | passed | 0 | 1228 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "in GitHub Actions the notice is an annotation"` | passed | 0 | 1190 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|differs only in bytes that are not text\|the label does not turn an edited change"` | passed | 0 | 4064 ms | 3 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "canonical text the archive did not write\|an intent that was altered before it was archived"` | passed | 0 | 2714 ms | 2 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "two archives in one pull request"` | passed | 0 | 1221 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound to a whole canonical intent is reported"` | passed | 0 | 1111 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "once a moved item closed the gate the agent may correct the intents"` | passed | 0 | 826 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "change.yaml stays protected, the gate stays closed"` | passed | 0 | 816 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "an agent cannot open the door with an edit"` | passed | 0 | 977 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "an older approval opens the door only when the history"` | passed | 0 | 857 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a change with a complete intent may be corrected"` | passed | 0 | 785 ms | 1 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a change whose files cannot be read keeps its intents protected"` | passed | 0 | 718 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a first approval shows nothing about an earlier one"` | passed | 0 | 704 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when a moved item is all that changed"` | passed | 0 | 909 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a corrected delta shows the old and the new text"` | passed | 0 | 1108 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edited section, a setting and a capability"` | passed | 0 | 797 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edit that changes no item"` | passed | 0 | 910 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an intent sent back and unchanged says that nothing differs"` | passed | 0 | 905 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when the earlier text cannot be found"` | passed | 0 | 760 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "approve --all shows the same block"` | passed | 0 | 854 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "text that moves again after the prompt was shown"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance asked again ends with the names of what changed"` | passed | 0 | 754 ms | 1 |
+| `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance asked after a fix, and one whose text was not recorded"` | passed | 0 | 793 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "during the merge the ledger line follows the default branch"` | passed | 0 | 1767 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "after the merge is committed with both lines kept"` | passed | 0 | 2330 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a conflict git shows with the text both sides started from"` | passed | 0 | 1661 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "it follows as often as the default branch moves"` | passed | 0 | 2000 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a verdict on the default branch publishes nothing"` | passed | 0 | 1522 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "with --json it says that the line was moved"` | passed | 0 | 2171 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "an archive whose ledger is in order is left alone"` | passed | 0 | 1560 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses during the merge"` | passed | 0 | 1860 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses after a merge"` | passed | 0 | 2005 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses with both lines kept"` | passed | 0 | 1469 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a line of the default branch that is missing or altered"` | passed | 0 | 1498 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "a merge of an older default branch is refused"` | passed | 0 | 1730 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "what cannot be told apart is refused\|a line of the default branch without content is refused"` | passed | 0 | 3611 ms | 2 |
+| `npx vitest run tests/lasting-decisions/docs.test.ts -t "docs/workflow.md says what ends a decision"` | passed | 0 | 634 ms | 1 |
+| `npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of approve and accept"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of archive and guard"` | passed | 0 | 638 ms | 1 |
+| `npx vitest run tests/lasting-decisions/docs.test.ts -t "CLAUDE.md says what an agent does"` | passed | 0 | 625 ms | 1 |
+| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling scenario is edited"` | passed | 0 | 703 ms | 1 |
+| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling scenario the change names is edited"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the unchecked scenario or its criterion is edited"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a sibling becomes unchecked"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an acceptance recorded before the narrowing"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an acceptance recorded without what it was made on\|a fix answer still closes the gate"` | passed | 0 | 785 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 741 ms | 1 |
+| `npx vitest run tests/lasting-decisions/docs.test.ts -t "nothing new is asked of a person\|no label is named that was not there"` | passed | 0 | 623 ms | 2 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 611 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 692 ms | 1 |
 
 ## Dropped checks
 
