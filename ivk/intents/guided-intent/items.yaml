@@ -1,0 +1,185 @@
+- id: O1
+  kind: outcome
+  name: A person at a terminal is asked
+  state: active
+- id: O2
+  kind: outcome
+  name: Answers are written as given
+  state: active
+- id: O3
+  kind: outcome
+  name: An empty answer leaves the element to fill
+  state: active
+- id: O4
+  kind: outcome
+  name: Ctrl+C writes nothing
+  state: active
+- id: O5
+  kind: outcome
+  name: Without a terminal nothing changes
+  state: active
+- id: O6
+  kind: outcome
+  name: The dialogue can be skipped
+  state: active
+- id: O7
+  kind: outcome
+  name: An agent runs the same dialogue
+  state: active
+- id: O8
+  kind: outcome
+  name: The README says how
+  state: active
+- id: O9
+  kind: outcome
+  name: The person chooses the capabilities first
+  state: active
+  since: intent-elicitation
+- id: O10
+  kind: outcome
+  name: An agent proposes the capabilities and says why
+  state: active
+  since: intent-elicitation
+- id: O11
+  kind: outcome
+  name: A change without a capability is named as such
+  state: active
+  since: intent-elicitation
+- id: O12
+  kind: outcome
+  name: Answers are probed
+  state: active
+  since: intent-elicitation
+- id: O13
+  kind: outcome
+  name: The agent also probes what a list cannot
+  state: active
+  since: intent-elicitation
+- id: O14
+  kind: outcome
+  name: The person can cut it short
+  state: active
+  since: intent-elicitation
+- id: O15
+  kind: outcome
+  name: Depth follows the risk
+  state: active
+  since: intent-elicitation
+- id: O16
+  kind: outcome
+  name: Probing keeps the intent short
+  state: active
+  since: intent-elicitation
+- id: C1
+  kind: constraint
+  name: No model and no new dependency
+  state: active
+- id: C2
+  kind: constraint
+  name: Nothing is decided for the person
+  state: active
+- id: C3
+  kind: constraint
+  name: The template and the dialogue do not drift
+  state: active
+- id: R1
+  kind: criterion
+  name: The dialogue follows the template
+  state: active
+- id: R2
+  kind: criterion
+  name: Outcomes and constraints one by one
+  state: active
+- id: R3
+  kind: criterion
+  name: The capability is asked for when none is given
+  state: superseded
+  ended_by: intent-elicitation
+  successor: R10
+  text: |-
+    Serves: A person at a terminal is asked
+    `new` in the dialogue SHALL ask for the capability's name first when no
+    `--capability` is given. An invalid name SHALL be explained and asked again. An empty
+    name SHALL mean no capability.
+
+    #### Scenario: A name is asked
+    - GIVEN `new` run in the dialogue without `--capability`
+    - WHEN the person answers "reports" and the rest of the questions
+    - THEN `intents/reports/intent.md` is written from the answers
+    - CHECK: `npx vitest run tests/commands/new.test.ts -t "guided: asks for the capability name when none is given"`
+
+    #### Scenario: An invalid name
+    - GIVEN `new` run in the dialogue without `--capability`
+    - WHEN the person answers "bad name!" and then "reports"
+    - THEN the first answer is explained and the change is written for "reports"
+    - CHECK: `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"`
+
+    #### Scenario: No capability
+    - GIVEN `new` run in the dialogue without `--capability`
+    - WHEN the person gives an empty name
+    - THEN only `change.yaml` is written and nothing more is asked
+    - CHECK: `npx vitest run tests/commands/new.test.ts -t "guided: an empty capability name means none"`
+- id: R4
+  kind: criterion
+  name: Answers are written as given
+  state: active
+- id: R5
+  kind: criterion
+  name: An empty answer is skipped
+  state: active
+- id: R6
+  kind: criterion
+  name: An interrupted dialogue writes nothing
+  state: active
+- id: R7
+  kind: criterion
+  name: Without a terminal nothing changes
+  state: active
+- id: R8
+  kind: criterion
+  name: The elicit guide
+  state: active
+- id: R9
+  kind: criterion
+  name: The README describes it
+  state: active
+- id: R10
+  kind: criterion
+  name: The capability is asked for when none is given
+  state: active
+  since: intent-elicitation
+- id: R11
+  kind: criterion
+  name: The agent proposes capabilities with reasons
+  state: active
+  since: intent-elicitation
+- id: R12
+  kind: criterion
+  name: A change without a capability is named
+  state: active
+  since: intent-elicitation
+- id: R13
+  kind: criterion
+  name: Answers are probed
+  state: active
+  since: intent-elicitation
+- id: R14
+  kind: criterion
+  name: The agent probes further
+  state: active
+  since: intent-elicitation
+- id: R15
+  kind: criterion
+  name: The dialogue can be cut short
+  state: active
+  since: intent-elicitation
+- id: R16
+  kind: criterion
+  name: Depth follows the risk
+  state: active
+  since: intent-elicitation
+- id: R17
+  kind: criterion
+  name: The length is shown before writing
+  state: active
+  since: intent-elicitation
