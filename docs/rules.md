@@ -44,8 +44,13 @@ nothing else: no outcomes, no Domain Context, no Out of Scope, no Ethical Consid
 no project sections. The spec has `## Constraint Checks` only. A rule no command can check
 says so with `CHECK: none (<reason>)`, as any constraint does.
 
+Start one with `ivk new <id> --capability rules`, or `--capability rules/<context>` for a
+context's: `new` writes a rule-set template with only these sections, which passes
+`validate` once its intent and a rule are written.
+
 The names `rules` and `rules/<anything>` are reserved for rule sets: a capability cannot be
-called so, `ivk new` refuses it, and `place:` cannot move a rule set.
+called so (`ivk new` refuses such a name unless it is `rules` or `rules/<context>` of a
+context the project has), and `place:` cannot move a rule set.
 
 ## What is in scope
 

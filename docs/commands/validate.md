@@ -56,6 +56,7 @@ gives the fix of each code.
 | `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title | make the first line `# <Capability>` (an intent) or `# Spec: <capability>` (a spec) |
 | `missing-element` | error | A required element is absent; a warning for a section the [risk policy](../workflow.md#the-risk-policy) requires beyond the defaults, in an approved or canonical intent | add the `##` element the message names, with content under it |
 | `empty-element` | error | A required element has no content; a warning in the same case as `missing-element` | write content under the element the message names |
+| `empty-item` | error | An outcome or constraint of an open change's intent, delta or rule set whose text is empty once comments are removed, or whose name is still a placeholder wholly in angle brackets, such as `<name>`; a warning in a canonical file | rename the outcome or constraint and write its text, or remove it; in a canonical file, through a change |
 | `duplicate-element` | error | An element heading appears twice | merge the two headings of the element into one |
 | `duplicate-item` | error | Two items of one kind share a name | rename one of the two items, or merge them into one |
 | `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |

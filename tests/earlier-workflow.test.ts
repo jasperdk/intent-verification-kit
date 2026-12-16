@@ -52,7 +52,11 @@ describe('nothing offers the earlier workflow', () => {
       return { ...r, stderr: r.stderr.replace(command, '<command>') };
     };
     expect(run('fidelity')).toEqual(run('nonsense'));
-    expect(run('fidelity')).toEqual({ exitCode: 1, stdout: '', stderr: "error: unknown command '<command>'\n" });
+    expect(run('fidelity')).toEqual({
+      exitCode: 2,
+      stdout: '',
+      stderr: "error: unknown command '<command>'\nNext (agent): run \"ivk --help\" for its usage\n",
+    });
     expect(snapshot(root)).toEqual(before);
   });
 

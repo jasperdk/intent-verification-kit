@@ -1,9 +1,13 @@
 # Commands
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. For
-[`loop`](commands/loop.md) the exit code is the answer: `0` stop, `1`
-continue. A project
+and `2` for wrong usage, a broken project file, or when no project is found. Wrong usage
+includes what the command line parser finds before a command runs: no command, an unknown
+command or option, a missing or extra argument, or an option without its value. The parser's
+message comes first on stderr, then a line that names `ivk <command> --help`; with `--json`
+stdout holds the same `error` object as for a command's own usage error. `--help` and
+`--version` exit `0`. For [`loop`](commands/loop.md) the exit code is the answer: `0` stop, `1`
+continue, so a mistyped `loop` exits `2` and never reads as continue. A project
 file that is there but cannot be read, such as a canonical `intent.md` without read
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing. So is an open change of the

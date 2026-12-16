@@ -22,7 +22,8 @@ const ARCHIVED = (id: string) => ({
 });
 
 /** Replace every HTML comment with one line of text. */
-const fill = (template: string) => template.replace(/<!--[\s\S]*?-->/g, 'Filled in.');
+/** A template filled in: every comment made text, and the placeholder outcome named (newcomer-fixes). */
+const fill = (template: string) => template.replace(/<!--[\s\S]*?-->/g, 'Filled in.').replace('### Outcome: <name>', '### Outcome: Totals add up');
 
 const changePath = (root: string, id: string, rel = '') =>
   join(root, 'ivk', 'changes', id, rel);
