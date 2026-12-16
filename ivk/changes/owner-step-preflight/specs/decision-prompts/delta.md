@@ -34,11 +34,11 @@ When the project is not in a git repository, the command SHALL record the decisi
 
 ### Criterion: A step that cannot publish stops before it asks
 Serves: A step that cannot publish asks nothing, Git and gh stay optional
-On the `github` route in a git repository with a remote `origin` and without `--no-pr`, `approve`, `approve --all`, `accept`, `verdict`, `fidelity --review` and `override` SHALL, before they show or ask anything, check that git has an author and a committer identity and that `gh` is installed and logged in. When one is missing, the step SHALL name each missing thing with the command that fixes it (`git config --global user.name`, `git config --global user.email`, installing `gh`, `gh auth login`), name `--no-pr` and `publish.via` as the ways to record without publishing, ask nothing, write nothing, run no git or `gh` command that writes, and exit `1`.
+On the `github` route in a git repository with a remote `origin` and without `--no-pr`, `approve`, `approve --all`, `accept`, `verdict` and `override` SHALL, before they show or ask anything, check that git has an author and a committer identity and that `gh` is installed and logged in. When one is missing, the step SHALL name each missing thing with the command that fixes it (`git config --global user.name`, `git config --global user.email`, installing `gh`, `gh auth login`), name `--no-pr` and `publish.via` as the ways to record without publishing, ask nothing, write nothing, run no git or `gh` command that writes, and exit `1`.
 
 #### Scenario: No git identity
-- GIVEN a clone with `origin` and a logged-in `gh`, where git has no identity, and a change waiting for approval, one waiting for acceptance and an archived one
-- WHEN the person runs `approve`, `accept` and `verdict`
+- GIVEN a clone with `origin` and a logged-in `gh`, where git has no identity, and a change waiting for approval, one waiting for acceptance, an archived one and a proposed replacement of an approved file
+- WHEN the person runs `approve`, `accept`, `verdict` and `override`
 - THEN each exits `1`, its output names the missing identity and `git config --global user.name` and `user.email`, nothing was asked, the change's files and the ledger are as before, and no branch exists here or on `origin`
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: without a git identity no owner step asks or records"`
 
