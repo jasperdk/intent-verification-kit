@@ -31,6 +31,9 @@ The guard reports a finding for a pull request that switches the coverage rule o
 
 ## MODIFIED Constraints
 
+### Constraint: A project without zones behaves as before
+With no `force_high` key, or an empty list, and without the coverage rule, every command and the guard behave as they do today.
+
 ### Constraint: Nothing changes outside the zones
 Without the coverage rule, a pull request that touches no zone path is judged exactly as before, and no person is asked anything new for it.
 
