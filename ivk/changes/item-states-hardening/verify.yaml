@@ -1,0 +1,96 @@
+runs:
+  - n: 1
+    kind: red
+    commit: d44c051955a541cbec20669a33b3532e852f2552
+    clean: true
+    at: 2026-12-16T13:18:43.786Z
+    by: verify
+    intent: 39340e341f0ec0c38bf9249b0c3086775b2d741c2c691f38253e72af83402b7a
+    spec: fde89c95cc87ae7429e6de9a152984542c1c7405422083eccf125087831230da
+    checks: 6
+    passed: 2
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under the same
+          name and text closes the gate of a change that names the item"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/items/gates.test.ts -t "a supersede under another
+          text names its successor in the gate reason"
+        status: failed
+        exit_code: 1
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with another
+          capability's id is reported, not read as a local item"
+        status: failed
+        exit_code: 1
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/items/ids.test.ts -t "Serves with the own
+          capability's id serves that item"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "an outcome's check-like
+          and Serves-like lines are part of its promise"
+        status: failed
+        exit_code: 1
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/items/promise.test.ts -t "a criterion's check
+          lines stay out of its promise"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+    items:
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede of a bound item closes the gate even with the same name
+          and text
+        name: Superseded under the same name and text
+        class: new
+        hash: f3d8c5a6a0614aa5cbc7e6ae034ef8e878c4d96503f1e3cbe8a1c549dc72e13a
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A supersede of a bound item closes the gate even with the same name
+          and text
+        name: Superseded under another text
+        class: new
+        hash: 5811b6479a2727a8cb362711a9e8bf955474bb3e7b3f0e6551cb1267b5a837f0
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A Serves id of another capability is reported
+        name: Another capability's id
+        class: new
+        hash: 8a18a53bd00320ff03edae848a68fdfc847dee75b3abe84a2d045b3396ec59f5
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: A Serves id of another capability is reported
+        name: The own capability's id
+        class: baseline
+        hash: a97c6408767053471774e192c555844db7ce645f848a38c5148a461d56e2ef44
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An intent item's promise keeps every line
+        name: An outcome whose check-like line changed
+        class: new
+        hash: f9896755b2888266f63b07e28e244f155dd1398bf65b4a7af51a761c59f4ba69
+        red: true
+      - capability: item-states
+        kind: scenario
+        criterion: An intent item's promise keeps every line
+        name: A criterion whose check changed
+        class: baseline
+        hash: b22b10bcbf5cb9102851ab53ccf7697df03e5fdd0b3a167b93f288526b447512
+        red: true
