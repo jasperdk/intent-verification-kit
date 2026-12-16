@@ -1,6 +1,6 @@
 # Fidelity: intent-coverage
 
-Verified: run 6 at 2026-12-16T22:44:44.548Z, 36 of 36 checks passed
+Verified: run 7 at 2026-12-16T23:20:32.780Z, 40 of 40 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -78,6 +78,8 @@ A red run is a record the agent writes, not proof that it came before the code. 
 | Decision | Applies to | From | Checks | Status | Red |
 |---|---|---|---|---|---|
 | Coverage candidates are the paths git tracks | project | added | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | red |
+| A Codex config the reader cannot read counts as off | project | current | `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed |  |
+| The Codex entry finds the project itself and fails closed | project | current | `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"`, `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"`, `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed |  |
 | The project README is derived, never a source | project | current | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed |  |
 
 ## Criteria
@@ -95,42 +97,46 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 651 ms | 14 |
-| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 623 ms | 21 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 996 ms | 7 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 701 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 815 ms | 2 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 763 ms | 4 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 689 ms | 1 |
-| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 1303 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 717 ms | 6 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 700 ms | 4 |
-| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 618 ms | 25 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 803 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 795 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 614 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 693 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 800 ms | 3 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 699 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 694 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | 0 | 809 ms | 2 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | 0 | 678 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | 0 | 790 ms | 6 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | 0 | 736 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | 0 | 723 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | 0 | 1101 ms | 4 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | 0 | 956 ms | 4 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | 0 | 755 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1326 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | 0 | 722 ms | 7 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | 0 | 707 ms | 2 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | 0 | 700 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | 0 | 693 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 0 ms | 14 |
+| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 0 ms | 21 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 0 ms | 7 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 0 ms | 6 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 0 ms | 25 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | 0 | 0 ms | 6 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | 0 | 0 ms | 7 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 

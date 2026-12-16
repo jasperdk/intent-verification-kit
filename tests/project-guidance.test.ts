@@ -62,6 +62,7 @@ describe('A project can replace a template', () => {
       'Because.', '', '', '', // Intent, then its two follow-ups
       'Term: meaning.', '', '', // Domain Context, then its follow-up
       'Works', 'It works.', '', '', // one outcome, its follow-up
+      '', // its counter-case, declined (intent-elicitation probes each outcome at standard risk)
       '', // no other outcome
     ]);
     const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW, terminal });

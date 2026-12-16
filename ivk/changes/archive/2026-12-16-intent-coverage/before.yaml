@@ -1,0 +1,2831 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: risk-zones
+    files:
+      intent.md: >
+        # Risk zones
+
+
+        ## Intent
+
+
+        The risk class of a change is chosen when the change is started, and
+        nothing checks it against what the change then touches. A change at
+        `standard` risk can edit the gate code or the guard, and nobody is told.
+        `openintend/config.yaml` has carried a `force_high` key since the first
+        design, meant to raise the risk of a change by the paths it touches, but
+        no command reads it, and the paths this repository lists under it do not
+        exist.
+
+
+        Designated zones are the deterministic half of risk-tiered oversight:
+        the owner names once the paths where a mistake is costly, and the
+        tooling holds every change that touches them to the highest class.
+        Everything outside the zones can then run at a lower class, and ask
+        nobody, with a clear conscience.
+
+
+        Success is that `force_high` works: a pull request that touches a zone
+        without a change at `high` risk behind it is reported by the guard, the
+        zones cannot be shrunk unnoticed, and this repository's own zones cover
+        its enforcement.
+
+
+        ## Domain Context
+
+
+        - **Risk class:** `low`, `standard` or `high`, set in a change's
+        `change.yaml` and covered by the approval of its intent.
+
+        - **Zone:** a path pattern listed under `force_high` in
+        `openintend/config.yaml`.
+
+        - **Zone path:** a file a pull request adds, changes or removes that
+        matches a zone.
+
+        - **Guard:** the check that compares a branch with its base and reports
+        every way the branch breaks a process rule.
+
+        - **Finding:** one rule a branch breaks, as the guard reports it. A
+        finding fails the check.
+
+        - **Covering change:** a change with `flow: 2`, risk `high` and an
+        approved intent that the pull request works on: one that is open on the
+        branch, or one the pull request archives.
+
+
+        ## Outcomes
+
+
+        ### Outcome: The zones of a project are read and checked
+
+        `force_high` in `config.yaml` is a list of path patterns that Intent
+        Verification Kit reads. `ivk validate` reports a value that is not a
+        list of patterns as an error, and a pattern that matches no file of the
+        project as a warning.
+
+
+        ### Outcome: A pull request that touches a zone needs a change at high
+        risk
+
+        The guard reports a finding for each zone path in a pull request that
+        has no covering change. The finding names the path, the zone it matched
+        and what to do: raise the change's risk to `high`, which the owner
+        approves. *My call:* the guard decides this from the diff against the
+        base branch and the changes on the branch, because Intent Verification
+        Kit has no record of which files a change touched; a pull request with a
+        covering change passes for all its zone paths.
+
+
+        ### Outcome: The zones cannot be shrunk unnoticed
+
+        A pull request that removes or narrows a zone, or removes `force_high`,
+        is a finding unless it carries the owner's `owner-step` label. Adding or
+        widening a zone is not a finding.
+
+
+        ### Outcome: This repository's zones cover its enforcement
+
+        This repository's `config.yaml` lists real paths: the guard, the hook
+        and their configuration, the CI workflows, and the code that decides
+        gates and approvals. The paths that do not exist are gone.
+
+
+        ### Outcome: The README documents the zones
+
+        `README.md` describes `force_high`, the pattern syntax, the guard's
+        finding and how to resolve it, and no longer lists `force_high` as not
+        built.
+
+
+        ## Constraints
+
+
+        ### Constraint: A project without zones behaves as before
+
+        With no `force_high` key, or an empty list, every command and the guard
+        behave as they do today.
+
+
+        ### Constraint: Nothing changes outside the zones
+
+        A pull request that touches no zone path is judged exactly as before,
+        and no person is asked anything new for it.
+
+
+        ### Constraint: Zones are decided by paths only
+
+        Whether a file is in a zone follows from its path and the patterns. No
+        model classifies a change, and the same diff always gives the same
+        answer.
+
+
+        ### Constraint: Never an agent-settable bypass
+
+        No option, environment variable or file that an agent can set waives a
+        zone finding. Only the owner's label does.
+
+
+        ### Constraint: Existing records stay valid
+
+        Approvals, archived changes and ledger lines are read as before. A
+        change archived before the zones existed is never reported for the paths
+        it touched.
+
+
+        ### Constraint: No new runtime dependency
+
+        Pattern matching uses Node's own modules or Intent Verification Kit's
+        own code. The runtime dependencies stay `commander` and `yaml`.
+
+
+        ## Out of Scope
+
+
+        The rest of the risk policy that issue #253 proposes: required intent
+        sections per class as settings, a project's own sections, and when an
+        acceptance is asked. Raising risk by what a change contains instead of
+        where it is. Checking zones locally in `verify` or `archive`, which do
+        not read a diff. Zones for changes without `flow: 2`. Reporting other
+        unknown keys of `config.yaml`, which issue #251 proposes.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are owners, who decide how much attention a change
+        gets, and anyone who relies on the enforcement the zones protect. The
+        harm this reduces is a quiet change to the code that keeps the rules,
+        made at a risk class that asks nobody. The harm to avoid is zones drawn
+        so wide that every change becomes `high`, which brings back the uniform
+        review that risk classes exist to remove: the README should say to keep
+        the list short. A zone raises the bar for a path, not for a person, and
+        the finding names files and patterns only.
+      spec.md: >
+        # Spec: risk-zones
+
+
+        ## Criteria
+
+
+        ### Criterion: force_high is a list of path patterns
+
+        Serves: The zones of a project are read and checked, Zones are decided
+        by paths only, No new runtime dependency
+
+        Intent Verification Kit SHALL read `force_high` in
+        `openintend/config.yaml` as a list of path
+
+        patterns, where `*` and `?` match within one segment, `**` across
+        segments, and a
+
+        pattern also matches every file under a folder it matches. Matching MUST
+        follow from
+
+        the path and the patterns alone, with Intent Verification Kit's own
+        code.
+
+
+        #### Scenario: Reading the list
+
+        - GIVEN a config with a list of patterns, with no key, with an empty
+        value and with `[]`
+
+        - WHEN the zones are read
+
+        - THEN the list gives its patterns and the other three give no zones
+
+        - CHECK: `npx vitest run tests/guard/zones.test.ts -t "reading
+        force_high"`
+
+
+        #### Scenario: Matching paths
+
+        - GIVEN patterns with `*`, `?`, `**`, a `**` segment in the middle and a
+        plain folder
+
+        - WHEN paths inside and outside them are matched
+
+        - THEN each path is in or out exactly as the syntax says, and the same
+        path and patterns always give the same answer
+
+        - CHECK: `npx vitest run tests/guard/zones.test.ts -t "matching"`
+
+
+        ### Criterion: validate reports a broken or empty zone
+
+        Serves: The zones of a project are read and checked
+
+        `openintend validate` SHALL report a `force_high` that is not a list of
+        patterns,
+
+        an entry that is not a non-empty string, or a pattern that is absolute,
+        holds a
+
+        backslash, an empty segment or a `.` or `..` segment, as the error
+
+        `force-high-invalid`, and a pattern that matches no file of the project
+        as the
+
+        warning `force-high-no-match`, both against `openintend/config.yaml`.
+
+
+        #### Scenario: Not a list of patterns
+
+        - GIVEN a config whose `force_high` is a string, a map, a list holding a
+        number, an empty string, `/abs`, `a/../b` and `a//b`
+
+        - WHEN `validate` runs on the project
+
+        - THEN each is an error `force-high-invalid` on `openintend/config.yaml`
+        and validate exits `1`
+
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high:
+        not a list of patterns"`
+
+
+        #### Scenario: A pattern that matches nothing
+
+        - GIVEN a config with one pattern that matches a file and one that
+        matches none
+
+        - WHEN `validate` runs on the project
+
+        - THEN the second is a warning `force-high-no-match` naming the pattern,
+        and validate exits `0`
+
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high:
+        a pattern that matches no file"`
+
+
+        ### Criterion: A zone path needs a covering change
+
+        Serves: A pull request that touches a zone needs a change at high risk,
+        Zones are decided by paths only
+
+        The guard SHALL report one finding for each file a pull request adds,
+        changes or
+
+        removes that matches a zone of the base or the head, unless a covering
+        change backs
+
+        the pull request: a change with `flow: 2`, risk `high` and an approved
+        intent that is
+
+        open on the head with a file in its folder changed by the pull request,
+        or that the
+
+        pull request archives. The finding SHALL name the path, the zone and
+        what to do.
+
+
+        #### Scenario: No change behind the pull request
+
+        - GIVEN a project with a zone and a pull request that adds, changes and
+        removes a file in it, with no change touched
+
+        - WHEN the guard compares base and head
+
+        - THEN there is one finding per file naming the file, the zone and that
+        the change's risk must be raised to high with the owner's approval
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "zone path
+        without a covering change"`
+
+
+        #### Scenario: A covering change
+
+        - GIVEN a pull request touching zone paths that also works on an open
+        `flow: 2` change at `high` risk with an approved intent, and one that
+        archives such a change
+
+        - WHEN the guard compares base and head
+
+        - THEN neither has a finding
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "covering
+        change passes"`
+
+
+        #### Scenario: Changes that do not cover
+
+        - GIVEN a pull request touching a zone path that works on a change at
+        `standard` risk, one whose intent is not approved, one without `flow:
+        2`, or only has an approved `high` change open that it does not touch
+
+        - WHEN the guard compares base and head
+
+        - THEN each has the zone finding
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "does not
+        cover"`
+
+
+        #### Scenario: A zone removed in the same pull request
+
+        - GIVEN a pull request that deletes a zone from the list and changes a
+        file in it
+
+        - WHEN the guard compares base and head
+
+        - THEN the file is still a zone path and is reported
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "removed
+        zone still counts"`
+
+
+        #### Scenario: Through the built binary
+
+        - GIVEN a git repository with a zone and a branch that changes a file in
+        it
+
+        - WHEN `ivk guard main` runs, then with `GUARD_ALLOW_OWNER_STEP=1`
+
+        - THEN it exits `1` naming the zone, then `0` with it as a notice
+
+        - BASELINE: only the name in this text changes; the behaviour is the one
+        from before the rename
+
+        - CHECK: `npx vitest run tests/commands/guard.test.ts -t "zone"`
+
+
+        ### Criterion: Shrinking the zones is a finding
+
+        Serves: The zones cannot be shrunk unnoticed, Never an agent-settable
+        bypass
+
+        The guard SHALL report a finding for each zone of the base that no zone
+        of the head
+
+        covers, which includes removing a zone, narrowing it, and removing
+        `force_high` or
+
+        making it invalid. Adding or widening a zone SHALL NOT be a finding.
+        Only the
+
+        owner's `owner-step` label SHALL turn zone findings into notices.
+
+
+        #### Scenario: Removing, narrowing and dropping the key
+
+        - GIVEN a base with zones and heads that remove one, narrow `src/**` to
+        `src/a/**` or `src/*`, remove `force_high`, and set it to a string
+
+        - WHEN the guard compares base and head
+
+        - THEN each is a finding naming the zone and the owner's label
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t
+        "shrinking"`
+
+
+        #### Scenario: Adding and widening
+
+        - GIVEN a base with zones and heads that add a zone, widen `src/a/**` to
+        `src/**`, widen a file to its folder, and reorder the list
+
+        - WHEN the guard compares base and head
+
+        - THEN none is a finding
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "growing"`
+
+        - CHECK: `npx vitest run tests/guard/zones.test.ts -t "covers"`
+
+
+        #### Scenario: The owner's label and nothing else
+
+        - GIVEN a pull request with a zone finding and a narrowed zone, and the
+        same pull request with a change at `high` risk written into config keys,
+        an unapproved change and a local environment variable an agent could set
+
+        - WHEN the guard runs without and with the owner's label
+
+        - THEN without the label both findings stay; with it they are notices
+        and the guard passes
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "only the
+        owner label"`
+
+
+        ### Criterion: This repository's zones are its enforcement
+
+        Serves: This repository's zones cover its enforcement
+
+        This repository's `force_high` SHALL list the guard, the hooks and their
+
+        configuration, the CI workflows and the code that decides gates and
+        approvals, and
+
+        every pattern SHALL match a file.
+
+
+        #### Scenario: The list
+
+        - GIVEN this repository's `openintend/config.yaml`
+
+        - WHEN its zones are read and matched against the repository
+
+        - THEN the guard, the hook, the Claude Code settings, both CI workflows,
+        the gate and approval code are each in a zone, and no pattern matches
+        nothing
+
+        - CHECK: `npx vitest run tests/self.test.ts -t "zones"`
+
+
+        ### Criterion: The README documents the zones as the Autonomy Boundary
+
+        Serves: The README documents the zones
+
+        The documentation (`docs/workflow.md`, linked from `README.md`) SHALL
+        describe `force_high`, its pattern syntax, the two guard findings
+
+        and how to resolve them, and SHALL present the zones as Intent
+        Verification Kit's Autonomy
+
+        Boundary (with a link to
+
+        https://intentdrivendevelopment.org/concepts/autonomy-boundary/)
+        alongside the
+
+        owner-only steps `approve`, `accept` and `verdict`, suggest security and
+        compliance
+
+        paths as example zones, advise keeping the list short, and SHALL no
+        longer list
+
+        `force_high` as not built.
+
+
+        #### Scenario: The section
+
+        - GIVEN `docs/workflow.md` and `docs/not-built-yet.md`
+
+        - WHEN they are read
+
+        - THEN the workflow page has the zones section with the Autonomy
+        Boundary link, the syntax, both findings, the two validate codes and the
+        advice, and the not-built list no longer names `force_high`
+
+        - CHECK: `npx vitest run tests/readme.test.ts -t "zones"`
+
+
+        ### Criterion: Without zones nothing changes
+
+        Serves: A project without zones behaves as before, Nothing changes
+        outside the zones, Existing records stay valid
+
+        With no `force_high`, an empty one, or a pull request that touches no
+        zone path, the
+
+        guard and `validate` SHALL report exactly what they reported before, and
+        a change
+
+        archived before the zones existed SHALL never be reported for the paths
+        it touched.
+
+
+        #### Scenario: No zones
+
+        - GIVEN projects with no `force_high`, with `force_high:` empty and with
+        `[]`, and a pull request that changes source files
+
+        - WHEN the guard and `validate` run
+
+        - THEN neither reports anything new
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "no
+        zones"`
+
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high:
+        no zones"`
+
+
+        #### Scenario: Outside the zones
+
+        - GIVEN a project with zones and a pull request that touches only other
+        files
+
+        - WHEN the guard compares base and head
+
+        - THEN there is no finding
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "outside
+        the zones"`
+
+
+        #### Scenario: Archived before the zones
+
+        - GIVEN a change at `standard` risk archived with files in what is now a
+        zone, and a later pull request that adds that zone
+
+        - WHEN the guard compares base and head
+
+        - THEN the archived change is not reported
+
+        - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "archived
+        before the zones"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No new runtime dependency
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: "Works on" means the pull request touches the change's
+        folder
+
+        The intent defines a covering change as one "the pull request works on:
+        one that is
+
+        open on the branch, or one the pull request archives". Read as any
+        approved `high`
+
+        change present on the branch, every pull request would pass while one
+        such change is
+
+        open on `main`. So an open change covers a pull request only when the
+        pull request
+
+        adds, changes or removes a file in its folder; an archived change always
+        does.
+
+
+        ### Assumption: The risk is the change's declared risk
+
+        "A change at high risk" is the `risk:` of its `change.yaml` (the
+        project's
+
+        `default_risk` when absent), which the intent's approval covers. A
+        higher effective
+
+        risk from a capability's stored risk does not count: the finding tells
+        the owner to
+
+        raise the change's own risk, which is what the owner approves.
+
+
+        ### Assumption: Narrowing is decided from the patterns
+
+        Whether a head zone covers a base zone is decided from the two patterns,
+        not from the
+
+        files that exist now, so the same diff always gives the same answer.
+        Where the check
+
+        cannot show that a rewritten pattern covers the old one it reports it,
+        and the
+
+        owner's label lets a real widening through.
+
+
+        ### Assumption: The zones are the union of base and head
+
+        A pull request that removes a zone is still judged by it, and a zone it
+        adds applies
+
+        to it at once. Removing is reported as shrinking; adding is not a
+        finding, but a file
+
+        in the new zone needs a covering change like any other zone path.
+
+
+        ### Assumption: The zones are Intent Verification Kit's Autonomy
+        Boundary
+
+        At the owner's request the zones are named after the Autonomy Boundary
+        of
+
+        intent-driven development
+        (https://intentdrivendevelopment.org/concepts/autonomy-boundary/):
+
+        the decisions and actions that are never delegated to an agent alone.
+        The owner-only
+
+        steps `approve`, `accept` and `verdict` bound the decisions; the zones
+        bound places
+
+        in the code, which an agent changes only within a `high` change the
+        owner approved.
+
+        This is wording in the README and this spec; the intent is unchanged.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: b539f4f9875b3c8efb991d559e1c8482e9a6ef27
+      clean: true
+      at: 2026-12-16T22:21:28.482Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: 2221f86dd693799debaaea40648729a01ea19f00defa5cff291230d320c6b777
+      checks: 18
+      passed: 3
+      failed: 15
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 721
+          tests: 3
+          not_red: passed
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 993
+          tests: 3
+          not_red: passed
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 1
+          not_red: passed
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: failed
+          exit_code: 1
+          duration_ms: 791
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: failed
+          exit_code: 1
+          duration_ms: 711
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: failed
+          exit_code: 1
+          duration_ms: 798
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: failed
+          exit_code: 1
+          duration_ms: 737
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: failed
+          exit_code: 1
+          duration_ms: 741
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: failed
+          exit_code: 1
+          duration_ms: 830
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: failed
+          exit_code: 1
+          duration_ms: 817
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: failed
+          exit_code: 1
+          duration_ms: 713
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1049
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: failed
+          exit_code: 1
+          duration_ms: 721
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: failed
+          exit_code: 1
+          duration_ms: 704
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: failed
+          exit_code: 1
+          duration_ms: 728
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: failed
+          exit_code: 1
+          duration_ms: 716
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: failed
+          exit_code: 1
+          duration_ms: 729
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: failed
+          exit_code: 1
+          duration_ms: 691
+          tests: 1
+      items:
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: No zones
+          class: new
+          hash: b62484de596cc1639a2225ba7654bb219c2c6ab482131f8ac4dd3e0e8882d74a
+          red: false
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: Outside the zones
+          class: new
+          hash: c1cf8e907d5f141f1ef4d7e7bca602bbc2c99cc35a525a178139b7acdf540da4
+          red: false
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: The coverage rule off, its keys untouched
+          class: new
+          hash: 0f70fb6bd63f7d59ead4e1c8ceb95eac8c40541557d1c5ac18cca9076303524f
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: Reading the keys
+          class: new
+          hash: e449203f57259a2f286d59d378f77825205528aaa04c76021baf28669f0ab820
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: Broken values
+          class: new
+          hash: d2000843a64d0262405f74b2dcec0cb3750c9f1eca8bd45920065d2a261e30c8
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: An exempt pattern that matches nothing
+          class: new
+          hash: 1af8e6c28fd503b2ef4336d65ca04ff0d93ecb4eafde8931bfe9827e8bdddad4
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Product code with no change
+          class: new
+          hash: 5dc86c96c31823c0b3d0b3e88c26439cd112049387ac57461481d2e7435f1c90
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Covering changes at every risk
+          class: new
+          hash: 96f744631a09c59801a3e92851c8f3421eea3f278e20455187003d654748cc15
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Changes that do not cover
+          class: new
+          hash: d34702a60ed2e626a09401ab01c99f62180091180398dbd3856d24e95d5aea73
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Exempt and ivk/ paths
+          class: new
+          hash: e6d25cbdae89dd2ece24b6d3293516ee84b343d472f0e3c884242527b9f1c791
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Through the built binary
+          class: new
+          hash: 3d6937f617be297add966dd9b6d2f7dfa6fd587a37be71e25f4259c324e18a21
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: Switching off and widening
+          class: new
+          hash: c5837d51586ffdb78a2c49e0ebf2be72d25e09f40e78d0f30ff99ef1f88fc30e
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: A pull request cannot free itself
+          class: new
+          hash: 1b887183263a19d946437b078faf3f7a83abccd854a9497f1a216d6232101e25
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: Strengthening
+          class: new
+          hash: c4ba7b608b93b671788b79e02307486af28b62f4885dc11031c4c7b4443d9ef0
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: The owner's label and nothing else
+          class: new
+          hash: 620c0252d8fe8910d26d2d084a98674e7ce7230ef5cded35b078bc1dfee045b7
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: The hook
+          class: new
+          hash: 00f462e45700dcf77b62b687dba9b8e249b77868f18301ef6cdf636dae1ff68d
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is documented
+          name: The section
+          class: new
+          hash: 36ba89e6f01a23a60ffe59533bd408b5e8d720fc2d7db44c1c76989bc29358e9
+          red: true
+        - capability: (decision)
+          kind: decision
+          criterion: null
+          name: Coverage candidates are the paths git tracks
+          class: decision
+          hash: fecb8fa0a848b9ac69ffc0ebfbc4442b86f70271def35b4ad3964f62e1feee09
+          red: true
+    - n: 2
+      kind: red
+      commit: 30549ec693752d8ef44388912916a019a044bafe
+      clean: true
+      at: 2026-12-16T22:21:50.936Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      checks: 18
+      passed: 3
+      failed: 15
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 749
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1085
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 970
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: failed
+          exit_code: 1
+          duration_ms: 899
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: failed
+          exit_code: 1
+          duration_ms: 751
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: failed
+          exit_code: 1
+          duration_ms: 797
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: failed
+          exit_code: 1
+          duration_ms: 732
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: failed
+          exit_code: 1
+          duration_ms: 721
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: failed
+          exit_code: 1
+          duration_ms: 851
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1527
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1782
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: failed
+          exit_code: 1
+          duration_ms: 2796
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: failed
+          exit_code: 1
+          duration_ms: 2066
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1659
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1601
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1498
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1506
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: failed
+          exit_code: 1
+          duration_ms: 1794
+          tests: 1
+      items:
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: No zones
+          class: baseline
+          hash: b62484de596cc1639a2225ba7654bb219c2c6ab482131f8ac4dd3e0e8882d74a
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: Outside the zones
+          class: baseline
+          hash: c1cf8e907d5f141f1ef4d7e7bca602bbc2c99cc35a525a178139b7acdf540da4
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Without zones nothing changes
+          name: The coverage rule off, its keys untouched
+          class: new
+          hash: 0f70fb6bd63f7d59ead4e1c8ceb95eac8c40541557d1c5ac18cca9076303524f
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: Reading the keys
+          class: new
+          hash: e449203f57259a2f286d59d378f77825205528aaa04c76021baf28669f0ab820
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: Broken values
+          class: new
+          hash: d2000843a64d0262405f74b2dcec0cb3750c9f1eca8bd45920065d2a261e30c8
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is read and checked
+          name: An exempt pattern that matches nothing
+          class: new
+          hash: 1af8e6c28fd503b2ef4336d65ca04ff0d93ecb4eafde8931bfe9827e8bdddad4
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Product code with no change
+          class: new
+          hash: 5dc86c96c31823c0b3d0b3e88c26439cd112049387ac57461481d2e7435f1c90
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Covering changes at every risk
+          class: new
+          hash: 96f744631a09c59801a3e92851c8f3421eea3f278e20455187003d654748cc15
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Changes that do not cover
+          class: new
+          hash: d34702a60ed2e626a09401ab01c99f62180091180398dbd3856d24e95d5aea73
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Exempt and ivk/ paths
+          class: new
+          hash: e6d25cbdae89dd2ece24b6d3293516ee84b343d472f0e3c884242527b9f1c791
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: A covered path needs a covering change
+          name: Through the built binary
+          class: new
+          hash: 3d6937f617be297add966dd9b6d2f7dfa6fd587a37be71e25f4259c324e18a21
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: Switching off and widening
+          class: new
+          hash: c5837d51586ffdb78a2c49e0ebf2be72d25e09f40e78d0f30ff99ef1f88fc30e
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: A pull request cannot free itself
+          class: new
+          hash: 1b887183263a19d946437b078faf3f7a83abccd854a9497f1a216d6232101e25
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: Strengthening
+          class: new
+          hash: c4ba7b608b93b671788b79e02307486af28b62f4885dc11031c4c7b4443d9ef0
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: The owner's label and nothing else
+          class: new
+          hash: 620c0252d8fe8910d26d2d084a98674e7ce7230ef5cded35b078bc1dfee045b7
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: Only the owner weakens the coverage rule
+          name: The hook
+          class: new
+          hash: 00f462e45700dcf77b62b687dba9b8e249b77868f18301ef6cdf636dae1ff68d
+          red: true
+        - capability: risk-zones
+          kind: scenario
+          criterion: The coverage rule is documented
+          name: The section
+          class: new
+          hash: 36ba89e6f01a23a60ffe59533bd408b5e8d720fc2d7db44c1c76989bc29358e9
+          red: true
+        - capability: (decision)
+          kind: decision
+          criterion: null
+          name: Coverage candidates are the paths git tracks
+          class: decision
+          hash: fecb8fa0a848b9ac69ffc0ebfbc4442b86f70271def35b4ad3964f62e1feee09
+          red: true
+    - n: 3
+      at: 2026-12-16T22:25:24.491Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      state: 4e7502612b12b7dfc6db356bc85468bdd6747919ceca61a61a4881317959ce73
+      decisions: 6e4f0bc082f4812353537a4c5075bab323012d79efe4ad35d1a64b77b057986d
+      checks: 36
+      passed: 36
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 655
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 621
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 992
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 814
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 697
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1287
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 824
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 777
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 782
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 788
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 675
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 899
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: passed
+          exit_code: 0
+          duration_ms: 832
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: passed
+          exit_code: 0
+          duration_ms: 738
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: passed
+          exit_code: 0
+          duration_ms: 841
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 713
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1030
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1247
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2187
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1750
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 826
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: passed
+          exit_code: 0
+          duration_ms: 762
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 745
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: passed
+          exit_code: 0
+          duration_ms: 882
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1345
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3036
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1949
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 2045
+          tests: 1
+    - n: 4
+      at: 2026-12-16T22:26:17.807Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      state: 2f06df1f0fe04152a3b0815c14f8104defd34e52bbc673bb63993ad65e11a54a
+      decisions: 6e4f0bc082f4812353537a4c5075bab323012d79efe4ad35d1a64b77b057986d
+      checks: 36
+      passed: 36
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 2929
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 2399
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3365
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1883
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 1779
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 2352
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 1903
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 1729
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 2672
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 1526
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1975
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1281
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 1523
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1515
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1332
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2203
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4008
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2425
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1869
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2249
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1737
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3055
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2204
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1691
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1958
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1575
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1352
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3488
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1896
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1731
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1363
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1645
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1764
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1660
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1512
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 1630
+          tests: 1
+    - n: 5
+      at: 2026-12-16T22:43:26.007Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      state: fb760bfd86a808e757ab6024208a762372b49d804883abb55739a9c9a3d191a3
+      decisions: 6e4f0bc082f4812353537a4c5075bab323012d79efe4ad35d1a64b77b057986d
+      checks: 36
+      passed: 36
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 756
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 583
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 988
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 740
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 795
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 665
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1235
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 694
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 609
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 667
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 661
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 590
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 676
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 791
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 671
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 721
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: passed
+          exit_code: 0
+          duration_ms: 873
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: passed
+          exit_code: 0
+          duration_ms: 725
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: passed
+          exit_code: 0
+          duration_ms: 851
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 743
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: passed
+          exit_code: 0
+          duration_ms: 721
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: passed
+          exit_code: 0
+          duration_ms: 937
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: passed
+          exit_code: 0
+          duration_ms: 791
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: passed
+          exit_code: 0
+          duration_ms: 721
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1375
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 707
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 705
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: passed
+          exit_code: 0
+          duration_ms: 702
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 791
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 690
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 748
+          tests: 1
+    - n: 6
+      at: 2026-12-16T22:44:44.548Z
+      by: verify
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      state: 7d34984d75b6c956fc49070df85e29d08b4a7f0b0f8aecf18296ce84877d4209
+      decisions: 6e4f0bc082f4812353537a4c5075bab323012d79efe4ad35d1a64b77b057986d
+      checks: 36
+      passed: 36
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 623
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 996
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 701
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 815
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 763
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1303
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 717
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 618
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 803
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 795
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 614
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 693
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 800
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 694
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: passed
+          exit_code: 0
+          duration_ms: 809
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: passed
+          exit_code: 0
+          duration_ms: 678
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: passed
+          exit_code: 0
+          duration_ms: 790
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 736
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: passed
+          exit_code: 0
+          duration_ms: 723
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1101
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: passed
+          exit_code: 0
+          duration_ms: 956
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: passed
+          exit_code: 0
+          duration_ms: 755
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1326
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 722
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: passed
+          exit_code: 0
+          duration_ms: 707
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 713
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: passed
+          exit_code: 0
+          duration_ms: 705
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 693
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 606
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 690
+          tests: 1
+    - n: 7
+      at: 2026-12-16T23:20:32.780Z
+      by: archive
+      intent: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9
+      spec: fffb0dff1ec4a1d72f4162b726d0ed7b88be9307dc44806e2adb82daac05604c
+      state: 5a89ffcc3bd64fca46f5efcb36d9ac0c2544e2134a6de64d0aacc0f0ac58e8ee
+      decisions: 2c030dd72ad49579a5e4beca2a47c48a2c52b14cacb0e89972aff6d1b106e346
+      checks: 40
+      passed: 40
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+            off and keys untouched, nothing new"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            reading the keys"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            broken values"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 6
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+            exempt pattern that matches nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            product code with no change"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            covering changes at every risk"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            changes that do not cover"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 4
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            exempt and ivk paths"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            switching off and widening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 7
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+            pull request cannot free itself"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 2
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            strengthening"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+            the owner label"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+            hook refuses a weaker rule"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            documented"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+            reader cannot read is refused and says a plain form can be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            exits 2 whenever it cannot find or run the launcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            finds the project from a folder with its own repository"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+            project folder moves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+paths:
+  ivk/decisions/coverage-candidates-are-the-paths-git-tracks.md: null
+  ivk/intents/risk-zones/capability.yaml: |
+    risk: high
+  ivk/intents/risk-zones/intent.md: >
+    # Risk zones
+
+
+    ## Intent
+
+
+    The risk class of a change is chosen when the change is started, and nothing
+    checks it against what the change then touches. A change at `standard` risk
+    can edit the gate code or the guard, and nobody is told.
+    `openintend/config.yaml` has carried a `force_high` key since the first
+    design, meant to raise the risk of a change by the paths it touches, but no
+    command reads it, and the paths this repository lists under it do not exist.
+
+
+    Designated zones are the deterministic half of risk-tiered oversight: the
+    owner names once the paths where a mistake is costly, and the tooling holds
+    every change that touches them to the highest class. Everything outside the
+    zones can then run at a lower class, and ask nobody, with a clear
+    conscience.
+
+
+    Success is that `force_high` works: a pull request that touches a zone
+    without a change at `high` risk behind it is reported by the guard, the
+    zones cannot be shrunk unnoticed, and this repository's own zones cover its
+    enforcement.
+
+
+    ## Domain Context
+
+
+    - **Risk class:** `low`, `standard` or `high`, set in a change's
+    `change.yaml` and covered by the approval of its intent.
+
+    - **Zone:** a path pattern listed under `force_high` in
+    `openintend/config.yaml`.
+
+    - **Zone path:** a file a pull request adds, changes or removes that matches
+    a zone.
+
+    - **Guard:** the check that compares a branch with its base and reports
+    every way the branch breaks a process rule.
+
+    - **Finding:** one rule a branch breaks, as the guard reports it. A finding
+    fails the check.
+
+    - **Covering change:** a change with `flow: 2`, risk `high` and an approved
+    intent that the pull request works on: one that is open on the branch, or
+    one the pull request archives.
+
+
+    ## Outcomes
+
+
+    ### Outcome: The zones of a project are read and checked
+
+    `force_high` in `config.yaml` is a list of path patterns that Intent
+    Verification Kit reads. `ivk validate` reports a value that is not a list of
+    patterns as an error, and a pattern that matches no file of the project as a
+    warning.
+
+
+    ### Outcome: A pull request that touches a zone needs a change at high risk
+
+    The guard reports a finding for each zone path in a pull request that has no
+    covering change. The finding names the path, the zone it matched and what to
+    do: raise the change's risk to `high`, which the owner approves. *My call:*
+    the guard decides this from the diff against the base branch and the changes
+    on the branch, because Intent Verification Kit has no record of which files
+    a change touched; a pull request with a covering change passes for all its
+    zone paths.
+
+
+    ### Outcome: The zones cannot be shrunk unnoticed
+
+    A pull request that removes or narrows a zone, or removes `force_high`, is a
+    finding unless it carries the owner's `owner-step` label. Adding or widening
+    a zone is not a finding.
+
+
+    ### Outcome: This repository's zones cover its enforcement
+
+    This repository's `config.yaml` lists real paths: the guard, the hook and
+    their configuration, the CI workflows, and the code that decides gates and
+    approvals. The paths that do not exist are gone.
+
+
+    ### Outcome: The README documents the zones
+
+    `README.md` describes `force_high`, the pattern syntax, the guard's finding
+    and how to resolve it, and no longer lists `force_high` as not built.
+
+
+    ## Constraints
+
+
+    ### Constraint: A project without zones behaves as before
+
+    With no `force_high` key, or an empty list, every command and the guard
+    behave as they do today.
+
+
+    ### Constraint: Nothing changes outside the zones
+
+    A pull request that touches no zone path is judged exactly as before, and no
+    person is asked anything new for it.
+
+
+    ### Constraint: Zones are decided by paths only
+
+    Whether a file is in a zone follows from its path and the patterns. No model
+    classifies a change, and the same diff always gives the same answer.
+
+
+    ### Constraint: Never an agent-settable bypass
+
+    No option, environment variable or file that an agent can set waives a zone
+    finding. Only the owner's label does.
+
+
+    ### Constraint: Existing records stay valid
+
+    Approvals, archived changes and ledger lines are read as before. A change
+    archived before the zones existed is never reported for the paths it
+    touched.
+
+
+    ### Constraint: No new runtime dependency
+
+    Pattern matching uses Node's own modules or Intent Verification Kit's own
+    code. The runtime dependencies stay `commander` and `yaml`.
+
+
+    ## Out of Scope
+
+
+    The rest of the risk policy that issue #253 proposes: required intent
+    sections per class as settings, a project's own sections, and when an
+    acceptance is asked. Raising risk by what a change contains instead of where
+    it is. Checking zones locally in `verify` or `archive`, which do not read a
+    diff. Zones for changes without `flow: 2`. Reporting other unknown keys of
+    `config.yaml`, which issue #251 proposes.
+
+
+    ## Ethical Considerations
+
+
+    The people affected are owners, who decide how much attention a change gets,
+    and anyone who relies on the enforcement the zones protect. The harm this
+    reduces is a quiet change to the code that keeps the rules, made at a risk
+    class that asks nobody. The harm to avoid is zones drawn so wide that every
+    change becomes `high`, which brings back the uniform review that risk
+    classes exist to remove: the README should say to keep the list short. A
+    zone raises the bar for a path, not for a person, and the finding names
+    files and patterns only.
+  ivk/intents/risk-zones/items.yaml: null
+  ivk/intents/risk-zones/spec.md: >
+    # Spec: risk-zones
+
+
+    ## Criteria
+
+
+    ### Criterion: force_high is a list of path patterns
+
+    Serves: The zones of a project are read and checked, Zones are decided by
+    paths only, No new runtime dependency
+
+    Intent Verification Kit SHALL read `force_high` in `openintend/config.yaml`
+    as a list of path
+
+    patterns, where `*` and `?` match within one segment, `**` across segments,
+    and a
+
+    pattern also matches every file under a folder it matches. Matching MUST
+    follow from
+
+    the path and the patterns alone, with Intent Verification Kit's own code.
+
+
+    #### Scenario: Reading the list
+
+    - GIVEN a config with a list of patterns, with no key, with an empty value
+    and with `[]`
+
+    - WHEN the zones are read
+
+    - THEN the list gives its patterns and the other three give no zones
+
+    - CHECK: `npx vitest run tests/guard/zones.test.ts -t "reading force_high"`
+
+
+    #### Scenario: Matching paths
+
+    - GIVEN patterns with `*`, `?`, `**`, a `**` segment in the middle and a
+    plain folder
+
+    - WHEN paths inside and outside them are matched
+
+    - THEN each path is in or out exactly as the syntax says, and the same path
+    and patterns always give the same answer
+
+    - CHECK: `npx vitest run tests/guard/zones.test.ts -t "matching"`
+
+
+    ### Criterion: validate reports a broken or empty zone
+
+    Serves: The zones of a project are read and checked
+
+    `openintend validate` SHALL report a `force_high` that is not a list of
+    patterns,
+
+    an entry that is not a non-empty string, or a pattern that is absolute,
+    holds a
+
+    backslash, an empty segment or a `.` or `..` segment, as the error
+
+    `force-high-invalid`, and a pattern that matches no file of the project as
+    the
+
+    warning `force-high-no-match`, both against `openintend/config.yaml`.
+
+
+    #### Scenario: Not a list of patterns
+
+    - GIVEN a config whose `force_high` is a string, a map, a list holding a
+    number, an empty string, `/abs`, `a/../b` and `a//b`
+
+    - WHEN `validate` runs on the project
+
+    - THEN each is an error `force-high-invalid` on `openintend/config.yaml` and
+    validate exits `1`
+
+    - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: not
+    a list of patterns"`
+
+
+    #### Scenario: A pattern that matches nothing
+
+    - GIVEN a config with one pattern that matches a file and one that matches
+    none
+
+    - WHEN `validate` runs on the project
+
+    - THEN the second is a warning `force-high-no-match` naming the pattern, and
+    validate exits `0`
+
+    - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: a
+    pattern that matches no file"`
+
+
+    ### Criterion: A zone path needs a covering change
+
+    Serves: A pull request that touches a zone needs a change at high risk,
+    Zones are decided by paths only
+
+    The guard SHALL report one finding for each file a pull request adds,
+    changes or
+
+    removes that matches a zone of the base or the head, unless a covering
+    change backs
+
+    the pull request: a change with `flow: 2`, risk `high` and an approved
+    intent that is
+
+    open on the head with a file in its folder changed by the pull request, or
+    that the
+
+    pull request archives. The finding SHALL name the path, the zone and what to
+    do.
+
+
+    #### Scenario: No change behind the pull request
+
+    - GIVEN a project with a zone and a pull request that adds, changes and
+    removes a file in it, with no change touched
+
+    - WHEN the guard compares base and head
+
+    - THEN there is one finding per file naming the file, the zone and that the
+    change's risk must be raised to high with the owner's approval
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "zone path
+    without a covering change"`
+
+
+    #### Scenario: A covering change
+
+    - GIVEN a pull request touching zone paths that also works on an open `flow:
+    2` change at `high` risk with an approved intent, and one that archives such
+    a change
+
+    - WHEN the guard compares base and head
+
+    - THEN neither has a finding
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "covering
+    change passes"`
+
+
+    #### Scenario: Changes that do not cover
+
+    - GIVEN a pull request touching a zone path that works on a change at
+    `standard` risk, one whose intent is not approved, one without `flow: 2`, or
+    only has an approved `high` change open that it does not touch
+
+    - WHEN the guard compares base and head
+
+    - THEN each has the zone finding
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "does not
+    cover"`
+
+
+    #### Scenario: A zone removed in the same pull request
+
+    - GIVEN a pull request that deletes a zone from the list and changes a file
+    in it
+
+    - WHEN the guard compares base and head
+
+    - THEN the file is still a zone path and is reported
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone
+    still counts"`
+
+
+    #### Scenario: Through the built binary
+
+    - GIVEN a git repository with a zone and a branch that changes a file in it
+
+    - WHEN `ivk guard main` runs, then with `GUARD_ALLOW_OWNER_STEP=1`
+
+    - THEN it exits `1` naming the zone, then `0` with it as a notice
+
+    - BASELINE: only the name in this text changes; the behaviour is the one
+    from before the rename
+
+    - CHECK: `npx vitest run tests/commands/guard.test.ts -t "zone"`
+
+
+    ### Criterion: Shrinking the zones is a finding
+
+    Serves: The zones cannot be shrunk unnoticed, Never an agent-settable bypass
+
+    The guard SHALL report a finding for each zone of the base that no zone of
+    the head
+
+    covers, which includes removing a zone, narrowing it, and removing
+    `force_high` or
+
+    making it invalid. Adding or widening a zone SHALL NOT be a finding. Only
+    the
+
+    owner's `owner-step` label SHALL turn zone findings into notices.
+
+
+    #### Scenario: Removing, narrowing and dropping the key
+
+    - GIVEN a base with zones and heads that remove one, narrow `src/**` to
+    `src/a/**` or `src/*`, remove `force_high`, and set it to a string
+
+    - WHEN the guard compares base and head
+
+    - THEN each is a finding naming the zone and the owner's label
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"`
+
+
+    #### Scenario: Adding and widening
+
+    - GIVEN a base with zones and heads that add a zone, widen `src/a/**` to
+    `src/**`, widen a file to its folder, and reorder the list
+
+    - WHEN the guard compares base and head
+
+    - THEN none is a finding
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "growing"`
+
+    - CHECK: `npx vitest run tests/guard/zones.test.ts -t "covers"`
+
+
+    #### Scenario: The owner's label and nothing else
+
+    - GIVEN a pull request with a zone finding and a narrowed zone, and the same
+    pull request with a change at `high` risk written into config keys, an
+    unapproved change and a local environment variable an agent could set
+
+    - WHEN the guard runs without and with the owner's label
+
+    - THEN without the label both findings stay; with it they are notices and
+    the guard passes
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "only the
+    owner label"`
+
+
+    ### Criterion: This repository's zones are its enforcement
+
+    Serves: This repository's zones cover its enforcement
+
+    This repository's `force_high` SHALL list the guard, the hooks and their
+
+    configuration, the CI workflows and the code that decides gates and
+    approvals, and
+
+    every pattern SHALL match a file.
+
+
+    #### Scenario: The list
+
+    - GIVEN this repository's `openintend/config.yaml`
+
+    - WHEN its zones are read and matched against the repository
+
+    - THEN the guard, the hook, the Claude Code settings, both CI workflows, the
+    gate and approval code are each in a zone, and no pattern matches nothing
+
+    - CHECK: `npx vitest run tests/self.test.ts -t "zones"`
+
+
+    ### Criterion: The README documents the zones as the Autonomy Boundary
+
+    Serves: The README documents the zones
+
+    The documentation (`docs/workflow.md`, linked from `README.md`) SHALL
+    describe `force_high`, its pattern syntax, the two guard findings
+
+    and how to resolve them, and SHALL present the zones as Intent Verification
+    Kit's Autonomy
+
+    Boundary (with a link to
+
+    https://intentdrivendevelopment.org/concepts/autonomy-boundary/) alongside
+    the
+
+    owner-only steps `approve`, `accept` and `verdict`, suggest security and
+    compliance
+
+    paths as example zones, advise keeping the list short, and SHALL no longer
+    list
+
+    `force_high` as not built.
+
+
+    #### Scenario: The section
+
+    - GIVEN `docs/workflow.md` and `docs/not-built-yet.md`
+
+    - WHEN they are read
+
+    - THEN the workflow page has the zones section with the Autonomy Boundary
+    link, the syntax, both findings, the two validate codes and the advice, and
+    the not-built list no longer names `force_high`
+
+    - CHECK: `npx vitest run tests/readme.test.ts -t "zones"`
+
+
+    ### Criterion: Without zones nothing changes
+
+    Serves: A project without zones behaves as before, Nothing changes outside
+    the zones, Existing records stay valid
+
+    With no `force_high`, an empty one, or a pull request that touches no zone
+    path, the
+
+    guard and `validate` SHALL report exactly what they reported before, and a
+    change
+
+    archived before the zones existed SHALL never be reported for the paths it
+    touched.
+
+
+    #### Scenario: No zones
+
+    - GIVEN projects with no `force_high`, with `force_high:` empty and with
+    `[]`, and a pull request that changes source files
+
+    - WHEN the guard and `validate` run
+
+    - THEN neither reports anything new
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"`
+
+    - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: no
+    zones"`
+
+
+    #### Scenario: Outside the zones
+
+    - GIVEN a project with zones and a pull request that touches only other
+    files
+
+    - WHEN the guard compares base and head
+
+    - THEN there is no finding
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "outside the
+    zones"`
+
+
+    #### Scenario: Archived before the zones
+
+    - GIVEN a change at `standard` risk archived with files in what is now a
+    zone, and a later pull request that adds that zone
+
+    - WHEN the guard compares base and head
+
+    - THEN the archived change is not reported
+
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "archived
+    before the zones"`
+
+
+    ## Constraint Checks
+
+
+    ### Constraint: No new runtime dependency
+
+    - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
+
+
+    ## Assumptions
+
+
+    ### Assumption: "Works on" means the pull request touches the change's
+    folder
+
+    The intent defines a covering change as one "the pull request works on: one
+    that is
+
+    open on the branch, or one the pull request archives". Read as any approved
+    `high`
+
+    change present on the branch, every pull request would pass while one such
+    change is
+
+    open on `main`. So an open change covers a pull request only when the pull
+    request
+
+    adds, changes or removes a file in its folder; an archived change always
+    does.
+
+
+    ### Assumption: The risk is the change's declared risk
+
+    "A change at high risk" is the `risk:` of its `change.yaml` (the project's
+
+    `default_risk` when absent), which the intent's approval covers. A higher
+    effective
+
+    risk from a capability's stored risk does not count: the finding tells the
+    owner to
+
+    raise the change's own risk, which is what the owner approves.
+
+
+    ### Assumption: Narrowing is decided from the patterns
+
+    Whether a head zone covers a base zone is decided from the two patterns, not
+    from the
+
+    files that exist now, so the same diff always gives the same answer. Where
+    the check
+
+    cannot show that a rewritten pattern covers the old one it reports it, and
+    the
+
+    owner's label lets a real widening through.
+
+
+    ### Assumption: The zones are the union of base and head
+
+    A pull request that removes a zone is still judged by it, and a zone it adds
+    applies
+
+    to it at once. Removing is reported as shrinking; adding is not a finding,
+    but a file
+
+    in the new zone needs a covering change like any other zone path.
+
+
+    ### Assumption: The zones are Intent Verification Kit's Autonomy Boundary
+
+    At the owner's request the zones are named after the Autonomy Boundary of
+
+    intent-driven development
+    (https://intentdrivendevelopment.org/concepts/autonomy-boundary/):
+
+    the decisions and actions that are never delegated to an agent alone. The
+    owner-only
+
+    steps `approve`, `accept` and `verdict` bound the decisions; the zones bound
+    places
+
+    in the code, which an agent changes only within a `high` change the owner
+    approved.
+
+    This is wording in the README and this spec; the intent is unchanged.
