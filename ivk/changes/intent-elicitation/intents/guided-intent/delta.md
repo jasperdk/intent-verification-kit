@@ -9,7 +9,7 @@ Success is that a person starting a change, at a terminal or through an agent, c
 ## ADDED Outcomes
 
 ### Outcome: The person chooses the capabilities first
-When `ivk new <id>` runs at an interactive terminal without `--capability`, it lists the project's canonical capabilities by context, each with its line from `ivk/README.md`, and asks which ones the change touches, or whether it is a new one. For a new one it proposes a name, which the person accepts or replaces. Each existing capability chosen gets its template as with `--capability`; a new one gets the guided dialogue. *My call:* the proposed name is the change ID, or none when a capability already has it.
+When `ivk new <id>` runs at an interactive terminal without `--capability`, it lists the project's canonical capabilities by context, each with its line from `ivk/README.md`, and asks which ones the change touches, or whether it is a new one. For a new one it proposes a name the person accepts or replaces. Each existing capability chosen gets its template as with `--capability`; a new one gets the guided dialogue. *My call:* the proposed name is the change ID, or none when a capability already has it.
 
 ### Outcome: An agent proposes the capabilities and says why
 The elicit guide tells the agent, before the first question, to read the capabilities in `ivk/README.md`, propose those the request touches, each with the words of the request that make it relevant, or a name for a new one, and to create the change only with those the person confirms.
@@ -24,13 +24,13 @@ After an answer the dialogue probes what it leaves open, for as long as the pers
 The elicit guide tells the agent to probe as the terminal does and also to raise two answers that cannot both hold and ask which one stands, to put an assumption the person seems to make back to them as a question, and to stop when the person says they have nothing more.
 
 ### Outcome: The person can cut it short
-An empty answer to a probe ends the probing of that item. `--no-guide` still asks nothing. *My call:* at the terminal the answer `done` ends the dialogue and writes the file from the answers given so far; through an agent the person says so in their own words.
+An empty answer to a probe ends that item's probing. `--no-guide` asks nothing. *My call:* at the terminal the answer `done` ends the dialogue and writes the file from the answers given so far; through an agent the person says so in their own words.
 
 ### Outcome: Depth follows the risk
 *My call:* at `low` only an answer that triggers a probe is probed; at `standard` each outcome is also asked its counter-case, and the change once what the person would refuse; at `high` every outcome and constraint is asked both.
 
 ### Outcome: Probing keeps the intent short
-Past the 800-word limit the dialogue says so before writing and names the longest elements. *My call:* the person may replace an answer with a shorter one of their own; the agent may point to answers that repeat each other but writes no wording the person did not give.
+Past the 800-word limit the dialogue says so before writing and names the longest elements; the terminal does no more. *My call:* through an agent the person may replace an answer with a shorter one of their own; the agent may point to repeated answers but writes no wording the person did not give.
 
 ## MODIFIED Outcomes
 
@@ -51,7 +51,7 @@ The dialogue records no approval and changes no gate. Every question and probe c
 ## REPLACED Out of Scope
 
 - Asking about a delta at the terminal: an existing capability gets its delta template, as today. *My call:* the agent probes every item it writes, in a delta too.
-- Guiding the spec, the design or the task list; creating or moving contexts.
+- Guiding the spec, design or task list; creating or moving contexts.
 - Resuming an interrupted dialogue, editing an existing intent through it, or running it without a terminal.
 - A model choosing or wording the terminal's probes.
 - *My call:* measuring the effect with an eval. The adoption evals have no simulated person to answer probes; a later change can add one.

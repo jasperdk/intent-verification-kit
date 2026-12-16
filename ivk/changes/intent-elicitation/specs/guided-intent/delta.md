@@ -88,13 +88,19 @@ The dialogue SHALL ask the counter-case and the refusal question at `standard` o
 
 ### Criterion: The length is shown before writing
 Serves: Probing keeps the intent short
-The dialogue SHALL, when the answers pass 800 words, say so before it writes and name the longest elements, and SHALL write the answers unchanged.
+The dialogue SHALL, when the answers pass 800 words, say so before it writes and name the longest elements, and SHALL write the answers unchanged. `ivk instructions elicit` SHALL tell the agent, past the limit, to say so, to point to answers that repeat each other, to let the person replace an answer with a shorter one of their own, and to write no wording the person did not give.
 
 #### Scenario: Too long
 - GIVEN answers of more than 800 words
 - WHEN the dialogue ends
 - THEN it names the limit and the longest elements, and the file holds the answers as given
 - CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: the word limit is named"`
+
+#### Scenario: The agent shortens only with the person's words
+- GIVEN `ivk instructions elicit`
+- WHEN it is printed
+- THEN it says that past 800 words the agent says so, may point to answers that repeat each other, lets the person replace an answer with a shorter one of their own, and writes no wording the person did not give
+- CHECK: `npx vitest run tests/intent-elicitation.test.ts -t "intent-elicitation: elicit shortens only with the person's words"`
 
 ## MODIFIED Criteria
 
