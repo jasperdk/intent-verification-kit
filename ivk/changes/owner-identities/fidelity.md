@@ -1,6 +1,6 @@
 # Fidelity: owner-identities
 
-Verified: run 4 at 2026-12-16T23:18:20.194Z, 55 of 55 checks passed
+Verified: run 5 at 2026-12-16T23:31:24.622Z, 60 of 60 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -122,6 +122,9 @@ A red run is a record the agent writes, not proof that it came before the code. 
 | Decision | Applies to | From | Checks | Status | Red |
 |---|---|---|---|---|---|
 | The guard asks GitHub with gh | project | added | `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | red |
+| A Codex config the reader cannot read counts as off | project | current | `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed |  |
+| Coverage candidates are the paths git tracks | project | current | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed |  |
+| The Codex entry finds the project itself and fails closed | project | current | `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"`, `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"`, `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed |  |
 | The project README is derived, never a source | project | current | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed |  |
 
 ## Baselines
@@ -133,61 +136,66 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: reading the names"` | passed | 0 | 768 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: broken values"` | passed | 0 | 845 ms | 6 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the owner's own step"` | passed | 0 | 966 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: another opened it or added the label"` | passed | 0 | 1210 ms | 2 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: logins match without regard to case"` | passed | 0 | 1003 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2154 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the names come from the base branch"` | passed | 0 | 997 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: a name the tip took out does not count"` | passed | 0 | 1067 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: changing the names is a finding"` | passed | 0 | 740 ms | 5 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the same names in another order or case"` | passed | 0 | 737 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the first names pass with the label as today"` | passed | 0 | 950 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: another's push after the label"` | passed | 0 | 1596 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: not knowing fails"` | passed | 0 | 3011 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: names that do not read fail"` | passed | 0 | 961 ms | 1 |
-| `npx vitest run tests/guard/owner-identities-unset.test.ts -t "owner-identities: without owners the label counts as today"` | passed | 0 | 1126 ms | 1 |
-| `npx vitest run tests/guard/owner-identities-unset.test.ts -t "owner-identities: without owners the workflow is today's"` | passed | 0 | 732 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the workflow with owners reads and nothing more"` | passed | 0 | 721 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: either workflow text is current"` | passed | 0 | 971 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: documented"` | passed | 0 | 690 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"` | passed | 0 | 1469 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"` | passed | 0 | 1591 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is only behind passes"` | passed | 0 | 1545 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"` | passed | 0 | 1029 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the project is reported at every level"` | passed | 0 | 10567 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one text in CI and another in a clone is reported"` | passed | 0 | 2686 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow may not be a link"` | passed | 0 | 3044 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the project folder fails and one in a zone is a changed file"` | passed | 0 | 5702 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a committed package file in a zone counts and an installed one does not"` | passed | 0 | 2936 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that land on one path in the copy are a finding"` | passed | 0 | 2017 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "two project folders are named without a favourite"` | passed | 0 | 2316 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "links inside the project are judged as before"` | passed | 0 | 3588 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow runs again on a new target"` | passed | 0 | 1490 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the same commit fails against the default branch"` | passed | 0 | 2576 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from before is updated in place and passes the guard"` | passed | 0 | 2423 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | 0 | 2104 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | 0 | 1923 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a new capability is named"` | passed | 0 | 1605 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text is shown as before"` | passed | 0 | 1584 ms | 1 |
-| `npx vitest run tests/untrusted/guard-output.test.ts -t "text from a pull request stays inside its finding"` | passed | 0 | 3466 ms | 1 |
-| `npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names the added record and the files changed beside it"` | passed | 0 | 2329 ms | 1 |
-| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker default is a finding the label covers"` | passed | 0 | 1576 ms | 1 |
-| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"` | passed | 0 | 1620 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"` | passed | 0 | 1578 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | 0 | 1427 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | 0 | 1442 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"` | passed | 0 | 1863 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"` | passed | 0 | 1566 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary commands still pass"` | passed | 0 | 1400 ms | 1 |
-| `npx vitest run tests/untrusted/docs.test.ts -t "the hook's page promises what it reads and no more"` | passed | 0 | 1246 ms | 1 |
-| `npx vitest run tests/untrusted/history.test.ts -t "no pull request merged before gets a new finding"` | passed | 0 | 55063 ms | 1 |
-| `npx vitest run tests/untrusted/forks.test.ts -t "a workflow that fetches a fork's files also judges a new target"` | passed | 0 | 807 ms | 1 |
-| `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new findings and the settings"` | passed | 0 | 617 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the guard's job gains no other right"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts tests/guard/judge.test.ts` | passed | 0 | 4413 ms | 315 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: reading the names"` | passed | 0 | 1524 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: broken values"` | passed | 0 | 1911 ms | 6 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the owner's own step"` | passed | 0 | 2172 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: another opened it or added the label"` | passed | 0 | 2583 ms | 2 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: logins match without regard to case"` | passed | 0 | 2329 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 3878 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the names come from the base branch"` | passed | 0 | 2040 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: a name the tip took out does not count"` | passed | 0 | 2082 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: changing the names is a finding"` | passed | 0 | 1620 ms | 5 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the same names in another order or case"` | passed | 0 | 1477 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the first names pass with the label as today"` | passed | 0 | 1956 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: another's push after the label"` | passed | 0 | 3493 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: not knowing fails"` | passed | 0 | 5838 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: names that do not read fail"` | passed | 0 | 1892 ms | 1 |
+| `npx vitest run tests/guard/owner-identities-unset.test.ts -t "owner-identities: without owners the label counts as today"` | passed | 0 | 2597 ms | 1 |
+| `npx vitest run tests/guard/owner-identities-unset.test.ts -t "owner-identities: without owners the workflow is today's"` | passed | 0 | 1742 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the workflow with owners reads and nothing more"` | passed | 0 | 1649 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: either workflow text is current"` | passed | 0 | 2378 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: documented"` | passed | 0 | 1517 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"` | passed | 0 | 3692 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"` | passed | 0 | 3721 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is only behind passes"` | passed | 0 | 3920 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"` | passed | 0 | 2600 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the project is reported at every level"` | passed | 0 | 14488 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one text in CI and another in a clone is reported"` | passed | 0 | 2795 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow may not be a link"` | passed | 0 | 3067 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the project folder fails and one in a zone is a changed file"` | passed | 0 | 6365 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a committed package file in a zone counts and an installed one does not"` | passed | 0 | 2920 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that land on one path in the copy are a finding"` | passed | 0 | 2464 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "two project folders are named without a favourite"` | passed | 0 | 2362 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "links inside the project are judged as before"` | passed | 0 | 3316 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow runs again on a new target"` | passed | 0 | 2141 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the same commit fails against the default branch"` | passed | 0 | 3142 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from before is updated in place and passes the guard"` | passed | 0 | 2511 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | 0 | 1734 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | 0 | 1945 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a new capability is named"` | passed | 0 | 1802 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text is shown as before"` | passed | 0 | 2037 ms | 1 |
+| `npx vitest run tests/untrusted/guard-output.test.ts -t "text from a pull request stays inside its finding"` | passed | 0 | 3649 ms | 1 |
+| `npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names the added record and the files changed beside it"` | passed | 0 | 2555 ms | 1 |
+| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker default is a finding the label covers"` | passed | 0 | 2342 ms | 1 |
+| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"` | passed | 0 | 2068 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"` | passed | 0 | 1854 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | 0 | 1528 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | 0 | 1595 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"` | passed | 0 | 1356 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"` | passed | 0 | 1719 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary commands still pass"` | passed | 0 | 1566 ms | 1 |
+| `npx vitest run tests/untrusted/docs.test.ts -t "the hook's page promises what it reads and no more"` | passed | 0 | 1584 ms | 1 |
+| `npx vitest run tests/untrusted/history.test.ts -t "no pull request merged before gets a new finding"` | passed | 0 | 33316 ms | 1 |
+| `npx vitest run tests/untrusted/forks.test.ts -t "a workflow that fetches a fork's files also judges a new target"` | passed | 0 | 892 ms | 1 |
+| `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new findings and the settings"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: the guard's job gains no other right"` | passed | 0 | 824 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts tests/guard/judge.test.ts` | passed | 0 | 5182 ms | 315 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1011 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1398 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 891 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1224 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 717 ms | 1 |
 
 ## Dropped checks
 
