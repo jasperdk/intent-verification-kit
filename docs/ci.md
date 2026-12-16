@@ -168,6 +168,11 @@ secret is there, the job fails on every push to `main` with
 To take the credential back, delete the deploy key and the secret; queued changes then stay
 queued, and the closing pull request can archive itself with `ivk archive <change>` as before.
 
+The deploy key is on the runner while the job builds each tool: `npm ci` (with its install
+scripts) and `npm run build` of the commit before a queuing merge run in the job that holds
+the key. That code is an earlier merge's, which the guard and a review passed, never the
+queued pull request's; but whatever it runs can read the key.
+
 A secret is readable by any workflow that runs on `main`. A pull request that adds a new
 workflow naming `ARCHIVE_DEPLOY_KEY` is not a guard finding: review a new workflow with that in
 mind.

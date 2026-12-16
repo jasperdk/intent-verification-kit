@@ -263,15 +263,21 @@ export function failedTests(reports: Reports): string[] {
 }
 
 /**
- * Answer every check from the test reports and run none (`archive --results --no-run`): a
- * test selection as `verify --results` answers it, with the number of selected tests that
- * ran; any other command fails unrun. The reports are read once, here.
+ * Answer every test selection from the test reports, as `verify --results` does, with the
+ * number of selected tests that ran. Any other command is run by `run` (`archive --results`);
+ * without it (`archive --results --no-run`) it fails unrun. The reports are read once, here.
  */
-export function reportAnswerer(root: string, resultsPath: string, runners: readonly TestRunner[]): (command: string) => CheckResult {
+export function reportAnswerer(
+  root: string,
+  resultsPath: string,
+  runners: readonly TestRunner[],
+  run?: (command: string) => CheckResult,
+): (command: string) => CheckResult {
   const reports = readReports(root, resultsPath, [...new Set(runners.map((r) => r.reportFormat))]);
   return (command) => {
     const { placement, runner } = placeWith(command, runners);
     if (placement.kind !== 'selection' || runner === undefined) {
+      if (run !== undefined && placement.kind === 'other') return { ...run(command), command, tests: null };
       return { command, status: 'failed', exitCode: null, durationMs: 0, tail: `${NOT_ANSWERED}: it was not run`, tests: null };
     }
     const result = answerSelection(command, placement, reports, runner.reportFormat);

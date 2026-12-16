@@ -12,7 +12,7 @@ import { archivedRisk, storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
 import { type AcceptingAnswer, type ArchiveEvent3, appendLine, type CarriedFrom, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
-import { higherRisk, testRunners } from '../project.js';
+import { higherRisk, testRunners, verifyTimeoutMs } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
 import { removedItems } from '../verify/evidence.js';
 import { checkedState } from '../verify/state.js';
@@ -266,7 +266,12 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     run = reusable;
   } else {
     // Answered from the reports only (the archive job): a check they cannot answer is a refusal, never a command started.
-    const answer = mode.results === undefined ? undefined : mode.noRun ? reportAnswerer(change.root, mode.results, testRunners(change.root)) : undefined;
+    // Without --no-run, as verify --results: selections from the reports, every other command run.
+    const timeoutMs = verifyTimeoutMs(change.root);
+    const answer =
+      mode.results === undefined
+        ? undefined
+        : reportAnswerer(change.root, mode.results, testRunners(change.root), mode.noRun ? undefined : (command) => runner(command, change.root, timeoutMs));
     if (mode.noRun) {
       const unanswered = unselected(change);
       if (unanswered.length > 0) return { refusals: unanswered.map((command) => `${NOT_ANSWERED}: ${command}`), capabilities };

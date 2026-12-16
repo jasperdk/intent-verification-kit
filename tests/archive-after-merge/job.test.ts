@@ -254,6 +254,31 @@ test('a push refused because main moved leaves the changes queued', () => {
   expect(git(repo.dir, 'merge-base', '--is-ancestor', at, 'HEAD')).toBe('');
 });
 
+// Review of #560: a refusal made with the reports of an older commit is never written to main.
+test('main moved: no refusal is recorded with the older commit\'s reports', () => {
+  const repo = ready({ ...changeFiles('a'), ...changeFiles('b') }, ['a', 'b'], ['cap-a', 'cap-b']);
+  land(repo, 'queue-a', [queuing('a')]);
+  land(repo, 'queue-b', [queuing('b')]);
+  // At the commit the reports are of, a's check is not answered: the job would refuse it.
+  land(repo, 'plain-check', [(dir) => writeFile(dir, `${CHANGES}/a/specs/cap-a/spec.md`, specOf('cap-a', { extraCheck: 'node never.mjs' }))]);
+  // A newer merge on origin, which may well fix that: its own run judges it.
+  const other = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-other-')));
+  git(other, 'clone', '-q', repo.origin, 'clone');
+  writeFile(join(other, 'clone'), 'later.txt', 'later\n');
+  commitAll(join(other, 'clone'), 'a later merge');
+  git(join(other, 'clone'), 'push', '-q', 'origin', 'main');
+  const moved = originHead(repo);
+
+  const r = runJob(repo, { push: true });
+  expect(r.exitCode, r.output).toBe(0);
+  expect(r.output).toContain('nothing pushed');
+  expect(originHead(repo)).toBe(moved);
+  const onOrigin = git(repo.origin, 'log', '--format=%s', 'main');
+  expect(onOrigin).not.toContain('archive: refused a');
+  expect(onOrigin).not.toContain('archive: b');
+  expect(git(repo.origin, 'ls-tree', '-r', '--name-only', 'main', `${CHANGES}/a`)).not.toContain('refused.yaml');
+});
+
 test('a refusal already recorded pushes nothing', () => {
   const repo = ready(changeFiles('a'), ['a'], ['cap-a']);
   land(repo, 'queue-a', [queuing('a')]);
