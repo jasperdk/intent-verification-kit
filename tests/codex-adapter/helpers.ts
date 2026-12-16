@@ -41,11 +41,15 @@ export const updatePatch = (path: string, before: string, after: string) =>
 
 /** Codex's answer to a shell command. */
 export const codexBash = (root: string, command: string, cwd = root) =>
-  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } });
+  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } }, root);
 
 /** Codex's answer to a patch. */
 export const codexPatch = (root: string, patch: string, cwd = root) =>
-  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'apply_patch', tool_input: { command: patch } });
+  codex.check({ hook_event_name: 'PreToolUse', cwd, tool_name: 'apply_patch', tool_input: { command: patch } }, root);
+
+/** The pre-tool-use event as the CLI runs it, in folder `cwd`, with this environment. */
+export const codexEvent = (env: NodeJS.ProcessEnv, cwd: string, tool_name: string, command: string) =>
+  codex.events['pre-tool-use'](JSON.stringify({ hook_event_name: 'PreToolUse', cwd, tool_name, tool_input: { command } }), env, cwd);
 
 /** Claude Code's answer to a shell command. */
 export const claudeBash = (root: string, command: string) => claudeCheck({ tool_name: 'Bash', tool_input: { command } }, root);

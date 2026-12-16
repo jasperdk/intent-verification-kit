@@ -13,7 +13,9 @@ import {
   claudeWrite,
   codexBash,
   codexPatch,
+  codexEvent,
   deletePatch,
+  mkdir,
   read,
   updatePatch,
   write,
@@ -56,8 +58,8 @@ test('a shell command gets the answer Claude Code gives', () => {
 
 test('a tool the rules do not cover passes', () => {
   const root = approvedProject();
-  expect(codex.check({ cwd: root, tool_name: 'update_plan', tool_input: { plan: [] } })).toBeNull();
-  expect(codex.check({ cwd: root, tool_name: 'mcp__files__write', tool_input: { path: 'ivk/ledger.jsonl' } })).toBeNull();
+  expect(codex.check({ cwd: root, tool_name: 'update_plan', tool_input: { plan: [] } }, root)).toBeNull();
+  expect(codex.check({ cwd: root, tool_name: 'mcp__files__write', tool_input: { path: 'ivk/ledger.jsonl' } }, root)).toBeNull();
 });
 
 test('a patch gets the answer Claude Code gives for the same file and text', () => {
@@ -305,7 +307,7 @@ test("patch paths are resolved against the session's folder", () => {
 
 test('a hook failure reads the same in both adapters', () => {
   const root = approvedProject();
-  const answer = codex.check({ cwd: root, tool_name: 'Bash', tool_input: {} });
+  const answer = codex.check({ cwd: root, tool_name: 'Bash', tool_input: {} }, root);
   const claude = claudeCheck({ tool_name: 'Bash', tool_input: {} }, root);
   expect(answer).toBe(claude);
   expect(answer).toMatch(FAILED);
@@ -321,7 +323,7 @@ test('a failure while deciding refuses the call', () => {
   rmSync(join(root, 'ivk/changes/open/change.yaml'));
   mkdirSync(join(root, 'ivk/changes/open/change.yaml'));
   const input = { cwd: root, tool_name: 'apply_patch', tool_input: { command: addPatch('ivk/changes/open/intents/cap/x.md', 'x\n') } };
-  const r = codex.events['pre-tool-use'](JSON.stringify(input), {}, root);
+  const r = codex.events['pre-tool-use'](JSON.stringify(input), { IVK_PROJECT_DIR: root }, root);
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toMatch(/failed while checking this call/);
   expect(r.stderr).toMatch(NOT_A_RULE);
@@ -387,7 +389,7 @@ test('the recorded session input gets the answers it got', () => {
   write(root, recorded.files);
   const answers = recorded.calls.map((call) => {
     const input = JSON.parse(JSON.stringify(call.input).split(recorded.root).join(root)) as Record<string, unknown>;
-    return codex.check(input) === null ? 'allowed' : 'refused';
+    return codex.check(input, root) === null ? 'allowed' : 'refused';
   });
   expect(answers).toEqual(recorded.calls.map((c) => c.answer));
   expect(recorded.calls.map((c) => `${c.input.tool_name} ${c.answer}`)).toEqual(
@@ -418,4 +420,125 @@ test('the Codex adapter holds no rule and only it names Codex', () => {
       expect(text, `${path} holds "${word}"`).not.toContain(word);
     }
   }
+});
+
+// --- codex-adapter-hardening ----------------------------------------------------------
+
+test("the config reader gives Codex's answer or off", async () => {
+  const { hooksOff } = await import('../../adapters/codex/toml.mjs');
+  const { OFF, ON, UNREADABLE } = await import('./toml-forms.js');
+  for (const [form, text] of Object.entries(OFF)) expect(hooksOff(text), `off: ${form}`).toBe(true);
+  for (const [form, text] of Object.entries(ON)) expect(hooksOff(text), `on: ${form}`).toBe(false);
+  for (const [form, text] of Object.entries(UNREADABLE)) expect(hooksOff(text), `unreadable: ${form}`).toBe(true);
+});
+
+const HOOKS_REFUSED = /Intent Verification Kit's hooks/;
+
+test("a Codex settings file in a subfolder is guarded as the root's", () => {
+  const root = approvedProject();
+  mkdir(root, 'pkg/deep');
+  const off = '[features]\nhooks = false\n';
+  const added: Array<[string, string]> = [
+    ['pkg/deep/.codex/config.toml', off],
+    ['pkg/.codex/hooks.json', '{}\n'],
+    ['pkg/.codex/ivk-hook.mjs', '// nothing\n'],
+  ];
+  for (const [path, text] of added) {
+    expect(codexPatch(root, addPatch(path, text)), `codex patch ${path}`).toMatch(HOOKS_REFUSED);
+    expect(claudeWrite(root, path, text), `claude write ${path}`).toMatch(HOOKS_REFUSED);
+    const shell = `printf '%s' x > ${path}`;
+    expect(codexBash(root, shell), `codex shell ${path}`).toMatch(HOOKS_REFUSED);
+    expect(claudeBash(root, shell), `claude shell ${path}`).toMatch(HOOKS_REFUSED);
+  }
+  // Only a model: passes by a patch and a file edit, refused by a shell command as the root's is.
+  const model = 'model = "gpt-5"\n';
+  expect(codexPatch(root, addPatch('pkg/deep/.codex/config.toml', model))).toBeNull();
+  expect(claudeWrite(root, 'pkg/deep/.codex/config.toml', model)).toBeNull();
+  const shell = "printf 'model = 1' > pkg/deep/.codex/config.toml";
+  expect(codexBash(root, shell)).toMatch(HOOKS_REFUSED);
+  expect(claudeBash(root, shell)).toMatch(HOOKS_REFUSED);
+  expect(codexBash(root, "printf 'model = 1' > .codex/config.toml")).toMatch(HOOKS_REFUSED);
+});
+
+test('nothing below the project folder moves it', () => {
+  const root = approvedProject();
+  // A subfolder with its own hooks file, git repository and ivk/ folder.
+  write(root, { 'sub/.codex/hooks.json': read(root, codex.HOOKS), 'sub/ivk/config.yaml': 'version: 1\n', 'sub/ivk/ledger.jsonl': '' });
+  mkdir(root, 'sub/.git');
+  const sub = join(root, 'sub');
+  const env = { IVK_PROJECT_DIR: root };
+  const ledger = codexEvent(env, sub, 'apply_patch', addPatch('../ivk/ledger.jsonl', '{}\n'));
+  expect(ledger.exitCode).toBe(2);
+  expect(ledger.stderr).toBe(codexEvent(env, root, 'apply_patch', addPatch('ivk/ledger.jsonl', '{}\n')).stderr);
+  expect(ledger.stderr).toMatch(/is the ledger/);
+  const hooks = codexEvent(env, sub, 'apply_patch', deletePatch('../.codex/hooks.json'));
+  expect(hooks.exitCode).toBe(2);
+  expect(hooks.stderr).toBe(codexEvent(env, root, 'apply_patch', deletePatch('.codex/hooks.json')).stderr);
+  expect(hooks.stderr).toMatch(HOOKS_REFUSED);
+});
+
+/** The patch tool under each name Codex runs it by. */
+const PATCH_TOOLS = ['apply_patch', 'applypatch', 'codex --codex-run-as-apply-patch'];
+/** A patch as a shell command: in a here-document (quoted or not) or as one argument. */
+const shellForms = (tool: string, patch: string) => [
+  `${tool} <<'EOF'\n${patch}\nEOF`,
+  `${tool} <<EOF\n${patch}\nEOF\n`,
+  `${tool} <<"PATCH"\n${patch}\nPATCH`,
+  `${tool} '${patch}'`,
+];
+
+test('a patch sent through the shell gets the answer the same apply_patch gets', () => {
+  const root = approvedProject();
+  const openYaml = read(root, 'ivk/changes/open/change.yaml');
+  const patches = [
+    addPatch('ivk/ledger.jsonl', '{"kind":"verdict"}\n'),
+    deletePatch(codex.HOOKS),
+    updatePatch('ivk/changes/open/change.yaml', openYaml, `${openYaml}approvals: [ { seq: 1, step: intent, by: x } ]\n`),
+  ];
+  for (const patch of patches) {
+    const expected = codexPatch(root, patch);
+    expect(expected).not.toBeNull();
+    for (const tool of PATCH_TOOLS) {
+      for (const command of shellForms(tool, patch)) expect(codexBash(root, command), command).toBe(expected);
+    }
+  }
+  const ordinary = addPatch('src/b.ts', 'export const b = 2;\n');
+  for (const tool of PATCH_TOOLS) for (const command of shellForms(tool, ordinary)) expect(codexBash(root, command), command).toBeNull();
+});
+
+test('a shell patch the hook cannot take out is refused as a hook failure', () => {
+  const root = approvedProject();
+  const patch = addPatch('notes/a.md', 'hi\n');
+  const commands = [
+    // The shell expands an unquoted here-document: what the tool reads cannot be told.
+    `apply_patch <<EOF\n${addPatch('notes/a.md', 'hi $HOME\n')}\nEOF`,
+    `apply_patch "${addPatch('notes/a.md', 'hi $(id)\n')}"`,
+    'apply_patch "$PATCH"',
+    'apply_patch < notes/patch.txt',
+    'cat notes/patch.txt | apply_patch',
+    `apply_patch <<'EOF'\n${patch}\nEOF\nEOF`,
+    `apply_patch <<'EOF'\n${patch}`,
+    `p=apply_patch; $p '${patch}'`,
+    `$'apply_patch' '${patch}'`,
+    `/usr/local/bin/apply_patch '${patch}'`,
+  ];
+  for (const command of commands) {
+    const answer = codexBash(root, command);
+    expect(answer, command).toMatch(FAILED);
+    expect(answer, command).toMatch(NOT_A_RULE);
+  }
+});
+
+test('a shell patch after anything that could move it is refused as a hook failure', () => {
+  const root = approvedProject();
+  // Read from the session's folder, this patch names no protected file.
+  const patch = addPatch('notes/a.md', 'hi\n');
+  const doc = `apply_patch <<'EOF'\n${patch}\nEOF`;
+  const commands = [`cd ivk && ${doc}`, `cd ivk; ${doc}`, `(cd ivk && ${doc})`, `env ${doc}`, `env -C ivk ${doc}`, `true && ${doc}`, `echo hi; ${doc}`, `bash -c "cd ivk && apply_patch '${patch}'"`];
+  for (const command of commands) {
+    const answer = codexBash(root, command);
+    expect(answer, command).toMatch(FAILED);
+    expect(answer, command).toMatch(NOT_A_RULE);
+  }
+  expect(codexBash(root, doc)).toBeNull();
 });

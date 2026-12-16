@@ -17,6 +17,12 @@ test('the documentation names Codex, its version and its limits', () => {
   expect(limits).toMatch(/trust/i);
   expect(limits).toMatch(/run no hook|runs no hook/i);
   expect(limits).not.toMatch(/Only Claude Code has a tool-call hook/);
+  // The tools Codex can turn on that run code, a nested repository, the POSIX shell, and the patch tool under another harness.
+  expect(limits).toContain('`js_repl`');
+  expect(limits).toMatch(/code mode/i);
+  expect(limits).toMatch(/nested[^\n]*repository|repository[^\n]*nested/i);
+  expect(limits).toMatch(/POSIX shell/);
+  expect(limits).toMatch(/only the Codex hook judges[^\n]*patch tool/i);
   for (const path of ['docs/commands/hook.md', 'docs/commands/hooks.md']) expect(page(path), path).toContain('.codex/hooks.json');
   expect(page('docs/commands/skills.md')).toContain('.agents/skills/ivk-spec/SKILL.md');
 });
