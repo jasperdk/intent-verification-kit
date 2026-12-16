@@ -348,7 +348,7 @@ from the README's install steps reaches only your own machine, not CI.
 - **Other harnesses accept a second hook, plugin or extension.** Codex, opencode and Pi do
   not refuse an agent adding a hook, plugin or extension of its own beside the installed
   one, which can change a call after ours judged it.
-- **A hook that a skill or a subagent declares for itself** is not in a settings file, and
+- **A hook that a skill or an agent definition declares for itself** is not in a settings file, and
   the hooks do not read it.
 - **Windows path forms are covered only as far as tested.** A path is read as the file
   system reads it, but no test runs on Windows: its own path forms are not shown.

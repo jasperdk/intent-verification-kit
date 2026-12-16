@@ -346,7 +346,7 @@ test('claude-hook-hardening: documented limits', () => {
     /settings outside the project/i,
     /second hook or plugin[^.]*pull request/i,
     /second hook, plugin or extension/i,
-    /skill or a subagent/i,
+    /skill or an agent definition/i,
     /Windows/,
   ];
   for (const [name, text] of [
