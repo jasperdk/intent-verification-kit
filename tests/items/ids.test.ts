@@ -100,8 +100,8 @@ test("Serves with another capability's id is reported, not read as a local item"
   expect(r.exitCode, r.stdout).toBe(1);
   const reported = r.stdout.split('\n').filter((l) => l.includes('b#O2'));
   expect(reported.length, r.stdout).toBeGreaterThan(0);
-  // The line of the Serves: in the spec delta, line 7.
-  expect(reported.join('\n')).toMatch(/:7\b|line 7/);
+  // The Serves: line of the spec delta, its line 6.
+  expect(reported.join('\n')).toMatch(/delta\.md:6 /);
   expect(lineOf(show(root, 'c1'), 'Criterion: Second works')).not.toContain('→ Second');
 });
 
