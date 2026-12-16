@@ -27,6 +27,12 @@ The guard accepts an owner's step only when GitHub says one of them opened the p
 ### Outcome: The names come from the base branch
 The names are read from the base branch.
 
+### Outcome: Changing the names is an owner's step
+Adding, changing or removing the owners' names is itself an owner's step. Otherwise a merged pull request could name anyone.
+
+### Outcome: Another's push ends the acceptance
+If someone other than a named owner pushes after the label was added, the guard no longer accepts the owner's step.
+
 ## Constraints
 
 ### Constraint: Not knowing fails
@@ -34,6 +40,9 @@ If the guard can't find out who did it, it fails.
 
 ### Constraint: Without the setting, nothing changes
 Without the setting, nothing changes.
+
+### Constraint: New access is read-only
+If the guard's job needs a new permission to see who added the label, it gets read-only access and nothing more.
 
 ## Out of Scope
 
