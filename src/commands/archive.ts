@@ -9,6 +9,7 @@ import { agentNext } from '../hints.js';
 import { gateHint } from './gate.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { headCommit } from '../archive/queue.js';
 import { followDefaultBranch, startOver } from '../archive/follow.js';
 import { undoArchive } from '../archive/undo.js';
 import { refreshAfterArchive } from '../readme/render.js';
@@ -26,6 +27,12 @@ export interface ArchiveOptions {
   fresh?: boolean;
   /** Take back an archive that is not on the default branch (`--undo`). */
   undo?: boolean;
+  /** Queue the archive for the job on the default branch instead of publishing (`--queue`). */
+  queue?: boolean;
+  /** Test reports that answer the test selections (`--results`). */
+  results?: string;
+  /** Run no command: a check the reports do not answer is a refusal (`--no-run`, with `--results`). */
+  noRun?: boolean;
 }
 
 /** What to do after a refused archive: the owner's step when a gate before it is closed. */
@@ -78,6 +85,16 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
       }
       return fireEvent(root, 'archived', { change: change.id, risk: change.risk, at: now.toISOString() }, { ledger });
     };
+
+    if (opts.noRun && opts.results === undefined) {
+      throw new UsageError('--no-run needs --results: the checks are answered from test reports', agentNext(`run ivk archive ${opts.change} --results <dir> --no-run`));
+    }
+    if (opts.queue && (opts.undo || opts.results !== undefined || opts.noRun)) {
+      throw new UsageError('--queue cannot be used with --undo, --results or --no-run', agentNext(`run ivk archive ${opts.change} --queue alone`));
+    }
+    if (opts.undo && (opts.results !== undefined || opts.noRun)) {
+      throw new UsageError('--undo cannot be used with --results or --no-run', agentNext(`run ivk archive ${opts.change} --undo alone`));
+    }
 
     if (opts.undo) {
       if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together', agentNext(`run ivk archive ${opts.change} --undo alone`));
@@ -137,17 +154,46 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
     }
 
     const change = loadChange(root, opts.change);
-    const result = archiveVerified(change, now, opts.runner ?? shellRunner, opts.fresh === true);
+    let queuedOn: string | undefined;
+    if (opts.queue) {
+      const head = headCommit(root);
+      if (head === null) {
+        return out(
+          1,
+          { change: change.id, archived: false, refusals: ['--queue needs git'] },
+          `${change.id}: queue refused; nothing written\n  - --queue needs git: the queue record names the commit it was made at, and the archive job finds the merge that queued it`,
+          agentNext(`archive in this pull request instead: ivk archive ${change.id}`),
+        );
+      }
+      queuedOn = head;
+    }
+    const result = archiveVerified(change, now, opts.runner ?? shellRunner, opts.fresh === true, {
+      queue: opts.queue,
+      queuedOn,
+      results: opts.results,
+      noRun: opts.noRun,
+    });
     const { capabilities, event, run } = result;
     const reused = result.reused === true;
+    const waitingLine = `the owner's acceptance is all that is missing: run ivk accept ${change.id} (the owner's step); the archive job archives the change once the acceptance is on the default branch`;
+    if (result.queued) {
+      return out(
+        0,
+        { change: change.id, archived: false, queued: true, run: run?.n ?? null, reused, waiting: result.waiting === true },
+        `${change.id}: queued; ${
+          reused ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again` : `verify run ${run?.n} passed`
+        }; ivk/changes/${change.id}/queued.yaml written, nothing published. The archive job archives it after the merge` +
+          (result.waiting ? `\n${waitingLine}` : ''),
+      );
+    }
     if (!event) {
       const written = run
         ? `verify run ${run.n} is recorded in verify.yaml and fidelity.md, nothing else written`
         : 'nothing written';
       return out(
         1,
-        { change: change.id, archived: false, refusals: result.refusals, run: run ?? null },
-        [`${change.id}: archive refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
+        { change: change.id, archived: false, refusals: result.refusals, run: run ?? null, ...(result.waiting ? { waiting: true } : {}) },
+        [`${change.id}: ${opts.queue ? 'queue' : 'archive'} refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
         archiveHint(change),
       );
     }

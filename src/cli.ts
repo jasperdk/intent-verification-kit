@@ -337,8 +337,22 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')
     .option('--undo', 'take back an archive that is not on the default branch: the change is open again')
-    .action((change: string, options: { json?: boolean; fresh?: boolean; undo?: boolean }) => {
-      finish(runArchive({ cwd: process.cwd(), change, json: options.json, fresh: options.fresh, undo: options.undo }));
+    .option('--queue', 'check everything archive checks and write only the queue record: the archive job archives the change after the merge')
+    .option('--results <path>', 'answer the test selections from test reports (a JSON report, or a folder of them)')
+    .option('--no-run', 'with --results: run no command; a check the reports do not answer is a refusal')
+    .action((change: string, options: { json?: boolean; fresh?: boolean; undo?: boolean; queue?: boolean; results?: string; run?: boolean }) => {
+      finish(
+        runArchive({
+          cwd: process.cwd(),
+          change,
+          json: options.json,
+          fresh: options.fresh,
+          undo: options.undo,
+          queue: options.queue,
+          results: options.results,
+          noRun: options.run === false,
+        }),
+      );
     });
 
   program

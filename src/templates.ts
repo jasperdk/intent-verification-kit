@@ -561,9 +561,16 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'and "ivk loop" then says stop. Never edit loop.yaml: the CLI writes it.',
       'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +
         'the owner needs to run.',
-      'The closing pull request of a change ends with "ivk archive <change>": the one that completes ' +
+      'The closing pull request of a change ends with "ivk archive <change> --queue": the one that completes ' +
         'the build (for a change with tasks.md, that of the last task) holds the code, the spec, the passing ' +
-        'verify run and the archive, so merging it finishes the change. Leave the archive out only when an ' +
+        'verify run and the queue record, and no ledger line, canonical file or archive. After the merge the ' +
+        'archive job on the default branch archives it, so merging it finishes the change, and two closing ' +
+        'pull requests do not conflict. Queue it also when only the owner\'s acceptance is missing: the job ' +
+        'archives the change once "ivk accept" is on the default branch. Queue only checks that are test ' +
+        'selections: the job answers them from the test reports and runs no command. When the job refuses a ' +
+        'queued change, "ivk status <change>" names why; fix it in a new pull request that runs --queue again.',
+      'In a project without the archive job, the closing pull request archives itself with ' +
+        '"ivk archive <change>". Leave the archive out only when an ' +
         'acceptance is asked (risk high with an unchecked row, or the last acceptance answered fix: the owner ' +
         'accepts once it is merged, and a second pull request archives) or the intent gate is closed; an ' +
         'implementer who leaves it out says in the pull request which exception applies.',

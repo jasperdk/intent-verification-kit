@@ -160,9 +160,20 @@ export function prePushParts(text: string): { prefix: string; base: string } | n
   return m ? { prefix: m[1], base: m[2] } : null;
 }
 
-/** Every project file that wires a hook: each adapter's, and the guard workflow. */
+/**
+ * The archive job (archive-after-merge): the workflow that archives queued changes on the
+ * default branch with a credential that may push, and the script it runs. Neither is written
+ * by `hooks install`: a project adds them with the deploy key (docs/ci.md). Once there, a
+ * pull request that changes or removes either is a finding of the guard (rule E), because the
+ * job runs them with that credential.
+ */
+export const ARCHIVE_WORKFLOW = '.github/workflows/archive.yml';
+export const ARCHIVE_SCRIPT = 'scripts/archive-job.mjs';
+export const ARCHIVE_JOB_FILES = [ARCHIVE_WORKFLOW, ARCHIVE_SCRIPT] as const;
+
+/** Every project file that wires a hook: each adapter's, the guard workflow and the archive job. */
 export function hookConfigFiles(): string[] {
-  return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW];
+  return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW, ...ARCHIVE_JOB_FILES];
 }
 
 /** Whether a project path, in any folder, is a hook file an adapter owns beyond the fixed ones. */

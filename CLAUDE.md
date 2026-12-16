@@ -53,7 +53,10 @@ or acceptance does not cover (judged again from the base branch), writes an arch
 whose facts differ from what the archive gives, adds a path that differs from a protected
 one only in case or Unicode form, drops an open change that holds an approval or acceptance
 (the label covers that), or removes, changes or turns
-off an installed hook (the Claude Code entries or the guard workflow). Of a change's gates
+off an installed hook (the Claude Code entries or the guard workflow), or changes or removes the
+archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). For a change whose
+`queued.yaml` the pull request adds or changes, it archives the change on a copy of the base
+branch and fails what the owner's decisions do not cover. Of a change's gates
 only `intent` counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns only the
 findings an owner step causes into notices (an added approval, acceptance or review, a
@@ -176,17 +179,27 @@ the guard (see Commands).
   `ivk block <id> --reason "<text>"` and stop: that is a correct way to end.
   `ivk instructions loop` prints this contract.
 - Closing a change: the agent runs `ivk verify <id>` until it
-  passes, then `ivk archive <id>`. At `high` risk an acceptance is asked only when
-  a row is unchecked (or the last acceptance answered `fix`): `ivk status <id>`
-  then names `ivk accept <id>` as the owner's next step, and the agent stops
-  after a passing `verify` and says so; only after the owner accepts does it run
-  `archive`. When every row is checked nobody is asked and the agent archives. The
-  owner may later record `ivk verdict <id>`; the agent never does.
+  passes, then `ivk archive <id> --queue`. At `high` risk an acceptance is asked only when
+  a row is unchecked (or the last acceptance answered `fix`): the agent queues all the
+  same, and `ivk status <id>` names `ivk accept <id>` as the owner's next step; the archive
+  job archives the change once the acceptance is on `main`. The owner may later record
+  `ivk verdict <id>`; the agent never does.
 - The closing pull request of a change (the only one, or for a change with a
-  `tasks.md` that of the last task) ends with `ivk archive <id>`: merging it
-  finishes the change. Leave the archive out only when an acceptance is asked (the
-  change is merged, the owner accepts, and a second pull request archives) or the
-  intent gate is closed, and say in the pull request which exception applies. After a merge of `main`
+  `tasks.md` that of the last task) ends with `ivk archive <change> --queue`: it writes
+  only `ivk/changes/<id>/queued.yaml`, no ledger line, canonical file or archive, and after
+  the merge the archive job (`.github/workflows/archive.yml`, `docs/ci.md`) archives it on
+  `main`, so merging it finishes the change and two closing pull requests do not conflict.
+  Merge it with a merge commit: the job takes its tool from the commit before the merge and
+  refuses a queuing commit that is no merge commit. Every check of a queued change is a test
+  selection (the job answers checks from the test reports and runs no command). Leave the
+  queue out only when the intent gate is closed, and say so in the pull request. When the
+  job refuses a queued change, `ivk status <id>` shows the reason: fix it in a new pull
+  request that verifies and runs `--queue` again.
+- Archiving in the pull request (`ivk archive <change>`) stays for a change the job cannot
+  archive (a check that is no test selection), for the change that adds the job itself,
+  and for a project without the job: there the archive is left out only when an acceptance
+  is asked (the change is merged, the owner accepts, and a second pull request archives) or
+  the intent gate is closed, and the pull request says which exception applies. After a merge of `main`
   into a branch that archived, run `ivk archive <id>` again: its ledger line now
   follows the default branch's and the archive stands. When it refuses because `main`
   published the same capability, do it in this order: leave the merge (`git merge --abort`, or

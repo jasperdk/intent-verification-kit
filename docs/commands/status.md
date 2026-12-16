@@ -52,7 +52,12 @@ The output is the three gates, the last verify run, the accept line, the loop, t
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. For a change that changes nothing (no intent, spec, named capability or risk
 statement) the next step is the implementer's: write its intent, then `ivk validate`; it
-is never an approval. The `Tasks done:` line is shown only when the change has a
+is never an approval. A change queued with [`archive --queue`](archive.md#queueing-the-archive---queue)
+shows `Queued: ivk/changes/<change>/queued.yaml; …`, and its next step is the archive job's
+unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
+refusal for the commit that queued it now, status shows `Refused after the merge (queued by
+<commit>); the change stays queued:` with the reason, and the implementer's next step is a new
+pull request that corrects the change and runs `--queue` again. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](loop.md) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one
@@ -129,7 +134,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "queue", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -152,6 +157,9 @@ progress, otherwise `null`;
 `reproduction` is where a correcting change stands with its reproduction, as in
 [`verify --json`](verify.md);
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
+`queue` is `null` when the change is not queued, otherwise `{ "queued": true, "refusal" }`,
+where `refusal` is `{ "queued_at", "reason" }` from `refused.yaml` while it names the current
+queuing commit, otherwise `null`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
