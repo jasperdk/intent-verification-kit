@@ -64,7 +64,8 @@ project exits `2`. The findings:
   a double of that folder even when the base has neither. The finding names both paths, and
   the label does not cover it;
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
-  from the archive and the base, with the code `ivk archive` uses, or is missing. The finding
+  from the archive and the base, its ledger included, with the code `ivk archive` uses, or is
+  missing. The finding
   names each fact with the value in the line and the value worked out, and the label does
   not cover it. Left alone are whether files changed after an acceptance and which (they are
   read on the agent's machine), the link to the line before (`ledger --check` follows the
@@ -138,8 +139,9 @@ can be forged for it and taken out again. So for every change the pull request a
 the guard makes the decision of `ivk archive` again, with the running CLI's code and
 without running any check:
 
-1. It starts from the base branch's canonical files and `config.yaml`, and takes the
-   archived changes in the order of their ledger lines.
+1. It starts from the base branch's canonical files, `config.yaml` and ledger (what a change
+   corrects is looked up there), and takes the archived changes in the order of their ledger
+   lines.
 2. The `intent` gate has to be open for the files and facts in the archive folder, and so
    does the `accept` gate. Whether an acceptance is asked follows from the risk policy, the
    default risk and the stored risk of the capabilities **on the base branch**, so a pull

@@ -20,7 +20,7 @@ import { canonicalLabel } from '../context/layout.js';
  *
  * Records that equal the base's prove nothing: one can be forged for an archive and taken
  * out again. So the decision `archive` made is made again here, with this build's code. A
- * temporary project (the bench) starts as the base branch's config and canonical files;
+ * temporary project (the bench) starts as the base branch's config, canonical files and ledger;
  * each archived change is put in it as an open change, in the order of the ledger lines,
  * is asked its gates, and writes what `archive` writes. What the canonical files are then
  * is what they have to be on the head.
@@ -56,7 +56,8 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS]] as const) {
+    // The base's ledger too: `archive` checks what a change corrects against it.
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS], [base, LEDGER]] as const) {
       if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
