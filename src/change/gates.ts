@@ -243,11 +243,14 @@ export function recordIntentApproval(
   return approval;
 }
 
-/** What an intent approval of a change with a delta records of the canonical items: their hashes and, where they have one, their ids. */
+/**
+ * What an intent approval of a change with a delta records of the canonical items: their hashes
+ * and the ids of those that have one, `{}` when none has: an absent `bound_ids` marks an approval
+ * recorded before it was kept, which alone is judged by name.
+ */
 function boundRecord(change: Change): Pick<Approval, 'bound' | 'bound_ids'> {
   const bound = bindingOf(change);
-  const ids = boundIds(change, bound);
-  return Object.keys(ids).length === 0 ? { bound } : { bound, bound_ids: ids };
+  return { bound, bound_ids: boundIds(change, bound) };
 }
 
 /** Why the answer `accept` is not available while a row is unchecked; shown by `recordDecision` and the `accept` question. */

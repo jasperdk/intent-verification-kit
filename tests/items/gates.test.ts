@@ -9,7 +9,7 @@ import { runGate } from '../../src/commands/gate.js';
 import { runStatus } from '../../src/commands/status.js';
 import { readRuns } from '../../src/verify/record.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { project } from '../helpers/project.js';
+import { project, write } from '../helpers/project.js';
 import { makeVerified } from '../helpers/workflow.js';
 import { archive, canonical, change, intentDelta, REMOVE_FIRST, specDelta, SUPERSEDE_FIRST } from './fixture.js';
 
@@ -85,4 +85,28 @@ test('a supersede under another text names its successor in the gate reason', ()
   expect(closed.open).toBe(false);
   expect(closed.reason).toContain('cap: Outcome "Second" superseded by O3');
   expect(closed.reason).not.toContain('"Second" altered');
+});
+
+test("an ADDED item under a superseded item's name keeps its gate open", () => {
+  // c0 supersedes Second (O2) with "Second, revised" (O3); c1 then adds an outcome named Second again.
+  const c0 = change('c0', {
+    intent: intentDelta('## MODIFIED Outcomes\n\n### Outcome: Second, revised\nSupersedes: O2\nThe second thing holds, revised.\n'),
+    spec: specDelta(
+      '## MODIFIED Criteria\n\n### Criterion: Second works\nServes: "Second, revised"\nIt SHALL do the second.\n\n#### Scenario: S2\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-2`\n',
+    ),
+    extra: 'items:\n  supersede: [cap#O2]\n',
+  });
+  const c1 = change('c1', {
+    intent: intentDelta('## ADDED Outcomes\n\n### Outcome: Second\nA new second thing holds.\n'),
+    spec: specDelta(
+      '## ADDED Criteria\n\n### Criterion: New second works\nServes: Second\nIt SHALL do the new second.\n\n#### Scenario: S4\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-4`\n',
+    ),
+  });
+  const root = project({ ...canonical(), ...c0 });
+  makeVerified(root, 'c0');
+  archive(root, 'c0');
+  write(root, c1);
+  approveIntentAs(root, 'c1');
+  const g = gate(root, 'c1');
+  expect(g.open, g.reason).toBe(true);
 });

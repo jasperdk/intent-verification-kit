@@ -48,7 +48,8 @@ export interface Approval {
   /**
    * The id each bound outcome or constraint had when the approval was given, by its key in
    * `bound` (`item-states-hardening`): a supersede of that id since closes the gate, also under
-   * the same name and text. Absent on approvals recorded before it was kept, and for a key with no id.
+   * the same name and text. Recorded with every `bound`, `{}` when no bound item has an id; a key
+   * with no id (an item the change adds) is left out. Absent only on approvals recorded before it was kept.
    */
   bound_ids?: Record<string, string>;
 }

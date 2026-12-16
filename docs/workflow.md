@@ -240,8 +240,9 @@ A change has three gates:
   (`removed`, `added`). When another archive supersedes a named outcome or constraint,
   the reason says so, also when the successor keeps its name and text:
   `canonical changed: <capability>: <Kind> "<name>" superseded by <id>`. For that the
-  approval also records, under `bound_ids:`, the id each named item had; an approval
-  recorded without it is closed by a superseded item of the named name. A `REPLACED`
+  approval also records, under `bound_ids:`, the id each named item had (`{}` when none
+  had one, as for items the change only adds); only an approval recorded before
+  `bound_ids:` existed is judged by name, closed by a superseded item of a named name. A `REPLACED`
   section names no item. An approval recorded
   before `bound:` existed is bound the same way: the canonical intents it was made on
   are found in the git history by their `base` hash; without git or that history it
