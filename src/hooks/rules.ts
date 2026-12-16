@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
+import { caseBlind } from './case.js';
 import * as YAML from 'yaml';
-import { resolvedNames } from './harness.js';
+import { adapters, resolvedNames } from './harness.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
@@ -57,6 +58,8 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
+  /** The call runs in a folder other than the project folder (its input names one): a bare hook file name counts. */
+  elsewhere?: boolean;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -100,13 +103,81 @@ const WRITERS = ['rm', 'mv', 'tee', 'truncate', 'ln', 'unlink', 'rmdir', 'chmod'
 const COPIERS = ['cp', 'install', 'rsync'];
 const IN_PLACE = ['sed', 'gsed', 'perl'];
 
-/** Whether a shell word names a file or folder that wires the hooks. */
-function namesConfig(word: string): boolean {
-  const w = word.replace(/\\/g, '/').replace(/\/+$/, '');
-  if (w === '') return false;
+/** A shell pattern word (`*`, `?`, `[…]`) as a regular expression over one path, ignoring case. */
+function patternOf(word: string): RegExp {
+  let out = '';
+  for (let i = 0; i < word.length; i++) {
+    const c = word[i];
+    if (c === '*') out += '[^/]*';
+    else if (c === '?') out += '[^/]';
+    else if (c === '[') {
+      const end = word.indexOf(']', i + 2);
+      if (end === -1) out += '\\[';
+      else {
+        const body = word.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\');
+        out += `[${body}]`;
+        i = end;
+      }
+    } else out += c.replace(/[.+^${}()|\\]/g, '\\$&');
+  }
+  return new RegExp(`^${out}$`, 'i');
+}
+
+const PATTERN = /[*?[]/;
+
+/**
+ * Whether a shell word names a file or folder that wires the hooks:
+ * normalized as a path; a pattern counts when any path it could expand to is one; and
+ * where the command may work in another folder (`elsewhere`), a word equal to the end
+ * of a hook file's path (its name, or its name with folders above it) counts too.
+ */
+function namesConfig(word: string, elsewhere = false): boolean {
+  const slashed = word.replace(/\\/g, '/');
+  if (slashed.replace(/\/+$/, '') === '') return false;
+  const w = posix.normalize(slashed).replace(/\/+$/, '').replace(/^(?:\.\/)+/, '');
+  if (w === '' || w === '.') return false;
+  const names = [...configFiles(), ...hookConfigDirs()];
+  const segments = (path: string) => path.split('/').filter((part) => part !== '');
+  /** The ends of a path a word of `n` segments could name: the whole path, or with `elsewhere` any tail. */
+  const tails = (path: string, n: number) => {
+    const parts = segments(path);
+    const out: string[] = [];
+    if (n >= parts.length) out.push(parts.join('/'));
+    else if (elsewhere) out.push(parts.slice(-n).join('/'));
+    return out;
+  };
+  const wordParts = segments(w);
+  if (PATTERN.test(w)) {
+    const absolute = w.startsWith('/') || /^[A-Za-z]:\//.test(w);
+    return names.some((name) => {
+      const parts = segments(name);
+      // A relative word stands for a project path as a whole; an absolute one ends in it.
+      if (wordParts.length === parts.length || (absolute && wordParts.length > parts.length)) {
+        if (patternOf(wordParts.slice(-parts.length).join('/')).test(parts.join('/'))) return true;
+      }
+      // Where the command may work in another folder, the word may be the end of a hook path.
+      return tails(name, wordParts.length).some((t) => patternOf(wordParts.join('/')).test(t));
+    });
+  }
   const lower = w.toLowerCase();
-  const match = (name: string) => lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`);
-  return configFiles().some(match) || hookConfigDirs().some(match) || ownedHookFile(w);
+  const match = (name: string) =>
+    lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`) || tails(name, wordParts.length).some((t) => t.toLowerCase() === lower);
+  return names.some(match) || ownedHookFile(w);
+}
+
+/** Programs that run what follows in another folder. */
+const FOLDER_CHANGERS = ['cd', 'pushd', 'popd', 'chdir'];
+/** Options by which a program works in another folder. */
+const FOLDER_OPTION = /^(?:-C.*|--(?:directory|git-dir|work-tree|cwd|chdir|prefix)(?:=.*)?|-execdir|-wd)$/;
+
+/**
+ * Whether a command may work in a folder other than the project folder. It is read as
+ * staying only when it is plain: no folder change, no folder option and no nesting the
+ * hook does not read whole; anything else may run elsewhere.
+ */
+function mayWorkElsewhere(command: string): boolean {
+  if (/[(){}`]|\$\(/.test(command)) return true;
+  return simpleCommands(command).some((words) => words.some((word, i) => (i === 0 || words[i - 1] !== '--') && (FOLDER_CHANGERS.includes(basename(word)) || FOLDER_OPTION.test(word))));
 }
 
 /** The files a simple command redirects its output into. */
@@ -120,6 +191,11 @@ function redirectTargets(words: string[]): string[] {
   }
   return out;
 }
+
+const WIDENS_REFUSAL = (shown: string, added: string[]) =>
+  `Refused: this edit of ${shown} adds ${added.join('; ')}, which can change a call after Intent Verification Kit's hook judged it. ` +
+  `Agents never add a hook or a plugin beside the installed hooks; the owner adds them by hand. ${STOP} ` +
+  ownerNext(`the owner adds it to ${shown} by hand`);
 
 const HOOKS_REFUSAL = (what: string) =>
   `Refused: ${what}, which wires Intent Verification Kit's hooks. Agents never remove or weaken the hooks; ` +
@@ -168,8 +244,8 @@ function namesProjectConfig(word: string): boolean {
 }
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[]): string | null {
-  const written = writesTo(words, namesConfig);
+function checkHookCommand(words: string[], elsewhere: boolean): string | null {
+  const written = writesTo(words, (word) => namesConfig(word, elsewhere));
   if (written) return HOOKS_REFUSAL(written);
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
@@ -250,12 +326,13 @@ function textsRun(words: Words, program: string[]): string[] {
 }
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  const elsewhere = opts.elsewhere === true || mayWorkElsewhere(command);
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     if (depth < 3) {
       for (const text of textsRun(words, program)) {
-        const inner = checkCommand(text, opts, depth + 1);
+        const inner = checkCommand(text, { ...opts, elsewhere }, depth + 1);
         if (inner) return inner;
       }
     }
@@ -281,7 +358,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (refusal) return refusal;
       continue;
     }
-    const hooks = checkHookCommand(words);
+    const hooks = checkHookCommand(words, elsewhere);
     if (hooks) return hooks;
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
@@ -376,17 +453,25 @@ export function protectedFiles(root: string, id: string): RegExp | null {
 
 /** The path relative to a project folder, with forward slashes, or null when outside it. */
 function projectPath(root: string, abs: string): string | null {
-  const rel = relative(root, abs);
-  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split(sep).join('/') : null;
+  const inside = (rel: string) => (rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split(sep).join('/') : null);
+  const exact = inside(relative(root, abs));
+  if (exact !== null || !caseBlind(root)) return exact;
+  // On a file system that ignores case, the project folder in another case is the project folder.
+  const lowered = inside(relative(root.toLowerCase(), abs.toLowerCase()));
+  return lowered === null ? null : inside(relative(root, join(root, abs.slice(abs.length - lowered.length))));
 }
 
-/** Where an edit really lands: symlinks resolved, through the nearest existing ancestor for a new file. */
-function destination(abs: string): string {
+/**
+ * Where an edit really lands: symlinks resolved, through the nearest existing ancestor
+ * for a new file. On a file system that ignores case, the ancestor is read in the case
+ * it has on disk.
+ */
+function destination(abs: string, blind = false): string {
   let dir = abs;
   const rest: string[] = [];
   for (;;) {
     try {
-      return join(realpathSync(dir), ...rest);
+      return join(blind ? realpathSync.native(dir) : realpathSync(dir), ...rest);
     } catch {}
     const parent = dirname(dir);
     if (parent === dir) return abs;
@@ -441,11 +526,12 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
 /** Where a file the hooks live in is: a project path, the pre-push hook, or null when it wires no hook. */
 function hookTarget(root: string, file: string): { path: string | 'pre-push'; shown: string } | null {
   const abs = isAbsolute(file) ? file : resolve(root, file);
+  const blind = caseBlind(root);
   let realRoot = root;
   try {
-    realRoot = realpathSync(root);
+    realRoot = blind ? realpathSync.native(root) : realpathSync(root);
   } catch {}
-  const real = destination(abs);
+  const real = destination(abs, blind);
   const config = hookConfigFiles();
   for (const path of [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)]) {
     const known = path === null ? undefined : config.find((file) => file.toLowerCase() === path.toLowerCase());
@@ -455,7 +541,8 @@ function hookTarget(root: string, file: string): { path: string | 'pre-push'; sh
     if (path !== null && ownedHookFile(path)) return { path, shown: path };
   }
   const prePush = prePushPath(root);
-  if (prePush !== null && (abs === prePush || real === destination(prePush))) return { path: 'pre-push', shown: 'the git pre-push hook' };
+  const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
+  if (prePush !== null && (same(abs, prePush) || same(real, destination(prePush, blind)))) return { path: 'pre-push', shown: 'the git pre-push hook' };
   return null;
 }
 
@@ -467,11 +554,12 @@ export function isHookConfig(root: string, file: string): boolean {
 /** The project paths an edit of this file lands on: as given and at its real destination. */
 function landsOn(root: string, file: string): Set<string> {
   const abs = isAbsolute(file) ? file : resolve(root, file);
+  const blind = caseBlind(root);
   let realRoot = root;
   try {
-    realRoot = realpathSync(root);
+    realRoot = blind ? realpathSync.native(root) : realpathSync(root);
   } catch {}
-  const real = destination(abs);
+  const real = destination(abs, blind);
   return new Set(
     [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)].filter((p): p is string => p !== null),
   );
@@ -530,7 +618,10 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
   const found = weakened(before, next);
-  if (found.length === 0) return null;
+  if (found.length === 0) {
+    const added = adapters().flatMap((adapter) => adapter.widens?.(before.files, next.files) ?? []);
+    return added.length === 0 ? null : WIDENS_REFUSAL(target.shown, added);
+  }
   const notes = [...new Set(found.flatMap((h) => (h.note === undefined ? [] : [h.note])))];
   const why = `this edit of ${target.shown} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`;
   return HOOKS_REFUSAL(notes.length === 0 ? why : `${why} (${notes.join(' ')})`);
