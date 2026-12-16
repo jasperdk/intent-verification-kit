@@ -27,6 +27,8 @@ export interface SeenHook {
   prefix: string | null;
   /** The prefix `hooks install` would write in place of an out-of-date one; absent when it keeps the prefix (first-run). */
   upgrade?: string;
+  /** What the person should know about this state that its name does not say, such as a settings file the harness's reader cannot read. */
+  note?: string;
 }
 
 export interface InstallLine {

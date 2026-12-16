@@ -70,6 +70,8 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
         `Harnesses chosen in ivk/config.yaml: ${named.join(', ')}. An agent of any other harness is checked only by the pre-push hook and the CI guard.`,
       );
     }
+    // What a state does not say, once each.
+    lines.push(...new Set(hooks.flatMap((h) => (h.note === undefined ? [] : [h.note]))));
     if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
     // What each chosen harness's hooks cannot show, such as whether the harness trusts them.
     lines.push(...chosen.flatMap((a) => a.statusNotes ?? []));

@@ -148,12 +148,28 @@ hooks and skills pages, read on 2026-12-15) and tried with Codex CLI 0.166.0.
   trusts a hook by its hash: a new or changed hook is skipped until it is trusted again. After
   `hooks install` adds or updates a Codex hook, start Codex in the project, run `/hooks`, and
   review and trust both. `hooks status` cannot see whether they are trusted.
+- **Where the project is.** Codex names no project folder and can run a hook in a subfolder.
+  Each entry `hooks install` writes is a POSIX `sh -c` wrapper that walks up to the nearest
+  folder holding `ivk/` and `.codex/hooks.json`, without asking git, and hands it to the hook in
+  `IVK_PROJECT_DIR`. The hook judges every path against that folder, so a folder an agent creates
+  below it (with its own repository or its own `ivk/`) does not move it. Where the wrapper finds
+  no project or cannot start the hook, it refuses the call (exit `2`) and names
+  `ivk hooks install`, rather than let Codex run it. The same entry works in every clone and in a
+  project below the top of its repository.
 - **What it reads.** A shell command (`Bash`) is checked as Claude Code's is. A patch
   (`apply_patch`) is checked file by file, with the text each file would hold afterwards; a
-  patch the hook cannot read is refused as a failing hook.
+  patch the hook cannot read is refused as a failing hook. A shell command that runs Codex's
+  patch tool is judged as the same patch; one that runs it in any form but the tool alone with
+  its patch in one here-document or one quoted argument is refused as a failing hook.
 - **What it protects.** `.codex/hooks.json`, `.codex/config.toml` (whose `[features]
   hooks = false` turns hooks off) and the launcher are protected as `.claude/settings.json`
-  is: by the tool-call hooks and the guard, whether or not the project still chooses Codex.
+  is: by the tool-call hooks and the guard, whether or not the project still chooses Codex. Codex
+  also reads the `.codex/` folder of each folder between the project and the one a session starts
+  in, so a `config.toml` in any subfolder is read and protected the same way, and adding a
+  `.codex/hooks.json` or `.codex/ivk-hook.mjs` below the project folder is refused and reported.
+  The settings are read as Codex reads them, in every form of key, table and string; a text the
+  reader cannot read exactly as Codex does counts as turning hooks off, and the refusal and the
+  report say that a plain form can be read.
 
 ## Pi
 
@@ -263,11 +279,21 @@ from the README's install steps reaches only your own machine, not CI.
 - **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
 - **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
-  the hook crashes before it answers (no `node`, no git to find the launcher) or times out,
-  so a Codex hook fails closed only where it gets to answer. A hook the person has not
+  the hook crashes before it answers or times out. The installed entry turns a missing project
+  folder, a missing launcher or `node`, and a crashing hook into a refusal, so a Codex hook fails
+  closed wherever its wrapper runs. A hook the person has not
   trusted, or that changed since, is skipped. And some tool paths run no hook: input sent
-  to a command that already passed (`write_stdin`), hosted tools such as web search, and
-  calls from MCP apps. The guard in CI is the check that binds.
+  to a command that already passed (`write_stdin`), hosted tools such as web search, calls
+  from MCP apps, and the tools Codex can turn on that run code, `js_repl` and the code mode
+  tools, which a setting in `config.toml` turns on. The guard in CI is the check that binds.
+- **Codex's hooks need a POSIX shell.** Each entry is an `sh -c` wrapper; where there is no
+  `sh` (Windows without one), the hook cannot run and Codex lets the call run.
+- **A Codex session inside a nested repository.** Codex may not read the project's hooks at all
+  in a session started inside a git repository nested in the project, so no hook of the project
+  runs there. The guard in CI still binds.
+- **Only the Codex hook judges Codex's patch tool.** A shell command that runs `apply_patch`
+  is judged as a patch by the Codex hook only; the Claude Code and Pi hooks read it as an
+  ordinary command. The tool is normally on the path only inside a Codex session.
 - **Pi loads the checks only when asked to.** Pi runs no extension of a project nobody
   trusted, nor any with `--no-extensions` (`-ne`), and the person who starts Pi chooses both.
   Pi has no sandbox: a program the agent runs can write any file, which the extension cannot

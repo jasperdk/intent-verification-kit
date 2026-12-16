@@ -529,8 +529,11 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
   const before = readHookFiles(root);
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
-  const hit = weakened(before, next).map((h) => h.id);
-  return hit.length === 0 ? null : HOOKS_REFUSAL(`this edit of ${target.shown} would remove, change or turn off ${hit.join(', ')}`);
+  const found = weakened(before, next);
+  if (found.length === 0) return null;
+  const notes = [...new Set(found.flatMap((h) => (h.note === undefined ? [] : [h.note])))];
+  const why = `this edit of ${target.shown} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`;
+  return HOOKS_REFUSAL(notes.length === 0 ? why : `${why} (${notes.join(' ')})`);
 }
 
 /**
