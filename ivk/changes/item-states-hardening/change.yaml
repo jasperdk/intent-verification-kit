@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["item-states"]
-approvals: []
+corrects: [ "item-states" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:09:50.311Z, digest: 9d643af63575e2811169622458a652bd71d30c1d9a2b7aaf2794079a816ec6b0, base: 4b2bd74ee752a421ffd72db490b0877592a8b57db678d66cfacd63d46155c979, bound: { 'item-states: Outcome "What never counts as drastic is decided by the tool"': 1cc81c282f228ff2eb179b3eb6d7e6f57a5e99dc3d8d5e4872dadf1c6c96ed57, 'item-states: Outcome "A supersede closes the gate of an open change that names the item"': null, "item-states: Outcome \"A Serves line names only its own capability's items\"": null, 'item-states: Outcome "Only a criterion leaves lines out of its promise"': null } } ]
