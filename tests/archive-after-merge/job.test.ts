@@ -169,6 +169,9 @@ test('a queued change without a queuing commit fails closed', () => {
   land(repo, 'queue-a', [queuing('a')]);
   // z's queue record is in the checkout, but no commit on main's first-parent chain added it.
   queue(repo.dir, 'z');
+  // Its new run is committed; the queue record is not.
+  git(repo.dir, 'add', `${CHANGES}/z/verify.yaml`, `${CHANGES}/z/fidelity.md`);
+  git(repo.dir, 'commit', '-q', '-m', "z's run");
 
   const r = runJob(repo);
   expect(r.exitCode).toBe(1);
@@ -206,7 +209,7 @@ test('a refused queued archive stays queued and status names why', () => {
   const status = ivk(repo.dir, 'status', 'a');
   expect(status.stdout).toContain('Refused after the merge');
   expect(status.stdout).toContain('canonical changed');
-  expect(status.stdout).toMatch(/Next \(agent\): .*--queue/);
+  expect(status.stdout).toMatch(/Next \(implementer\): .*--queue/);
 });
 
 test('a refusal is recorded and the other archives are pushed', () => {

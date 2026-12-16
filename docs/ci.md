@@ -80,3 +80,91 @@ request is `edited`, which is how GitHub reports a new target branch. A pull req
 fetched too, after the base branch's packages are installed, and moved outside the judge's
 folder: it is read, never run (see [A pull request from a fork](hooks.md)). The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.
+
+## The archive job
+
+A closing pull request ends with
+[`ivk archive <change> --queue`](commands/archive.md#queueing-the-archive---queue): it holds a
+queue record, `ivk/changes/<change>/queued.yaml`, and no ledger line, canonical file or
+archive. After the merge, `.github/workflows/archive.yml` archives every queued change on
+`main`, one commit each (`archive: <change>`), in the order their queuing merges entered
+`main`, and pushes them. Two closing pull requests therefore never conflict on the ledger,
+the project README or a canonical file.
+
+It runs no code of a merged pull request with write access:
+
+- the job `queued` lists the queued changes with the shell;
+- the job `results` runs `npm test` of the merged code with `IVK_TEST_RESULTS` set, without
+  any credential, and uploads the reports;
+- the job `archive` is the only one that names the credential. It checks out `main` with the
+  deploy key and starts only `node scripts/archive-job.mjs`. For each queued change the script
+  finds, with plain `git`, its **queuing commit**: the newest commit on `main`'s first-parent
+  chain that added or changed its `queued.yaml`. It builds `ivk` from that commit's first
+  parent (`main` just before the pull request landed) in a folder of its own, outside the
+  checkout, and runs that build's `ivk archive <change> --results <reports> --no-run`, then its
+  `ivk guard <commit before> --head <the archive commit>` and `ivk ledger --check`. A check the
+  reports do not answer is refused, never run.
+
+What it refuses stays queued, and the job fails naming why:
+
+- a queuing commit that is **no merge commit** (a rebase or squash landing): its first parent
+  could hold the pull request's own code. Merge pull requests that queue with a merge commit;
+  the owner may restrict the ruleset to that merge method;
+- a queued change with no queuing commit on the first-parent chain, or whose pinned build fails;
+- what `archive` refuses (a named item another archive moved, a capability `main` published
+  meanwhile, a closed gate), and an archive commit the guard or `ivk ledger --check` fails.
+
+For a refusal of a known queuing commit the job commits `ivk/changes/<change>/refused.yaml`
+(`archive: refused <change>`, [format](file-formats.md#queuedyaml-and-refusedyaml)) and still pushes
+the other archives. `ivk status <change>` shows the reason and the agent's step: correct the
+change in a new pull request that verifies and runs `--queue` again, which moves the pin. The
+same refusal again commits and pushes nothing. A change whose only refusal is the owner's
+missing acceptance (as `--queue` reads it) is left queued without a refusal and without
+failing the job; the first run after `ivk accept` is on `main` archives it.
+
+A pull request that changes or removes `archive.yml` or `scripts/archive-job.mjs` fails the
+guard: the job runs them with the credential. Changing them is the owner's, outside the guard.
+
+### Setting it up (the owner, once)
+
+The job needs a credential that may push to `main` past the ruleset: a deploy key with write
+access, kept as the secret `ARCHIVE_DEPLOY_KEY` and used only by the job `archive`. Until the
+secret is there, the job fails on every push to `main` with
+`The secret ARCHIVE_DEPLOY_KEY is missing`, and queued changes stay queued.
+
+1. Create a key pair, without a passphrase, in a folder outside the repository:
+
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C "ivk archive job" -f ivk-archive-key
+   ```
+
+2. Add the public key as a deploy key **with write access** (Settings, Deploy keys, Add
+   deploy key, tick "Allow write access"), or:
+
+   ```sh
+   gh repo deploy-key add ivk-archive-key.pub --repo OWNER/REPO --title "ivk archive job" --allow-write
+   ```
+
+3. Add the private key as the Actions secret `ARCHIVE_DEPLOY_KEY` (Settings, Secrets and
+   variables, Actions, New repository secret), or:
+
+   ```sh
+   gh secret set ARCHIVE_DEPLOY_KEY --repo OWNER/REPO < ivk-archive-key
+   ```
+
+4. Let the deploy key past the `main` ruleset: Settings, Rules, Rulesets, the ruleset of
+   `main`, Bypass list, Add bypass, **Deploy keys**, mode **Always allow**, Save. Without it
+   the push is refused, because the ruleset requires a pull request and checks.
+
+5. Delete the two key files:
+
+   ```sh
+   rm ivk-archive-key ivk-archive-key.pub
+   ```
+
+To take the credential back, delete the deploy key and the secret; queued changes then stay
+queued, and the closing pull request can archive itself with `ivk archive <change>` as before.
+
+A secret is readable by any workflow that runs on `main`. A pull request that adds a new
+workflow naming `ARCHIVE_DEPLOY_KEY` is not a guard finding: review a new workflow with that in
+mind.

@@ -114,16 +114,25 @@ function runSelection(command: string, cwd: string, timeoutMs: number, runner: R
  * the runners (`placeWith`) is counted; every other command is run as written and
  * judged by its exit code.
  */
+/** Answers a check without running it, as from test reports. */
+export type Answerer = (command: string) => CheckResult;
+
 export function runChangeChecks(
   commands: string[],
   cwd: string,
   timeoutMs: number,
   runner: Runner,
   runners: readonly TestRunner[] = [VITEST],
+  answer?: Answerer,
 ): Map<string, CheckResult> {
   const results = new Map<string, CheckResult>();
   for (const command of commands) {
     if (results.has(command)) continue;
+    // Answered, not run (`archive --results --no-run`): no command is started.
+    if (answer !== undefined) {
+      results.set(command, { ...answer(command), command });
+      continue;
+    }
     const placed = placeWith(command, runners);
     if (placed.placement.kind === 'selection') results.set(command, runSelection(command, cwd, timeoutMs, runner, placed.runner!));
     else results.set(command, { ...runner(command, cwd, timeoutMs), command, tests: null });

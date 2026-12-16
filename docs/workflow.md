@@ -311,10 +311,18 @@ What to do on a branch that archived when the default branch moved is on the pag
 ## Closing a change
 
 The closing pull request (the one that completes the build; for a change with a
-`tasks.md`, that of the last task) ends with `ivk archive <change>`, so merging one
-pull request finishes the change: the code, the spec, the verify run and the archive land
-together. There are two exceptions, and an implementer who leaves the archive out says in
-the pull request which applies:
+`tasks.md`, that of the last task) ends with
+[`ivk archive <change> --queue`](commands/archive.md#queueing-the-archive---queue), so merging one
+pull request finishes the change: the code, the spec and the verify run land together with a
+queue record, and the [archive job](ci.md#the-archive-job) on the default branch archives the
+change after the merge. The pull request holds no ledger line, canonical file or archive, so
+two closing pull requests do not conflict. When only the owner's acceptance is missing it
+queues all the same: the job leaves the change queued until `ivk accept` is on the default
+branch, then archives it. A pull request that queues is merged with a merge commit.
+
+A project without the archive job, and a change whose checks are not all test selections,
+archive in the closing pull request with `ivk archive <change>`. There are two exceptions,
+and an implementer who leaves the archive out says in the pull request which applies:
 
 - **an acceptance is asked** (by default `high` risk with an unchecked row, or the last
   acceptance answered `fix`; the [risk policy](#the-risk-policy) can change when). `accept`

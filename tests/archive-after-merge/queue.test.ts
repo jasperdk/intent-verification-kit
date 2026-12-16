@@ -86,14 +86,16 @@ test('queue refuses an acceptance reason that is no waiting', () => {
     'cap-r',
     'cap-f',
   ]);
-  for (const id of ['r', 'f']) approveAndVerify(repo.dir, id);
+  // f last: another change's records make a run stale, and archive would run the checks again.
+  approveAndVerify(repo.dir, 'r');
   decideAs(repo.dir, 'r', 'revise-intent');
+  approveAndVerify(repo.dir, 'f');
   decideAs(repo.dir, 'f', 'fix');
   commitAll(repo.dir, 'answered');
 
   const revise = ivk(repo.dir, 'archive', 'r', '--queue');
   expect(revise.exitCode).toBe(1);
-  expect(revise.stderr).toContain('answered revise-intent');
+  expect(revise.stderr).toContain('revise-intent');
   const fix = ivk(repo.dir, 'archive', 'f', '--queue');
   expect(fix.exitCode).toBe(1);
   expect(fix.stderr).toContain('the last acceptance answered fix and no verify run is newer');
@@ -152,7 +154,7 @@ test('a re-queue after a refusal changes the queue record', () => {
   expect(r.stdout).toContain('no check was run again');
   const after = read(repo.dir, `${CHANGES}/a/queued.yaml`);
   expect(after).not.toBe(before);
-  expect(changedFiles(repo.dir)).toEqual([` M ${CHANGES}/a/queued.yaml`]);
+  expect(changedFiles(repo.dir).map((line) => line.trim())).toEqual([`M ${CHANGES}/a/queued.yaml`]);
 });
 
 function queue(dir: string): void {

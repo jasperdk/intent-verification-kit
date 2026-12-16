@@ -26,7 +26,9 @@ project exits `2`. The findings:
   Adding them, or updating an out-of-date one to what `install` writes with the same
   prefix, passes. A deliberate change of prefix with `hooks install --command` is
   reported too, and fails with or without the label `owner-step`: the owner merges
-  that pull request past the check;
+  that pull request past the check. The [archive job](../ci.md#the-archive-job)'s
+  `.github/workflows/archive.yml` and `scripts/archive-job.mjs`, once on the base, may not be
+  changed or removed at all: the job runs them with a credential that may push;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
@@ -158,6 +160,20 @@ label `owner-step` covers none of these. The way through is the owner's decision
 approval or acceptance added in the pull request opens the gate, and that added record is
 what the label covers (finding **B**). Archiving work the owner approved, unchanged, reports
 nothing.
+
+### A queued archive
+
+A pull request that adds or changes a change's `queued.yaml`
+([`archive --queue`](archive.md#queueing-the-archive---queue)) is judged as if it archived
+the change, on a copy of the base branch of its own: the `intent` gate has to be open, and the
+`accept` gate too, unless only the owner's acceptance is missing and the owner could record it
+now (the archive job waits for it). What `archive` would write is written on that copy; a
+change that cannot be judged is a finding with the reason. The pull request itself holds no
+canonical file, ledger line or archive for the change: those stay findings as before.
+
+```text
+error: ivk/changes/shift-handover: queued for the archive, but the owner's approval does not cover it (stale). …
+```
 
 ## Contexts
 

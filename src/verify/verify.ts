@@ -10,7 +10,7 @@ import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
 import { testRunners, verifyTimeoutMs } from '../project.js';
-import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
+import { type Answerer, type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
 import { classifyItems } from '../change/classes.js';
 import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
 import { redReason, redStatus, type RedStatus } from './red.js';
@@ -230,7 +230,21 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
  * each capability it touches, write `fidelity.md` and append the run to `verify.yaml`.
  * Nothing runs and nothing is written when validation has an error.
  */
-export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
+/**
+ * Every distinct command `verifyChange` runs for a change: the checks of its merged specs,
+ * of the rules in scope and of the decisions it adds or that apply.
+ */
+export function changeCommands(change: Change): string[] {
+  const merged = mergedCapabilities(change);
+  const inherited = changeRules(change, merged);
+  const ruleCommands = inherited.rules.flatMap((rule) => rule.checks.flatMap((c) => ('command' in c ? [c.command] : [])));
+  const decisions = checkedDecisions(change);
+  return [
+    ...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...ruleCommands, ...decisions.flatMap((d) => commandsOf(d.checks))]),
+  ];
+}
+
+export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner, answer?: Answerer): Verification {
   const timeoutMs = verifyTimeoutMs(change.root);
   const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
@@ -258,7 +272,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const toRun = [
     ...new Set([...merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))), ...ruleCommands, ...decisions.flatMap((d) => commandsOf(d.checks))]),
   ];
-  const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
+  const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners, answer);
   const red = redStatus(change, merged);
   const rows = withRed(buildRows(merged, results), red);
   const ruleRows = inheritedRows(inherited.rules, results);

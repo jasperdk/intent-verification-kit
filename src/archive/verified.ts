@@ -5,14 +5,14 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { acceptanceAsked, acceptingDecision, flowGates, latestRun } from '../change/gates.js';
+import { acceptanceAsked, acceptingDecision, flowGates, latestRun, reviewBlocker, waitsForAcceptance } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { archivedRisk, storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
 import { type AcceptingAnswer, type ArchiveEvent3, appendLine, type CarriedFrom, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
-import { higherRisk } from '../project.js';
+import { higherRisk, testRunners } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
 import { removedItems } from '../verify/evidence.js';
 import { checkedState } from '../verify/state.js';
@@ -20,7 +20,10 @@ import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
 import { itemRefusals } from '../items/change.js';
-import { verifyChange } from '../verify/verify.js';
+import { changeCommands, verifyChange } from '../verify/verify.js';
+import { NOT_ANSWERED, reportAnswerer } from '../verify/results.js';
+import { placeWith } from '../verify/selection.js';
+import { writeQueueRecord } from './queue.js';
 import { missingAdvice, missingLine, noReproduction, redStatus, REPRODUCTION_ADVICE } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
@@ -40,9 +43,53 @@ export interface VerifiedArchive {
   reused?: boolean;
   /** For a change published with an acceptance: whether files changed after it. */
   acceptance?: AfterAcceptance;
+  /** `--queue`: the queue record was written. */
+  queued?: boolean;
+  /** The owner's acceptance is all that is missing, and the owner could record it now. */
+  waiting?: boolean;
 }
 
 const PERFORMED_STEPS = ['intent', 'spec', 'implement'];
+
+/** How `archive` runs: queued for the job (`--queue`), or answered from test reports without running a command (`--results --no-run`). */
+export interface ArchiveMode {
+  queue?: boolean;
+  /** The commit `--queue` runs at: written to the queue record. */
+  queuedOn?: string;
+  /** Test reports that answer the test selections (`--results`). */
+  results?: string;
+  /** Run no command: a check the reports do not answer is a refusal. */
+  noRun?: boolean;
+}
+
+/** The checks of a change that are no test selection of the project's test runners. */
+function unselected(change: Change): string[] {
+  const runners = testRunners(change.root);
+  return changeCommands(change).filter((command) => placeWith(command, runners).placement.kind !== 'selection');
+}
+
+/** The `accept:` refusal of a change when its reason is one that may only wait for the owner, without asking the runs. */
+function waitingReason(change: Change, checked: Checked): string | null {
+  if (checked.risk === null) return null;
+  const gate = flowGates(change, checked.hashes, readRuns(change.dir), checked.risk).accept;
+  if (gate.open) return null;
+  const candidate = gate.reason === 'no acceptance' || gate.reason === 'stale' || gate.reason.startsWith('stale: ') || gate.reason === 'answered fix';
+  return candidate ? `accept: ${gate.reason}` : null;
+}
+
+/** The `accept:` refusal of a change when it only waits for the owner's acceptance (`waitsForAcceptance`). */
+function waitingRefusal(change: Change, checked: Checked): string | null {
+  if (checked.risk === null) return null;
+  const runs = readRuns(change.dir);
+  const gate = flowGates(change, checked.hashes, runs, checked.risk).accept;
+  if (gate.open) return null;
+  return waitsForAcceptance(change, checked.hashes, runs, gate.reason) ? `accept: ${gate.reason}` : null;
+}
+
+/** Whether the only refusal is a missing acceptance the owner could record now: the archive job leaves such a change queued. */
+function onlyWaiting(change: Change, checked: Checked, refusals: string[]): boolean {
+  return refusals.length === 1 && refusals[0] === waitingRefusal(change, checked);
+}
 
 interface Checked {
   refusals: string[];
@@ -204,17 +251,27 @@ function check(change: Change, now: Date): Checked {
  * `intent.md` and `spec.md` and `capability.yaml` of each capability, the change
  * folder into the archive, and the ledger line last.
  */
-export function archiveVerified(change: Change, now: Date, runner: Runner, fresh = false): VerifiedArchive {
+export function archiveVerified(change: Change, now: Date, runner: Runner, fresh = false, mode: ArchiveMode = {}): VerifiedArchive {
   const before = check(change, now);
   const capabilities = before.merged.map((m) => m.capability);
-  if (before.refusals.length > 0) return { refusals: before.refusals, capabilities };
+  // --queue: a missing acceptance may be all that is left; whether it only waits is asked after the run.
+  const deferred = mode.queue ? waitingReason(change, before) : null;
+  const refusals = before.refusals.filter((r) => r !== deferred);
+  if (mode.queue) refusals.push(...unselected(change).map((command) => `${command}: is no test selection; the archive job answers only test selections, from the test reports, and runs no command`));
+  if (refusals.length > 0) return { refusals, capabilities, ...(onlyWaiting(change, before, refusals) ? { waiting: true } : {}) };
 
   const reusable = fresh ? undefined : reusableRun(change, before.hashes);
   let run: VerifyRun;
   if (reusable) {
     run = reusable;
   } else {
-    const v = verifyChange(change, 'archive', now, runner);
+    // Answered from the reports only (the archive job): a check they cannot answer is a refusal, never a command started.
+    const answer = mode.results === undefined ? undefined : mode.noRun ? reportAnswerer(change.root, mode.results, testRunners(change.root)) : undefined;
+    if (mode.noRun) {
+      const unanswered = unselected(change);
+      if (unanswered.length > 0) return { refusals: unanswered.map((command) => `${NOT_ANSWERED}: ${command}`), capabilities };
+    }
+    const v = verifyChange(change, 'archive', now, runner, answer);
     if (v.refusal !== undefined) return { refusals: [v.refusal], capabilities };
     if (v.run === null) {
       const problems = v.issues
@@ -236,7 +293,12 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   }
 
   const after = check(change, now);
-  if (after.refusals.length > 0) return { refusals: after.refusals, capabilities, run };
+  const waits = mode.queue ? waitingRefusal(change, after) : null;
+  const candidate = mode.queue ? waitingReason(change, after) : null;
+  // A reason that could wait but cannot now (a fix answer without a newer run) says why.
+  const blocker = reviewBlocker(change, after.hashes, readRuns(change.dir))?.reason;
+  const left = after.refusals.filter((r) => r !== waits).map((r) => (r === candidate && blocker !== undefined ? `${r} (${blocker})` : r));
+  if (left.length > 0) return { refusals: left, capabilities, run };
   if (
     after.fingerprint !== before.fingerprint ||
     run.intent !== before.hashes.intent ||
@@ -248,6 +310,11 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
       capabilities,
       run,
     };
+  }
+
+  if (mode.queue) {
+    writeQueueRecord(change.dir, { run: run.n, intent: before.hashes.intent, spec: before.hashes.spec, queued_on: mode.queuedOn ?? '' });
+    return { refusals: [], capabilities, run, reused: reusable !== undefined, queued: true, ...(waits !== null ? { waiting: true } : {}) };
   }
 
   const { event, accepted } = lineFacts(change, after, run, now);

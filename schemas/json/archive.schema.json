@@ -152,6 +152,54 @@
         },
         "events": {
           "$ref": "#/$defs/events"
+        },
+        "waiting": {
+          "const": true,
+          "description": "The only refusal is the owner's missing acceptance, which the owner could record now: the archive job leaves the change queued."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Queued (--queue): only the queue record was written; the archive job archives the change after the merge.",
+      "required": [
+        "change",
+        "archived",
+        "queued",
+        "run",
+        "reused",
+        "waiting"
+      ],
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "archived": {
+          "const": false
+        },
+        "queued": {
+          "const": true
+        },
+        "run": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reused": {
+          "type": "boolean"
+        },
+        "waiting": {
+          "type": "boolean",
+          "description": "The owner's acceptance is all that is missing: the job waits for it."
+        },
+        "events": {
+          "$ref": "#/$defs/events"
         }
       }
     },

@@ -289,6 +289,18 @@ export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[])
   return null;
 }
 
+/**
+ * Whether a closed `accept` gate only waits for the owner (archive-after-merge): its reason is
+ * `no acceptance`, `stale` (or `stale: …`) or `answered fix`, and the owner could record an
+ * acceptance now (`reviewBlocker` names nothing; after a `fix` answer that needs a passing run
+ * newer than it). Every other reason is a refusal. `ivk archive --queue` and the archive job
+ * both ask this.
+ */
+export function waitsForAcceptance(change: Change, hashes: Hashes, runs: VerifyRun[], reason: string): boolean {
+  const waiting = reason === 'no acceptance' || reason === 'stale' || reason.startsWith('stale: ') || reason === 'answered fix';
+  return waiting && reviewBlocker(change, hashes, runs) === null;
+}
+
 /** What a person was shown when asked to accept. */
 export interface ReviewShown {
   intent: string;
