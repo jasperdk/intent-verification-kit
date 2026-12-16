@@ -1,6 +1,6 @@
 # Fidelity: newcomer-fixes
 
-Verified: run 4 at 2026-12-16T14:29:14.310Z, 105 of 105 checks passed
+Verified: run 5 at 2026-12-16T14:31:12.404Z, 105 of 105 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -187,111 +187,111 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/new.test.ts -t "a new capability gets an intent template"` | passed | 0 | 1912 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "a new-format capability gets a delta template\|an old-format capability gets a complete intent"` | passed | 0 | 749 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "risk and implementer are recorded with an empty approvals list\|change.yaml has flow 2 right after risk\|defaults are the project default risk"` | passed | 0 | 757 ms | 3 |
-| `npx vitest run tests/commands/new.test.ts -t "the same capability twice is created once\|a nested capability creates nested folders"` | passed | 0 | 781 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "the intent template passes validate at low\|the delta template passes validate at low"` | passed | 0 | 832 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "an ID in the ledger\|an ID with an archive folder but no ledger event\|an archive folder of a longer ID does not count"` | passed | 0 | 752 ms | 3 |
-| `npx vitest run tests/commands/new.test.ts -t "an open change ID"` | passed | 0 | 833 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "is a usage error and writes nothing"` | passed | 0 | 767 ms | 16 |
-| `npx vitest run tests/commands/new.test.ts -t "a new capability fails validate with empty required elements\|fails validate as delta-empty\|a high-risk new capability fails validate too"` | passed | 0 | 904 ms | 3 |
-| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 858 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive\|flow 2: human output shows the three gates"` | passed | 0 | 989 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with an unchecked row: walked through"` | passed | 0 | 1093 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "an intent with validation errors: fix them first\|a delta that does not fit: fix it first\|flow 2: validation errors come first"` | passed | 0 | 1023 ms | 3 |
-| `npx vitest run tests/status.test.ts -t "s step is never reported as the implementer"` | passed | 0 | 827 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "an archived ID says when it was archived"` | passed | 0 | 781 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID\|the list form with one open change"` | passed | 0 | 889 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "the list form with no open changes"` | passed | 0 | 800 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "does not stop the list"` | passed | 0 | 813 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "delta names every operation and every delta issue code"` | passed | 0 | 756 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "prints its template\|the intent and delta templates are the ones\|the artefacts include spec\|instructions loop prints the contract\|elicit tells the agent"` | passed | 0 | 935 ms | 10 |
-| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders\|the built-in templates as project templates are valid"` | passed | 0 | 888 ms | 2 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a capability: its name, then an unmarked outline\|a new-format capability: outcomes, constraints, then criteria\|outcomes, constraints, then criteria with what they serve\|lists criteria with their scenarios, then constraints"` | passed | 0 | 734 ms | 4 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a misplaced scenario is shown under the criterion it sits in\|a misplaced scenario is listed under the criterion it sits in"` | passed | 0 | 752 ms | 2 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a change with a delta: markers\|a modified criterion is marked\|a flow 2 change with deltas marks what it adds\|a flow 2 change removing a constraint marks it removed\|added, modified and removed outcomes"` | passed | 0 | 743 ms | 4 |
-| `npx vitest run tests/commands/show.test.ts -t "a name that is both a change and a capability shows the change"` | passed | 0 | 729 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2: --json has change, risk, flow, gates\|the built binary prints status as JSON"` | passed | 0 | 999 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts -t "json prints the instructions object with keys in order\|--json for a capability\|--json for a change\|a new-format capability as JSON\|a flow 2 change as JSON"` | passed | 0 | 823 ms | 5 |
-| `npx vitest run tests/commands/instructions.test.ts -t "an unknown artefact is a usage error that lists the artefacts"` | passed | 0 | 747 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts tests/commands/instructions.test.ts tests/commands/show.test.ts -t "outside a project exits 2\|outside a project is a usage error\|an unknown ID and a folder outside a project exit 2\|an unknown name is a usage error"` | passed | 0 | 942 ms | 5 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: project rule-set template"` | passed | 0 | 1236 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: context rule-set template"` | passed | 0 | 1052 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: rule-set interview"` | passed | 0 | 975 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: rule-set start documented"` | passed | 0 | 709 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts tests/commands/status.test.ts -t "writes nothing"` | passed | 0 | 841 ms | 4 |
-| `npx vitest run tests/commands/new.test.ts -t "stdout lists the created paths"` | passed | 0 | 747 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 801 ms | 1 |
-| `npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing space are tolerated\|title and six elements"` | passed | 0 | 689 ms | 2 |
-| `npx vitest run tests/intent/parse.test.ts -t "criteria carry their scenarios\|constraints are itemised"` | passed | 0 | 657 ms | 2 |
-| `npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t "headings in code fences are ignored\|a fence line with an info string does not close\|a fence closes only with the same character\|up to three spaces of indent"` | passed | 0 | 657 ms | 5 |
-| `npx vitest run tests/intent/parse.test.ts -t "empty input\|a criterion outside Success Criteria is not an item"` | passed | 0 | 651 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability is validated at its stored risk"` | passed | 0 | 880 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability without stored risk uses the project default\|default risk comes from config.yaml"` | passed | 0 | 912 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "stored risk that is not a risk class exits 2"` | passed | 0 | 962 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "risk overrides\|invalid --risk exits 2\|risk comes from change.yaml"` | passed | 0 | 897 ms | 4 |
-| `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls\|a replaced capability with no stored risk keeps at least the project default\|storedRisk never falls"` | passed | 0 | 907 ms | 4 |
-| `npx vitest run tests/change/merged.test.ts -t "storedRisk never falls below the canonical risk"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/stored-risk.test.ts -t "a statement lowers the stored risk"` | passed | 0 | 851 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-item-missing\|delta issues are reported against the delta file"` | passed | 0 | 842 ms | 2 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "delta-item-exists\|delta-removal-without-reason\|delta-unknown-operation\|delta-replace-not-allowed"` | passed | 0 | 717 ms | 4 |
-| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-for-new-capability\|a delta for a capability that does not exist is reported"` | passed | 0 | 853 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "a delta against an old-format canonical intent is refused"` | passed | 0 | 842 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "intent.md and delta.md together are reported"` | passed | 0 | 856 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "a delta that removes the only outcome is reported for the merged intent"` | passed | 0 | 864 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "the merged intent is validated at the higher of change and stored risk"` | passed | 0 | 827 ms | 1 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "mislevelled-heading"` | passed | 0 | 691 ms | 1 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "empty-element"` | passed | 0 | 680 ms | 2 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "duplicate-element\|duplicate-item for outcomes and for constraints\|missing-title"` | passed | 0 | 683 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "outside a project exits 2\|unreadable config exits 2 without a stack trace\|missing path exits 2"` | passed | 0 | 827 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "warnings alone exit 0\|clean project exits 0"` | passed | 0 | 860 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and name the file\|issue lines carry path, line, level and code"` | passed | 0 | 881 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "json shape is stable and files are sorted"` | passed | 0 | 915 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 1033 ms | 1 |
-| `npx vitest run tests/earlier-workflow.test.ts -t "an old-format canonical intent gets one warning and is outlined"` | passed | 0 | 1172 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical\|removes an outcome\|modifies an intent constraint"` | passed | 0 | 780 ms | 3 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "replaces the prose section"` | passed | 0 | 737 ms | 4 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "CRLF canonical with an LF delta\|a canonical without a final newline\|an item followed by a fenced block"` | passed | 0 | 760 ms | 3 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "a delta that does not fit leaves the canonical text unchanged"` | passed | 0 | 771 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: placeholder outcome"` | passed | 0 | 1064 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty constraint"` | passed | 0 | 934 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: canonical empty item warns"` | passed | 0 | 1229 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "pure core: the old-format module"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: the old-format module\|runtime dependencies are commander and yaml"` | passed | 0 | 731 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts tests/archive/archive.test.ts -t "a complete intent may replace an old-format canonical intent\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 883 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 3031 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 1048 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 9122 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 808 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 717 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 776 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 715 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 734 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 885 ms | 110 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 6705 ms | 3 |
-| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 986 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 1029 ms | 8 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 915 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 923 ms | 11 |
-| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 813 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 709 ms | 3 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 822 ms | 3 |
-| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 1301 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 1295 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 976 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop typo exits 2"` | passed | 0 | 1032 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser errors exit 2"` | passed | 0 | 1669 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json help version"` | passed | 0 | 1262 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage exit documented"` | passed | 0 | 913 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 1090 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 1049 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 896 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2899 ms | 2 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1837 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 6019 ms | 2 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 711 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "a new capability gets an intent template"` | passed | 0 | 723 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "a new-format capability gets a delta template\|an old-format capability gets a complete intent"` | passed | 0 | 684 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "risk and implementer are recorded with an empty approvals list\|change.yaml has flow 2 right after risk\|defaults are the project default risk"` | passed | 0 | 687 ms | 3 |
+| `npx vitest run tests/commands/new.test.ts -t "the same capability twice is created once\|a nested capability creates nested folders"` | passed | 0 | 736 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "the intent template passes validate at low\|the delta template passes validate at low"` | passed | 0 | 749 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "an ID in the ledger\|an ID with an archive folder but no ledger event\|an archive folder of a longer ID does not count"` | passed | 0 | 973 ms | 3 |
+| `npx vitest run tests/commands/new.test.ts -t "an open change ID"` | passed | 0 | 824 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "is a usage error and writes nothing"` | passed | 0 | 735 ms | 16 |
+| `npx vitest run tests/commands/new.test.ts -t "a new capability fails validate with empty required elements\|fails validate as delta-empty\|a high-risk new capability fails validate too"` | passed | 0 | 758 ms | 3 |
+| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive\|flow 2: human output shows the three gates"` | passed | 0 | 926 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with an unchecked row: walked through"` | passed | 0 | 945 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "an intent with validation errors: fix them first\|a delta that does not fit: fix it first\|flow 2: validation errors come first"` | passed | 0 | 778 ms | 3 |
+| `npx vitest run tests/status.test.ts -t "s step is never reported as the implementer"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "an archived ID says when it was archived"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID\|the list form with one open change"` | passed | 0 | 743 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "the list form with no open changes"` | passed | 0 | 724 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "does not stop the list"` | passed | 0 | 711 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "delta names every operation and every delta issue code"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "prints its template\|the intent and delta templates are the ones\|the artefacts include spec\|instructions loop prints the contract\|elicit tells the agent"` | passed | 0 | 811 ms | 10 |
+| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders\|the built-in templates as project templates are valid"` | passed | 0 | 744 ms | 2 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a capability: its name, then an unmarked outline\|a new-format capability: outcomes, constraints, then criteria\|outcomes, constraints, then criteria with what they serve\|lists criteria with their scenarios, then constraints"` | passed | 0 | 704 ms | 4 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a misplaced scenario is shown under the criterion it sits in\|a misplaced scenario is listed under the criterion it sits in"` | passed | 0 | 678 ms | 2 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a change with a delta: markers\|a modified criterion is marked\|a flow 2 change with deltas marks what it adds\|a flow 2 change removing a constraint marks it removed\|added, modified and removed outcomes"` | passed | 0 | 687 ms | 4 |
+| `npx vitest run tests/commands/show.test.ts -t "a name that is both a change and a capability shows the change"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2: --json has change, risk, flow, gates\|the built binary prints status as JSON"` | passed | 0 | 905 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts -t "json prints the instructions object with keys in order\|--json for a capability\|--json for a change\|a new-format capability as JSON\|a flow 2 change as JSON"` | passed | 0 | 685 ms | 5 |
+| `npx vitest run tests/commands/instructions.test.ts -t "an unknown artefact is a usage error that lists the artefacts"` | passed | 0 | 670 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts tests/commands/instructions.test.ts tests/commands/show.test.ts -t "outside a project exits 2\|outside a project is a usage error\|an unknown ID and a folder outside a project exit 2\|an unknown name is a usage error"` | passed | 0 | 869 ms | 5 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: project rule-set template"` | passed | 0 | 1138 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: context rule-set template"` | passed | 0 | 992 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: rule-set interview"` | passed | 0 | 838 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: rule-set start documented"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts tests/commands/status.test.ts -t "writes nothing"` | passed | 0 | 759 ms | 4 |
+| `npx vitest run tests/commands/new.test.ts -t "stdout lists the created paths"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 601 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing space are tolerated\|title and six elements"` | passed | 0 | 627 ms | 2 |
+| `npx vitest run tests/intent/parse.test.ts -t "criteria carry their scenarios\|constraints are itemised"` | passed | 0 | 609 ms | 2 |
+| `npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t "headings in code fences are ignored\|a fence line with an info string does not close\|a fence closes only with the same character\|up to three spaces of indent"` | passed | 0 | 610 ms | 5 |
+| `npx vitest run tests/intent/parse.test.ts -t "empty input\|a criterion outside Success Criteria is not an item"` | passed | 0 | 614 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability is validated at its stored risk"` | passed | 0 | 823 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability without stored risk uses the project default\|default risk comes from config.yaml"` | passed | 0 | 754 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "stored risk that is not a risk class exits 2"` | passed | 0 | 763 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "risk overrides\|invalid --risk exits 2\|risk comes from change.yaml"` | passed | 0 | 782 ms | 4 |
+| `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls\|a replaced capability with no stored risk keeps at least the project default\|storedRisk never falls"` | passed | 0 | 820 ms | 4 |
+| `npx vitest run tests/change/merged.test.ts -t "storedRisk never falls below the canonical risk"` | passed | 0 | 619 ms | 1 |
+| `npx vitest run tests/stored-risk.test.ts -t "a statement lowers the stored risk"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-item-missing\|delta issues are reported against the delta file"` | passed | 0 | 744 ms | 2 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "delta-item-exists\|delta-removal-without-reason\|delta-unknown-operation\|delta-replace-not-allowed"` | passed | 0 | 661 ms | 4 |
+| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "delta-for-new-capability\|a delta for a capability that does not exist is reported"` | passed | 0 | 743 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "a delta against an old-format canonical intent is refused"` | passed | 0 | 757 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "intent.md and delta.md together are reported"` | passed | 0 | 737 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "a delta that removes the only outcome is reported for the merged intent"` | passed | 0 | 754 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "the merged intent is validated at the higher of change and stored risk"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "mislevelled-heading"` | passed | 0 | 620 ms | 1 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "empty-element"` | passed | 0 | 631 ms | 2 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "duplicate-element\|duplicate-item for outcomes and for constraints\|missing-title"` | passed | 0 | 679 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "outside a project exits 2\|unreadable config exits 2 without a stack trace\|missing path exits 2"` | passed | 0 | 733 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "warnings alone exit 0\|clean project exits 0"` | passed | 0 | 766 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and name the file\|issue lines carry path, line, level and code"` | passed | 0 | 752 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "json shape is stable and files are sorted"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 903 ms | 1 |
+| `npx vitest run tests/earlier-workflow.test.ts -t "an old-format canonical intent gets one warning and is outlined"` | passed | 0 | 1000 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical\|removes an outcome\|modifies an intent constraint"` | passed | 0 | 663 ms | 3 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "replaces the prose section"` | passed | 0 | 705 ms | 4 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "CRLF canonical with an LF delta\|a canonical without a final newline\|an item followed by a fenced block"` | passed | 0 | 679 ms | 3 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "a delta that does not fit leaves the canonical text unchanged"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: placeholder outcome"` | passed | 0 | 955 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty constraint"` | passed | 0 | 827 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: canonical empty item warns"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "pure core: the old-format module"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: the old-format module\|runtime dependencies are commander and yaml"` | passed | 0 | 651 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts tests/archive/archive.test.ts -t "a complete intent may replace an old-format canonical intent\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 751 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 2758 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 917 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 8654 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 744 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 695 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 852 ms | 110 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 5480 ms | 3 |
+| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 815 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 891 ms | 8 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 788 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 822 ms | 11 |
+| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 747 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 637 ms | 3 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 694 ms | 3 |
+| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 878 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 638 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 630 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop typo exits 2"` | passed | 0 | 911 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser errors exit 2"` | passed | 0 | 1560 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json help version"` | passed | 0 | 1129 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage exit documented"` | passed | 0 | 634 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 625 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 629 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2274 ms | 2 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1426 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5712 ms | 2 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 662 ms | 1 |
 
 ## Dropped checks
 
