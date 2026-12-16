@@ -1,0 +1,10 @@
+id: "newcomer-fixes"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-16"
+corrects: ["inherited-rules"]
+approvals: []
