@@ -20,6 +20,12 @@ line.
   intent is in the old format (`Success Criteria`), which a delta cannot apply to. A
   capability path may be nested (`billing/invoices`); repeating one creates it once. No
   segment may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
+- For `--capability rules` (the project's [rule set](../rules.md)) and
+  `--capability rules/<context>` (a context the project has) with no canonical rule set
+  yet: a rule-set template, `# rules`, `## Intent` and `## Constraints` with one
+  `### Constraint: <name>` to rename and fill, and no other section, whatever the
+  project's own intent template holds. The guided dialogue asks only for the intent and
+  the rules, and names what is left in `Still empty, required in a rule set: ...`.
 - No `specs/` folder: the agent writes the spec once the intent is approved
   (`ivk instructions spec`).
 - `--corrects <change>` (repeatable) names an archived change this one corrects. Each
@@ -87,7 +93,7 @@ How answers become the file:
 |---|---|
 | An answer | Written as given, under the element or item it answers. A follow-up's answer becomes its own paragraph after it. The tool adds only headings and the names you gave; it does not reword or add content. |
 | Several lines | One answer. An empty line ends it; surrounding whitespace is trimmed. |
-| An empty answer | Skips the question. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. Rely on that line: `validate` reports an empty required element, but an unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` counts as an outcome and does not report. |
+| An empty answer | Skips the question. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. An unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` reports as `empty-item` until it is renamed and written. |
 | Ctrl+C, or end of input | Stops the dialogue. Nothing is written and no change folder is created; `new` prints `Interrupted: nothing was written` and exits `1`. |
 
 Every check that can refuse `new` (the ID, the options, an ID already used) runs

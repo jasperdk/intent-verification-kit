@@ -113,6 +113,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'delta-unknown-operation': 'use one of the operations the message lists as the `##` heading',
   'delta-replace-not-allowed': 'use REPLACED only for a prose element; change an item with MODIFIED',
   'delta-empty': 'add an operation with at least one item, or remove the empty operation',
+  'empty-item': 'rename the outcome or constraint and write its text, or remove it; in a canonical file, through a change',
   'delta-duplicate-operation': 'merge the two headings of the operation into one',
   'delta-for-new-capability': 'write the complete `intent.md` or `spec.md` instead of `delta.md`: the capability has no canonical file',
   'intent-and-delta': 'keep either the complete file or `delta.md` in the capability folder, not both',

@@ -1,6 +1,7 @@
 import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
 import type { Issue, Risk } from './types.js';
+import { emptyItemIssues } from './empty-items.js';
 import { DEFAULT_POLICY, projectSections, type RiskPolicy, sectionKey } from '../risk-policy.js';
 
 /** The intent file of the intent-driven format: what a person asked for. */
@@ -130,6 +131,12 @@ export interface IntentCheck {
    * least one constraint, and no other section; the risk policy asks nothing more.
    */
   ruleSet?: boolean;
+  /**
+   * An outcome or constraint with no text or a placeholder name (newcomer-fixes): an
+   * `error` (the default), a `warning` for a canonical file, or `off` for a merged view
+   * whose own items are judged on the delta.
+   */
+  emptyItems?: Issue['level'] | 'off';
 }
 
 /** The sections a rule set's intent may hold. */
@@ -137,9 +144,9 @@ const RULE_SET_SECTIONS = ['Intent', 'Constraints'];
 
 /** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
-  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false, ruleSet = false } = check;
+  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false, ruleSet = false, emptyItems = 'error' } = check;
   const { doc } = file;
-  const issues: Issue[] = [];
+  const issues: Issue[] = emptyItems === 'off' ? [] : emptyItemIssues(file, emptyItems);
   const add = (level: Issue['level'], code: string, message: string, line?: number) =>
     issues.push({ level, code, message, ...(line === undefined ? {} : { line }) });
   const error = (code: string, message: string, line?: number) => add('error', code, message, line);

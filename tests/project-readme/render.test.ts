@@ -77,7 +77,7 @@ test('without a project rule set the README says where the purpose is written', 
   const text = await render(project(flat('search')));
   expect(text).toContain(
     '## Purpose\n\nNo purpose is written yet. It is the `## Intent` section of the project rule set, ' +
-      '`ivk/rules/intent.md`, which a change adds.\n',
+      '`ivk/rules/intent.md`, which a change adds: start one with `ivk new <id> --capability rules`.\n',
   );
 });
 
