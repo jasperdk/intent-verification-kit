@@ -24,7 +24,8 @@ npx ivk hooks install
 npx ivk hooks status
 ```
 
-`install` writes the Claude Code hooks and the CI guard workflow; with `--pre-push` it also
+`install` writes the hooks of the [chosen harnesses](#choose-the-harnesses) (Claude Code when none is
+named) and the CI guard workflow; with `--pre-push` it also
 writes a git pre-push hook in this clone. `status` says whether each one is there and current,
 and both say when `ivk` is only on this machine: the project does not list it among its packages,
 so a teammate's agent and CI lack it.
@@ -281,6 +282,9 @@ from the README's install steps reaches only your own machine, not CI.
 - **An opencode plugin that fails to load is not run.** According to opencode's source,
   opencode logs a plugin file that fails to load and does not run it, so calls then go
   unchecked; a plugin that loads and fails while checking rejects the call.
+- **The hooks do not hold back product code while the intent gate is closed.** They refuse
+  edits of protected files only. Rule 3 in `AGENTS.md` asks the agent to check the gate before it
+  builds; nothing checks that it did, except the guard for a path in a `force_high` zone.
 - **The choice covers what is installed, not who runs.** `harnesses` decides which hooks are
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
