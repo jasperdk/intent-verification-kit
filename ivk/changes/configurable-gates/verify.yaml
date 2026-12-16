@@ -1,0 +1,225 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 00e2bd1135af37498d05137d70536fe9cc765ef6
+    clean: true
+    at: 2026-12-16T22:24:12.456Z
+    by: verify
+    intent: 92b02a97533bef42db678e980d105c333efcc85e3ac6b20ebad4abe1e7ed3668
+    spec: f1a87f0dcf2085452c6f7e1b3f047074ebf82118b90ab75bba053a24ecdf826f
+    checks: 15
+    passed: 0
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the intent rule per class"'
+        status: failed
+        exit_code: 1
+        duration_ms: 744
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the person steps are documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 752
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: no intent rule is today"'
+        status: failed
+        exit_code: 1
+        duration_ms: 763
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: an unknown intent rule"'
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: lights off from new to archive"'
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: checks still decide"'
+        status: failed
+        exit_code: 1
+        duration_ms: 711
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the record names the policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 733
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: failed
+        exit_code: 1
+        duration_ms: 943
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: open changes follow the setting"'
+        status: failed
+        exit_code: 1
+        duration_ms: 952
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: policy changes are shown"'
+        status: failed
+        exit_code: 1
+        duration_ms: 785
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a block stands"'
+        status: failed
+        exit_code: 1
+        duration_ms: 767
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: instructions without a person"'
+        status: failed
+        exit_code: 1
+        duration_ms: 706
+        tests: 1
+      - command: "npx vitest run tests/configurable-gates.test.ts -t
+          \"configurable-gates: risk statements stay a person's\""
+        status: failed
+        exit_code: 1
+        duration_ms: 713
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the governing class decides"'
+        status: failed
+        exit_code: 1
+        duration_ms: 849
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the hook refuses a weaker policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 763
+        tests: 1
+    items:
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: One approval covers the intent
+        name: The policy opens it
+        class: new
+        hash: a685ae0d9c562309d142558f66f5fbf10397a308bb1841543bec4a700d842df0
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The person steps are documented
+        name: The documentation lists the steps
+        class: new
+        hash: b8e094d88cc70d4c0088eb527ece6d1f086c964d3057f0c77d7fa937a21ee750
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The intent rule opens the gate per class
+        name: Policy at standard, person at high
+        class: new
+        hash: cf79f4e34d9274796e2f0ae2b9e6f8873043e014ee451afba1538b3840b0fe41
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The intent rule opens the gate per class
+        name: No intent rule
+        class: new
+        hash: bd3340521c0ba6e42433ed60d522b52704dbac8784f21f7f48b1624964cf07f5
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The intent rule opens the gate per class
+        name: An unknown value
+        class: new
+        hash: 6e2fc41a74aa4e8b0f2e653159d1d71ccd80c7d254eca082fd686e09978ab147
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A lights-off change needs nobody
+        name: From new to archive at every class
+        class: new
+        hash: f428dd4e198389e75d492703556ea147bd8272b0004b2301cc35f9eb29faf43b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A lights-off change needs nobody
+        name: A failing check still refuses
+        class: new
+        hash: 66ba9555edb5bf2447ce8b784f7579436c8d23f0d38d8d31679cf8bec0af3f06
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A policy-opened gate is recorded as such
+        name: The records
+        class: new
+        hash: f4f7b651709c861a1f1ed44de5711bea9c2c78fbbff6c9a13a1308460f73c4c7
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Only the default branch's policy opens a gate
+        name: A pull request hands its own step over
+        class: new
+        hash: a3915e2db2029618be7a6dd6278f165bf2928d57c1384f3b47d31defea9fe34c
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new setting moves open changes
+        name: Stronger, then weaker
+        class: new
+        hash: cf128d02757181da615c21b1d8e5c0d3671802045d3035621aaec6018386f73b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Policy-opened changes are shown
+        name: Status and ledger
+        class: new
+        hash: 8b5b0dd5dea0e3bf21640e7cdfed7465797a493f194d81564bf08b477dac1785
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The agent still blocks and marks its calls
+        name: Blocked in a lights-off project
+        class: new
+        hash: 559637e44beae3021dfe246a5e2a3e748f2b34486e907a3530130cfddc8c9972
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The agent still blocks and marks its calls
+        name: The instructions
+        class: new
+        hash: c4134438e3ed4d72cbbfccc08ab09262829003a16f1df5deb306fcff7a345081
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: A change that lowers a risk
+        class: new
+        hash: 71af7ab6b403ead8ed505c72c5499240c8619a8f976fd75d389e0830c6f5ca5b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: A lower declared class
+        class: new
+        hash: 17cb287ec02661bf99f17c9a9552b4f386c771c1e8a140dd93da080d4457eb3e
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: The hook
+        class: new
+        hash: 0701519ec7e4c8d39ff4f6f994fe2904fa088e6ab47857a055bd9421cb83989b
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Gates read the policy from the default branch
+        class: decision
+        hash: 063dee6eb780064a3a794f039e664030f403aec7f5c92518f665b54df57ed46d
+        red: true
