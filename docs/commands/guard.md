@@ -41,8 +41,8 @@ project exits `2`. The findings:
   exempt pattern under `intent_exempt` added or widened, also while the rule is off
   (`ivk/config.yaml: the coverage rule is weaker: …`);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
-  longer requires a section it required, or asks for an acceptance less often, including
-  by removing `risk:`. The policies in effect are compared, not the text; the finding
+  longer requires a section it required, asks for an acceptance less often, or has
+  `intent: policy` where it had `person`, including by removing `risk:`. The policies in effect are compared, not the text; the finding
   names each class and field
   (`ivk/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`);
 - **I.** a command under an owner event (`on.approved`, `on.accepted` in `config.yaml`)
@@ -58,6 +58,12 @@ project exits `2`. The findings:
   names each setting with both values
   (`ivk/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
+- **R.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
+  risk policy does not open: the guard asks the change's gates with the base's policy (and the
+  tip's, the stricter winning) and compares step, key and value. Only `ivk verify` writes
+  `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a
+  covering change's gate with the base's policy too, so a pull request's own `config.yaml`
+  opens none of its gates (see [Person steps](../workflow.md#person-steps-and-a-lights-off-project));
 - **K.** a change was archived that the owner's decisions do not cover, or a canonical file
   is not what the archive gives: see [below](#what-is-archived-is-what-was-approved);
 - **L.** an open change that holds the owner's approval or acceptance on the base, current
