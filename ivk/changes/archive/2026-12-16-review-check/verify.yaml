@@ -1306,3 +1306,148 @@ runs:
         exit_code: 0
         duration_ms: 675
         tests: 1
+  - n: 7
+    at: 2026-12-16T23:20:20.071Z
+    by: archive
+    intent: c7bb2b53e3a822a049c94410592bd3e7f9c3c0acd1b4f5b9675e95c25e0a4a25
+    spec: d4779bdc9b79a470c66cfefe3f31064add235dadb6c7fa5c306e07bceab783d1
+    state: 54558ccd65309fb42efd9101993c6c1a43eef3cd5c7ff0e215458c80d44170ac
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 22
+    passed: 22
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval at the
+          head passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval at
+          another commit fails and names both"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "no verdict fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a later changes
+          requested wins over an earlier approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a comment names
+          its commit by a full hash"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs on pushes, reviews, comments and labels"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "the status is set on
+          the head the API gives now"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a review event of a
+          fork finds its pull request by head"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a comment on an issue
+          decides nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict that
+          names another commit than its review names none"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested in another form after the approval fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict without
+          write access is ignored"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested without write access blocks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an owner step pull
+          request passes without a verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "the label or the
+          branch alone does not pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation names the owner's one step"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs only base branch code with one write right"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review event
+          workflow holds no right"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          installs nothing and stops within two minutes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review
+          check's files are a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the CLI and its
+          dependencies are untouched by the review check"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+published: 7

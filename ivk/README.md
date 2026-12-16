@@ -67,6 +67,7 @@ None yet.
 - [red-before-green](intents/red-before-green/intent.md): A check counts today when it exits `0`, and nothing shows that it could ever have failed.
 - [red-reasons](intents/red-reasons/intent.md): The `red-before-green` capability makes a new item's checks be seen failing before the code exists, and counts any check that ended `failed` as red.
 - [replay](intents/replay/intent.md): Since `red-before-green`, a new item counts as seen red when a red run in `verify.yaml` records its checks failing.
+- [review-check](intents/review-check/intent.md): The rule that a pull request merges only once the latest review verdict on it says approved at its head commit is written down, but nothing checks it.
 - [risk-policy](intents/risk-policy/intent.md): A change's risk class decides two things: which intent sections `validate` requires, and whether a person is asked to accept the result.
 - [risk-zones](intents/risk-zones/intent.md): The risk class of a change is chosen when the change is started, and nothing checks it against what the change then touches.
 - [scenario-classes](intents/scenario-classes/intent.md): A spec holds scenarios and constraint checks, and `openintend verify` treats them all alike: each has a command, and the command has to exit `0`.
