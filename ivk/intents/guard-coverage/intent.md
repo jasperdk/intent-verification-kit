@@ -46,9 +46,6 @@ A package given as `.` or `..` counts as an address, as `./` and `../` already d
 ### Outcome: The guard's git starts nothing else
 On the pull request's checkout, the guard's git applies no filter or other program from the machine's git configuration, so git is the only program the guard starts there.
 
-### Outcome: A runner's line is read to its end
-The hook refuses an owner-only command however the runner's line separates the package from the command, also when the program's name is one of the runner's own words. *My call (recommended):* the cost is the one the owner accepted for addresses: another tool's command of the same name may be refused.
-
 ## Constraints
 
 ### Constraint: A stranger's code is read, never run
@@ -62,7 +59,7 @@ Today's findings and refusals remain. The label covers no new finding except the
 
 ## Out of Scope
 
-What still gets through: a command hidden in a script, an alias or a variable; a loop event removed before it reached the base branch; a ledger fact only the agent's machine knows; extra files in an archive folder. *My call (recommended):* a copy of the package published to the registry under a name of its own, given by that name rather than an address: any name can be one, and the terminal the owner-only commands need and the guard in CI still stand.
+What still gets through: a command hidden in a script, an alias or a variable; a loop event removed before it reached the base branch; a ledger fact only the agent's machine knows; extra files in an archive folder.
 
 ## Ethical Considerations
 
