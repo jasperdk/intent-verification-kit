@@ -70,11 +70,21 @@ itself, for example `IVK_PROJECT_DIR="$(git rev-parse --show-toplevel)/app" npx 
 An installed entry whose prefix does neither is how an install from before this change looks:
 `seen()` reads it as out of date and `hooks status` prints the default form; `hooks install`
 replaces it (a third exception to "an installed prefix is kept", since that prefix can only fail
-closed now), and prints Codex's trust note because the entry changed. `hooks install --command`
+closed now), and prints Codex's trust note because the entry changed. The default entry does not
+run `node` on the looked-up path blindly: it first tests that the launcher file is there and
+exits `2` with a hook-failure message when it is not (the stop entry exits `0`), so a lookup that
+a repository nested at the session's folder sends elsewhere fails closed instead of crashing,
+which Codex would let through; its command still ends with the hook's last words, so `seen()`
+and `install` recognise it. The entry text changes, so entries from before read as out of date
+and Codex asks for trust again after `hooks install`. The hook then checks the folder it is
+handed: it must hold `ivk/` and a `.codex/hooks.json` with Intent Verification Kit's entries,
+which below the root only the hooks can be stopped from adding, or the hook refuses as a hook
+failure; this also catches a `--command` whose folder comes out wrong. `hooks install --command`
 with such a prefix writes nothing, exits `2` and prints both forms. Without the variable the hook
 fails closed, and its refusal names `ivk hooks install`, which now fixes it.
-Reason: the launcher's own location cannot be moved by a file below the project folder, and a
-second launcher below the root is refused; the `cwd` Codex sends, a git work tree or the nearest
+Reason: the launcher's own location cannot be moved by a file below the project folder, a
+second launcher or hooks file below the root is refused, and where the entry's lookup reaches no
+launcher, or reaches a folder that is not the project, the call is refused; the `cwd` Codex sends, a git work tree or the nearest
 `ivk/` can each be moved from a subfolder.
 Rejected: the top of the git work tree of the call's `cwd` (a nested repository moves it); the
 nearest folder that holds `ivk/` (a subfolder `ivk/` moves it); refusing nested `.git` and
@@ -82,6 +92,7 @@ nearest folder that holds `ivk/` (a subfolder `ivk/` moves it); refusing nested 
 seen); recording what Codex sends as `cwd` (it would hold for one Codex version only).
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"`
 - CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "a command that hands no project folder is out of date, replaced, and refused at install"`
+- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry refuses when it reaches no launcher"`
 
 ### Decision: A Codex config the reader cannot read counts as off
 Applies to: project
@@ -98,7 +109,9 @@ reader with more special cases (each Codex release can add a form).
 - Judging a call of Codex's patch tool as a patch in the Claude Code and Pi hooks (the shared
   shell rules). The patch tool is normally only on the path inside a Codex session; the hooks
   page names it as a limit.
-- Nested repositories: a session started inside one runs no hook of the project. Named as a
-  limit; the guard in CI still binds.
+- Nested repositories: a session started inside one is refused on every call (the entry's lookup
+  reaches no launcher, or a folder that is not the project) until the nested repository is gone,
+  or, where Codex then does not read the project's hooks file at all, runs no hook of the
+  project. The second is named as a limit; the guard in CI still binds.
 - A live Codex run to record what Codex sends as `cwd` for a per-call working folder: with the
   folder from the launcher, the answer no longer decides anything.

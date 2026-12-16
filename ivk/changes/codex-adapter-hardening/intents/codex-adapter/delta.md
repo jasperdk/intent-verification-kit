@@ -24,7 +24,8 @@ hooks are installed only at its root.
 The Codex hook judges every path against the folder its installed launcher belongs to, which the
 launcher hands it, never against a folder it works out from where a call runs; a hook installed
 with a command of the person's own gets the folder the same way. No file or folder created below
-the project folder moves it. A hook run without that folder refuses each command
+the project folder moves it: where the hook's entry cannot reach the project's own launcher, or is
+handed a folder that is not the project, it refuses. A hook run without that folder refuses each command
 and patch as a hook that failed, and names `ivk hooks install` as the fix.
 
 ### Outcome: A patch is judged however it is sent
@@ -40,6 +41,6 @@ failed.
 The hooks page lists Codex as covered, the version the adapter was written against, and what
 Codex leaves open: a hook that crashes or times out lets the call run, an untrusted hook is
 skipped, and some tool paths run no hook, among them the tools Codex can turn on that run code.
-It also says that a session started inside a repository nested in the project runs no hook of
-the project, and that only the Codex hook judges a call of Codex's patch tool as a patch, not the
+It also says that Codex may not read the project's hooks at all in a session started inside a
+repository nested in the project, so no hook of the project runs there, and that only the Codex hook judges a call of Codex's patch tool as a patch, not the
 hook of another harness.

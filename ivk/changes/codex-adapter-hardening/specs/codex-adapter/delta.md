@@ -66,6 +66,11 @@ command neither runs a launcher nor sets `IVK_PROJECT_DIR` SHALL read as out of 
 the launcher entry and say that Codex asks for trust again. `ivk hooks install --command` with a
 command that does neither SHALL leave the hooks file unchanged and exit `2`, printing the form to
 use.
+The pre-tool-use entry `ivk hooks install` writes SHALL exit `2` with the message of a hook that
+failed when its lookup from the session's folder reaches no launcher file, and the stop entry
+SHALL then exit `0`, saying why; each entry's command SHALL still end with the hook's last words.
+The hook SHALL refuse each command and patch as a hook failure when the folder it is handed does
+not hold `ivk/` and a `.codex/hooks.json` with Intent Verification Kit's entries.
 
 #### Scenario: Files and folders below the project folder
 - GIVEN a project with the Codex hooks installed, and a subfolder that holds a `.codex/hooks.json`, a git repository of its own and an `ivk/` folder
@@ -90,6 +95,18 @@ use.
 - WHEN `ivk hooks status` runs, and then `ivk hooks install`
 - THEN status reports the launcher as out of date, and install writes the launcher that hands the folder over, without changing `.codex/hooks.json`
 - CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "an earlier launcher is out of date and install replaces it"`
+
+#### Scenario: The installed entry from a folder with its own repository
+- GIVEN a project with the Codex hooks installed by default, and a session folder `sub/` below it that holds its own git repository and no launcher
+- WHEN the installed pre-tool-use entry command runs through the shell in `sub/` for a patch that writes the ledger, and for a shell command that edits no protected file, and the installed stop entry runs there
+- THEN both pre-tool-use runs exit `2` with the message of a hook that failed, and the stop entry exits `0` saying why
+- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry refuses when it reaches no launcher"`
+
+#### Scenario: A folder handed over that is not the project
+- GIVEN a project in `app/` of its repository whose Codex entries set `IVK_PROJECT_DIR` from the repository's top folder, and a session folder `sub/` that holds its own git repository
+- WHEN the installed pre-tool-use entry command runs through the shell in `sub/` for a patch that writes the project's ledger by its real path
+- THEN the hook is handed a folder that does not hold `ivk/` and the Codex hooks file, and refuses with the message of a hook that failed
+- CHECK: `npx vitest run tests/codex-adapter/cli.test.ts -t "a handed folder that is not the project refuses as a hook failure"`
 
 #### Scenario: A project below the top of its repository
 - GIVEN a repository whose project folder is a subfolder `app/`, and a second clone of it at another path
