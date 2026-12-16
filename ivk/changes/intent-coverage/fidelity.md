@@ -1,0 +1,141 @@
+# Fidelity: intent-coverage
+
+Verified: run 6 at 2026-12-16T22:44:44.548Z, 36 of 36 checks passed
+Removed: none
+
+| Capability | Kind | Item | Served by | Status | Changed | Class | Red |
+|---|---|---|---|---|---|---|---|
+| risk-zones | outcome | The zones of a project are read and checked | force_high is a list of path patterns, validate reports a broken or empty zone | passed |  |  |  |
+| risk-zones | outcome | A pull request that touches a zone needs a change at high risk | A zone path needs a covering change | passed |  |  |  |
+| risk-zones | outcome | The zones cannot be shrunk unnoticed | Shrinking the zones is a finding | passed |  |  |  |
+| risk-zones | outcome | This repository's zones cover its enforcement | This repository's zones are its enforcement | passed |  |  |  |
+| risk-zones | outcome | The README documents the zones | The README documents the zones as the Autonomy Boundary | passed |  |  |  |
+| risk-zones | outcome | A project can require an intent for all its work | A covered path needs a covering change | passed | yes |  |  |
+| risk-zones | outcome | What covers is settled | A covered path needs a covering change | passed | yes |  |  |
+| risk-zones | outcome | Exempt paths are named by the project | The coverage rule is read and checked | passed | yes |  |  |
+| risk-zones | outcome | Only the owner switches the rule off or widens it | Only the owner weakens the coverage rule | passed | yes |  |  |
+| risk-zones | outcome | The documentation describes the coverage rule | The coverage rule is documented | passed | yes |  |  |
+| risk-zones | criterion | force_high is a list of path patterns | Reading the list, Matching paths | passed |  |  |  |
+| risk-zones | scenario | Reading the list | `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed |  | regression | regression |
+| risk-zones | scenario | Matching paths | `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed |  | regression | regression |
+| risk-zones | criterion | validate reports a broken or empty zone | Not a list of patterns, A pattern that matches nothing | passed |  |  |  |
+| risk-zones | scenario | Not a list of patterns | `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed |  | regression | regression |
+| risk-zones | scenario | A pattern that matches nothing | `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed |  | regression | regression |
+| risk-zones | criterion | A zone path needs a covering change | No change behind the pull request, A covering change, Changes that do not cover, A zone removed in the same pull request, Through the built binary | passed |  |  |  |
+| risk-zones | scenario | No change behind the pull request | `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed |  | regression | regression |
+| risk-zones | scenario | A covering change | `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed |  | regression | regression |
+| risk-zones | scenario | Changes that do not cover | `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed |  | regression | run 2 |
+| risk-zones | scenario | A zone removed in the same pull request | `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed |  | regression | regression |
+| risk-zones | scenario | Through the built binary | `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed |  | regression | run 2 |
+| risk-zones | criterion | Shrinking the zones is a finding | Removing, narrowing and dropping the key, Adding and widening, The owner's label and nothing else | passed |  |  |  |
+| risk-zones | scenario | Removing, narrowing and dropping the key | `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed |  | regression | regression |
+| risk-zones | scenario | Adding and widening | `npx vitest run tests/guard/zone-findings.test.ts -t "growing"`, `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed |  | regression | regression |
+| risk-zones | scenario | The owner's label and nothing else | `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed |  | regression | run 2 |
+| risk-zones | criterion | This repository's zones are its enforcement | The list | passed |  |  |  |
+| risk-zones | scenario | The list | `npx vitest run tests/self.test.ts -t "zones"` | passed |  | regression | regression |
+| risk-zones | criterion | The README documents the zones as the Autonomy Boundary | The section | passed |  |  |  |
+| risk-zones | scenario | The section | `npx vitest run tests/readme.test.ts -t "zones"` | passed |  | regression | run 2 |
+| risk-zones | criterion | Without zones nothing changes | No zones, Outside the zones, Archived before the zones, The coverage rule off, its keys untouched | passed | yes |  |  |
+| risk-zones | scenario | No zones | `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"`, `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | yes | baseline | baseline |
+| risk-zones | scenario | Outside the zones | `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | yes | baseline | baseline |
+| risk-zones | scenario | Archived before the zones | `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed |  | regression | regression |
+| risk-zones | scenario | The coverage rule off, its keys untouched | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | yes | new | run 2 |
+| risk-zones | criterion | The coverage rule is read and checked | Reading the keys, Broken values, An exempt pattern that matches nothing | passed | yes |  |  |
+| risk-zones | scenario | Reading the keys | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Broken values | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | yes | new | run 2 |
+| risk-zones | scenario | An exempt pattern that matches nothing | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | yes | new | run 2 |
+| risk-zones | criterion | A covered path needs a covering change | Product code with no change, Covering changes at every risk, Changes that do not cover, Exempt and ivk/ paths, Through the built binary | passed | yes |  |  |
+| risk-zones | scenario | Product code with no change | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Covering changes at every risk | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Changes that do not cover | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Exempt and ivk/ paths | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Through the built binary | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | yes | new | run 2 |
+| risk-zones | criterion | Only the owner weakens the coverage rule | Switching off and widening, A pull request cannot free itself, Strengthening, The owner's label and nothing else, The hook | passed | yes |  |  |
+| risk-zones | scenario | Switching off and widening | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | yes | new | run 2 |
+| risk-zones | scenario | A pull request cannot free itself | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | yes | new | run 2 |
+| risk-zones | scenario | Strengthening | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | yes | new | run 2 |
+| risk-zones | scenario | The owner's label and nothing else | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | yes | new | run 2 |
+| risk-zones | scenario | The hook | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | yes | new | run 2 |
+| risk-zones | criterion | The coverage rule is documented | The section | passed | yes |  |  |
+| risk-zones | scenario | The section | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | yes | new | run 2 |
+| risk-zones | constraint | A project without zones behaves as before | Without zones nothing changes | passed | yes |  |  |
+| risk-zones | constraint | Nothing changes outside the zones | Without zones nothing changes | passed | yes |  |  |
+| risk-zones | constraint | Zones are decided by paths only | force_high is a list of path patterns, A zone path needs a covering change, The coverage rule is read and checked | passed |  |  |  |
+| risk-zones | constraint | Never an agent-settable bypass | Shrinking the zones is a finding, Only the owner weakens the coverage rule | passed | yes |  |  |
+| risk-zones | constraint | Existing records stay valid | Without zones nothing changes | passed |  |  |  |
+| risk-zones | constraint | No new runtime dependency | force_high is a list of path patterns, `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed |  | regression | regression |
+| risk-zones | constraint | Off unless the owner switches it on | Without zones nothing changes | passed | yes |  |  |
+| risk-zones | assumption | "Works on" means the pull request touches the change's folder |  |  |  |  |  |
+| risk-zones | assumption | The risk is the change's declared risk |  |  |  |  |  |
+| risk-zones | assumption | Narrowing is decided from the patterns |  |  |  |  |  |
+| risk-zones | assumption | The zones are the union of base and head |  |  |  |  |  |
+| risk-zones | assumption | The zones are Intent Verification Kit's Autonomy Boundary |  |  |  |  |  |
+
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing. Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; a red run alone was never replayed.
+
+## Decisions
+
+| Decision | Applies to | From | Checks | Status | Red |
+|---|---|---|---|---|---|
+| Coverage candidates are the paths git tracks | project | added | `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | red |
+| The project README is derived, never a source | project | current | `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed |  |
+
+## Criteria
+
+The criteria this change revises or supersedes. The agent decides a revision; a criterion that serves other items is superseded.
+
+- Supersedes criterion: risk-zones#R7 "Without zones nothing changes" by "Without zones nothing changes" (it serves other items)
+
+## Baselines
+
+- risk-zones / scenario / No zones: without the coverage rule this is what the guard and validate do today; only the wording says the rule is off
+- risk-zones / scenario / Outside the zones: without the coverage rule this is what the guard does today; only the wording says the rule is off
+
+## Checks
+
+| Check | Status | Exit | Duration | Tests |
+|---|---|---|---|---|
+| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 651 ms | 14 |
+| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 623 ms | 21 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 996 ms | 7 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 759 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 815 ms | 2 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 763 ms | 4 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 689 ms | 1 |
+| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 1303 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 717 ms | 6 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 700 ms | 4 |
+| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 618 ms | 25 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 803 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 614 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 693 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 800 ms | 3 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | 0 | 809 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | 0 | 678 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | 0 | 790 ms | 6 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | 0 | 723 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | 0 | 1101 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | 0 | 956 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | 0 | 755 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1326 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | 0 | 722 ms | 7 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | 0 | 707 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | 0 | 700 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | 0 | 705 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 606 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 690 ms | 1 |
+
+## Dropped checks
+
+None.
+
+## Failures
+
+None.

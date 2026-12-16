@@ -80,6 +80,9 @@ loop:
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 force_high:               # zones: paths only a change at high risk may touch; none when omitted
   - "src/auth/**"
+require_intent: false     # true: every file outside ivk/ needs a change with an approved intent; false when omitted
+intent_exempt:            # paths the coverage rule leaves out; none when omitted
+  - "docs/**"
 risk:                     # the risk policy per class; today's rules when omitted
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
@@ -115,6 +118,8 @@ dotted path.
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+| `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
+| `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
 | `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections` and the `acceptance` rule | today's rules | a map of classes, each with `sections` (a list of names) and `acceptance` (`never`, `when-unchecked`, `always`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
