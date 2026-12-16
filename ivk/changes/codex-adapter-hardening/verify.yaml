@@ -3054,3 +3054,408 @@ runs:
         exit_code: 0
         duration_ms: 849
         tests: 1
+  - n: 9
+    at: 2026-12-16T21:33:24.959Z
+    by: archive
+    intent: eaba883b3bdba05fb7c89ad467b74015cd1624a48c47d8ef69b2ab6eacfda59a
+    spec: c9b3de3b9279fd68f774144fd28bc1a390ac75d78cf4a3f961647859587e8aec
+    state: 18eb98814983a42b70d545bb5901fa1059a4a7ddc63526f4e84bef36f4a6cd06
+    decisions: 6d1065845f166cad355116ac04fc87eb9ffc0b4fa4458f2a7974ca18bc92e1b6
+    checks: 65
+    passed: 65
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell command
+          gets the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "pre-tool-use exits 2
+          on a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 1093
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a tool the rules do
+          not cover passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the recorded
+          session input gets the answers it got"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch gets the
+          answer Claude Code gives for the same file and text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1042
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "one protected file
+          refuses the whole patch"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a move is judged at
+          both paths"
+        status: passed
+        exit_code: 0
+        duration_ms: 719
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the operations of
+          one patch are judged in order"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk marked End
+          of File that fits the end only without whitespace is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 929
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk marked End
+          of File is placed exactly at the end or not at all"
+        status: passed
+        exit_code: 0
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the
+          patch is refused, not followed"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain
+          here-document may stand around the patch"
+        status: passed
+        exit_code: 0
+        duration_ms: 768
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return
+          leaves the text unknown and refuses where it is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a carriage return
+          in the file or the patch is not placed"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the
+          text the patch leaves"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "patch paths are
+          resolved against the session's folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "text around the
+          patch is ignored"
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not
+          a patch is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk placed only
+          by ignoring whitespace is refused where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "the lines that
+          shape a patch are read exactly"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk that does
+          not fit is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1179
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a failure while
+          deciding refuses the call"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hook failure
+          reads the same in both adapters"
+        status: passed
+        exit_code: 0
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop keeps the agent
+          working while the loop says continue"
+        status: passed
+        exit_code: 0
+        duration_ms: 853
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop lets the agent
+          stop and prints nothing on stdout"
+        status: passed
+        exit_code: 0
+        duration_ms: 984
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop finds the
+          project from a subfolder"
+        status: passed
+        exit_code: 0
+        duration_ms: 900
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install merges
+          both hooks and keeps the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 870
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a second install
+          changes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 977
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a hooks file
+          that is not an object is left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1140
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status lists the
+          Codex hooks and their state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1415
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the launcher
+          refuses without ivk and lets npm ci through"
+        status: passed
+        exit_code: 0
+        duration_ms: 1254
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a change that
+          weakens a Codex hook is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1256
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "an edit that keeps
+          the Codex hooks passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 893
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the guard
+          reports a weakened Codex hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 943
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install tells
+          the person about trust when a Codex hook changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1172
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status says it
+          cannot see trust"
+        status: passed
+        exit_code: 0
+        duration_ms: 1018
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "skills install
+          writes the Codex skill and status reports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/session.test.ts -t "the session
+          record shows the four calls and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation
+          names Codex, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch is judged
+          by the text Codex leaves, hunk by hunk"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk with an
+          empty context leaves the text untold and refuses where it is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk with an
+          empty context is not placed"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hunk whose lines
+          occur more than once leaves the text untold and refuses where it is
+          needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 934
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk is placed
+          only where its lines occur exactly once"
+        status: passed
+        exit_code: 0
+        duration_ms: 770
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "the reader gives
+          Codex's text for every recorded patch it does not leave untold by
+          name"
+        status: passed
+        exit_code: 0
+        duration_ms: 764
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the config reader
+          gives Codex's answer or off"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 953
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config Codex
+          reads as off is refused, reported and fails the guard"
+        status: passed
+        exit_code: 0
+        duration_ms: 3670
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a Codex settings
+          file in a subfolder is guarded as the root's"
+        status: passed
+        exit_code: 0
+        duration_ms: 861
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the guard reads
+          the Codex settings files of every folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 933
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 749
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1213
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 884
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "a hook without its
+          project folder refuses and names hooks install"
+        status: passed
+        exit_code: 0
+        duration_ms: 1369
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the same entries
+          work in every clone and below the top of the repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1948
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "entries of an
+          earlier form are out of date and install replaces them"
+        status: passed
+        exit_code: 0
+        duration_ms: 1956
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch sent
+          through the shell gets the answer the same apply_patch gets"
+        status: passed
+        exit_code: 0
+        duration_ms: 1233
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch the
+          hook cannot take out is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch after
+          anything that could move it is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the Codex adapter
+          holds no rule and only it names Codex"
+        status: passed
+        exit_code: 0
+        duration_ms: 699
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests
+          start no Codex and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 624
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
