@@ -181,11 +181,20 @@ function decoded(word: string): string {
 function namesConfig(word: string, elsewhere = false, root?: string): boolean {
   const forms = braceWords(word);
   if (word.includes('$')) forms.push(...braceWords(decoded(word)));
-  // The widest a shell option can make the word: zsh's negation and repetition match anything, its exclusion what comes before it.
+  // The widest the shells an agent may run (sh, bash, zsh, with any option) can make the word: zsh's negation
+  // matches anything and its exclusion what comes before it; a group, and any other pattern character the matcher
+  // does not read exactly, stands for any text, so syntax it does not understand errs toward reaching a hook file.
   const wide = forms.map((form) =>
     form
       .split('/')
-      .map((part) => (part.startsWith('^') ? '*' : part.replace(/#+/g, '*').replace(/(.)~.*$/, '$1')))
+      .map((part) =>
+        part.startsWith('^')
+          ? '*'
+          : part
+              .replace(/(.)~.*$/, '$1')
+              .replace(/\([^()]*\)/g, '*')
+              .replace(/[()|<>!^{}#@+=]+/g, '*'),
+      )
       .join('/'),
   );
   forms.push(...wide.filter((form) => !forms.includes(form)));

@@ -206,6 +206,14 @@ const HOOK_FILE_SPELLINGS = [
   'rm .github/workflows/ivk-guard<->.yml',
 ];
 
+/**
+ * Pattern syntax of the shells an agent may run (sh, bash, zsh) beyond what the matcher reads
+ * exactly: wherever it sits in a word, the word is judged as the widest it could be.
+ */
+const SHELL_SYNTAX = ['(', ')', '|', '<', '>', '!', '^', '{', '}', '#', '@', '+', '='];
+const SYNTAX_SPELLINGS = SHELL_SYNTAX.flatMap((c) => [`rm '.clau${c}de/settings.json'`, `rm '.claude/settings${c}json'`]);
+const SYNTAX_ORDINARY = ["rm 'notes (old).txt'", "rm 'a|b.txt'", "rm 'v<2>.log'", "rm 'release!.md'", "rm 'c#.txt'"];
+
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
 const NO_FOLDER = ['rm settings.json', 'mv settings.local.json /tmp/x'];
 
@@ -236,6 +244,11 @@ test('claude-hook-hardening: shell spellings', () => {
   expect(check({ tool_name: 'Bash', tool_input: { command: `rm ${outside}/*.log` }, cwd: root }, root), 'outside, absolute').toBeNull();
   expect(check({ tool_name: 'Bash', tool_input: { command: 'rm outside/*/.claude/settings.json' }, cwd: root }, root), 'outside, back in').toMatch(/Refused/);
   for (const command of NO_FOLDER) expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
+  for (const command of SYNTAX_SPELLINGS) {
+    expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
+    expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toMatch(/Intent Verification Kit's hooks/);
+  }
+  for (const command of SYNTAX_ORDINARY) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
   // With the project folder as the working folder, a bare name is no hook file.
   for (const command of NO_FOLDER) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
 });
