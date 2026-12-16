@@ -297,4 +297,19 @@ not done.
   status that passes only when the latest verdict, a review or comment whose first line
   is `Verdict: approved` or `Verdict: changes requested`, names the head commit and says
   approved; an owner step's pull request passes without one. It stops an accidental
-  merge, not a deliberate one: never post a verdict or set that status yourself.
+  merge, not a deliberate one: never post a review verdict on a pull request you worked
+  on, and never set that status yourself; verdicts come from the review.
+- **Writing a review verdict** (whoever reviews a pull request here, Orchestrator's
+  reviewer included). Post it as a review on the pull request at the commit you
+  reviewed. The first line starts with the verdict, with nothing before it:
+  `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
+  full stop do not matter). Name the reviewed commit by its full 40-character hash; it
+  must be the commit the review is posted at, and no other full hash may come before it.
+  For example:
+
+  ```text
+  **Verdict: approved.** Reviewed commit 34e2e32dc7f622aca48be340668381e13693c126 against base 88faefb8.
+  ```
+
+  A first line such as `Re-review at 1c67f66f (base 88faefb8). **Verdict: approved.**`
+  is not read as a verdict, and the `review` check stays red.

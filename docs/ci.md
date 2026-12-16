@@ -93,7 +93,15 @@ whose first line starts with `Verdict: approved` or `Verdict: changes requested`
 not matter, and bold and code marks are ignored. Nothing else is a verdict. It counts only
 from an account that GitHub says has write, maintain or admin permission. A review names the
 commit GitHub records for it. If its text names another full commit hash, it names no commit.
-A comment names the first full commit hash in its text.
+A comment names the first full commit hash in its text. For example, a review posted at
+`34e2e32dc7f622aca48be340668381e13693c126` that begins
+
+```text
+**Verdict: approved.** Reviewed commit 34e2e32dc7f622aca48be340668381e13693c126 against base 88faefb8.
+```
+
+is an approval of that commit, while one that begins
+`Re-review at 1c67f66f (base 88faefb8). **Verdict: approved.**` is no verdict at all.
 
 **When it passes.** `review` passes when the latest verdict says approved and names the head
 commit. It fails in these cases, and its description names the head and the latest verdict:

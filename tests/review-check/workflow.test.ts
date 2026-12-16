@@ -139,3 +139,22 @@ test('the CLI and its dependencies are untouched by the review check', () => {
     for (const path of walk(dir)) expect(text(path), path).not.toMatch(/review-check|review\.yml|review-event/);
   }
 });
+
+test('a review written as the instructions say passes the check', async () => {
+  const { decide } = await import('../../scripts/review-check.mjs');
+  const rules = text('CLAUDE.md');
+  const example = rules.match(/```text\n\s*(\*\*Verdict: approved\.\*\*[^\n]*)\n/)?.[1];
+  expect(example).toBeDefined();
+  const sha = example!.match(/\b[0-9a-f]{40}\b/)![0];
+  const at = (body: string) =>
+    decide({
+      pr: { head: { sha, ref: 'feature/x' }, labels: [] },
+      items: [{ kind: 'review', login: 'reviewer', at: '2026-12-16T12:00:00Z', body, commit_id: sha, state: 'COMMENTED' }],
+      writers: new Set(['reviewer']),
+    }).state;
+  expect(at(example!)).toBe('success');
+  // The form the instructions name as not read stays red.
+  const counter = rules.match(/`(Re-review at [^`]*\*\*Verdict: approved\.\*\*)`/)?.[1];
+  expect(counter).toBeDefined();
+  expect(at(`${counter} ${sha}`)).toBe('failure');
+});
