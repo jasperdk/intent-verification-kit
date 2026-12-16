@@ -1,5 +1,7 @@
 import { elicitSteps } from './guide.js';
+import { DONE_ANSWER, PROBE, vagueProbe } from './probes.js';
 import { INTENT_WORD_LIMIT } from './intent/intent-file.js';
+import { README_PATH } from './readme/render.js';
 import type { Risk } from './intent/types.js';
 import { renderFidelity } from './verify/report.js';
 
@@ -594,14 +596,34 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   },
   elicit: {
     purpose:
-      'How to lead a person through the intent of a change they start through you: the same questions ' +
-      'and follow-ups that "ivk new" asks at a terminal, so that the intent they approve holds ' +
+      'How to lead a person through the intent of a change they start through you: which capabilities it ' +
+      'touches, then the same questions, follow-ups and probes that "ivk new" asks at a terminal, so that the intent they approve holds ' +
       'their words, not yours.',
     // Rendered from the guided dialogue by `instructionsFor`, so the two cannot drift apart.
     contains: [],
     rules: [
+      `Before the first question, read the capabilities, by context, in ${README_PATH} (each has one line ` +
+        'there). Propose the capabilities the request touches, each with the words of the request that make it ' +
+        'relevant, or, when none fits, a name for a new one. Create the change only with the capabilities the user ' +
+        'confirms; when they confirm none, tell them the change names no capability and "ivk validate" will ' +
+        'report change-empty until it has one.',
       'Ask one question at a time and wait for the answer before you ask the next. Ask the follow-ups ' +
         'of a question only after a non-empty answer.',
+      'Probe the answers: after an answer and its follow-ups, ask further where it leaves something open, for as ' +
+        'long as the user adds something. A vague or unmeasurable word gets ' +
+        `"${vagueProbe('<word>')}"; an outcome that only shows once the work is in use gets ` +
+        `"${PROBE.afterMerge}"; as the risk requires, ask the counter-case, "${PROBE.counterCase}", and what the ` +
+        `user would refuse, "${PROBE.refuse}". At low risk ask only the probes an answer calls for; at standard ` +
+        'ask each outcome its counter-case and the change once, at Out of Scope, what the user would refuse; at ' +
+        'high ask every outcome and constraint both. A probe never offers an answer.',
+      'Probe further than the terminal can, at every risk: when two answers cannot both hold, say which two and ' +
+        'ask which one stands; when the user seems to make an assumption, put it back to them as a question; ' +
+        'probe a vague answer in your own words, not only the listed ones.',
+      'An empty answer to a probe ends the probing of that item. Stop when the user says they have nothing more, ' +
+        `or wants to stop (at the terminal they answer "${DONE_ANSWER}"), and write what they have given.`,
+      `Once the answers run past ${INTENT_WORD_LIMIT} words, say so and name the longest elements. Point to answers that ` +
+        'repeat each other and let the user replace an answer with a shorter one of their own; write no wording ' +
+        'the user did not give.',
       'Write intent.md only from the user\'s answers: put each answer, as given, under the element or ' +
         'item it answers, and a follow-up\'s answer as its own paragraph after it. Add only headings and ' +
         'the names the user gave. Do not reword, complete or summarise.',
@@ -613,7 +635,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'Do not ask again what the user\'s own words in their request already answer; say which of ' +
         'their words you used for it.',
-      'Create the change with "ivk new <id> --no-guide" (and "--capability <path>"), so the ' +
+      'Create the change with "ivk new <id> --no-guide" (and a "--capability <path>" for each confirmed capability), so the ' +
         'command itself asks nothing, then write the answers into its intent.md and run ' +
         '"ivk validate".',
       'Approving the intent is the user\'s step: once it is written, tell them to run ' +

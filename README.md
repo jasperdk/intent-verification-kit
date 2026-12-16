@@ -54,7 +54,7 @@ ivk init
 The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
-**capability**). In a terminal, `new` asks for the intent one question at a time. After setup, commands work from any
+**capability**). In a terminal, `new` asks for the intent one question at a time. It probes answers that leave something open, and without `--capability` it first shows the project's capabilities and helps you choose. After setup, commands work from any
 subfolder of the project.
 
 ```sh
@@ -125,7 +125,7 @@ sequenceDiagram
   `ivk new handover-fix --capability shift-handover --corrects shift-handover`.
   A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
-Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in [docs/workflow.md](docs/workflow.md). Once the basics work, these build on them, each on its own page:
+Who writes which files, when a design or a task list is worth writing, the risk classes, zones, the [coverage rule](docs/workflow.md#coverage-no-work-without-an-intent) (`require_intent` and `intent_exempt` in `config.yaml`: no file outside `ivk/` changes without a change whose intent is approved) and the gates are in [docs/workflow.md](docs/workflow.md). Once the basics work, these build on them, each on its own page:
 
 - **Contexts and rules**: capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
 - **Decisions** about how something is built: `### Decision: <name>` in `design.md`, published under `ivk/decisions/` and listed by `ivk decisions` ([docs/decisions.md](docs/decisions.md)).

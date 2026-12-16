@@ -10,7 +10,7 @@ import {
   ACCEPTANCE_RULES,
   type AcceptanceRule,
   DEFAULT_POLICY,
-  intentRule,
+  intentGateRule,
   readPolicy,
   type RiskPolicy,
   riskPolicy,
@@ -69,7 +69,7 @@ function stricter(policies: RiskPolicy[]): RiskPolicy {
   const out = structuredClone(policies[0] ?? DEFAULT_POLICY);
   for (const risk of RISKS) {
     for (const policy of policies.slice(1)) {
-      if (intentRule(policy, risk) === 'person') out[risk].intent = 'person';
+      if (intentGateRule(policy, risk) === 'person') out[risk].intent = 'person';
       const rank = (rule: AcceptanceRule) => ACCEPTANCE_RULES.indexOf(rule);
       if (rank(policy[risk].acceptance) > rank(out[risk].acceptance)) out[risk].acceptance = policy[risk].acceptance;
     }
@@ -170,7 +170,7 @@ export type PolicyIntent = { open: true; record: PolicyRecord } | { open: false;
 export function policyIntent(change: Change, risk?: Risk): PolicyIntent {
   const source = gatePolicy(change);
   const governing = governingClass(change, risk);
-  if (intentRule(source.policy, governing) !== 'policy') return null;
+  if (intentGateRule(source.policy, governing) !== 'policy') return null;
   const key = `risk.${governing}.intent`;
   const person = personNeeded(change, source);
   if (person !== null) return { open: false, reason: `not opened by policy ${key}: ${person}` };

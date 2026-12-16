@@ -11,6 +11,7 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
+import { coverageFindings } from './intent-coverage.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
@@ -51,6 +52,9 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   P. with the coverage rule on (`require_intent`), changes a file outside `ivk/` and the
+ *      exempt paths without a change with an open intent gate behind it; Q. switches that
+ *      rule off or widens its exemptions (see `intent-coverage.ts`); or
  *   H. makes the risk policy (`risk:` in config.yaml) weaker: the policy in effect on the
  *      head no longer requires a section the base required at some class, asks for an
  *      acceptance less often, or hands the intent approval to the policy where the base asked
@@ -66,7 +70,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
  *      its capabilities other than its archive gives, or changes one no archive writes (see
  *      `approved.ts`).
- *   P. adds or changes a policy record (`policy:` in an open change's change.yaml) that the
+ *   R. adds or changes a policy record (`policy:` in an open change's change.yaml) that the
  *      base branch's risk policy does not give: the gates are read with the base's policy (and
  *      the tip's, the stricter winning), and the label does not waive it (configurable-gates).
  *   O. changes the project README (`README_PATH`) to anything other than what the base
@@ -74,7 +78,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P and Q, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -457,7 +461,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     );
   }
 
-  // P. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
+  // R. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
   // default branch's policy, so each entry a pull request adds or changes must be one the base's policy gives.
   for (const id of headOpen) {
     const now = list(head, id, 'policy') ?? [];
@@ -709,7 +713,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   }
 
   // F. A zone path needs a covering change. The zones of the base and the head both count.
-  // F, G, H, I and J are waived by the owner's label only, so they count as owner-step findings.
+  // F, G, H, I, J, P and Q are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
   const tipZones = tip === undefined ? [] : zonesIn(tip).patterns;
@@ -743,6 +747,13 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       }
     }
   }
+
+  // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
+  const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
+  const coveredAtAnyRisk = () =>
+    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
+    [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
+  for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The

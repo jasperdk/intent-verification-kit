@@ -411,6 +411,9 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
   { path: 'force_high', kind: 'read', default: 'no zones' },
+  // Checked by the coverage-rule checks of `validate` (require-intent-invalid, intent-exempt-no-match).
+  { path: 'require_intent', kind: 'read', default: 'false' },
+  { path: 'intent_exempt', kind: 'read', default: 'none' },
   // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
   { path: 'risk', kind: 'read', default: "today's rules" },
   ...EVENTS.map((event): ConfigKey => ({

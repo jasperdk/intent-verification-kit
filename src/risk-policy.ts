@@ -15,15 +15,15 @@ export const ACCEPTANCE_RULES = ['never', 'when-unchecked', 'always'] as const;
 export type AcceptanceRule = (typeof ACCEPTANCE_RULES)[number];
 
 /** Who opens the `intent` gate at a class: a person with `ivk approve`, or the policy (configurable-gates). */
-export const INTENT_RULES = ['person', 'policy'] as const;
-export type IntentRule = (typeof INTENT_RULES)[number];
+export const INTENT_GATE_RULES = ['person', 'policy'] as const;
+export type IntentGateRule = (typeof INTENT_GATE_RULES)[number];
 
 export interface ClassPolicy {
   /** The required sections, built-in ones spelled as the schema spells them. */
   sections: string[];
   acceptance: AcceptanceRule;
   /** Who opens the `intent` gate; absent is `person`, today's rule. */
-  intent?: IntentRule;
+  intent?: IntentGateRule;
 }
 
 export type RiskPolicy = Record<Risk, ClassPolicy>;
@@ -102,8 +102,8 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
       } else if (fieldValue === undefined || fieldValue === null) {
         continue;
       } else if (field === 'intent') {
-        if ((INTENT_RULES as readonly unknown[]).includes(fieldValue)) {
-          policy[risk].intent = fieldValue as IntentRule;
+        if ((INTENT_GATE_RULES as readonly unknown[]).includes(fieldValue)) {
+          policy[risk].intent = fieldValue as IntentGateRule;
         } else {
           problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy` });
         }
@@ -198,12 +198,12 @@ export function riskPolicy(root: string): RiskPolicy {
 }
 
 /** Whether a policy sets an intent rule at any class, `person` included: a project that opted into configurable gates. */
-export function setsIntentRule(policy: RiskPolicy): boolean {
+export function setsIntentGateRule(policy: RiskPolicy): boolean {
   return RISKS.some((risk) => policy[risk].intent !== undefined);
 }
 
 /** Who opens the `intent` gate at a risk class. */
-export function intentRule(policy: RiskPolicy, risk: Risk): IntentRule {
+export function intentGateRule(policy: RiskPolicy, risk: Risk): IntentGateRule {
   return policy[risk].intent ?? 'person';
 }
 
@@ -245,7 +245,7 @@ export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
     const was = base[risk].acceptance;
     const now = head[risk].acceptance;
     if (ACCEPTANCE_RULES.indexOf(now) < ACCEPTANCE_RULES.indexOf(was)) found.push(`${risk}: acceptance ${was} -> ${now}`);
-    if (intentRule(base, risk) === 'person' && intentRule(head, risk) === 'policy') found.push(`${risk}: intent person -> policy`);
+    if (intentGateRule(base, risk) === 'person' && intentGateRule(head, risk) === 'policy') found.push(`${risk}: intent person -> policy`);
   }
   return found;
 }

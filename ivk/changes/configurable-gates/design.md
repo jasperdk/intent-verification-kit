@@ -91,7 +91,7 @@ gate in the intent.
 
 ## The guard
 
-- **Policy records (new rule P).** For each open change of the head whose `policy:` differs
+- **Policy records (new rule R; P and Q are the coverage rule of intent-coverage).** For each open change of the head whose `policy:` differs
   from the base's, every entry must be one the change's gates give with the base's policy
   (step, key and value; the commit is what the agent's checkout saw and is not compared). An
   entry the base does not give is a finding the label does not waive.

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { writeAtomic } from '../atomic.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
-import { acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentRule } from '../risk-policy.js';
+import { acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { noReproduction, redStatus } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -190,7 +190,7 @@ export function acceptingDecision(change: Change, hashes: Hashes): Decision2 | u
  */
 export function policyAcceptance(change: Change, risk: Risk = effectiveRisk(change)): PolicyRecord | null {
   const source = gatePolicy(change);
-  if (!setsIntentRule(source.policy)) return null;
+  if (!setsIntentGateRule(source.policy)) return null;
   const rule = acceptanceRule(source.policy, risk);
   if (neededBy(change, rule) || !neededBy(change, acceptanceRule(DEFAULT_POLICY, risk))) return null;
   // An acceptance a person recorded opens the gate itself.

@@ -50,6 +50,15 @@
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
     },
+    "require_intent": {
+      "description": "The coverage rule: true makes the guard report every file outside ivk/ and the exempt paths that a pull request changes without a change with an open intent gate behind it, at any risk. False when omitted.",
+      "type": "boolean"
+    },
+    "intent_exempt": {
+      "description": "Glob patterns, in the syntax of force_high, of paths the coverage rule leaves out. None when omitted.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "minLength": 1 }
+    },
     "harnesses": {
       "description": "The harnesses the project's agents run, by adapter name. hooks install, hooks status, skills install, skills status, init's notes and validate's hook warnings cover these only. None named: the adapters' default.",
       "type": ["array", "null"],

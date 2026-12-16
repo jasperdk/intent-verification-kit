@@ -4,6 +4,9 @@ import { DEFAULT_POLICY, type RiskPolicy } from './risk-policy.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
 import { intentTemplate } from './templates.js';
+import { DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, vagueProbe } from './probes.js';
+
+export { AFTER_MERGE_WORDS, DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, VAGUE_WORDS, vagueProbe } from './probes.js';
 
 /**
  * The guided dialogue: fixed questions that lead a person through an intent, one
@@ -93,37 +96,77 @@ export function shouldGuide(o: { guide: boolean; stdinTTY: boolean | undefined; 
   return o.guide && o.stdinTTY === true && o.stdoutTTY === true;
 }
 
+/** Why the dialogue stopped before its last question: input ended (or Ctrl+C), or the person answered `/done`. */
+class Stop {
+  constructor(readonly done: boolean) {}
+}
+
+/** Ask one line; throws `Stop` at the end of input or on `/done`. */
+async function askLine(terminal: Terminal, question: string): Promise<string> {
+  const line = await terminal.ask(question);
+  if (line === null) throw new Stop(false);
+  if (line.trim() === DONE_ANSWER) throw new Stop(true);
+  return line;
+}
+
 /**
  * Ask one answer. It may span several lines and ends at an empty line; an empty first
- * line is no answer (`''`). Surrounding whitespace is trimmed, nothing else. Resolves
- * `null` when input ends or the terminal is closed.
+ * line is no answer (`''`). Surrounding whitespace is trimmed, nothing else. Throws `Stop`
+ * when input ends or the terminal is closed, or when the first line is `/done`.
  */
-async function askAnswer(terminal: Terminal, question: string): Promise<string | null> {
-  const first = await terminal.ask(`${question}\n> `);
-  if (first === null) return null;
+async function askAnswer(terminal: Terminal, question: string): Promise<string> {
+  const first = await askLine(terminal, `${question}\n> `);
   if (first.trim() === '') return '';
   const lines = [first];
   for (;;) {
     const next = await terminal.ask('> ');
-    if (next === null) return null;
+    if (next === null) throw new Stop(false);
     if (next.trim() === '') break;
     lines.push(next);
   }
   return lines.join('\n').trim();
 }
 
-/** An answer, then its follow-ups when the answer is not empty. */
-async function askWithFollowUps(terminal: Terminal, question: string, followUps: string[]): Promise<string[] | null> {
+/** An answer, then its follow-ups when the answer is not empty, each pushed to `answers` as it is given. */
+async function askWithFollowUps(terminal: Terminal, question: string, followUps: string[], answers: string[]): Promise<void> {
   const answer = await askAnswer(terminal, question);
-  if (answer === null) return null;
-  const answers = [answer];
-  if (answer === '') return answers;
-  for (const followUp of followUps) {
-    const more = await askAnswer(terminal, followUp);
-    if (more === null) return null;
-    answers.push(more);
+  answers.push(answer);
+  if (answer === '') return;
+  for (const followUp of followUps) answers.push(await askAnswer(terminal, followUp));
+}
+
+/**
+ * Probe one element or item after its answers: first every vague word not probed yet, in
+ * the reply too, then the fixed probes in turn. An empty reply ends the probing of the item.
+ * Each reply is pushed to `answers`, so it is written after the answer it probes.
+ */
+async function probe(terminal: Terminal, answers: string[], fixed: string[]): Promise<void> {
+  const probed = new Set<string>();
+  const queue = [...fixed];
+  for (;;) {
+    const word = firstVague(answers, probed);
+    if (word !== undefined) probed.add(word);
+    const question = word !== undefined ? vagueProbe(word) : queue.shift();
+    if (question === undefined) return;
+    const reply = await askAnswer(terminal, question);
+    if (reply === '') return;
+    answers.push(reply);
   }
-  return answers;
+}
+
+/**
+ * The fixed probes of an outcome or constraint at a risk (intent-elicitation, "Depth follows
+ * the risk"): an outcome whose answers name only results seen after the merge is challenged
+ * at every risk; at `standard` each outcome is asked its counter-case; at `high` every outcome
+ * and constraint is asked its counter-case and what the person would refuse. The refusal at
+ * `standard`, once per change, is asked at Out of Scope by `askIntent`.
+ */
+function fixedProbes(step: ItemsStep, risk: Risk, answers: readonly string[]): string[] {
+  const out: string[] = [];
+  if (step.item === 'Outcome' && namesOnlyAfterMerge(answers)) out.push(PROBE.afterMerge);
+  if (risk === 'high' || (risk === 'standard' && step.item === 'Outcome')) out.push(PROBE.counterCase);
+  if (risk === 'high') out.push(PROBE.refuse);
+  return out;
 }
 
 /** A `##` heading outside a fence: where a section of the template starts, by character. */
@@ -156,8 +199,10 @@ function sectionStarts(template: string): SectionStart[] {
 
 /**
  * Run the guided dialogue for an intent template: the steps whose element the template
- * has a heading for, in the dialogue's order, numbered among themselves. Resolves `null`
- * when it is interrupted, having asked nothing more.
+ * has a heading for, in the dialogue's order, numbered among themselves, each answer
+ * followed by its follow-ups and probes. Resolves `null` when it is interrupted, having
+ * asked nothing more. An answer of `/done` ends it with the answers so far and sets
+ * `state.done`.
  */
 export async function askIntent(
   terminal: Terminal,
@@ -165,33 +210,61 @@ export async function askIntent(
   template: string = intentTemplate('<capability>'),
   policy: RiskPolicy = DEFAULT_POLICY,
   ruleSet = false,
+  state: { done?: boolean } = {},
 ): Promise<IntentAnswers | null> {
   const required = new Set(ruleSet ? RULE_SET_ELEMENTS : requiredElements(risk, policy));
   const present = new Set(sectionStarts(template).map((start) => start.step));
   const steps = GUIDE.filter((step) => present.has(step));
   const answers: IntentAnswers = {};
-  for (const [index, step] of steps.entries()) {
-    const mark = required.has(step.element) ? (ruleSet ? ' (required in a rule set)' : ` (required at risk ${risk})`) : '';
-    terminal.write(`\n${index + 1}/${steps.length} ${step.element}${mark}\n`);
-    if (step.kind === 'text') {
-      const got = await askWithFollowUps(terminal, step.question, step.followUps);
-      if (got === null) return null;
-      answers[step.element] = got;
-      continue;
+  try {
+    for (const [index, step] of steps.entries()) {
+      const mark = required.has(step.element) ? (ruleSet ? ' (required in a rule set)' : ` (required at risk ${risk})`) : '';
+      terminal.write(`\n${index + 1}/${steps.length} ${step.element}${mark}\n`);
+      if (step.kind === 'text') {
+        const got: string[] = [];
+        answers[step.element] = got;
+        await askWithFollowUps(terminal, step.question, step.followUps, got);
+        // At standard what the person would refuse is asked once per change, here, answered or not.
+        if (risk === 'standard' && step.element === 'Out of Scope') {
+          const refused = await askAnswer(terminal, PROBE.refuse);
+          if (refused !== '') got.push(refused);
+        }
+        if (got.some((answer) => answer !== '')) await probe(terminal, got, []);
+        continue;
+      }
+      const items: ItemAnswers[] = [];
+      answers[step.element] = items;
+      for (;;) {
+        const name = await askLine(terminal, `${step.name}\n${step.item}: `);
+        if (name.trim() === '') break;
+        const item: ItemAnswers = { name: name.trim(), answers: [] };
+        items.push(item);
+        await askWithFollowUps(terminal, step.question, step.followUps, item.answers);
+        if (item.answers[0] !== '') await probe(terminal, item.answers, fixedProbes(step, risk, item.answers));
+      }
     }
-    const items: ItemAnswers[] = [];
-    for (;;) {
-      const name = await terminal.ask(`${step.name}\n${step.item}: `);
-      if (name === null) return null;
-      if (name.trim() === '') break;
-      const got = await askWithFollowUps(terminal, step.question, step.followUps);
-      if (got === null) return null;
-      items.push({ name: name.trim(), answers: got });
-    }
-    answers[step.element] = items;
+  } catch (cause) {
+    if (!(cause instanceof Stop)) throw cause;
+    if (!cause.done) return null;
+    state.done = true;
   }
   terminal.write('\n');
   return answers;
+}
+
+/** The words of the answers per element, the item names included, longest first. */
+export function answerWords(answers: IntentAnswers): Array<{ element: string; words: number }> {
+  const count = (text: string) => text.split(/\s+/).filter((w) => w !== '').length;
+  return Object.entries(answers)
+    .map(([element, got]) => ({
+      element,
+      words: (got as Array<string | ItemAnswers>).reduce(
+        (sum: number, a) => sum + (typeof a === 'string' ? count(a) : count(a.name) + a.answers.reduce((n, t) => n + count(t), 0)),
+        0,
+      ),
+    }))
+    .filter((e) => e.words > 0)
+    .sort((x, y) => y.words - x.words);
 }
 
 const paragraphs = (answers: string[]) => answers.filter((a) => a !== '').join('\n\n');
