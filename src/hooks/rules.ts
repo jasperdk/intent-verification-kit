@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { caseBlind } from './case.js';
 import * as YAML from 'yaml';
@@ -60,6 +60,8 @@ export interface RuleOptions {
   rules?: string;
   /** The call runs in a folder other than the project folder (its input names one): a bare hook file name counts. */
   elsewhere?: boolean;
+  /** The project folder, where a pattern word is expanded to the files it would reach. */
+  root?: string;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -103,35 +105,116 @@ const WRITERS = ['rm', 'mv', 'tee', 'truncate', 'ln', 'unlink', 'rmdir', 'chmod'
 const COPIERS = ['cp', 'install', 'rsync'];
 const IN_PLACE = ['sed', 'gsed', 'perl'];
 
-/** A shell pattern word (`*`, `?`, `[…]`) as a regular expression over one path, ignoring case. */
-function patternOf(word: string): RegExp {
-  let out = '';
-  for (let i = 0; i < word.length; i++) {
-    const c = word[i];
-    if (c === '*') out += '[^/]*';
-    else if (c === '?') out += '[^/]';
-    else if (c === '[') {
-      const end = word.indexOf(']', i + 2);
-      if (end === -1) out += '\\[';
-      else {
-        const body = word.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\');
-        out += `[${body}]`;
-        i = end;
-      }
-    } else out += c.replace(/[.+^${}()|\\]/g, '\\$&');
-  }
-  return new RegExp(`^${out}$`, 'i');
+/**
+ * A shell pattern word (`*`, `?`, `[…]`) as a regular expression over a path, ignoring
+ * case. As in the shell, a segment of the pattern matches a name that starts with a dot
+ * only when the segment starts with one too; `find` matches such names either way (`dots`).
+ */
+function patternOf(word: string, dots = false): RegExp {
+  const segment = (part: string) => {
+    let out = !dots && !part.startsWith('.') && PATTERN.test(part) ? '(?!\\.)' : '';
+    for (let i = 0; i < part.length; i++) {
+      const c = part[i];
+      if (c === '*') out += '[^/]*';
+      else if (c === '?') out += '[^/]';
+      else if (c === '[') {
+        const end = part.indexOf(']', i + 2);
+        if (end === -1) out += '\\[';
+        else {
+          const body = part.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\');
+          out += `[${body}]`;
+          i = end;
+        }
+      } else out += c.replace(/[.+^${}()|\\]/g, '\\$&');
+    }
+    return out;
+  };
+  return new RegExp(`^${word.split('/').map(segment).join('/')}$`, 'i');
 }
 
 const PATTERN = /[*?[]/;
 
+/** The words a shell word can stand for: its brace alternatives, at most 64. */
+function braceWords(word: string, budget = { left: 64 }): string[] {
+  for (let open = word.indexOf('{'); open !== -1; open = word.indexOf('{', open + 1)) {
+    let depth = 0;
+    const commas: number[] = [];
+    let close = -1;
+    for (let i = open; i < word.length; i++) {
+      if (word[i] === '{') depth++;
+      else if (word[i] === '}' && --depth === 0) {
+        close = i;
+        break;
+      } else if (word[i] === ',' && depth === 1) commas.push(i);
+    }
+    if (close === -1 || commas.length === 0) continue;
+    const cuts = [open, ...commas, close];
+    const out: string[] = [];
+    for (let k = 0; k + 1 < cuts.length && budget.left > 0; k++) {
+      budget.left--;
+      out.push(...braceWords(word.slice(0, open) + word.slice(cuts[k] + 1, cuts[k + 1]) + word.slice(close + 1), budget));
+    }
+    return out;
+  }
+  return [word];
+}
+
+/** A word as the shell may read it once `$'…'` quoting is decoded: its escapes turned into the characters they name. */
+function decoded(word: string): string {
+  return word
+    .replace(/\$/g, '')
+    .replace(/\\x([0-9a-f]{1,2})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\u([0-9a-f]{1,8})/gi, (_m, h: string) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
+    .replace(/\\([0-7]{1,3})/g, (_m, o: string) => String.fromCharCode(parseInt(o, 8)))
+    .replace(/\\(.)/g, '$1');
+}
+
 /**
- * Whether a shell word names a file or folder that wires the hooks:
- * normalized as a path; a pattern counts when any path it could expand to is one; and
- * where the command may work in another folder (`elsewhere`), a word equal to the end
- * of a hook file's path (its name, or its name with folders above it) counts too.
+ * Whether a shell word names a file or folder that wires the hooks: in any of its brace
+ * alternatives, and decoded where it holds `$` quoting; normalized as a path; a pattern
+ * counts when any path it could expand to ends in one; and where the command may work in
+ * another folder (`elsewhere`), a word equal to the end of a hook file's path (its name, or
+ * its name with folders above it) counts too.
  */
-function namesConfig(word: string, elsewhere = false): boolean {
+function namesConfig(word: string, elsewhere = false, root?: string): boolean {
+  const forms = braceWords(word);
+  if (word.includes('$')) forms.push(...braceWords(decoded(word)));
+  return forms.some((form) => namesConfigAs(form, elsewhere, root));
+}
+
+/**
+ * The paths a pattern word reaches in a folder, as the shell expands it there; null when
+ * there are too many to read, so the caller errs toward refusal.
+ */
+function expansions(root: string, word: string): string[] | null {
+  const parts = word.split('/');
+  let paths = [word.startsWith('/') ? '/' : root];
+  let seen = 0;
+  for (const part of parts) {
+    if (part === '') continue;
+    const next: string[] = [];
+    for (const dir of paths) {
+      if (!PATTERN.test(part)) {
+        next.push(join(dir, part));
+        continue;
+      }
+      let names: string[];
+      try {
+        names = readdirSync(dir);
+      } catch {
+        continue;
+      }
+      seen += names.length;
+      if (seen > 5000) return null;
+      const re = patternOf(part);
+      for (const name of names) if (re.test(name)) next.push(join(dir, name));
+    }
+    paths = next;
+  }
+  return paths.filter((p) => existsSync(p)).map((p) => (word.startsWith('/') ? p : relative(root, p).split(sep).join('/')));
+}
+
+function namesConfigAs(word: string, elsewhere: boolean, root?: string): boolean {
   const slashed = word.replace(/\\/g, '/');
   if (slashed.replace(/\/+$/, '') === '') return false;
   const w = posix.normalize(slashed).replace(/\/+$/, '').replace(/^(?:\.\/)+/, '');
@@ -147,22 +230,70 @@ function namesConfig(word: string, elsewhere = false): boolean {
     return out;
   };
   const wordParts = segments(w);
+  /** The word as a plain path: it is, or ends in, a hook file or folder. */
+  const plain = () => {
+    const lower = w.toLowerCase();
+    const match = (name: string) =>
+      lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`) || tails(name, wordParts.length).some((t) => t.toLowerCase() === lower);
+    return names.some(match) || ownedHookFile(w);
+  };
   if (PATTERN.test(w)) {
-    const absolute = w.startsWith('/') || /^[A-Za-z]:\//.test(w);
+    // What the word reaches on disk where the hook knows the folder it runs in; a word that reaches nothing stays as written.
+    const reached = root !== undefined && !elsewhere ? expansions(root, w) : null;
+    if (root !== undefined && !elsewhere && reached === null) return true;
+    if (reached !== null && reached.some((path) => namesConfigAs(path, false))) return true;
+    // A pattern that matches nothing reaches the file named as written.
+    if (plain()) return true;
     return names.some((name) => {
       const parts = segments(name);
-      // A relative word stands for a project path as a whole; an absolute one ends in it.
-      if (wordParts.length === parts.length || (absolute && wordParts.length > parts.length)) {
-        if (patternOf(wordParts.slice(-parts.length).join('/')).test(parts.join('/'))) return true;
-      }
+      // A hook file a harness reads in any folder, named without one, is judged by what the word reaches where that can be read.
+      if (reached !== null && parts.length === 1 && !name.startsWith('.') && wordParts.length > 1) return false;
+      // A word ends in a hook path when its last segments could be that path, whatever folders come before them.
+      if (wordParts.length >= parts.length && patternOf(wordParts.slice(-parts.length).join('/')).test(parts.join('/'))) return true;
       // Where the command may work in another folder, the word may be the end of a hook path.
       return tails(name, wordParts.length).some((t) => patternOf(wordParts.join('/')).test(t));
     });
   }
-  const lower = w.toLowerCase();
-  const match = (name: string) =>
-    lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`) || tails(name, wordParts.length).some((t) => t.toLowerCase() === lower);
-  return names.some(match) || ownedHookFile(w);
+  return plain();
+}
+
+/** `find` options that remove what it finds or run a program on it. */
+const FIND_ACTIONS = ['-delete', '-exec', '-execdir', '-ok', '-okdir'];
+
+/**
+ * Whether a `find` that removes or runs a program on what it finds can reach a hook file:
+ * a start that is a hook file or folder, or one that may hold them (the project folder, a
+ * folder above it, one it cannot tell), unless its name filters cannot match a hook file.
+ */
+function findReaches(args: string[], elsewhere: boolean): boolean {
+  if (!args.some((a) => FIND_ACTIONS.includes(a))) return false;
+  const first = args.findIndex((a) => a.startsWith('-') || a === '(' || a === '!');
+  const starts = (first === -1 ? args : args.slice(0, first)).filter((a) => a !== '');
+  if (starts.length === 0) starts.push('.');
+  const files = [...configFiles(), ...hookConfigDirs()];
+  const holds = (start: string) => {
+    if (namesConfig(start, elsewhere)) return true;
+    const w = posix.normalize(start.replace(/\\/g, '/')).replace(/\/+$/, '');
+    if (elsewhere || w === '.' || w === '' || w.startsWith('/') || w.startsWith('..') || w.startsWith('~') || w.includes('$') || PATTERN.test(w)) return true;
+    return files.some((f) => f.toLowerCase().startsWith(`${w.toLowerCase()}/`));
+  };
+  if (!starts.some(holds)) return false;
+  const filters: Array<{ by: 'name' | 'path'; value: string }> = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (['-regex', '-iregex'].includes(a)) return true;
+    if (['-name', '-iname'].includes(a) && args[i + 1] !== undefined) filters.push({ by: 'name', value: args[i + 1] });
+    if (['-path', '-ipath', '-wholename', '-iwholename'].includes(a) && args[i + 1] !== undefined) filters.push({ by: 'path', value: args[i + 1] });
+  }
+  if (filters.length === 0) return true;
+  return filters.some(({ by, value }) =>
+    files.some((f) => {
+      if (by === 'name') return patternOf(value, true).test(f.split('/').at(-1) ?? f);
+      // `find -path` lets `*` cross folders.
+      const any = new RegExp(`^${value.split('*').map((part) => patternOf(part, true).source.slice(1, -1)).join('.*')}$`, 'i');
+      return any.test(f) || any.test(`./${f}`);
+    }),
+  );
 }
 
 /** Programs that run what follows in another folder. */
@@ -244,12 +375,13 @@ function namesProjectConfig(word: string): boolean {
 }
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[], elsewhere: boolean): string | null {
-  const written = writesTo(words, (word) => namesConfig(word, elsewhere));
+function checkHookCommand(words: string[], elsewhere: boolean, root?: string): string | null {
+  const written = writesTo(words, (word) => namesConfig(word, elsewhere, root));
   if (written) return HOOKS_REFUSAL(written);
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
   const rest = w.slice(1);
+  if (program === 'find' && findReaches(rest, elsewhere)) return HOOKS_REFUSAL('"find" would remove or run a program on what it finds, which can be a hook file');
   if (program === 'git') {
     const hooksPath = 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
     // `GIT_CONFIG_KEY_<n>=core.hooksPath` among the command's assignments sets it too.
@@ -358,7 +490,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (refusal) return refusal;
       continue;
     }
-    const hooks = checkHookCommand(words, elsewhere);
+    const hooks = checkHookCommand(words, elsewhere, opts.root);
     if (hooks) return hooks;
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);

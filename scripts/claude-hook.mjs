@@ -133,10 +133,17 @@ async function loadHook(harness) {
   return runHook;
 }
 
-/** Paths the unbuilt hook protects, anywhere in a path and in any case. */
-const UNBUILT_PATHS = /(^|\/)((?:ivk|openintend)\/|\.claude\/settings|\.github\/workflows\/(?:ivk|openintend)-guard\.yml|hooks\/pre-push)/i;
-/** What names a hook file, or the end of one's path, in a shell command, in any case. */
-const UNBUILT_HOOK_WORDS = /\.claude|settings(?:\.local)?\.json|\.github|(?:ivk|openintend)-guard|pre-push|hookspath/i;
+/**
+ * Paths the unbuilt hook protects, anywhere in a path and in any case: the project folder and
+ * every harness's hook folder and files, the workflows, the archive job and the pre-push hook.
+ */
+const UNBUILT_PATHS =
+  /(^|\/)((?:ivk|openintend)\/|\.(?:claude|codex|opencode|pi)\/|opencode\.jsonc?$|\.github\/workflows\/|scripts\/archive-job\.mjs|hooks\/pre-push)/i;
+/** What names a hook file or folder, or the end of one's path, in a shell command, in any case. */
+const UNBUILT_HOOK_WORDS =
+  /\.claude|\.codex|\.opencode|\.pi\b|opencode\.jsonc?|settings(?:\.local)?\.json|hooks\.json|config\.toml|ivk-hook|\.github|(?:ivk|openintend)-guard|archive(?:-job)?\.(?:yml|mjs)|pre-push|hookspath/i;
+/** A `find` that removes or runs a program on what it finds: it can reach a hook file the hook cannot see named. */
+const UNBUILT_FIND = /(?:^|[\s;&|(])find\s[^;&|]*\s-(?:delete|exec|execdir|ok|okdir)\b/i;
 
 /**
  * An edit path read as Claude Code reads it (the adapter's claudePath, which needs the
@@ -165,7 +172,7 @@ function unbuilt(args) {
     const owner = /\b(approve|accept|verdict|review|override|owner-step|core\.hookspath|--no-verify)\b/i;
     // A pattern over a hidden folder could stand for a hook file's folder.
     const hiddenPattern = command.split(/\s+/).some((word) => /[*?[]/.test(word) && /(^|\/)\./.test(word.replace(/^['"(]+/, '')));
-    if (owner.test(command) || UNBUILT_HOOK_WORDS.test(command) || hiddenPattern) {
+    if (owner.test(command) || UNBUILT_HOOK_WORDS.test(command) || UNBUILT_FIND.test(command) || hiddenPattern) {
       process.stderr.write(`${BUILD}\n`);
       return 2;
     }

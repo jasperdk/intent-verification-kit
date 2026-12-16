@@ -106,7 +106,8 @@ of plugins, in either project settings file; the owner adds those by hand.
 **Paths and spellings, for every harness.** On a file system that ignores letter case, as
 macOS and Windows do by default, a protected file named in another case is that file. A shell
 command that removes, moves or overwrites a hook file is refused however it spells the path,
-also as a pattern that could match one, or by its name alone where the command may work in
+also as a pattern that could reach one, through alternatives or quoting the shell decodes, by a
+program that removes what it finds, or by its name alone where the command may work in
 another folder.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout

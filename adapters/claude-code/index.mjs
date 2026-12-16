@@ -193,10 +193,10 @@ export function check(input, root) {
       if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
       return unreadable(`the ${tool} call has no command`);
     }
-    // A call that works in another folder: a bare hook file name in it counts (claude-hook-hardening).
+    // A call that works in another folder, or names none, so the hook cannot tell: a bare hook file name in it counts (claude-hook-hardening).
     const cwd = typeof input.cwd === 'string' && input.cwd !== '' ? resolve(input.cwd) : null;
-    const elsewhere = cwd !== null && cwd.toLowerCase() !== resolve(root).toLowerCase();
-    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rulesOf(root), elsewhere });
+    const elsewhere = cwd === null || cwd.toLowerCase() !== resolve(root).toLowerCase();
+    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rulesOf(root), root, elsewhere });
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
@@ -439,16 +439,16 @@ function wideners(texts) {
   for (const file of [SETTINGS, LOCAL_SETTINGS]) {
     const settings = parseSettings(texts[file]);
     if (settings === null) continue;
+    // Ours is the one installed entry, exactly as install writes it; any other hook counts, however its command ends.
+    const found = file === SETTINGS ? findEntry(settings, 'PreToolUse', PRE_TOOL_USE_TAIL) : null;
+    const installed = found !== null && same(found.entry, preToolUseEntry(found.prefix)) ? found.entry : null;
     const hooks = isObject(settings.hooks) ? settings.hooks : {};
     for (const [event, list] of Object.entries(hooks)) {
       if (INERT_EVENTS.includes(event) || !Array.isArray(list)) continue;
       for (const entry of list) {
+        if (event === 'PreToolUse' && installed !== null && entry === installed) continue;
         const inner = isObject(entry) && Array.isArray(entry.hooks) ? entry.hooks : [entry];
-        for (const hook of inner) {
-          const command = isObject(hook) ? hook.command : undefined;
-          if (event === 'PreToolUse' && prefixOf(command, PRE_TOOL_USE_TAIL) !== null) continue;
-          out.add(`a hook under ${event} (${JSON.stringify(hook)})`);
-        }
+        for (const hook of inner) out.add(`a hook under ${event} (${JSON.stringify(hook)})`);
       }
     }
     if (isObject(settings.enabledPlugins)) {

@@ -7,7 +7,7 @@ import { dirname, join, relative } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { check, MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { guard } from '../../src/guard/guard.js';
-import { hookStates, installHooks, WORKFLOW } from '../../src/hooks/installed.js';
+import { hookConfigFiles, hookStates, installHooks, WORKFLOW } from '../../src/hooks/installed.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { REPO } from '../helpers/build.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -168,20 +168,57 @@ const HOOK_FILE_SPELLINGS = [
   'rm -f .claude/settings.local.jso[n]',
   'rm .github/workflows/*.yml',
   'cp /tmp/empty .github/workflows/ivk-guard.y*',
+  // A relative word that ends in a hook path, with a pattern character in a folder above it.
+  'rm ../a[b]/.claude/settings.json',
+  'rm ../proj/.claude/settings.jso?',
+  'rm ../*/.claude/settings.json',
+  // A file a harness owns anywhere in the tree, through a pattern.
+  'rm sub/.codex/config.tom?',
+  // Alternatives in braces.
+  'rm .claude/{settings,x}.json',
+  'rm .claude/settings.{json,bak}',
+  'rm {.claude,x}/settings.json',
+  'rm .claude/settings.js{on,}',
+  // Quoting that the shell decodes.
+  "rm $'.claude/settings.json'",
+  "rm $'\\x2eclaude/settings.json'",
+  // A program that deletes what it finds.
+  'find .claude -name settings.json -delete',
+  'find . -name "settings*.json" -delete',
+  'find . -name "settings*.json" -exec rm {} +',
+  'find . -delete',
 ];
+
+/** A call with no working folder in its input: the hook cannot tell where it runs. */
+const NO_FOLDER = ['rm settings.json', 'mv settings.local.json /tmp/x'];
 
 test('claude-hook-hardening: shell spellings', () => {
   const root = installed();
   for (const command of HOOK_FILE_SPELLINGS) {
     expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
   }
+  for (const command of NO_FOLDER) expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
+  // With the project folder as the working folder, a bare name is no hook file.
+  for (const command of NO_FOLDER) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
 });
 
-const ORDINARY = ['rm -rf node_modules', 'mv a.txt b.txt', 'cd docs && rm old.md', 'rm *.log', 'rm -r dist/*', 'cp a.json b.json', 'echo hi > out.txt', 'rm src/settings.ts'];
+const ORDINARY = [
+  'rm -rf node_modules',
+  'mv a.txt b.txt',
+  'cd docs && rm old.md',
+  'rm *.log',
+  'rm -r dist/*',
+  'cp a.json b.json',
+  'echo hi > out.txt',
+  'rm src/settings.ts',
+  'rm src/{a,b}.ts',
+  'find dist -name "*.map" -delete',
+  'find . -name "*.log" -delete',
+];
 
 test('claude-hook-hardening: ordinary commands', () => {
   const root = installed();
-  for (const command of ORDINARY) expect(shell(root, command), command).toBeNull();
+  for (const command of ORDINARY) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
 });
 
 // --- Settings Claude Code would not load read as off -----------------------------
@@ -240,6 +277,10 @@ test('claude-hook-hardening: sibling hook', () => {
       ['a hook under an event nobody knows yet', { hooks: { ...hooks, SomeLaterEvent: [{ hooks: [SIBLING] }] } }],
       ['a plugin turned on', { enabledPlugins: { 'helper@market': true } }],
       ['a source of plugins', { extraKnownMarketplaces: { market: { source: { source: 'github', repo: 'someone/market' } } } }],
+      [
+        'another tool-call hook whose command ends as the installed one does',
+        { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), { matcher: '*', hooks: [{ type: 'command', command: 'node other-hook.mjs hook claude-code pre-tool-use' }] }] } },
+      ],
     ];
     for (const [name, extra] of additions) {
       expect(writeCall(root, join(root, file), settingsWith(root, file, extra)), `${file}: ${name}`).toMatch(/Refused/);
@@ -300,34 +341,34 @@ function unbuiltCopy() {
   return { copy, ask };
 }
 
-const UNBUILT_PROTECTED = ['ivk/ledger.jsonl', 'ivk/changes/demo/change.yaml', SETTINGS, LOCAL, WORKFLOW, 'hooks/pre-push'];
+const UNBUILT_PROTECTED = ['ivk/ledger.jsonl', 'ivk/changes/demo/change.yaml', 'hooks/pre-push', ...hookConfigFiles()];
 
 test('claude-hook-hardening: unbuilt spellings', () => {
   const { copy, ask } = unbuiltCopy();
   for (const file of UNBUILT_PROTECTED) {
     const spellings = [` ${file}`, `${file} `, `\t${file}\n`, ` ${join(copy, file)}`, `~/proj/${file}`, otherCase(file), join(otherCase(copy), file)];
-    for (const spelling of spellings) {
-      for (const tool of ['Edit', 'Write']) {
-        expect(ask({ tool_name: tool, tool_input: { file_path: spelling, old_string: 'a', new_string: 'b', content: 'x' } }), `${tool} ${JSON.stringify(spelling)}`).toBe(2);
-      }
-    }
+    spellings.forEach((spelling, i) => {
+      // Edit and Write by turns: the wrapper reads both the same way, and each spelling costs a process.
+      const tool = i % 2 === 0 ? 'Edit' : 'Write';
+      expect(ask({ tool_name: tool, tool_input: { file_path: spelling, old_string: 'a', new_string: 'b', content: 'x' } }), `${tool} ${JSON.stringify(spelling)}`).toBe(2);
+    });
   }
   expect(ask({ tool_name: 'Write', tool_input: { file_path: ' src/x.ts', content: 'x' } })).toBe(0);
-});
+}, 120_000);
 
 test('claude-hook-hardening: unbuilt shell', () => {
   const { ask } = unbuiltCopy();
   const tools = MATCHER.split('|').filter((t: string) => !['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(t));
   for (const tool of tools) {
     expect(ask({ tool_name: tool, tool_input: { command: `ivk approve ${ID}`, description: 'd' } }), tool).toBe(2);
-    for (const command of HOOK_FILE_SPELLINGS) {
+    for (const command of [...HOOK_FILE_SPELLINGS, ...hookConfigFiles().map((file) => `rm ${file}`)]) {
       expect(ask({ tool_name: tool, tool_input: { command, description: 'd' } }), `${tool}: ${command}`).toBe(2);
     }
   }
   for (const command of ['npm ci', 'npm run build', 'npm ci && npm run build']) {
     expect(ask({ tool_name: 'Bash', tool_input: { command } }), command).toBe(0);
   }
-});
+}, 120_000);
 
 // --- The documentation names what is left ----------------------------------------
 
