@@ -38,7 +38,7 @@ None yet.
 - [governed-workflow](intents/governed-workflow/intent.md): The earlier workflow, the one for changes whose `change.yaml` has no `flow: 2`, asked a person for five approvals and a fidelity review.
 - [guard-coverage](intents/guard-coverage/intent.md): The guard in CI and the hook on the agent's machine protect the owner's decisions.
 - [guard-hardening](intents/guard-hardening/intent.md): Intent Verification Kit's rules hold where something checks them: a hook that sees an agent's tool calls, and a guard in CI that compares a pull request with its base branch.
-- [guided-intent](intents/guided-intent/intent.md): `openintend new` writes an intent template full of comments and leaves the person to fill it in alone.
+- [guided-intent](intents/guided-intent/intent.md): What the person did not think through becomes the agent's guess.
 - [harness-choice](intents/harness-choice/intent.md): The package ships one adapter, and `hooks install`, `hooks status`, `skills install` and `init` act for every adapter it ships.
 - [inherited-rules](intents/inherited-rules/intent.md): A rule that holds for the whole project has no place to be written once.
 - [intent-budget](intents/intent-budget/intent.md): The owner controls a change by reading its intent before approving it, so every extra word costs them time, and nothing tells the agent writing it when there are too many.
