@@ -62,7 +62,7 @@ The shell rules SHALL refuse a command that removes, moves or overwrites a hook 
 
 ### Criterion: Settings Claude Code would not load read as off
 Serves: Claude Code settings it would skip read as turned off
-`ivk hooks status`, the tool-call hook and `ivk guard` SHALL count the installed Claude Code hooks as turned off when the settings file that holds them is not a JSON object, when it holds a value of the wrong kind for a setting whose kind Claude Code checks, a hooks setting or hook entry of a shape Claude Code would not run, or a setting that turns hooks off or keeps only managed hooks with any value other than `false`, and when the local settings file turns hooks off. A setting they do not know SHALL leave the state they read unchanged.
+`ivk hooks status`, the tool-call hook and `ivk guard` SHALL count the installed Claude Code hooks as turned off when the settings file that holds them is not a JSON object, when it holds a setting whose wrong kind makes Claude Code skip the file, a hooks setting or hook entry of a shape Claude Code would not run, or a setting that turns hooks off or keeps only managed hooks with any value other than `false`, and when the local settings file turns hooks off or keeps only managed hooks. A setting they do not know SHALL leave the state they read unchanged.
 
 #### Scenario: Settings that keep our entries but would be skipped
 - GIVEN project settings that keep the installed entries unchanged and add one such value, for each kind of value above
@@ -110,10 +110,10 @@ Serves: Before a build, the same paths are protected
 
 ### Criterion: The documentation names what is left
 Serves: The limits say what is left
-`docs/hooks.md` SHALL list under its limits settings outside the project that an agent's edit can reach where its harness lets it, a second hook or plugin added in a pull request, a second hook, plugin or extension an agent adds in a harness other than Claude Code, and the Windows path forms no test shows, and SHALL list the tools the Claude Code hook checks. `README.md` SHALL name the same four limits.
+`docs/hooks.md` SHALL list under its limits settings outside the project that an agent's edit can reach where its harness lets it, a second hook or plugin added in a pull request, a second hook, plugin or extension an agent adds in a harness other than Claude Code, a hook that a skill or a subagent declares for itself, and the Windows path forms no test shows, and SHALL list the tools the Claude Code hook checks. `README.md` SHALL name the same five limits.
 
 #### Scenario: The limits are listed
 - GIVEN `docs/hooks.md` and `README.md`
 - WHEN they are read
-- THEN the limits of each name all four, and the Claude Code section of `docs/hooks.md` names every tool the installed matcher names
+- THEN the limits of each name all five, and the Claude Code section of `docs/hooks.md` names every tool the installed matcher names
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: documented limits"`
