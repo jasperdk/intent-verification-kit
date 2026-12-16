@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["pi-adapter"]
-approvals: []
+corrects: [ "pi-adapter" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:09:59.650Z, digest: a7f9d2ebf75ad4e3a6e469ee6484259a83dab709d3fc6c1edfb016d8ac2a71e2, base: 58c64df9697fdcb493ccee07e474cb40ead8c480ae3a9ddd14ec484d0376225a, bound: { 'pi-adapter: Outcome "The tool-call check reads a path the way Pi does"': null, 'pi-adapter: Outcome "The settings reader reads an entry the way Pi does"': null, 'pi-adapter: Outcome "The documentation names the limits"': 4e60543dc3145bae04d3b8d2f2e9a0f355ba4ba5e0aab4da9998d6ad64135d37 } } ]
