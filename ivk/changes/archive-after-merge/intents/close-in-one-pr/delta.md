@@ -10,7 +10,7 @@ Success is that merging the closing pull request still finishes the change, whil
 
 ### Outcome: The closing pull request queues the archive
 Supersedes: O1
-`ivk archive <change> --queue` runs every check `archive` runs and writes nothing it publishes: it records that the change is ready to be archived after the merge. `ivk instructions loop`, `README.md` and `CLAUDE.md` say that the closing pull request ends with it.
+`ivk archive <change> --queue` runs every check `archive` runs and writes nothing it publishes: it records that the change is ready to be archived after the merge. When the owner's acceptance is the only thing missing, it queues all the same; the job leaves the change queued, without failing, until the acceptance is on the default branch. `ivk instructions loop`, `README.md` and `CLAUDE.md` say that the closing pull request ends with it.
 
 ## ADDED Outcomes
 
