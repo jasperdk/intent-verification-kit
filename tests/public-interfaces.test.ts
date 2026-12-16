@@ -11,7 +11,9 @@ import { appendLine, type VerdictEvent } from '../src/ledger.js';
 import { CONFIG_KEYS } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
+import { afterMainArchive, archive as carriedArchive, H_LINE1, M_LINE2, verify as carriedVerify, writeH } from './carried-edits/setup.js';
 import { git } from './close-in-one-pr/fixture.js';
+import { canonical as itemsCanonical, change as itemsChange, intentDelta } from './items/fixture.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, STANDARD_OK } from './helpers/project.js';
 import { writeReport } from './helpers/reports.js';
 import { decideAs, passingRunner } from './helpers/workflow.js';
@@ -459,6 +461,36 @@ describe('schemas and code agree', () => {
         'risk_statements:\n  - capability: cap\n    from: high\n    to: standard\n    reason: "Text only."\n',
     });
     expect(checkProject(root).change).toBeGreaterThan(0);
+  });
+
+  // #568: an approval of a change that alters existing items records bound and bound_ids
+  // (item-states-hardening); the schema of change.yaml takes both.
+  test('an approval with bound and bound_ids matches its schema', () => {
+    const root = project({
+      ...itemsCanonical(),
+      ...itemsChange('c1', { intent: intentDelta('## MODIFIED Outcomes\n\n### Outcome: Second\nThe second thing holds, and more.\n') }),
+    });
+    approveIntentAs(root, 'c1');
+    const [approval] = parse(readFileSync(join(root, 'ivk', 'changes', 'c1', 'change.yaml'), 'utf8')).approvals;
+    expect(approval.bound).toEqual({ 'cap: Outcome "Second"': expect.any(String) });
+    expect(approval.bound_ids).toEqual({ 'cap: Outcome "Second"': 'O2' });
+    expect(checkProject(root).change).toBeGreaterThan(0);
+  });
+
+  // #568: an archive line of a change that carried another archive's edits records carried (carried-edits).
+  test('an archive line with carried edits matches its schema', { timeout: 60_000 }, () => {
+    const root = afterMainArchive();
+    writeH(root, H_LINE1, M_LINE2);
+    carriedVerify(root, 'h');
+    if (carriedArchive(root, 'h').exitCode !== 0) {
+      decideAs(root, 'h', 'accept');
+      expect(carriedArchive(root, 'h').exitCode).toBe(0);
+    }
+    const lines = readFileSync(join(root, 'ivk', 'ledger.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const line = lines.find((l) => l.type === 'archive' && l.id === 'h');
+    expect(line.carried).toEqual([{ from: 'm', capability: 'cap', item: 'Outcome "O"' }]);
+    expect(validator('ledger-line')(line)).toBeNull();
+    checkProject(root);
   });
 
   test('a broken file fails its schema', () => {
