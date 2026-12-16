@@ -50,9 +50,8 @@ ivk init --dry-run
 ivk init
 ```
 
-`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an
-overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For
-your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
+`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
+The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
 **capability**). In a terminal, `new` asks for the intent one question at a time. After setup, commands work from any
@@ -126,10 +125,11 @@ sequenceDiagram
   `ivk new handover-fix --capability shift-handover --corrects shift-handover`.
   A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
-Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
+Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in [docs/workflow.md](docs/workflow.md). Once the basics work, these build on them, each on its own page:
 
-Capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
-A decision about how it is built is written in `design.md` as `### Decision: <name>`, published under `ivk/decisions/` with its checks, superseded only where `change.yaml` names it, and listed by `ivk decisions`: see [docs/decisions.md](docs/decisions.md). Every outcome, constraint and criterion (requirement) has an id that never changes (`<capability>#O3`), and every decision one too (`D<n>`). Each is `proposed`, `active`, `superseded` or `removed`. A rename keeps the id. When an item's promise changes, a `MODIFIED` item with `Supersedes: <id>` replaces it with a new one. For an outcome or a constraint, the owner approves that under `items.supersede` (or `items.remove`) in `change.yaml`. The tool treats a rename, a moved test or carried words as no change. Archive keeps the ids in `items.yaml` once the order of the items no longer gives them, and `ivk show <capability>#O3` shows an ended item: see [docs/intents-and-specs.md](docs/intents-and-specs.md#ids-and-states).
+- **Contexts and rules**: capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
+- **Decisions** about how something is built: `### Decision: <name>` in `design.md`, published under `ivk/decisions/` and listed by `ivk decisions` ([docs/decisions.md](docs/decisions.md)).
+- **Ids and states**: every outcome, constraint, criterion and decision has an id that never changes (`<capability>#O3`, `D<n>`), kept in `items.yaml`, and a state: `proposed`, `active`, `superseded` or `removed`. A `MODIFIED` item with `Supersedes: <id>` replaces one, which the owner approves under `items.supersede` in `change.yaml` ([Ids and states](docs/intents-and-specs.md#ids-and-states)).
 
 ## Terminology
 
@@ -175,7 +175,7 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](docs/commands/hooks.md#ivk-hooks-install), [`hooks status`](docs/commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
-| [`hook`](docs/commands/hook.md) | Answer a harness's hook, run by the harness: Claude Code, or opencode ([no stop check](docs/hooks.md#opencode)) | a harness |
+| [`hook`](docs/commands/hook.md) | Answer a harness's hook, run by the harness: Claude Code, Codex, opencode ([no stop check](docs/hooks.md#opencode)) or Pi | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 
@@ -234,7 +234,7 @@ file that imports nothing else from it.
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
 - **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)
-  (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
+  (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks). They do not hold back product code while the intent gate is closed: rule 3 in `AGENTS.md` asks the agent to wait for the approval, and outside a zone nothing checks it.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
