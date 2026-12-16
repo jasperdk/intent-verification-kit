@@ -6,7 +6,8 @@ import { parseSectionDelta } from '../intent/section-delta.js';
 import { parseSections, type Schema } from '../intent/sections.js';
 import { parseSpec, SPEC_SCHEMA } from '../intent/spec-file.js';
 import type { VRow } from '../verify/report.js';
-import { type MergedCapability, mergedCapabilities } from './capabilities.js';
+import { findActive, type ItemEntry } from '../items/entries.js';
+import { canonicalEntries, type MergedCapability, mergedCapabilities } from './capabilities.js';
 import { type DigestContent, readDigestContent } from './digest.js';
 import { intentFiles, type IntentFiles } from './hashes.js';
 import { approvedChange, canonicalInHistory } from './history.js';
@@ -163,6 +164,65 @@ export function movedSinceApproval(change: Change, approval: Approval): string[]
 /** A key of an approval's binding: a named item, or the capability it is bound to whole. */
 const ITEM_KEY = /^(.+?): (Outcome|Constraint) "([\s\S]*)"$/;
 const SECTION_OF: Record<string, string> = { Outcome: 'Outcomes', Constraint: 'Constraints' };
+const ENTRY_KIND: Record<string, 'outcome' | 'constraint'> = { Outcome: 'outcome', Constraint: 'constraint' };
+
+/** The current entries of each capability, read once. */
+const entriesReader = (root: string) => {
+  const known = new Map<string, ItemEntry[]>();
+  return (capability: string) => {
+    if (!known.has(capability)) known.set(capability, canonicalEntries(root, capability));
+    return known.get(capability)!;
+  };
+};
+
+/**
+ * The id each named outcome or constraint of a binding has in the canonical items now: what an
+ * intent approval records as `bound_ids`, so that a later supersede of it is seen (item-states-hardening).
+ * A key with no active item (one the change adds) has none.
+ */
+export function boundIds(change: Change, binding: Binding): Record<string, string> {
+  const entries = entriesReader(change.root);
+  const ids: Record<string, string> = {};
+  for (const key of Object.keys(binding)) {
+    const item = ITEM_KEY.exec(key);
+    if (!item) continue;
+    const active = findActive(entries(item[1]), ENTRY_KIND[item[2]], item[3]);
+    if (active !== undefined) ids[key] = active.id;
+  }
+  return ids;
+}
+
+/**
+ * The bound outcomes and constraints an archive superseded since the approval, one line each:
+ * `<capability>: <Kind> "<name>" superseded by <id>`. Read from the ids the approval recorded;
+ * for an approval recorded without them, from a superseded item of the bound name. `[]` when none.
+ */
+export function supersededSinceApproval(change: Change, approval: Approval): string[] {
+  const entries = entriesReader(change.root);
+  const lines: string[] = [];
+  const recorded = approval.bound_ids !== null && typeof approval.bound_ids === 'object' ? approval.bound_ids : undefined;
+  const keys = recorded !== undefined ? Object.keys(recorded) : Object.keys(recordedBinding(approval) ?? {});
+  for (const key of keys) {
+    const item = ITEM_KEY.exec(key);
+    if (!item) continue;
+    const kind = ENTRY_KIND[item[2]];
+    const all = entries(item[1]).filter((e) => e.kind === kind && e.state === 'superseded');
+    const id = recorded?.[key];
+    const ended =
+      recorded !== undefined
+        ? all.find((e) => e.id === id)
+        : all.find((e) => e.name.replace(/\s+/g, ' ').trim().toLowerCase() === item[3].replace(/\s+/g, ' ').trim().toLowerCase());
+    if (ended !== undefined) lines.push(`${key} superseded by ${ended.successor ?? '?'}`);
+  }
+  return lines;
+}
+
+/** Moved lines with each superseded key's line in place of its own: a supersede says what replaced the item. */
+export function withSuperseded(moved: string[], superseded: string[]): string[] {
+  const keyOf = (line: string) => line.replace(/ superseded by \S+$/, '');
+  const keys = superseded.map(keyOf);
+  return [...moved.filter((line) => !keys.some((key) => line.startsWith(`${key} `))), ...superseded];
+}
 
 /**
  * What an approval was bound to that has another canonical text now, whatever the
@@ -182,7 +242,7 @@ export function movedUnderApproval(change: Change, approval: Approval): string[]
       const text = item ? itemText(canonical, INTENT_SCHEMA, SECTION_OF[item[2]], item[3]) : canonical;
       now[key] = text === null ? null : sha(text);
     }
-    return movedKeys(then, now);
+    return withSuperseded(movedKeys(then, now), supersededSinceApproval(change, approval));
   }
   if (typeof approval.base !== 'string') return null;
   const approved = approvedChange(change, approval);

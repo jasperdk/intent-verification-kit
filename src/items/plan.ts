@@ -79,9 +79,9 @@ function idMaps(entries: ItemEntry[]): { byName: Map<string, string>; byId: Map<
 }
 
 /** The ids a criterion's `Serves:` line names, read against the items of one state. */
-function servedIds(serves: string | undefined, entries: ItemEntry[]): string[] {
+function servedIds(serves: string | undefined, entries: ItemEntry[], capability: string): string[] {
   const { byName, byId } = idMaps(entries);
-  return servedNames(serves ?? '', [...byId.values()], byId)
+  return servedNames(serves ?? '', [...byId.values()], byId, capability)
     .map((name) => byName.get(key(name)) ?? `?${key(name)}`)
     .sort();
 }
@@ -125,7 +125,7 @@ export function planItems(input: PlanInput): ItemPlan {
       if (previous !== undefined && item.kind === 'criterion' && !supersedes) {
         // A criterion follows what it serves: other items than before, or one the change supersedes.
         const old = before.find((b) => b.kind === 'criterion' && key(b.name) === key(previous!.name));
-        if (servedIds(old?.serves, entries).join() !== servedIds(item.serves, after).join()) supersedes = true;
+        if (servedIds(old?.serves, entries, capability).join() !== servedIds(item.serves, after, capability).join()) supersedes = true;
       }
       if (previous !== undefined) used.add(previous.id);
       if (previous !== undefined && !supersedes) {
@@ -138,7 +138,7 @@ export function planItems(input: PlanInput): ItemPlan {
             ...(key(previous.name) === key(item.name) ? {} : { was_named: previous.name }),
             was: bodyOf(oldText),
             now: bodyOf(item.text),
-            promise_changed: promiseOf(oldText) !== promiseOf(item.text),
+            promise_changed: promiseOf(oldText, item.kind) !== promiseOf(item.text, item.kind),
           });
         }
         after.find((e) => e.id === previous!.id)!.name = item.name;

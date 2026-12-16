@@ -51,6 +51,7 @@ Serves: A Serves line names only its own capability's items
 - WHEN `ivk validate` runs
 - THEN it reports nothing about the line and the criterion serves `O2`
 - CHECK: `npx vitest run tests/items/ids.test.ts -t "Serves with the own capability's id serves that item"`
+- BASELINE: `servedNames` already reads `<capability>#O2` as `O2`; this change only stops it reading another capability's prefix the same way
 
 ### Criterion: An intent item's promise keeps every line
 Serves: Only a criterion leaves lines out of its promise
@@ -67,3 +68,4 @@ An outcome's or a constraint's promise SHALL keep every line of its text but its
 - WHEN the change's items are planned
 - THEN the criterion is a revision whose promise did not change
 - CHECK: `npx vitest run tests/items/promise.test.ts -t "a criterion's check lines stay out of its promise"`
+- BASELINE: `promiseOf` already leaves a criterion's `CHECK:` lines out; this change keeps that while outcomes and constraints keep such lines

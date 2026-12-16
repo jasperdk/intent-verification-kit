@@ -52,13 +52,13 @@ function ownCoverage(root: string, m: MergedCapability): { served: Set<string>; 
   const checked = new Set<string>();
   if (m.spec.source !== 'file' && m.spec.source !== 'delta') return { served, checked };
   const spec = parseSpec(m.spec.text ?? '');
-  const intent = withIds(parseIntentFile(m.intent.text ?? ''), idsOf(m));
+  const intent = withIds(parseIntentFile(m.intent.text ?? ''), idsOf(m), m.capability);
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
   const all = m.spec.source === 'file';
   const criteria = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Criteria').map(key));
   const checks = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Constraint Checks').map(key));
   for (const criterion of spec.criteria) {
-    if (all || criteria.has(key(criterion.name))) for (const name of servedNames(criterion.servesText, names, intent.ids)) served.add(key(name));
+    if (all || criteria.has(key(criterion.name))) for (const name of servedNames(criterion.servesText, names, intent.ids, intent.idScope)) served.add(key(name));
   }
   for (const check of spec.constraintChecks) {
     if (all || checks.has(key(check.name))) checked.add(key(check.name));

@@ -134,14 +134,18 @@ export function findActive(entries: ItemEntry[], kind: ItemKind, name: string): 
 }
 
 /**
- * What an item promises: its text without its heading, its `Id:`, `Supersedes:` and
- * `Serves:` lines and its `CHECK:`, `BASELINE:` and `REPLAY:` lines, whitespace collapsed.
+ * What an item promises: its text without its heading and its `Id:` and `Supersedes:` lines,
+ * whitespace collapsed. A criterion's promise also leaves out its `Serves:` line and its
+ * `CHECK:`, `BASELINE:` and `REPLAY:` lines; an outcome or a constraint keeps every other
+ * line, also one that reads like those (item-states-hardening).
  */
-export function promiseOf(text: string): string {
+export function promiseOf(text: string, kind: Exclude<ItemKind, 'decision'>): string {
+  const criterion = kind === 'criterion';
   return text
     .split(/\r?\n/)
     .slice(1)
-    .filter((line) => !/^\s*(?:id|supersedes|serves):/i.test(line) && !/^\s*[-*]\s*(?:check|baseline|replay):/i.test(line))
+    .filter((line) => !/^\s*(?:id|supersedes):/i.test(line))
+    .filter((line) => !criterion || (!/^\s*serves:/i.test(line) && !/^\s*(?:[-*]\s*)?(?:check|baseline|replay):/i.test(line)))
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -10,7 +10,7 @@ import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
 import { Refusal } from './approvals.js';
-import { acceptanceBinding, type Binding, bindingOf, changedSinceAcceptance, earlierRowBinding, hasDelta, movedSinceApproval } from './binding.js';
+import { acceptanceBinding, type Binding, bindingOf, boundIds, changedSinceAcceptance, earlierRowBinding, hasDelta, movedSinceApproval, supersededSinceApproval, withSuperseded } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { type CarriedEdit, carriedSince } from './carried.js';
 import { changeHashes, type Hashes } from './hashes.js';
@@ -63,12 +63,17 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   // Files that differ only by other archives' edits, carried word for word, keep the approval.
   const carried = approval.digest === hashes.approval ? null : carriedSince(change, approval);
   if (approval.digest !== hashes.approval && carried === null) return { open: false, reason: 'stale' };
+  // A bound item an archive superseded closes the gate, also under its name and text (item-states-hardening).
+  const superseded = hasDelta(change) ? supersededSinceApproval(change, approval) : [];
   // The merge covered every item the approval was bound to that the archives moved.
   if (carried === null && approval.base !== hashes.base) {
     // A delta is bound to its named items only: an unrelated archive leaves it open.
     const moved = movedSinceApproval(change, approval);
     if (moved === null) return { open: false, reason: 'canonical changed' };
-    if (moved.length > 0) return { open: false, reason: `canonical changed: ${moved.join('; ')}` };
+    const lines = withSuperseded(moved, superseded);
+    if (lines.length > 0) return { open: false, reason: `canonical changed: ${lines.join('; ')}` };
+  } else if (superseded.length > 0) {
+    return { open: false, reason: `canonical changed: ${superseded.join('; ')}` };
   }
   // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
   const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
@@ -232,11 +237,21 @@ export function recordIntentApproval(
     at: now.toISOString(),
     digest: hashes.approval,
     base: hashes.base,
-    ...(hasDelta(change) ? { bound: bindingOf(change) } : {}),
+    ...(hasDelta(change) ? boundRecord(change) : {}),
   };
   change.approvals.push(approval);
   saveChange(change);
   return approval;
+}
+
+/**
+ * What an intent approval of a change with a delta records of the canonical items: their hashes
+ * and the ids of those that have one, `{}` when none has: an absent `bound_ids` marks an approval
+ * recorded before it was kept, which alone is judged by name.
+ */
+function boundRecord(change: Change): Pick<Approval, 'bound' | 'bound_ids'> {
+  const bound = bindingOf(change);
+  return { bound, bound_ids: boundIds(change, bound) };
 }
 
 /** Why the answer `accept` is not available while a row is unchecked; shown by `recordDecision` and the `accept` question. */
