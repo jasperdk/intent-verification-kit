@@ -1,0 +1,3267 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: guard-coverage
+    files:
+      intent.md: >
+        # Guard coverage
+
+
+        ## Intent
+
+
+        The guard in CI and the hook on the agent's machine protect the owner's
+        decisions. Six small gaps in them make a green check mean less than it
+        says. The guard also fails on every pull request from a fork.
+
+
+        ## Domain Context
+
+
+        - **Guard:** compares a pull request with its base branch.
+
+        - **Hook:** refuses an agent's shell command before it runs.
+
+        - **Label:** `owner-step`, which only the owner adds.
+
+        - **Fork:** a copy of the project under someone else's account.
+
+        - **Owner-only commands:** those that record the owner's decisions or
+        override an approved file.
+
+        - **Protected path:** the `openintend/` folder, the high-risk zones and
+        the installed hooks.
+
+        - **Package runner:** fetches a package and runs it, such as `npx`.
+
+
+        ## Outcomes
+
+
+        ### Outcome: A pull request from a fork is judged
+
+        The guard judges a pull request from a fork like any other. Today
+        GitHub's checkout step refuses a fork's files before the guard starts,
+        unless told otherwise. Other projects get this by updating the tool and
+        running `ivk hooks install`.
+
+
+        ### Outcome: Dropping an approved change is a visible decision
+
+        A pull request that deletes an open change holding the owner's approval
+        gets a finding that names it. The label covers it, so dropping one stays
+        possible. Deleting an unapproved change stays free.
+
+
+        ### Outcome: No protected path has a double
+
+        The guard fails when a pull request adds a path that differs from a
+        protected one only in capital letters or how an accent is stored: Macs
+        and Windows may take the two for one. *My call (recommended):* protected
+        paths only.
+
+
+        ### Outcome: The ledger line matches the archive
+
+        When a pull request archives a change, the guard works out the facts
+        from its files, such as risk, counts and acceptance, and fails when the
+        ledger line differs.
+
+
+        ### Outcome: An archived loop record is complete
+
+        The guard fails when a pull request archives a change and an event in
+        its loop record on the base branch is gone or altered.
+
+
+        ### Outcome: A package address hides no command
+
+        The hook refuses an owner-only command when the runner is given a
+        package's address instead of its name. *My call (recommended):* any
+        address counts, also a renamed copy's. The cost: another tool's command
+        of the same name may be refused.
+
+
+        ### Outcome: A runner's wording hides no command
+
+        The hook refuses an owner-only command also when options stand before
+        the runner's own word, or the command is passed as text.
+
+
+        ### Outcome: A renamed program is read by its place
+
+        When a runner is given a package's address, the hook reads the first
+        word after the program as the command, whatever the program is called.
+
+
+        ### Outcome: A bare folder is an address
+
+        A package given as `.` or `..` counts as an address, as `./` and `../`
+        already do.
+
+
+        ### Outcome: The guard's git starts nothing else
+
+        On the pull request's checkout, the guard's git applies no filter or
+        other program from the machine's git configuration, so git is the only
+        program the guard starts there.
+
+
+        ## Constraints
+
+
+        ### Constraint: A stranger's code is read, never run
+
+        The guard's program comes from the project's own branch. Nothing from
+        the pull request is installed, built or started. The job can read the
+        repository, not change it, and gets none of the project's secrets. So a
+        stranger's files are safe to fetch: they are only text to compare.
+
+
+        ### Constraint: Honest work passes as before
+
+        Archiving approved work unchanged gives no new finding. An agent's own
+        commands still run. Only dropping an approved change asks the owner for
+        more.
+
+
+        ### Constraint: Nothing gets weaker
+
+        Today's findings and refusals remain. The label covers no new finding
+        except the deletion.
+
+
+        ## Out of Scope
+
+
+        What still gets through: a command hidden in a script, an alias or a
+        variable; a loop event removed before it reached the base branch; a
+        ledger fact only the agent's machine knows; extra files in an archive
+        folder.
+
+
+        ## Ethical Considerations
+
+
+        The owner trusts a green check. The harm to avoid is false comfort: the
+        hook is an early warning, not a security boundary.
+      spec.md: >
+        # Spec: guard-coverage
+
+
+        ## Criteria
+
+
+        ### Criterion: The installed workflow lets the guard judge a fork
+
+        Serves: A pull request from a fork is judged
+
+        The guard workflow `ivk hooks install` writes SHALL fetch the pull
+        request also when it comes from a fork, and the guard SHALL judge a
+        commit that is on no branch of the project as it judges any other.
+
+
+        #### Scenario: The pull request of a fork is asked for
+
+        - GIVEN the guard workflow the tool writes
+
+        - WHEN its steps are read
+
+        - THEN the step that fetches the pull request says that a fork's files
+        are wanted, the step that fetches the project does not, and both use an
+        action version that knows the setting
+
+        - CHECK: `npx vitest run tests/guard/fork.test.ts -t "only the checkout
+        of the pull request asks for a fork's files"`
+
+
+        #### Scenario: This repository has the same workflow
+
+        - GIVEN this repository
+
+        - WHEN the state of its hooks is asked for
+
+        - THEN its guard workflow is current
+
+        - BASELINE: the workflow is what the tool writes before this change and
+        after it
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "this repository's
+        guard workflow is the one install writes"`
+
+
+        #### Scenario: A commit from a fork breaks a rule
+
+        - GIVEN a fork's commit that edits an approved intent, fetched beside
+        the project's own checkout
+
+        - WHEN the guard judges it
+
+        - THEN it reports the closed gate, and nothing for a fork's commit that
+        keeps the rules
+
+        - BASELINE: the guard compares folders and never asked where a commit
+        came from; only fetching it failed
+
+        - CHECK: `npx vitest run tests/guard/fork.test.ts -t "a commit that is
+        on no branch of the project is judged"`
+
+
+        #### Scenario: A project with the workflow from before
+
+        - GIVEN a project whose guard workflow was written by the version before
+        this change
+
+        - WHEN its state is asked for and the hooks are installed once
+
+        - THEN it is out of date, then current, and the command it runs is the
+        same
+
+        - CHECK: `npx vitest run tests/guard/fork.test.ts -t "a workflow from
+        before is out of date and updated in place"`
+
+
+        ### Criterion: The guard's job runs nothing from the pull request
+
+        Serves: A stranger's code is read, never run
+
+        The workflow SHALL install packages and start the guard from the
+        project's own checkout only, before and beside the fetched files; SHALL
+        have no right but to read the repository; SHALL name no secret; and
+        SHALL leave no credentials in either checkout.
+
+
+        #### Scenario: The steps of the job
+
+        - GIVEN the guard workflow the tool writes
+
+        - WHEN its steps and rights are read
+
+        - THEN packages are installed before the pull request is fetched, no
+        step runs in its folder, the one right is to read the contents, no
+        secret is named and neither checkout keeps credentials
+
+        - CHECK: `npx vitest run tests/guard/fork.test.ts -t "the job installs
+        before it fetches, and gives the pull request nothing to run with"`
+
+
+        #### Scenario: A pull request that brings its own programs
+
+        - GIVEN a pull request that replaces the guard, the CLI, its packages'
+        programs and the workflow, each leaving a mark when it runs
+
+        - WHEN the guard judges it
+
+        - THEN no mark is left and the replaced workflow is reported
+
+        - BASELINE: the guard ran the base branch's program before this change
+        too
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "a branch that
+        replaces its own guard, CLI and workflow is judged by the base build"`
+
+
+        ### Criterion: Dropping an approved change is a finding the label covers
+
+        Serves: Dropping an approved change is a visible decision
+
+        The guard SHALL report an open change of the base that holds a recorded
+        approval or acceptance and that the pull request neither keeps open nor
+        archives. The finding SHALL name the change and SHALL be one the label
+        `owner-step` covers.
+
+
+        #### Scenario: The whole change, and only its main file
+
+        - GIVEN an approved open change
+
+        - WHEN a pull request deletes its folder, and another deletes only its
+        `change.yaml`
+
+        - THEN each fails with a finding that names the change and says who may
+        drop it, and with the label each passes with a notice
+
+        - CHECK: `npx vitest run tests/guard/dropped-change.test.ts -t "an
+        approved change that is deleted is a finding the label covers"`
+
+
+        #### Scenario: An approval that is no longer current
+
+        - GIVEN an open change whose intent was edited after its approval
+
+        - WHEN a pull request deletes it
+
+        - THEN it is reported in the same way
+
+        - CHECK: `npx vitest run tests/guard/dropped-change.test.ts -t "an
+        approval that went stale still makes the deletion visible"`
+
+
+        #### Scenario: Dropped under another name
+
+        - GIVEN an approved open change
+
+        - WHEN a pull request moves its folder to another name
+
+        - THEN the old name is reported as dropped
+
+        - CHECK: `npx vitest run tests/guard/dropped-change.test.ts -t "a change
+        moved to another name is reported as dropped"`
+
+
+        #### Scenario: Deletions that are free
+
+        - GIVEN an open change nobody approved, and an approved one that the
+        pull request archives
+
+        - WHEN the guard judges each pull request
+
+        - THEN it reports no dropped change
+
+        - BASELINE: neither was a finding before
+
+        - CHECK: `npx vitest run tests/guard/dropped-change.test.ts -t "an
+        unapproved change can be deleted, and an archived one is not dropped"`
+
+
+        ### Criterion: A double of a protected path is a finding
+
+        Serves: No protected path has a double
+
+        The guard SHALL fail, with or without the label, when a pull request
+        adds a path that differs from a protected path, or from a folder on the
+        way to one, only in upper and lower case or in Unicode form. Only a
+        folder or file name that is not on the base SHALL make a path a double.
+        The finding SHALL say which two paths are meant. Protected are
+        everything under `ivk/`, the zones, and the files that wire the hooks.
+
+
+        #### Scenario: Doubles in each protected place
+
+        - GIVEN a project with zones, hooks and canonical intents
+
+        - WHEN a pull request adds a second ledger, a second folder of intents,
+        a file in a second folder beside a zone, and a second settings file of a
+        harness, each under a name in other case
+
+        - THEN each is reported with the path it doubles
+
+        - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "a name in other
+        case beside each protected place"`
+
+
+        #### Scenario: The same letters, stored another way
+
+        - GIVEN a capability whose name has an accent
+
+        - WHEN a pull request adds the same name in the other Unicode form
+
+        - THEN it is reported
+
+        - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "the same accent
+        in another Unicode form"`
+
+
+        #### Scenario: A zone that holds no file yet
+
+        - GIVEN a zone whose folder does not exist
+
+        - WHEN a pull request adds a file in that folder under a name in other
+        case
+
+        - THEN the guard fails, with and without the label
+
+        - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "a zone without
+        files is protected by its pattern"`
+
+
+        #### Scenario: Names that are no double
+
+        - GIVEN a pull request that adds two names differing only in case
+        outside every protected place, one that adds a new name beside a
+        protected file, one that leaves an old double as it is, and one that
+        adds a file to the rightly named folder beside an old double
+
+        - WHEN the guard judges them
+
+        - THEN it reports none of them
+
+        - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "what is no
+        double of a protected path"`
+
+
+        ### Criterion: An archive's ledger line is worked out again
+
+        Serves: The ledger line matches the archive, Honest work passes as
+        before
+
+        For every change a pull request archives, the guard SHALL work out the
+        facts of its ledger line from the archived files and the base branch,
+        with the code `archive` uses, and SHALL fail, with or without the label,
+        when the line has another value for one or lacks one. Facts that only
+        the agent's machine knows, the link to the line before, and keys the
+        guard does not know SHALL be left alone.
+
+
+        #### Scenario: One fact altered at a time
+
+        - GIVEN an approved change that was archived
+
+        - WHEN its risk, its implementer, a count, its acceptance, what it
+        corrects, its date or a content hash is altered in the new line, or a
+        fact is taken out
+
+        - THEN the guard fails each time and names the fact, the value in the
+        line and the value it worked out
+
+        - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "an altered
+        fact is named with both values"`
+
+
+        #### Scenario: Several archives in one pull request
+
+        - GIVEN two changes to one capability, archived one after the other, and
+        the same with a count altered in the second line
+
+        - WHEN the guard judges both pull requests
+
+        - THEN it works the second line out on what the first archive left: the
+        first pull request passes, and the altered count is the one finding of
+        the other
+
+        - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "two
+        archives are worked out in their order"`
+
+
+        #### Scenario: What the guard cannot know
+
+        - GIVEN an archived change with an acceptance, whose line says how many
+        files changed after it, and a line with a key from a later version
+
+        - WHEN the guard judges them
+
+        - THEN it reports neither
+
+        - BASELINE: the guard read no fact of a line before, so it reported
+        neither then
+
+        - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "facts of
+        the agent's machine and unknown keys are left alone"`
+
+
+        #### Scenario: Archives as they are made
+
+        - GIVEN changes at each risk, with and without an acceptance, baselines,
+        red runs, blocks and corrections, and one whose archive was undone and
+        made again
+
+        - WHEN `archive` writes their lines and the guard judges them
+
+        - THEN it reports nothing
+
+        - BASELINE: an honest archive passed before and must go on passing
+
+        - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "every
+        honest archive passes"`
+
+
+        ### Criterion: The loop record is compared when its change is archived
+
+        Serves: An archived loop record is complete
+
+        When a pull request archives a change, the guard SHALL fail, with or
+        without the label, unless the loop record in the archive starts with
+        every event the base branch holds for that change, unaltered.
+
+
+        #### Scenario: An event gone, altered, or the whole record
+
+        - GIVEN a change whose loop record on the base branch holds rounds and a
+        block
+
+        - WHEN a pull request archives it and one event is taken out, one is
+        altered, or the record is missing
+
+        - THEN the guard fails each time and names the record
+
+        - CHECK: `npx vitest run tests/guard/archived-loop.test.ts -t "an event
+        that is gone or altered in the archive fails"`
+
+
+        #### Scenario: A record that only grew
+
+        - GIVEN the same change with rounds added before the archive, and a
+        change that never had a record
+
+        - WHEN the guard judges them
+
+        - THEN it reports nothing
+
+        - BASELINE: an untouched record was no finding before
+
+        - CHECK: `npx vitest run tests/guard/archived-loop.test.ts -t "a record
+        that grew, or never was, passes"`
+
+
+        ### Criterion: A package address is read as the CLI
+
+        Serves: A package address hides no command
+
+        The hook SHALL refuse an owner-only command when a package runner is
+        given an address where that runner takes a package, not where it runs a
+        project's script or file: a repository with or without a branch, a git
+        or web address, a file or folder, alone or after a name, also one whose
+        name is not the tool's. The command SHALL be the first word after it, or
+        after the program's name.
+
+
+        #### Scenario: Every kind of address
+
+        - GIVEN each owner-only command and each runner
+
+        - WHEN the package is given as a repository of this project, of a copy
+        under another name, as a git address, as a web address of a package
+        file, as a path, and as a name followed by an address
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "an owner-only
+        command through a package address is refused"`
+
+
+        #### Scenario: Addresses that are used for something else
+
+        - GIVEN the agent's own commands through an address, installing a
+        package from one, another tool from an address with its own command, a
+        scoped package, a web address that is only an argument, and a project's
+        script with a colon in its name and a script file, each run by `yarn`,
+        `pnpm` or `bun`, also through `exec`, with a word after it that is also
+        an owner-only command
+
+        - WHEN the hook is asked about them
+
+        - THEN it lets each through
+
+        - BASELINE: the hook let them through before and must go on doing so
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "an address
+        without an owner-only command after it is allowed"`
+
+
+        ### Criterion: The runner's options and text are read
+
+        Serves: A runner's wording hides no command
+
+        The hook SHALL refuse an owner-only command also when options, with or
+        without a separate value, stand before or after the runner's own word,
+        and when the command is the text of the runner's `-c` or `--call`
+        option.
+
+
+        #### Scenario: Options in every place
+
+        - GIVEN each runner with options before its own word, after it, and with
+        the package named by an option
+
+        - WHEN an owner-only command follows
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "options before
+        and after the runner's word hide nothing"`
+
+
+        #### Scenario: The command as text
+
+        - GIVEN an owner-only command as the text of `-c` and of `--call`, as
+        the next word and after an equals sign, also inside another shell
+
+        - WHEN the hook is asked about each
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "a command
+        passed as text is read"`
+
+
+        #### Scenario: Text that is no command
+
+        - GIVEN a test run whose title pattern holds an owner-only command, a
+        configuration option that is also called `-c`, and a commit message
+
+        - WHEN the hook is asked about them
+
+        - THEN it lets each through
+
+        - BASELINE: the hook let them through before and must go on doing so
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "text that is no
+        command is allowed"`
+
+
+        ### Criterion: The documentation says what is new
+
+        Serves: A pull request from a fork is judged, Dropping an approved
+        change is a visible decision, Nothing gets weaker
+
+        The pages of the guard, the hook and CI SHALL name the new findings and
+        which of them the label covers, what the hook reads of a runner's
+        command, why a fork's files are fetched, the order in which a project
+        updates the tool and its workflow, and what still gets through.
+
+
+        #### Scenario: The pages
+
+        - GIVEN the documentation of the guard, the hook, the hooks'
+        installation and CI
+
+        - WHEN it is read
+
+        - THEN each of these points is on the page it belongs to
+
+        - CHECK: `npx vitest run tests/guard/docs.test.ts -t "guard-gaps"`
+
+
+        ### Criterion: The word after a renamed program is the command
+
+        Serves: A renamed program is read by its place
+
+        When a package runner is given an address, the hook SHALL take the first
+        word after the program as the command, also when the program has a name
+        other than the tool's.
+
+
+        #### Scenario: A program under another name
+
+        - GIVEN each runner given an address and a program whose name is not the
+        tool's
+
+        - WHEN an owner-only command is the next word
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "an owner-only
+        command after a renamed program is refused"`
+
+
+        ### Criterion: A bare dot is a path
+
+        Serves: A bare folder is an address
+
+        The hook SHALL count a package given as `.` or `..` as a path address.
+
+
+        #### Scenario: The current and the parent folder
+
+        - GIVEN each runner given `.` and `..` as the package
+
+        - WHEN an owner-only command follows
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "a bare dot as
+        the package is an address"`
+
+
+        ### Criterion: No filter of the machine runs on the head
+
+        Serves: The guard's git starts nothing else
+
+        The guard SHALL run git on the pull request's checkout so that no filter
+        from the system's or the user's git configuration applies.
+
+
+        #### Scenario: A filter in the user's configuration
+
+        - GIVEN a git configuration outside the project that defines a filter
+        which leaves a mark when it runs, and a pull request whose files ask for
+        that filter
+
+        - WHEN the guard judges the pull request
+
+        - THEN the filter has left no mark
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "no filter of the
+        machine runs on the pull request"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: Honest work passes as before
+
+        - BASELINE: the pull requests these tests judge passed before and must
+        go on passing
+
+        - CHECK: `npx vitest run tests/guard/approved-archive.test.ts
+        tests/guard/archived-approvals.test.ts tests/lasting-decisions`
+
+
+        ### Constraint: Nothing gets weaker
+
+        - BASELINE: every finding and refusal these tests ask for was there
+        before; they are not changed
+
+        - CHECK: `npx vitest run tests/ci-guard.test.ts
+        tests/claude-hook.test.ts tests/hooks/rules.test.ts
+        tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts
+        tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts`
+
+
+        ## Assumptions
+
+
+        ### Assumption: Holding an approval means having one on record
+
+        The intent speaks of a change that holds the owner's approval. A change
+        counts when its record has an approval or an acceptance, also when an
+        edit has made it stale. What is to be visible is that the owner's
+        decision disappears.
+
+
+        ### Assumption: Two names are the same when they fold to the same
+
+        Macs and Windows do not agree in every detail on which names are one.
+        The guard folds case and uses one Unicode form, which covers what both
+        do for letters. A trailing dot or space, which Windows also drops, is
+        left out: the design names it as a limit.
+
+
+        ### Assumption: The double rule is tested on lists of names
+
+        A disk that ignores case cannot hold two such names, and the tests run
+        on such disks too. So the rule takes lists of paths, and one scenario
+        uses a name the disk can hold.
+
+
+        ### Assumption: An unknown key in a ledger line is no finding
+
+        A pull request is judged by the guard from before it. If an unknown key
+        failed, no pull request could ever add a ledger field and archive
+        itself.
+
+
+        ### Assumption: A path counts as an address
+
+        A runner also takes a folder or a package file. What it runs is as
+        unknown as with a web address.
+
+
+        ### Assumption: A real fork is tried after the repository is public
+
+        That GitHub then lets the job fetch a fork's files follows from its
+        source and cannot be tested here. An outcome is checked in the pull
+        request that closes the change, so the spec holds what can be: what the
+        workflow asks for, and that the guard judges such a commit.
+
+
+        ### Assumption: The base is where the branch started
+
+        Once `untrusted-pull-requests` is on `main`, the guard knows where a
+        branch started and the tip of the base branch. Here "the base" and "the
+        base branch" are where the branch started, as for the rules before; the
+        protected places are the zones as that change computes them, from both.
+
+
+        ### Assumption: The workflow keeps the trigger it has
+
+        The guard workflow this change writes starts from the one
+        `untrusted-pull-requests` leaves, with `edited` among the events of its
+        trigger, and keeps it.
+      capability.yaml: |
+        risk: high
+  - capability: lasting-decisions
+    files:
+      intent.md: >
+        # Lasting decisions
+
+
+        ## Intent
+
+
+        A person makes few decisions about a change, and each should be asked
+        once. Today archiving one change undoes decisions on others. An
+        acceptance is bound to the whole text of every capability its change
+        touches, so an archive that adds an unrelated item makes it stale: the
+        owner accepted one change four times in an afternoon, each time for the
+        same unchecked row, which nobody had touched. An archive that alters an
+        item another approved change names closes that change's gate, which is
+        right, but the guard then fails the archive, and the owner has to carry
+        files by hand to get out. And two archives always collide on the last
+        line of the ledger, so the later one is taken back, verified and made
+        again although nothing it published is affected.
+
+
+        Success is that a decision stands for as long as the text it was made on
+        stands, and that when that text did move, the person is asked once, is
+        shown what moved, and no other work waits for the answer. A person still
+        approves every intent.
+
+
+        ## Domain Context
+
+
+        - **Decision:** an approval of an intent (`approve`) or an acceptance of
+        a verified result (`accept`).
+
+        - **Own files:** the files under a change's `intents/` and `specs/`.
+
+        - **Named item:** an item of a canonical intent or spec that the
+        change's own files add, modify or remove.
+
+        - **Unchecked row:** an outcome or constraint of a touched capability
+        that no check shows, with the reason the spec gives.
+
+        - **What an acceptance was made on:** the change's own files, the
+        canonical text of its named items, and the unchecked rows with their
+        reasons.
+
+        - **Unrelated archive:** the archive of another change that alters
+        nothing a decision was made on.
+
+        - **Moved item:** a named item whose canonical text another archive
+        altered, added or removed after the decision.
+
+        - **Unmerged archive:** an archive whose ledger line is not on the
+        default branch.
+
+
+        ## Outcomes
+
+
+        ### Outcome: An acceptance survives an unrelated archive
+
+        An acceptance stays current when an unrelated archive changes a
+        capability its change touches. The checks have to pass again on the new
+        merged text before the change is archived, and no person is asked.
+
+
+        ### Outcome: An acceptance ends when what it was made on changed
+
+        When the change's own files or a named item changed after the
+        acceptance, or a row is unchecked that was not unchecked in the same
+        words then, the `accept` gate is closed as it is today, and the reason
+        names what changed.
+
+
+        ### Outcome: An archive may close the gate of another change
+
+        When a pull request archives a change and that closes the intent gate of
+        another open change, the guard passes and prints a notice that names the
+        other change and the moved items. The other change stays closed until a
+        person approves it again. *My call:* this holds only when no file of the
+        other change differs from the base branch and the canonical text moved
+        only through the archive; in any other case it is a finding, as today.
+
+
+        ### Outcome: A moved intent is corrected before the owner is asked
+
+        When a moved item has closed a change's intent gate, the agent may edit
+        that change's files under `intents/` to fit the new text, without an
+        owner override. *My call:* `change.yaml` stays protected, and so do the
+        intents of every change whose gate is open or closed for any other
+        reason.
+
+
+        ### Outcome: A repeated question shows what moved
+
+        When a person is asked to approve or accept again, the prompt ends,
+        directly above the question, with what differs from what they decided on
+        before: for an approval the old and the new text of each item that moved
+        or was edited, for an acceptance the names of what changed. The whole
+        summary stays above it. When the earlier text cannot be found, the
+        prompt says so and names the moved items.
+
+
+        ### Outcome: A branch that archived follows main without starting over
+
+        After a merge of the default branch into a branch with an unmerged
+        archive, `openintend archive <change>` puts the branch's ledger line
+        after the default branch's lines, with the right chain, and the archive
+        stands: nothing is taken back, verified or accepted again. When the
+        default branch published a capability that this archive published too,
+        it refuses, writes nothing and says how to start over: leave the merge
+        first, and only then take the archive back.
+
+
+        ### Outcome: The documentation says how long a decision lasts
+
+        The pages for `approve`, `accept`, `archive` and `guard`,
+        `docs/workflow.md` and `CLAUDE.md` say what ends a decision and what
+        does not, and what to do on a branch that archived when the default
+        branch moved. For the case that is refused they give the order: leave
+        the merge, take the archive back and commit, then merge, verify and
+        archive.
+
+
+        ## Constraints
+
+
+        ### Constraint: A person approves every intent
+
+        No intent gate that is closed today is open after this change. An item
+        another archive altered still closes the gate, and only `openintend
+        approve`, answered by a person at a terminal, opens it.
+
+
+        ### Constraint: Nothing is decided unseen
+
+        No prompt leaves out anything it shows today. What moved is shown in
+        addition, and an unchecked row the person was not shown always ends
+        their acceptance.
+
+
+        ### Constraint: Only passing checks publish a change
+
+        A change is archived only after a verify run that passed on the merged
+        intent and spec as they are at that moment, as today.
+
+
+        ### Constraint: Records on the default branch only grow
+
+        No command of this change alters or removes a ledger line, a canonical
+        file or an archive folder that is on the default branch. Of the branch's
+        own ledger lines only the hash of the line before changes.
+
+
+        ### Constraint: Recorded decisions keep their state
+
+        An approval or acceptance recorded before this change is current
+        afterwards wherever it is current today. *My call:* an acceptance
+        recorded without what it was made on stays bound to the whole merged
+        text, as today.
+
+
+        ### Constraint: Nothing new for a person to do
+
+        No command, option, label or question is added for a person, at any risk
+        class.
+
+
+        ### Constraint: No new runtime dependency
+
+        The runtime dependencies stay `commander` and `yaml`.
+
+
+        ## Out of Scope
+
+
+        Whether an unchecked row that the change itself does not touch should
+        ask for an acceptance at all. It does today, and it is why `docs-split`
+        was asked; a change can break a constraint no check shows, so dropping
+        that question is a decision of its own.
+
+
+        Combining two changes to the same item automatically: the result would
+        be text no person has read. Re-approvals inside the archive's own pull
+        request: the archive no longer waits for them. The rule of this
+        repository that a push after an approving review needs a new review:
+        following the default branch is still a push. Files that changed after
+        an acceptance, which the change `acceptance-binding` records and shows.
+        Changes without `flow: 2`. The text of the capability
+        `intent-first-workflow`, which ties an acceptance to the merged intent
+        and spec: it is in the earlier format, cannot take a delta, and is
+        revised when that capability is converted.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are the owner, whose name stands on every decision,
+        and anyone who later reads that name as evidence that a person looked.
+        Asking the same question again and again does harm of its own: it
+        teaches a person to answer without reading, and then the decisions that
+        matter are worth less. The harm to avoid is the opposite one, a decision
+        that outlives what it was made on. Three things limit it: the change's
+        own text, the items it names and every unchecked row still end the
+        decision when they change; every other change to the surroundings comes
+        from an intent a person approved; and the checks run again on the
+        result.
+
+
+        What is lost is that a person is no longer told, by being asked again,
+        that the surroundings of an accepted change moved. A guard that passes
+        where it failed could also hide something, so it still prints what
+        closed and why, and what it lets through only blocks more work, never
+        less.
+      spec.md: >
+        # Spec: lasting-decisions
+
+
+        ## Criteria
+
+
+        ### Criterion: An acceptance is bound to what it was made on
+
+        Serves: An acceptance survives an unrelated archive, Only passing checks
+        publish a change
+
+        An acceptance SHALL record what it was made on and SHALL stay current
+        while that stands, whatever else another archive changed in a capability
+        the change touches; the archive SHALL still need a verify run that
+        passed on the new merged text.
+
+
+        #### Scenario: Another change adds an unrelated item
+
+        - GIVEN an accepted change and another change that adds a constraint to
+        the same capability
+
+        - WHEN the other change is archived
+
+        - THEN the `accept` gate is still open with the same acceptance, the
+        `archive` gate is closed until the checks pass again, a failing check
+        refuses the archive, and a passing one archives the change without a new
+        acceptance
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an unrelated archive leaves the acceptance current and the checks must
+        pass again"`
+
+
+        #### Scenario: A capability the change only touches
+
+        - GIVEN an accepted change that lists another capability under
+        `capabilities:`
+
+        - WHEN a criterion of that capability changes, and after that the reason
+        of an unchecked row there
+
+        - THEN the acceptance is current after the first and ended by the second
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an unrelated archive of another capability the change touches"`
+
+
+        #### Scenario: A row that got a check
+
+        - GIVEN an accepted change with two unchecked rows
+
+        - WHEN another archive gives one of them a check
+
+        - THEN the acceptance is still current
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a row that is no longer unchecked ends no acceptance"`
+
+
+        #### Scenario: The five acceptances of docs-split
+
+        - GIVEN a change that is accepted, after which two other changes are
+        archived on its capability, and which then corrects a check of its own
+
+        - WHEN each step is followed by a passing verify run
+
+        - THEN the acceptance is current after the two archives and ended by the
+        change's own correction
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "the five acceptances of docs-split"`
+
+
+        ### Criterion: An acceptance ends when what it was made on changed
+
+        Serves: An acceptance ends when what it was made on changed, Nothing is
+        decided unseen
+
+        When the change's own files or a named item changed after the
+        acceptance, or a row is unchecked that was not unchecked in the same
+        words then, the `accept` gate SHALL be closed with a reason that names
+        each thing that changed.
+
+
+        #### Scenario: The change's own spec is edited
+
+        - GIVEN an accepted change
+
+        - WHEN its spec is edited
+
+        - THEN the gate is closed and its reason says the change's own files
+        changed
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an edit of the change's own files ends the acceptance"`
+
+
+        #### Scenario: The change's own intent is edited and approved again
+
+        - GIVEN an accepted change
+
+        - WHEN its intent is edited, and then approved again
+
+        - THEN the `accept` gate is closed both times
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an edit of the intent ends the acceptance"`
+
+
+        #### Scenario: A named criterion moved
+
+        - GIVEN an accepted change that modifies one criterion and adds another
+
+        - WHEN another archive alters or removes the first, or adds one under
+        the name of the second in other case
+
+        - THEN the gate is closed and its reason names the criterion and how it
+        moved
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a criterion the change names, altered, removed or added"`
+
+
+        #### Scenario: A named outcome moved
+
+        - GIVEN an accepted change that modifies an outcome
+
+        - WHEN another archive alters that outcome and the intent is approved
+        again
+
+        - THEN the `accept` gate stays closed and names the outcome, although
+        the change still replaces the outcome with the same text
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an outcome the change names that moved ends the acceptance"`
+
+
+        #### Scenario: A constraint and its check have one name
+
+        - GIVEN an accepted change that modifies a constraint in the intent and
+        the check of the same name in the spec
+
+        - WHEN only one of the two moves
+
+        - THEN the gate is closed and names that one
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a constraint and the constraint check of the same name are told apart"`
+
+
+        #### Scenario: An unchecked row the person was not shown
+
+        - GIVEN an accepted change
+
+        - WHEN a new row is unchecked, a check is taken away, or an unchecked
+        row has another reason or another statement
+
+        - THEN the gate is closed and names the row
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a row that became unchecked, or is unchecked in other words"`
+
+
+        #### Scenario: A change with complete files
+
+        - GIVEN an accepted change that supplies a complete intent and spec for
+        a capability
+
+        - WHEN anything in that canonical spec changes
+
+        - THEN the gate is closed and names the capability
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a change with complete files is bound to the whole canonical files"`
+
+
+        #### Scenario: Several things changed
+
+        - GIVEN an accepted change
+
+        - WHEN its own spec, a named criterion and an unchecked row all change
+
+        - THEN the reason names all three
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "several reasons are all named"`
+
+
+        #### Scenario: Text that moves while the person is asked
+
+        - GIVEN a person who was shown what they are asked to accept
+
+        - WHEN the canonical text of a named item moves before they have
+        answered, and the merged text stays the same
+
+        - THEN what they were shown no longer counts as what is there
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "canonical text that moved since the prompt was shown is another
+        prompt"`
+
+
+        #### Scenario: A record that cannot be read
+
+        - GIVEN an acceptance whose record of what it was made on is damaged
+
+        - WHEN the gate is asked
+
+        - THEN it exits 2 and names the entry instead of counting the acceptance
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "a record of what an acceptance was made on that cannot be read"`
+
+
+        ### Criterion: The guard lets an archive close the gate of another
+        change
+
+        Serves: An archive may close the gate of another change, A person
+        approves every intent
+
+        When a pull request archives a change and that closes the intent gate of
+        another open change, the guard SHALL pass with a notice that names the
+        other change, what was archived and the moved items, when no file of the
+        other change differs from the base and the canonical text is what the
+        archive gives. In any other case the closed gate SHALL be a finding.
+
+
+        #### Scenario: An archive closes a gate
+
+        - GIVEN two approved changes that name the same outcome
+
+        - WHEN a pull request archives one of them
+
+        - THEN the guard exits 0 with a notice naming both and the outcome, and
+        the other change stays closed until a person approves it
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "an
+        archive that closes the gate of another change passes"`
+
+
+        #### Scenario: With the owner's label
+
+        - GIVEN the same pull request with the label `owner-step`
+
+        - WHEN the guard runs
+
+        - THEN the notice is printed and is not among what the label covered
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "the
+        notice is printed with the label too"`
+
+
+        #### Scenario: In GitHub Actions
+
+        - GIVEN the same pull request
+
+        - WHEN the guard runs in GitHub Actions
+
+        - THEN the notice is an annotation
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "in
+        GitHub Actions the notice is an annotation"`
+
+
+        #### Scenario: A file of the other change differs
+
+        - GIVEN the same pull request
+
+        - WHEN it also edits, adds or links a file in the other change's folder,
+        also one that is not text, with or without the label
+
+        - THEN the closed gate is a finding
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "a
+        changed file of the other change makes|differs only in bytes that are
+        not text|the label does not turn an edited change"`
+
+
+        #### Scenario: Canonical text the archive did not write
+
+        - GIVEN the same pull request
+
+        - WHEN it also edits the canonical intent by hand, or alters the
+        archived change's intent so that the two agree
+
+        - THEN the closed gate is a finding
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t
+        "canonical text the archive did not write|an intent that was altered
+        before it was archived"`
+
+
+        #### Scenario: Two archives in one pull request
+
+        - GIVEN a pull request that archives two changes to the same outcome,
+        one after the other
+
+        - WHEN the guard runs
+
+        - THEN the notice names both
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "two
+        archives in one pull request"`
+
+
+        #### Scenario: A change bound to a whole intent
+
+        - GIVEN another change that supplies a complete intent for the
+        capability
+
+        - WHEN the archive changes that capability
+
+        - THEN the notice names the capability that moved
+
+        - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "a
+        change bound to a whole canonical intent is reported"`
+
+
+        ### Criterion: The agent may correct a moved intent
+
+        Serves: A moved intent is corrected before the owner is asked, A person
+        approves every intent
+
+        While an item the latest approval was bound to has another canonical
+        text than it was approved on, the hook SHALL let an agent edit the files
+        under that change's `intents/`, and SHALL keep refusing edits of its
+        `change.yaml`. What was approved SHALL decide it, never the files as the
+        agent left them, and the gate SHALL stay closed until a person approves.
+
+
+        #### Scenario: A moved item
+
+        - GIVEN an approved change whose gate another archive closed
+
+        - WHEN the agent edits its intents twice
+
+        - THEN both edits pass
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "once a
+        moved item closed the gate the agent may correct the intents"`
+
+
+        #### Scenario: The decision is still a person's
+
+        - GIVEN the same change
+
+        - WHEN the agent edits `change.yaml`, and later a person approves the
+        corrected intent
+
+        - THEN the edit is refused, the gate was closed until the approval, and
+        after it the intents are protected again
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t
+        "change.yaml stays protected, the gate stays closed"`
+
+
+        #### Scenario: An edit made to open the door
+
+        - GIVEN an approved change none of whose named items moved
+
+        - WHEN its files are changed to name an item that did move, or a
+        capability that the approval did not cover
+
+        - THEN edits of its intents are still refused, also for an approval
+        recorded without its named items
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "an
+        agent cannot open the door with an edit"`
+
+
+        #### Scenario: A gate that is open or closed for another reason
+
+        - GIVEN changes whose gate is open, closed by an edit, or closed by an
+        answer `revise-intent`
+
+        - WHEN the agent edits their intents
+
+        - THEN each edit is refused
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate
+        that is open, or closed for another reason"`
+
+
+        #### Scenario: An older approval
+
+        - GIVEN an approval recorded without its named items, with and without
+        the git history it was made on
+
+        - WHEN an item moved
+
+        - THEN the intents may be edited with that history and are protected
+        without it
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "an
+        older approval opens the door only when the history"`
+
+
+        #### Scenario: A complete intent
+
+        - GIVEN an approved change that supplies a complete intent for an
+        existing capability
+
+        - WHEN that canonical intent moved
+
+        - THEN the agent may correct it
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "a
+        change with a complete intent may be corrected"`
+
+
+        #### Scenario: Files that cannot be read
+
+        - GIVEN a change whose `change.yaml` or record of named items is damaged
+
+        - WHEN the agent edits its intents
+
+        - THEN the edit is refused
+
+        - CHECK: `npx vitest run tests/lasting-decisions/hook.test.ts -t "a
+        change whose files cannot be read keeps its intents protected"`
+
+
+        ### Criterion: A repeated question ends with what moved
+
+        Serves: A repeated question shows what moved, Nothing is decided unseen
+
+        When a person is asked to approve or accept again, the prompt SHALL end
+        with what differs from what they decided on before, and SHALL leave out
+        nothing it shows today.
+
+
+        #### Scenario: The first approval
+
+        - GIVEN an intent nobody approved before
+
+        - WHEN a person is asked to approve it
+
+        - THEN the prompt says nothing about an earlier approval
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a
+        first approval shows nothing about an earlier one"`
+
+
+        #### Scenario: Only the replaced text moved
+
+        - GIVEN an approved change whose outcome another archive altered
+
+        - WHEN a person is asked to approve it again
+
+        - THEN the prompt ends with the text the change replaces as it was and
+        as it is now, and the whole summary stands above it
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when
+        a moved item is all that changed"`
+
+
+        #### Scenario: The intent was corrected
+
+        - GIVEN the same change after the agent reworded one outcome and renamed
+        another, and after an unrelated archive
+
+        - WHEN a person is asked to approve it again
+
+        - THEN each item that differs is shown with its old and its new text,
+        and the unrelated item is not
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "a
+        corrected delta shows the old and the new text"`
+
+
+        #### Scenario: A section, the risk or a capability changed
+
+        - GIVEN an approved change whose purpose, risk, round budget and
+        capabilities were edited
+
+        - WHEN a person is asked to approve it again
+
+        - THEN each is shown as it was and as it is now
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an
+        edited section, a setting and a capability"`
+
+
+        #### Scenario: An edit that changes no item
+
+        - GIVEN an approved change where only layout or a comment was edited
+
+        - WHEN a person is asked to approve it again
+
+        - THEN the prompt says that the files were edited, and names the item
+        whose comment or layout differs
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an
+        edit that changes no item"`
+
+
+        #### Scenario: Nothing differs
+
+        - GIVEN an intent a person sent back with `revise-intent` and nobody
+        edited
+
+        - WHEN a person is asked to approve it again
+
+        - THEN the prompt says that nothing differs
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an
+        intent sent back and unchanged says that nothing differs"`
+
+
+        #### Scenario: The earlier text is gone
+
+        - GIVEN an approval whose text is in no git history
+
+        - WHEN a person is asked to approve again
+
+        - THEN the prompt says that the text cannot be found and names the moved
+        items, or the capabilities when the items are not on record
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "when
+        the earlier text cannot be found"`
+
+
+        #### Scenario: Every waiting approval in one sitting
+
+        - GIVEN two changes that wait for an approval, one of them approved
+        before
+
+        - WHEN `openintend approve --all` asks about each
+
+        - THEN the one approved before ends with what differs and the other does
+        not
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t
+        "approve --all shows the same block"`
+
+
+        #### Scenario: Text that moves again while the person is asked
+
+        - GIVEN a prompt that shows moved text
+
+        - WHEN that text moves again before the answer is recorded
+
+        - THEN the prompt that is compared is another one
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "text
+        that moves again after the prompt was shown"`
+
+
+        #### Scenario: An acceptance asked again
+
+        - GIVEN an acceptance that ended
+
+        - WHEN the person is asked to accept again
+
+        - THEN the prompt ends with the names of what changed, with every
+        unchecked row and its reason above it
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an
+        acceptance asked again ends with the names of what changed"`
+
+
+        #### Scenario: An acceptance after a fix, or one that recorded less
+
+        - GIVEN a last answer `fix` with nothing changed in the text, or an
+        acceptance that did not record what it was made on
+
+        - WHEN the person is asked to accept again
+
+        - THEN the prompt says that nothing it was made on changed, or that what
+        changed cannot be named
+
+        - CHECK: `npx vitest run tests/lasting-decisions/prompt.test.ts -t "an
+        acceptance asked after a fix, and one whose text was not recorded"`
+
+
+        ### Criterion: A branch that archived follows the default branch
+
+        Serves: A branch that archived follows main without starting over,
+        Records on the default branch only grow, Only passing checks publish a
+        change
+
+        After a merge of the default branch, `openintend archive <change>` for a
+        change the branch archived SHALL put the branch's ledger lines after the
+        default branch's with the right chain, changing only the hash of the
+        line before in the branch's own lines, and SHALL run no check and take
+        nothing back.
+
+
+        #### Scenario: During the merge
+
+        - GIVEN a branch that archived a change, and a default branch that
+        archived another on another capability
+
+        - WHEN the merge stops on the ledger and the agent archives the change
+        again
+
+        - THEN the ledger is the default branch's followed by the branch's line,
+        nothing else is written, the ledger check and the guard pass, and asking
+        again writes nothing
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t
+        "during the merge the ledger line follows the default branch"`
+
+
+        #### Scenario: After the merge is committed
+
+        - GIVEN the same merge committed with both lines kept, in either order
+
+        - WHEN the agent archives the change again
+
+        - THEN the ledger is in order
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t
+        "after the merge is committed with both lines kept"`
+
+
+        #### Scenario: Another conflict style
+
+        - GIVEN a git that also writes the text both sides started from into a
+        conflict
+
+        - WHEN the agent archives the change again
+
+        - THEN the ledger is in order
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "a
+        conflict git shows with the text both sides started from"`
+
+
+        #### Scenario: Several archives and several merges
+
+        - GIVEN a branch with two archives, and a default branch that moves
+        twice
+
+        - WHEN each merge is followed by one call
+
+        - THEN every line is kept and the ledger is in order each time
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "it
+        follows as often as the default branch moves"`
+
+
+        #### Scenario: A verdict on the default branch
+
+        - GIVEN a default branch that gained a verdict
+
+        - WHEN the agent archives the change again after the merge
+
+        - THEN the branch's line follows the verdict
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "a
+        verdict on the default branch publishes nothing"`
+
+
+        #### Scenario: For a program
+
+        - GIVEN a merge that can be followed, and one that cannot
+
+        - WHEN the command runs with `--json`
+
+        - THEN the first answer says the line was moved and the second lists the
+        reasons
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "with
+        --json it says that the line was moved"`
+
+
+        #### Scenario: Nothing to put in order
+
+        - GIVEN an archived change whose ledger is in order, with a default
+        branch that moved and is not merged
+
+        - WHEN the change is archived again
+
+        - THEN it exits 0 and writes nothing
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "an
+        archive whose ledger is in order is left alone"`
+
+        - BASELINE: archiving an archived change did nothing before either; the
+        check holds that where there is nothing to follow
+
+
+        ### Criterion: A branch that cannot follow is told how to start over
+
+        Serves: A branch that archived follows main without starting over,
+        Records on the default branch only grow
+
+        When the default branch published a capability the branch's archive
+        published too, or it cannot be told, the command SHALL refuse with exit
+        1, write nothing and print the order: leave the merge, take the archive
+        back and commit, then merge, verify and archive.
+
+
+        #### Scenario: One capability on both sides, during the merge
+
+        - GIVEN a default branch that archived another change to the same
+        capability
+
+        - WHEN the merge stops and the agent archives the change again
+
+        - THEN it is refused naming the capability, and the printed order ends
+        with both changes published
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "when
+        both published one capability it refuses during the merge"`
+
+
+        #### Scenario: One capability on both sides, after a merge that kept the
+        branch's files
+
+        - GIVEN the same merge committed with the branch's own ledger and
+        canonical files, so that the branch looks in order
+
+        - WHEN the agent archives the change again
+
+        - THEN it is refused, and the printed order, from a new branch, ends
+        with both changes published
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "when
+        both published one capability it refuses after a merge"`
+
+
+        #### Scenario: One capability on both sides, with both lines kept
+
+        - GIVEN the same merge committed with both ledger lines and the branch's
+        canonical files
+
+        - WHEN the agent archives the change again
+
+        - THEN it is refused, so the text the default branch published is not
+        lost
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "when
+        both published one capability it refuses with both lines kept"`
+
+
+        #### Scenario: A line of the default branch is gone or altered
+
+        - GIVEN a merge in which a line of the default branch was dropped or
+        changed
+
+        - WHEN the agent archives the change again
+
+        - THEN it is refused and says how many lines are missing
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "a
+        line of the default branch that is missing or altered"`
+
+
+        #### Scenario: The default branch moved again
+
+        - GIVEN a merged branch whose ledger is out of order, and a default
+        branch with a newer commit
+
+        - WHEN the agent archives the change again
+
+        - THEN it is refused and says to merge the default branch first
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "a
+        merge of an older default branch is refused"`
+
+
+        #### Scenario: What cannot be told apart
+
+        - GIVEN a branch line whose place in the default branch's ledger is
+        unknown or that does not say what it published, a canonical file that is
+        not what was published, or a line of the default branch that does not
+        say what it published
+
+        - WHEN the agent archives the change again
+
+        - THEN each is refused with its reason
+
+        - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "what
+        cannot be told apart is refused|a line of the default branch without
+        content is refused"`
+
+
+        ### Criterion: The documentation says how long a decision lasts
+
+        Serves: The documentation says how long a decision lasts
+
+        The pages for `approve`, `accept`, `archive` and `guard`,
+        `docs/workflow.md` and `CLAUDE.md` SHALL say what ends a decision and
+        what does not, and what to do on a branch that archived when the default
+        branch moved, with the order for the case that is refused.
+
+
+        #### Scenario: The workflow page
+
+        - GIVEN `docs/workflow.md`
+
+        - WHEN a person reads how long a decision lasts
+
+        - THEN it names what ends an approval and an acceptance, what does not,
+        and what the agent may do after that
+
+        - CHECK: `npx vitest run tests/lasting-decisions/docs.test.ts -t
+        "docs/workflow.md says what ends a decision"`
+
+
+        #### Scenario: The pages of the decisions
+
+        - GIVEN the pages of `approve`, `accept` and `gate`, and the file
+        formats
+
+        - WHEN a person reads them
+
+        - THEN they say what the decision is bound to, the reasons of a closed
+        gate and what the prompt shows
+
+        - CHECK: `npx vitest run tests/lasting-decisions/docs.test.ts -t "the
+        pages of approve and accept"`
+
+
+        #### Scenario: The pages of archive and guard
+
+        - GIVEN the pages of `archive` and `guard`
+
+        - WHEN an agent reads them after the default branch moved
+
+        - THEN they say how to follow it, the order when that is refused, and
+        when a closed gate is a notice
+
+        - CHECK: `npx vitest run tests/lasting-decisions/docs.test.ts -t "the
+        pages of archive and guard"`
+
+
+        #### Scenario: The agent's instructions
+
+        - GIVEN `CLAUDE.md`
+
+        - WHEN an agent reads it
+
+        - THEN it says when it may correct a moved intent, and what to do on a
+        branch that archived
+
+        - CHECK: `npx vitest run tests/lasting-decisions/docs.test.ts -t
+        "CLAUDE.md says what an agent does"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: Recorded decisions keep their state
+
+        - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t
+        "an acceptance recorded without what it was made on|a fix answer still
+        closes the gate"`
+
+        - CHECK: `npx vitest run tests/close-in-one-pr/self.test.ts`
+
+        - BASELINE: decisions recorded before this change are read as they were;
+        the checks hold that they still are
+
+
+        ### Constraint: Nothing new for a person to do
+
+        - CHECK: `npx vitest run tests/lasting-decisions/docs.test.ts -t
+        "nothing new is asked of a person|no label is named that was not there"`
+
+        - BASELINE: the commands, options and the label are those there were;
+        the check holds that none is added
+
+
+        ### Constraint: No new runtime dependency
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
+
+        - BASELINE: the runtime dependencies were commander and yaml already
+
+
+        ## Assumptions
+
+
+        ### Assumption: A named item that moved ends an acceptance even when the
+        merged text is the same
+
+        The design keeps an acceptance whose merged hashes are equal. The intent
+        ends it when a named item changed, which a change that replaces the item
+        hides from the merged text. The stricter reading is used for acceptances
+        that record what they were made on; one without that record is judged by
+        the merged hashes alone, as before.
+
+
+        ### Assumption: A replaced section is no named item
+
+        As for approvals, a section a delta replaces binds nothing: the domain
+        context defines named items as items. The prompt still shows a section
+        of the change's own text that differs.
+
+
+        ### Assumption: The archived change is the one the base branch holds
+
+        For the guard's notice, "the canonical text moved only through the
+        archive" is shown by making the merge again from the base branch's
+        canonical text and the archived change, whose `intents/` must be those
+        of the base branch. An intent revised in the same pull request keeps the
+        finding.
+
+
+        ### Assumption: A change sent back with revise-intent stays protected
+
+        The outcome allows an edit when a moved item closed the gate. A
+        `revise-intent` closed it first, so the owner's way through, the
+        override, stays the only one.
+
+
+        ### Assumption: A merge that dropped a line of the default branch is
+        refused
+
+        The ledger of such a branch can look in order by itself. It is refused
+        with the same order as a shared capability, because the canonical files
+        may have been resolved the same way.
+
+
+        ### Assumption: The prompts are checked as the text their functions
+        build
+
+        No check starts an owner's command. What `approve`, `approve --all` and
+        `accept` print before the first question is the text of one function
+        each, and that text is what is checked.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: dd68bfc5b60d594ba845b376bf8b54625f6899f1
+      clean: true
+      at: 2026-12-16T13:20:16.294Z
+      by: verify
+      intent: bcc4c08e1d1f132a120ed83b4bc536761336773100975660ab7dc4f8af003ee3
+      spec: 41046e71e4f70ae540130a44b2d43574ad3bcc6ae35bbd632fb556628e47dab6
+      checks: 8
+      passed: 4
+      failed: 4
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+            the command"
+          status: failed
+          exit_code: 1
+          duration_ms: 602
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+            like a runner's word"
+          status: failed
+          exit_code: 1
+          duration_ms: 608
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+            stays refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 606
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario is edited"
+          status: failed
+          exit_code: 1
+          duration_ms: 675
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario the change names is edited"
+          status: failed
+          exit_code: 1
+          duration_ms: 664
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the
+            unchecked scenario or its criterion is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling becomes unchecked"
+          status: passed
+          exit_code: 0
+          duration_ms: 647
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an
+            acceptance recorded before the narrowing"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+      items:
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The hook reads a runner's line to its end
+          name: A separator before the command
+          class: new
+          hash: df21d0d0e97f08d897d000593c93ee51bd002635439270c9e879967517d47e47
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The hook reads a runner's line to its end
+          name: A program named like a runner's word
+          class: new
+          hash: 8cf944077e93e8f5046c713d27b86a8570415ea8d4bdee618486373bcc4d831f
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The hook reads a runner's line to its end
+          name: What was refused stays refused
+          class: baseline
+          hash: 3973c2070b3dac43aa79b2e15e155661ddd18d8725f27f6cfa6f73f09bb03c64
+          red: true
+        - capability: lasting-decisions
+          kind: scenario
+          criterion: An unchecked scenario is bound to its own words
+          name: A sibling scenario is edited
+          class: new
+          hash: ec3998400b28f4ada209a2c24fe26505aecd6bd30b4452e119ab6e897cadae93
+          red: true
+        - capability: lasting-decisions
+          kind: scenario
+          criterion: An unchecked scenario is bound to its own words
+          name: A sibling scenario the change names is edited
+          class: new
+          hash: 2d334b299f83a7e0a44993cfc8caa4f0d18462161e63770788f500b15f348198
+          red: true
+        - capability: lasting-decisions
+          kind: scenario
+          criterion: An unchecked scenario is bound to its own words
+          name: The unchecked scenario or its criterion is edited
+          class: baseline
+          hash: 2b68a34f7b5d4e49cba7d180980b210857da6f9cb637f610c1a72ef580f5620e
+          red: true
+        - capability: lasting-decisions
+          kind: scenario
+          criterion: An unchecked scenario is bound to its own words
+          name: A sibling becomes unchecked
+          class: baseline
+          hash: 4b3c4ae5c12063a2248ef86490498a3966db33dd0a11e48fe3b0fb7239c95be3
+          red: true
+        - capability: lasting-decisions
+          kind: scenario
+          criterion: An unchecked scenario is bound to its own words
+          name: An acceptance recorded before the narrowing
+          class: baseline
+          hash: 51e7d2889067068dd34bf6de8f4eba3775ecbd9b0329cf3e037280eb459a88fa
+          red: true
+    - n: 2
+      at: 2026-12-16T13:22:36.975Z
+      by: verify
+      intent: bcc4c08e1d1f132a120ed83b4bc536761336773100975660ab7dc4f8af003ee3
+      spec: 41046e71e4f70ae540130a44b2d43574ad3bcc6ae35bbd632fb556628e47dab6
+      state: c7225a3b5a984365583d311892b9fee83782a1565ae2ab98f9201a1bb7530343
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 100
+      passed: 100
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+            pull request asks for a fork's files"
+          status: passed
+          exit_code: 0
+          duration_ms: 623
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+            workflow is the one install writes"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+            branch of the project is judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 1755
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+            out of date and updated in place"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+            fetches, and gives the pull request nothing to run with"
+          status: passed
+          exit_code: 0
+          duration_ms: 633
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+            own guard, CLI and workflow is judged by the base build"
+          status: passed
+          exit_code: 0
+          duration_ms: 1758
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+            change that is deleted is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1693
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+            went stale still makes the deletion visible"
+          status: passed
+          exit_code: 0
+          duration_ms: 2944
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+            another name is reported as dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 2648
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+            change can be deleted, and an archived one is not dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 2515
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+            beside each protected place"
+          status: passed
+          exit_code: 0
+          duration_ms: 2119
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+            another Unicode form"
+          status: passed
+          exit_code: 0
+          duration_ms: 1906
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+            protected by its pattern"
+          status: passed
+          exit_code: 0
+          duration_ms: 1413
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+            protected path"
+          status: passed
+          exit_code: 0
+          duration_ms: 1235
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+            named with both values"
+          status: passed
+          exit_code: 0
+          duration_ms: 1881
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+            worked out in their order"
+          status: passed
+          exit_code: 0
+          duration_ms: 1041
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+            agent's machine and unknown keys are left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 882
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+            archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1786
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+            gone or altered in the archive fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 1022
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+            grew, or never was, passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 917
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            through a package address is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 658
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+            owner-only command after it is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+            the runner's word hide nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+            is read"
+          status: passed
+          exit_code: 0
+          duration_ms: 657
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+            is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 656
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+          status: passed
+          exit_code: 0
+          duration_ms: 628
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            after a renamed program is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the
+            package is an address"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "no filter of the machine
+            runs on the pull request"
+          status: passed
+          exit_code: 0
+          duration_ms: 1311
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+            the command"
+          status: passed
+          exit_code: 0
+          duration_ms: 767
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+            like a runner's word"
+          status: passed
+          exit_code: 0
+          duration_ms: 892
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+            stays refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 861
+          tests: 1
+        - command: npx vitest run tests/guard/approved-archive.test.ts
+            tests/guard/archived-approvals.test.ts tests/lasting-decisions
+          status: passed
+          exit_code: 0
+          duration_ms: 25228
+          tests: 117
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 6581
+          tests: 309
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            unrelated archive leaves the acceptance current and the checks must
+            pass again"
+          status: passed
+          exit_code: 0
+          duration_ms: 2289
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            unrelated archive of another capability the change touches"
+          status: passed
+          exit_code: 0
+          duration_ms: 1782
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+            that is no longer unchecked ends no acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 1849
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "the five
+            acceptances of docs-split"
+          status: passed
+          exit_code: 0
+          duration_ms: 2535
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+            of the change's own files ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 1802
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+            of the intent ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 2142
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+            criterion the change names, altered, removed or added"
+          status: passed
+          exit_code: 0
+          duration_ms: 2460
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            outcome the change names that moved ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 1722
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+            constraint and the constraint check of the same name are told apart"
+          status: passed
+          exit_code: 0
+          duration_ms: 2093
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+            that became unchecked, or is unchecked in other words"
+          status: passed
+          exit_code: 0
+          duration_ms: 2458
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a change
+            with complete files is bound to the whole canonical files"
+          status: passed
+          exit_code: 0
+          duration_ms: 1804
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "several
+            reasons are all named"
+          status: passed
+          exit_code: 0
+          duration_ms: 1806
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "canonical
+            text that moved since the prompt was shown is another prompt"
+          status: passed
+          exit_code: 0
+          duration_ms: 1806
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record
+            of what an acceptance was made on that cannot be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 1561
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+            that closes the gate of another change passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 2992
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "the notice is
+            printed with the label too"
+          status: passed
+          exit_code: 0
+          duration_ms: 2513
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "in GitHub
+            Actions the notice is an annotation"
+          status: passed
+          exit_code: 0
+          duration_ms: 2465
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file
+            of the other change makes|differs only in bytes that are not text|the
+            label does not turn an edited change"
+          status: passed
+          exit_code: 0
+          duration_ms: 9532
+          tests: 3
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "canonical text
+            the archive did not write|an intent that was altered before it was
+            archived"
+          status: passed
+          exit_code: 0
+          duration_ms: 5882
+          tests: 2
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "two archives
+            in one pull request"
+          status: passed
+          exit_code: 0
+          duration_ms: 2300
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound
+            to a whole canonical intent is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 1880
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "once a moved
+            item closed the gate the agent may correct the intents"
+          status: passed
+          exit_code: 0
+          duration_ms: 1476
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "change.yaml
+            stays protected, the gate stays closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1323
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an agent cannot
+            open the door with an edit"
+          status: passed
+          exit_code: 0
+          duration_ms: 1833
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is
+            open, or closed for another reason"
+          status: passed
+          exit_code: 0
+          duration_ms: 1538
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an older
+            approval opens the door only when the history"
+          status: passed
+          exit_code: 0
+          duration_ms: 1721
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change with a
+            complete intent may be corrected"
+          status: passed
+          exit_code: 0
+          duration_ms: 1152
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change whose
+            files cannot be read keeps its intents protected"
+          status: passed
+          exit_code: 0
+          duration_ms: 1057
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a first
+            approval shows nothing about an earlier one"
+          status: passed
+          exit_code: 0
+          duration_ms: 978
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when a moved
+            item is all that changed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1313
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a corrected
+            delta shows the old and the new text"
+          status: passed
+          exit_code: 0
+          duration_ms: 1570
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edited
+            section, a setting and a capability"
+          status: passed
+          exit_code: 0
+          duration_ms: 1176
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edit that
+            changes no item"
+          status: passed
+          exit_code: 0
+          duration_ms: 1340
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an intent
+            sent back and unchanged says that nothing differs"
+          status: passed
+          exit_code: 0
+          duration_ms: 1141
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when the
+            earlier text cannot be found"
+          status: passed
+          exit_code: 0
+          duration_ms: 1036
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "approve --all
+            shows the same block"
+          status: passed
+          exit_code: 0
+          duration_ms: 1215
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "text that
+            moves again after the prompt was shown"
+          status: passed
+          exit_code: 0
+          duration_ms: 1078
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+            asked again ends with the names of what changed"
+          status: passed
+          exit_code: 0
+          duration_ms: 1016
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+            asked after a fix, and one whose text was not recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 987
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+            merge the ledger line follows the default branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 2278
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "after the
+            merge is committed with both lines kept"
+          status: passed
+          exit_code: 0
+          duration_ms: 2921
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a conflict
+            git shows with the text both sides started from"
+          status: passed
+          exit_code: 0
+          duration_ms: 2160
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "it follows as
+            often as the default branch moves"
+          status: passed
+          exit_code: 0
+          duration_ms: 2568
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a verdict on
+            the default branch publishes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2017
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "with --json
+            it says that the line was moved"
+          status: passed
+          exit_code: 0
+          duration_ms: 2863
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "an archive
+            whose ledger is in order is left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1665
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses during the merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 2110
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses after a merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 2150
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses with both lines kept"
+          status: passed
+          exit_code: 0
+          duration_ms: 1544
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a line of the
+            default branch that is missing or altered"
+          status: passed
+          exit_code: 0
+          duration_ms: 1603
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a merge of an
+            older default branch is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 1941
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "what cannot
+            be told apart is refused|a line of the default branch without content
+            is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 3742
+          tests: 2
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t
+            "docs/workflow.md says what ends a decision"
+          status: passed
+          exit_code: 0
+          duration_ms: 610
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+            approve and accept"
+          status: passed
+          exit_code: 0
+          duration_ms: 609
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+            archive and guard"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "CLAUDE.md says
+            what an agent does"
+          status: passed
+          exit_code: 0
+          duration_ms: 625
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario the change names is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the
+            unchecked scenario or its criterion is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 691
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling becomes unchecked"
+          status: passed
+          exit_code: 0
+          duration_ms: 678
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an
+            acceptance recorded before the narrowing"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            acceptance recorded without what it was made on|a fix answer still
+            closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 782
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 726
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "nothing new is
+            asked of a person|no label is named that was not there"
+          status: passed
+          exit_code: 0
+          duration_ms: 623
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 653
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 815
+          tests: 1
+    - n: 3
+      at: 2026-12-16T13:26:02.996Z
+      by: archive
+      intent: bcc4c08e1d1f132a120ed83b4bc536761336773100975660ab7dc4f8af003ee3
+      spec: 41046e71e4f70ae540130a44b2d43574ad3bcc6ae35bbd632fb556628e47dab6
+      state: aca37e676829db24a69829384711ff17ac16b73ed644a1418f731cb07248f777
+      decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+      checks: 100
+      passed: 100
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+            pull request asks for a fork's files"
+          status: passed
+          exit_code: 0
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+            workflow is the one install writes"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+            branch of the project is judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 1748
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+            out of date and updated in place"
+          status: passed
+          exit_code: 0
+          duration_ms: 711
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+            fetches, and gives the pull request nothing to run with"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+            own guard, CLI and workflow is judged by the base build"
+          status: passed
+          exit_code: 0
+          duration_ms: 1061
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+            change that is deleted is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+            went stale still makes the deletion visible"
+          status: passed
+          exit_code: 0
+          duration_ms: 707
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+            another name is reported as dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+            change can be deleted, and an archived one is not dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+            beside each protected place"
+          status: passed
+          exit_code: 0
+          duration_ms: 680
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+            another Unicode form"
+          status: passed
+          exit_code: 0
+          duration_ms: 676
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+            protected by its pattern"
+          status: passed
+          exit_code: 0
+          duration_ms: 695
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+            protected path"
+          status: passed
+          exit_code: 0
+          duration_ms: 676
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+            named with both values"
+          status: passed
+          exit_code: 0
+          duration_ms: 1388
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+            worked out in their order"
+          status: passed
+          exit_code: 0
+          duration_ms: 947
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+            agent's machine and unknown keys are left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 853
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+            archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1734
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+            gone or altered in the archive fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 962
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+            grew, or never was, passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 901
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            through a package address is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+            owner-only command after it is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 645
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+            the runner's word hide nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+            is read"
+          status: passed
+          exit_code: 0
+          duration_ms: 637
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+            is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+          status: passed
+          exit_code: 0
+          duration_ms: 614
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            after a renamed program is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the
+            package is an address"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "no filter of the machine
+            runs on the pull request"
+          status: passed
+          exit_code: 0
+          duration_ms: 1167
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+            the command"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+            like a runner's word"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+        - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+            stays refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 1
+        - command: npx vitest run tests/guard/approved-archive.test.ts
+            tests/guard/archived-approvals.test.ts tests/lasting-decisions
+          status: passed
+          exit_code: 0
+          duration_ms: 18154
+          tests: 117
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 4337
+          tests: 309
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            unrelated archive leaves the acceptance current and the checks must
+            pass again"
+          status: passed
+          exit_code: 0
+          duration_ms: 1031
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            unrelated archive of another capability the change touches"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+            that is no longer unchecked ends no acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "the five
+            acceptances of docs-split"
+          status: passed
+          exit_code: 0
+          duration_ms: 999
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+            of the change's own files ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+            of the intent ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+            criterion the change names, altered, removed or added"
+          status: passed
+          exit_code: 0
+          duration_ms: 859
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            outcome the change names that moved ends the acceptance"
+          status: passed
+          exit_code: 0
+          duration_ms: 743
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+            constraint and the constraint check of the same name are told apart"
+          status: passed
+          exit_code: 0
+          duration_ms: 769
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+            that became unchecked, or is unchecked in other words"
+          status: passed
+          exit_code: 0
+          duration_ms: 859
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a change
+            with complete files is bound to the whole canonical files"
+          status: passed
+          exit_code: 0
+          duration_ms: 743
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "several
+            reasons are all named"
+          status: passed
+          exit_code: 0
+          duration_ms: 734
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "canonical
+            text that moved since the prompt was shown is another prompt"
+          status: passed
+          exit_code: 0
+          duration_ms: 725
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record
+            of what an acceptance was made on that cannot be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+            that closes the gate of another change passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1178
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "the notice is
+            printed with the label too"
+          status: passed
+          exit_code: 0
+          duration_ms: 1146
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "in GitHub
+            Actions the notice is an annotation"
+          status: passed
+          exit_code: 0
+          duration_ms: 1154
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file
+            of the other change makes|differs only in bytes that are not text|the
+            label does not turn an edited change"
+          status: passed
+          exit_code: 0
+          duration_ms: 3740
+          tests: 3
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "canonical text
+            the archive did not write|an intent that was altered before it was
+            archived"
+          status: passed
+          exit_code: 0
+          duration_ms: 2650
+          tests: 2
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "two archives
+            in one pull request"
+          status: passed
+          exit_code: 0
+          duration_ms: 1221
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound
+            to a whole canonical intent is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 1095
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "once a moved
+            item closed the gate the agent may correct the intents"
+          status: passed
+          exit_code: 0
+          duration_ms: 808
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "change.yaml
+            stays protected, the gate stays closed"
+          status: passed
+          exit_code: 0
+          duration_ms: 801
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an agent cannot
+            open the door with an edit"
+          status: passed
+          exit_code: 0
+          duration_ms: 944
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is
+            open, or closed for another reason"
+          status: passed
+          exit_code: 0
+          duration_ms: 833
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an older
+            approval opens the door only when the history"
+          status: passed
+          exit_code: 0
+          duration_ms: 862
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change with a
+            complete intent may be corrected"
+          status: passed
+          exit_code: 0
+          duration_ms: 773
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change whose
+            files cannot be read keeps its intents protected"
+          status: passed
+          exit_code: 0
+          duration_ms: 710
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a first
+            approval shows nothing about an earlier one"
+          status: passed
+          exit_code: 0
+          duration_ms: 700
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when a moved
+            item is all that changed"
+          status: passed
+          exit_code: 0
+          duration_ms: 878
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a corrected
+            delta shows the old and the new text"
+          status: passed
+          exit_code: 0
+          duration_ms: 1083
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edited
+            section, a setting and a capability"
+          status: passed
+          exit_code: 0
+          duration_ms: 803
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edit that
+            changes no item"
+          status: passed
+          exit_code: 0
+          duration_ms: 876
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an intent
+            sent back and unchanged says that nothing differs"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when the
+            earlier text cannot be found"
+          status: passed
+          exit_code: 0
+          duration_ms: 713
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "approve --all
+            shows the same block"
+          status: passed
+          exit_code: 0
+          duration_ms: 831
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "text that
+            moves again after the prompt was shown"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+            asked again ends with the names of what changed"
+          status: passed
+          exit_code: 0
+          duration_ms: 822
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+            asked after a fix, and one whose text was not recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 774
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+            merge the ledger line follows the default branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 1781
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "after the
+            merge is committed with both lines kept"
+          status: passed
+          exit_code: 0
+          duration_ms: 2360
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a conflict
+            git shows with the text both sides started from"
+          status: passed
+          exit_code: 0
+          duration_ms: 1672
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "it follows as
+            often as the default branch moves"
+          status: passed
+          exit_code: 0
+          duration_ms: 1971
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a verdict on
+            the default branch publishes nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1526
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "with --json
+            it says that the line was moved"
+          status: passed
+          exit_code: 0
+          duration_ms: 2096
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "an archive
+            whose ledger is in order is left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1493
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses during the merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 1801
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses after a merge"
+          status: passed
+          exit_code: 0
+          duration_ms: 1864
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+            published one capability it refuses with both lines kept"
+          status: passed
+          exit_code: 0
+          duration_ms: 1435
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a line of the
+            default branch that is missing or altered"
+          status: passed
+          exit_code: 0
+          duration_ms: 1461
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a merge of an
+            older default branch is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 1661
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "what cannot
+            be told apart is refused|a line of the default branch without content
+            is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 3397
+          tests: 2
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t
+            "docs/workflow.md says what ends a decision"
+          status: passed
+          exit_code: 0
+          duration_ms: 586
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+            approve and accept"
+          status: passed
+          exit_code: 0
+          duration_ms: 585
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+            archive and guard"
+          status: passed
+          exit_code: 0
+          duration_ms: 617
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "CLAUDE.md says
+            what an agent does"
+          status: passed
+          exit_code: 0
+          duration_ms: 588
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling scenario the change names is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "the
+            unchecked scenario or its criterion is edited"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "a
+            sibling becomes unchecked"
+          status: passed
+          exit_code: 0
+          duration_ms: 695
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/scenario-binding.test.ts -t "an
+            acceptance recorded before the narrowing"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+            acceptance recorded without what it was made on|a fix answer still
+            closes the gate"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 2
+        - command: npx vitest run tests/close-in-one-pr/self.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 704
+          tests: 1
+        - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "nothing new is
+            asked of a person|no label is named that was not there"
+          status: passed
+          exit_code: 0
+          duration_ms: 588
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 591
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 694
+          tests: 1
