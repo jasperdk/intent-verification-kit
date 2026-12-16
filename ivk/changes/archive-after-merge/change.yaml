@@ -6,6 +6,6 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:10:10.165Z, digest: 24a59188d206ffcde1da3442f2d3356a4274e9650d41f70dd6d168a9ef70ac2e, base: 1f414d729d449ad4428fa5c5624622639f0ef99919fd1b6299079df31416dd2d, bound: { 'close-in-one-pr: Outcome "The closing pull request queues the archive"': null, 'close-in-one-pr: Outcome "The guard judges a queued archive from the pull request alone"': null, 'close-in-one-pr: Outcome "Two closing pull requests do not conflict"': null, 'close-in-one-pr: Outcome "Main archives what was queued, in merge order"': null, 'close-in-one-pr: Outcome "A refused archive is reported, not lost"': null, 'close-in-one-pr: Constraint "The pull request holds no ledger line"': null, 'close-in-one-pr: Constraint "The code of a pull request never runs with write access"': null, 'close-in-one-pr: Constraint "The chain is unchanged"': null } } ]
 items:
-  supersede: [close-in-one-pr#O1]
+  supersede: [ close-in-one-pr#O1 ]
