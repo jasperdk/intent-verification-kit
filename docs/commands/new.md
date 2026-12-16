@@ -1,7 +1,10 @@
 # `ivk new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
 Starts a change in `ivk/changes/<id>/` and prints the files it created, one per
-line.
+line. When the change names no capability, it adds a line saying so: `ivk validate`
+reports such a change as `change-empty` until it has one, and the line says how to add
+one (write `intents/<capability>/intent.md` in the change, or remove the change and run
+`ivk new <id> --capability <capability>`).
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
@@ -63,14 +66,25 @@ approval.
 
 ## The guided dialogue
 
-When standard input and standard output are both a terminal, `new` leads the person
-through each complete `intent.md` it writes, one question at a time. The questions
-are fixed text in Intent Verification Kit: no model is asked and nothing goes over the network.
+When standard input and standard output are both a terminal, `new` helps the person
+choose the capabilities the change touches, then leads them through each complete
+`intent.md` it writes, one question at a time, and probes their answers. The questions
+and probes are fixed text in Intent Verification Kit: no model is asked and nothing goes
+over the network.
 
-1. **Capability.** Without `--capability`, the first question asks for the
-   capability's name.
-   - An invalid name is explained and asked again (at most three times).
-   - An empty name means no capability, as without the dialogue.
+1. **Capabilities.** Without `--capability`, `new` first lists the project's canonical
+   capabilities by context, each with its line from `ivk/README.md` (the context's
+   purpose beside its name, then `Not in a context:`), so you choose the capabilities
+   the change touches from what the project has.
+   - It asks which of them the change touches: names separated by commas, or nothing
+     for none. A name that is not in the list is explained and asked again.
+   - It then asks whether the change is (also) a new capability, and proposes the
+     change ID as its name when no capability has it: answer `yes` to take it, give
+     another name, or leave it empty for none. An invalid name is explained and asked
+     again (at most three times).
+   - Each existing capability chosen gets its template as with `--capability` (a
+     `delta.md` asks nothing more); a new one gets the dialogue below. When you choose
+     none, the change names no capability and `new` says so after the file paths.
 2. **Elements.** Each element of the intent template is asked about in the template's
    order. Each question names its element, says when the change's risk requires it,
    and shows where you are (`3/6 Outcomes (required at risk standard)`). With a
@@ -86,15 +100,46 @@ are fixed text in Intent Verification Kit: no model is asked and nothing goes ov
    further: "How would we know this is met?" after an outcome, "What must never
    happen?" after a constraint, and "Who is affected?" under Ethical Considerations.
    They never suggest an answer.
+5. **Probes.** After an element's or an item's answer and its follow-ups, `new` asks
+   further where the answers leave something open, for as long as you add something:
+   - a vague or unmeasurable word (from a fixed list: `fast`, `easy`, `better`,
+     `robust`, `many`, `soon` and others) gets `"<word>": what would someone measure
+     or see that shows it, and how much is enough?`, the reply's own vague words
+     included;
+   - an outcome whose answers name only results seen after the merge (every sentence
+     holds a word of a fixed list: `adoption`, `fewer`, `tickets`, `incidents`,
+     `over time` and others) is challenged to say what a check or a person could see in
+     the closing pull request; a sentence with a checkable result beside it is enough;
+   - the counter-case ("When should this not happen, or not hold?") and what you would
+     refuse ("What would you refuse, even if someone asked for it?"), as the risk
+     requires.
+
+   The depth follows the change's risk:
+
+   | Risk | Counter-case | What you would refuse |
+   |---|---|---|
+   | `low` | never | never |
+   | `standard` | each outcome | once, under Out of Scope, answered or not |
+   | `high` | each outcome and constraint | each outcome and constraint |
+
+   Vague words and after-the-merge results are probed at every risk. A probe never
+   suggests an answer. Raising two answers that cannot both hold, and putting an
+   assumption back as a question, is left to an agent (`ivk instructions elicit`).
 
 How answers become the file:
 
 | You type | What happens |
 |---|---|
-| An answer | Written as given, under the element or item it answers. A follow-up's answer becomes its own paragraph after it. The tool adds only headings and the names you gave; it does not reword or add content. |
+| An answer | Written as given, under the element or item it answers. A follow-up's or a probe's answer becomes its own paragraph after the answer it follows. The tool adds only headings and the names you gave; it does not reword or add content. |
 | Several lines | One answer. An empty line ends it; surrounding whitespace is trimmed. |
-| An empty answer | Skips the question. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. An unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` reports as `empty-item` until it is renamed and written. |
+| An empty answer | Skips the question; to a probe, it ends the probing of that element or item. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. An unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` reports as `empty-item` until it is renamed and written. |
+| `/done` | An answer of only `/done` ends the dialogue: the file is written from the answers so far, every element not reached keeps the template's text, and no other capability is asked about. Any other answer, a plain `done` included, is an answer. |
 | Ctrl+C, or end of input | Stops the dialogue. Nothing is written and no change folder is created; `new` prints `Interrupted: nothing was written` and exits `1`. |
+
+When the answers hold more words than the owner reads before approving (800, the
+limit `validate` warns above: see [the intent budget](../intents-and-specs.md)), `new`
+says so before it writes and names the longest elements. It shortens nothing: replace
+an answer with a shorter one of your own in the file before it is approved.
 
 Every check that can refuse `new` (the ID, the options, an ID already used) runs
 before the first question, so you never answer questions for a change that is then
@@ -106,7 +151,9 @@ The dialogue does not run:
 - with `--no-guide`;
 - for a capability that gets a `delta.md`.
 
-In those cases `new` asks nothing and writes the same files and output as before.
+In those cases `new` asks nothing and writes the same files and output as before; only a
+change that names no capability gets the line that says so.
 
 An agent that starts a change for a person runs the same dialogue itself:
-`ivk instructions elicit` tells it how (see `instructions`).
+`ivk instructions elicit` tells it how (see `instructions`). It also proposes the
+capabilities the request touches and says why, and probes further than the fixed lists.

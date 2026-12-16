@@ -61,7 +61,18 @@ lead a person through the intent of a change they start through it. Its list, he
 `The questions, in order:`, is the guided dialogue of `new`, rendered from the same
 questions and follow-ups. Its rules tell the agent to:
 
+- before the first question, read the capabilities in `ivk/README.md`, propose those
+  the request touches, each with the words of the request that make it relevant, or a
+  name for a new one, and create the change only with the capabilities the user
+  confirms;
 - ask one question at a time and wait for each answer;
+- probe the answers with the dialogue's probes (vague words, results seen only after
+  the merge, the counter-case and what the user would refuse, at the depth the risk
+  asks), and further than the terminal can: raise two answers that cannot both hold,
+  put an assumption back as a question; an empty answer ends an item's probing, and it
+  stops when the user has nothing more;
+- past 800 words of answers, say so and let the user shorten with their own words,
+  writing no wording the user did not give;
 - write `intent.md` only from the user's answers, as given;
 - ask instead of filling a gap;
 - not ask again what the user's own words in the request already answer, and say

@@ -108,29 +108,60 @@ function rulesPart(root: string): string[] {
   return out;
 }
 
-function capabilityLine(root: string, capability: string): string {
+/** One canonical capability as the README lists it: its name and the first sentence of its intent (`''` when none). */
+export interface CapabilityLine {
+  capability: string;
+  sentence: string;
+}
+
+/** A group of the README's capabilities: a context (`null` for those in no context), its purpose's first sentence, its capabilities. */
+export interface CapabilityGroup {
+  context: string | null;
+  purpose: string;
+  capabilities: CapabilityLine[];
+}
+
+/**
+ * The project's canonical capabilities by context, each with the line the README gives it: every
+ * context in order, then the capabilities in no context. `ivk new` shows the same lines
+ * (intent-elicitation), so a person chooses from what the README says.
+ */
+export function capabilityOverview(root: string): CapabilityGroup[] {
+  const capabilities = canonicalCapabilities(root);
+  const line = (capability: string): CapabilityLine => ({
+    capability,
+    sentence: firstSentence(readIntent(join(capabilityDir(root, capability), 'intent.md'))?.intent ?? ''),
+  });
+  const of = (context: string | null) => capabilities.filter((c) => contextOf(root, c) === context).map(line);
+  const groups: CapabilityGroup[] = contextNames(root).map((context) => ({
+    context,
+    purpose: firstSentence(readContext(root, context)?.purpose ?? ''),
+    capabilities: of(context),
+  }));
+  const flat = of(null);
+  if (flat.length > 0) groups.push({ context: null, purpose: '', capabilities: flat });
+  return groups;
+}
+
+function capabilityLine(root: string, { capability, sentence }: CapabilityLine): string {
   const path = `${link(folderLabel(contextOf(root, capability), capability))}/intent.md`;
-  const sentence = firstSentence(readIntent(join(capabilityDir(root, capability), 'intent.md'))?.intent ?? '');
   return `- [${capability}](${path})${sentence === '' ? '' : `: ${sentence}`}`;
 }
 
 function capabilitiesPart(root: string): string[] {
   const out = ['## Capabilities', ''];
-  const capabilities = canonicalCapabilities(root);
-  const contexts = contextNames(root);
-  if (capabilities.length === 0 && contexts.length === 0) return [...out, NONE, ''];
-  const of = (context: string | null) => capabilities.filter((c) => contextOf(root, c) === context);
-  for (const context of contexts) {
-    out.push(`### [${context}](contexts/${context}/context.md)`, '');
-    const purpose = firstSentence(readContext(root, context)?.purpose ?? '');
-    if (purpose !== '') out.push(purpose, '');
-    const inside = of(context);
-    out.push(...(inside.length === 0 ? ['No capability yet.'] : inside.map((c) => capabilityLine(root, c))), '');
-  }
-  const flat = of(null);
-  if (flat.length > 0) {
-    if (contexts.length > 0) out.push('### Not in a context', '');
-    out.push(...flat.map((c) => capabilityLine(root, c)), '');
+  const groups = capabilityOverview(root);
+  if (groups.length === 0) return [...out, NONE, ''];
+  const contexts = groups.some((group) => group.context !== null);
+  for (const group of groups) {
+    if (group.context === null) {
+      if (contexts) out.push('### Not in a context', '');
+      out.push(...group.capabilities.map((c) => capabilityLine(root, c)), '');
+      continue;
+    }
+    out.push(`### [${group.context}](contexts/${group.context}/context.md)`, '');
+    if (group.purpose !== '') out.push(group.purpose, '');
+    out.push(...(group.capabilities.length === 0 ? ['No capability yet.'] : group.capabilities.map((c) => capabilityLine(root, c))), '');
   }
   return out;
 }
