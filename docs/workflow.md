@@ -76,7 +76,7 @@ stored at now (`from`), the risk it gets (`to`, no higher than `from`) and a rea
 
 The table above is the default **risk policy**. A project can tune it per class with a
 `risk:` map in `ivk/config.yaml`. For each class, `low`, `standard` or `high`,
-it can set two fields:
+it can set three fields:
 
 - `sections`: the intent sections an intent of that class must have, present and not
   empty. It replaces the default list of the class. A name that is not one of the six
@@ -84,15 +84,17 @@ it can set two fields:
 - `acceptance`: when a person is asked to accept a verified change before it is
   archived. `never`, `when-unchecked` (a row is unchecked, or the last acceptance
   answered `fix`) or `always` (even when every row is checked).
+- `intent`: who opens the `intent` gate: `person` (the default: `ivk approve`) or
+  `policy` (nobody: see [Person steps and a lights-off project](#person-steps-and-a-lights-off-project)).
 
 A class or a field the map leaves out keeps the default. A project without `risk:`
 gets exactly the rules above:
 
-| Class | `sections` | `acceptance` |
-|---|---|---|
-| `low` | `[Intent]` | `never` |
-| `standard` | `[Intent, Domain Context]` | `never` |
-| `high` | all six | `when-unchecked` |
+| Class | `sections` | `acceptance` | `intent` |
+|---|---|---|---|
+| `low` | `[Intent]` | `never` | `person` |
+| `standard` | `[Intent, Domain Context]` | `never` | `person` |
+| `high` | all six | `when-unchecked` | `person` |
 
 ```yaml
 risk:
@@ -120,13 +122,15 @@ requires beyond the defaults is a warning, not an error, in an intent whose `int
 gate is open and in a canonical intent. `validate` reports a `risk:` value it cannot
 use as the error `risk-policy-invalid`, on its line in `config.yaml`, and uses the
 default for that field: a class that is not one of the three, an unknown field, an
-`acceptance` that is not one of the three rules, or `sections` that is not a list of
-names. One entry that is not a name makes the whole list unusable.
+`acceptance` that is not one of the three rules, an `intent` that is not `person` or
+`policy`, or `sections` that is not a list of names. One entry that is not a name makes the whole list unusable.
 
 An agent cannot lower the policy it is held to. The [guard](commands/guard.md) reports
 a pull request that makes the policy weaker, including by removing `risk:`: a class
-that no longer requires a section it required, or asks for an acceptance less often
-(`always` is above `when-unchecked`, which is above `never`). It compares the policy in
+that no longer requires a section it required, asks for an acceptance less often
+(`always` is above `when-unchecked`, which is above `never`), or has `intent: policy`
+where it had `person`. The Claude Code hook refuses an edit of `config.yaml` that makes
+it weaker, too. It compares the policy in
 effect on both sides, not the text, so rewriting the map without weakening it, or
 making it stronger, passes. Only the owner's label `owner-step` turns the finding into
 a notice.
@@ -134,6 +138,81 @@ a notice.
 Raise the bar only where a mistake is costly. An acceptance at every class brings back
 the uniform review that risk classes exist to remove, and every required section is
 one more thing a person writes before work starts.
+
+### Person steps and a lights-off project
+
+Two steps of a change wait for a person by default, and each has a setting per class
+that hands it to the risk policy:
+
+| Person step | Command | Setting | Handed over at |
+|---|---|---|---|
+| Approving the intent | `ivk approve` | `risk.<class>.intent` | `policy` |
+| Accepting a verified result | `ivk accept` | `risk.<class>.acceptance` | `never` |
+
+The verdict is not a gate: nothing waits for it, and it stays a person's
+(`ivk verdict`). These stay a person's whatever the policy:
+
+- a change that weakens the risk policy or the zones (`force_high`): the guard's
+  finding, which only the owner's label waives, and the hook's refusal;
+- a change with a risk statement (`risk_statements:`) or with a `risk` below
+  `default_risk`: its `intent` gate opens only with `ivk approve`;
+- `ivk override`, which changes an approved file, and `ivk verdict`.
+
+With `policy` at a class, the `intent` gate of a change opens once its intent
+validates, and `status`, `gate`, `loop` and `archive` follow it. The class is the
+change's governing class: the highest of its own `risk`, `default_risk` and the stored
+risk of every capability it touches. A change cannot declare a lower class to get past
+a person, and a pull request that touches a zone needs a change of risk `high` (see
+[Zones](#zones-the-autonomy-boundary)). A person's approval still opens the gate as it
+always did.
+
+A project with every person step handed over is a **lights-off** project: a change goes
+from `ivk new` to `ivk archive` with nobody answering a question. Set `high` last, and
+by name; there is no preset:
+
+```yaml
+default_risk: low
+risk:
+  low:
+    intent: policy
+  standard:
+    intent: policy
+  high:
+    intent: policy
+    acceptance: never
+```
+
+What still holds:
+
+- **Checks decide.** `validate`, the red run, `verify`, the replay and the guard run as
+  before. No setting opens a gate a failing check keeps closed.
+- **The setting counts from the default branch.** Gates read `intent` and `acceptance`
+  from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has it, nothing
+  fetched), so a pull request that edits the setting opens none of its own gates. Without
+  git or `origin/HEAD` the checkout's own config counts. While a checkout's config
+  weakens the default branch's policy, zones or `default_risk`, no gate in it opens by
+  policy. Once a new setting is merged, open changes follow it at the next command: a
+  stronger rule closes the gates the policy opened, which then wait for `ivk approve`,
+  and a weaker one opens gates still waiting. A person's approval is never touched.
+- **The record never claims a person.** `ivk verify` writes each gate the policy opened
+  under `policy:` in the change's `change.yaml`, with the setting and the default
+  branch's commit (`{ step: intent, key: risk.standard.intent, value: policy, commit: … }`),
+  never under `approvals:` or `reviews:`. The archive's ledger line carries the same as
+  its `policy` fact. An `accept` record is written only where the default rules would have
+  asked a person. The guard checks every record a pull request adds against the base
+  branch's policy, and the label does not waive that.
+- **What passed without a person stays visible.** The overview of `ivk status` lists open
+  changes a policy opened a gate of; `ivk ledger` marks such an archive `by policy`,
+  counts them, and gives their verdict figures in a section of their own, so they can be
+  audited or given a verdict later.
+- **A block still stands.** When the loop contract says to block, the agent blocks
+  whatever the policy; `ivk status` shows the change waiting for a person.
+- **Nobody approves the intent, so the agent marks its choices.** Under `policy` the
+  agent writes the intent from the request, quotes the request, and marks each element it
+  added as *My call* (`ivk instructions intent`).
+
+A lights-off archive is judged only by its checks, and the agent wrote them. Give those
+changes a verdict, and hand `high` over last.
 
 ## Zones: the Autonomy Boundary
 

@@ -14,10 +14,16 @@ import { asText, CONFIG_PATH, readYaml, RISKS } from './project.js';
 export const ACCEPTANCE_RULES = ['never', 'when-unchecked', 'always'] as const;
 export type AcceptanceRule = (typeof ACCEPTANCE_RULES)[number];
 
+/** Who opens the `intent` gate at a class: a person with `ivk approve`, or the policy (configurable-gates). */
+export const INTENT_RULES = ['person', 'policy'] as const;
+export type IntentRule = (typeof INTENT_RULES)[number];
+
 export interface ClassPolicy {
   /** The required sections, built-in ones spelled as the schema spells them. */
   sections: string[];
   acceptance: AcceptanceRule;
+  /** Who opens the `intent` gate; absent is `person`, today's rule. */
+  intent?: IntentRule;
 }
 
 export type RiskPolicy = Record<Risk, ClassPolicy>;
@@ -39,7 +45,7 @@ export const DEFAULT_POLICY: RiskPolicy = {
   high: { sections: [...BUILT_IN_SECTIONS], acceptance: 'when-unchecked' },
 };
 
-const FIELDS = ['sections', 'acceptance'];
+const FIELDS = ['sections', 'acceptance', 'intent'];
 
 /** A section name as compared: whitespace runs made one space, lower case. */
 export const sectionKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -85,16 +91,22 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
     if (!isPlainMap(classValue)) {
       problems.push({
         path: [name],
-        message: `risk.${name} must be a map with sections and acceptance, not "${asText(classValue)}"`,
+        message: `risk.${name} must be a map with sections, acceptance and intent, not "${asText(classValue)}"`,
       });
       continue;
     }
     for (const [field, fieldValue] of Object.entries(classValue)) {
       const path = [name, field];
       if (!FIELDS.includes(field)) {
-        problems.push({ path, message: `risk.${name}: unknown field "${field}": use sections or acceptance` });
+        problems.push({ path, message: `risk.${name}: unknown field "${field}": use sections, acceptance or intent` });
       } else if (fieldValue === undefined || fieldValue === null) {
         continue;
+      } else if (field === 'intent') {
+        if ((INTENT_RULES as readonly unknown[]).includes(fieldValue)) {
+          policy[risk].intent = fieldValue as IntentRule;
+        } else {
+          problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy` });
+        }
       } else if (field === 'acceptance') {
         if ((ACCEPTANCE_RULES as readonly unknown[]).includes(fieldValue)) {
           policy[risk].acceptance = fieldValue as AcceptanceRule;
@@ -185,6 +197,16 @@ export function riskPolicy(root: string): RiskPolicy {
   }
 }
 
+/** Whether a policy sets an intent rule at any class, `person` included: a project that opted into configurable gates. */
+export function setsIntentRule(policy: RiskPolicy): boolean {
+  return RISKS.some((risk) => policy[risk].intent !== undefined);
+}
+
+/** Who opens the `intent` gate at a risk class. */
+export function intentRule(policy: RiskPolicy, risk: Risk): IntentRule {
+  return policy[risk].intent ?? 'person';
+}
+
 /** When a person is asked to accept a verified change at a risk class. */
 export function acceptanceRule(policy: RiskPolicy, risk: Risk): AcceptanceRule {
   return policy[risk].acceptance;
@@ -209,8 +231,9 @@ export function projectSectionsAt(policy: RiskPolicy, risk: Risk): string[] {
 
 /**
  * How `head` is weaker than `base`, one line per class and field: a section `base`
- * required that `head` does not, and an acceptance rule lower than before
- * (`always` above `when-unchecked` above `never`). Empty when `head` is as strong or stronger.
+ * required that `head` does not, an acceptance rule lower than before
+ * (`always` above `when-unchecked` above `never`), and an intent rule of `policy` where
+ * `base` had `person`. Empty when `head` is as strong or stronger.
  */
 export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
   const found: string[] = [];
@@ -222,6 +245,7 @@ export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
     const was = base[risk].acceptance;
     const now = head[risk].acceptance;
     if (ACCEPTANCE_RULES.indexOf(now) < ACCEPTANCE_RULES.indexOf(was)) found.push(`${risk}: acceptance ${was} -> ${now}`);
+    if (intentRule(base, risk) === 'person' && intentRule(head, risk) === 'policy') found.push(`${risk}: intent person -> policy`);
   }
   return found;
 }

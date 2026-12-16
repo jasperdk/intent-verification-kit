@@ -34,9 +34,8 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 const BASE_CONFIG = 'version: 1\ndefault_risk: standard\n';
 const config = (risk: string) => `${BASE_CONFIG}${risk}`;
 const STANDARD_ONLY = config('risk:\n  standard:\n    intent: policy\n');
-const LIGHTS_OFF = config(
-  'risk:\n  low:\n    intent: policy\n  standard:\n    intent: policy\n  high:\n    intent: policy\n    acceptance: never\n',
-);
+/** Every person step handed to the policy; `default_risk: low`, since a change below it stays a person's. */
+const LIGHTS_OFF = `version: 1\ndefault_risk: low\n${'risk:\n  low:\n    intent: policy\n  standard:\n    intent: policy\n  high:\n    intent: policy\n    acceptance: never\n'}`;
 const CONFIG = 'ivk/config.yaml';
 
 const gate = (root: string, id: string, step = 'intent') => runGate({ cwd: root, change: id, step });
@@ -227,7 +226,11 @@ test('configurable-gates: open changes follow the setting', () => {
 
 test('configurable-gates: policy changes are shown', () => {
   const root = project(
-    { ...flow2Files('by-policy'), ...flow2Files('by-person', { risk: 'high', intent: HIGH_INTENT }), ...flow2Files('open-one') },
+    {
+      ...flow2Files('by-policy'),
+      ...flow2Files('by-person', { risk: 'high', intent: HIGH_INTENT, capability: 'cap2' }),
+      ...flow2Files('open-one', { capability: 'cap3' }),
+    },
     STANDARD_ONLY,
   );
   approveIntentAs(root, 'by-person');
@@ -281,7 +284,7 @@ test("configurable-gates: risk statements stay a person's", () => {
   expect(g.stdout).toContain('risk statement');
   expect(g.stdout).toContain('ivk approve c1');
   // A change risk below default_risk stays a person's too.
-  const low = project(flow2Files('c2', { risk: 'low' }), LIGHTS_OFF.replace('default_risk: standard', 'default_risk: high'));
+  const low = project(flow2Files('c2', { risk: 'low' }), LIGHTS_OFF.replace('default_risk: low', 'default_risk: high'));
   const g2 = gate(low, 'c2');
   expect(g2.exitCode).toBe(1);
   expect(g2.stdout).toContain('below default_risk');

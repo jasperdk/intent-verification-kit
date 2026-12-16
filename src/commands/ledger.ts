@@ -11,6 +11,9 @@ export interface LedgerOptions {
   check?: boolean;
 }
 
+/** The heading of the verdict figures of the changes a risk policy let through without a person. */
+export const POLICY_RATES_HEADING = 'Verdicts of changes a policy passed, per risk class (the figures above leave them out):';
+
 const count = (value: number | null) => (value === null ? '-' : String(value));
 
 /** `unchanged`, `<n> changed`, `changed` when the files cannot be counted, or `-` when unknown. */
@@ -44,6 +47,8 @@ function formatRow(row: LedgerRow): string {
   }
   // Only a line with an acceptance: "-" is a line written before it was recorded, or an acceptance without an accepted state.
   if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
+  // A change the risk policy let through without a person (configurable-gates).
+  if (row.policy) counts.push('by policy');
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');
@@ -69,14 +74,19 @@ export function runLedger(opts: LedgerOptions): CommandResult {
       return { exitCode: check.ok ? 0 : 1, stdout, stderr: '' };
     }
     const { rows, totals, classes } = summarise(readLedgerFile(ledgerFile(root)));
-    const rates = verdictRates(rows);
+    // Configurable gates: the changes a policy let through are counted and judged apart, only when there are any.
+    const byPolicy = rows.filter((row) => row.policy);
+    const rates = verdictRates(byPolicy.length > 0 ? rows.filter((row) => !row.policy) : rows);
+    const policyRates = byPolicy.length > 0 ? verdictRates(byPolicy) : null;
     if (opts.json) {
-      return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes, verdictRates: rates }, null, 2), stderr: '' };
+      const policy = policyRates === null ? {} : { byPolicy: byPolicy.length, policyVerdictRates: policyRates };
+      return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes, verdictRates: rates, ...policy }, null, 2), stderr: '' };
     }
     if (rows.length === 0) return { exitCode: 0, stdout: 'No archived changes.', stderr: '' };
     const total =
       `met ${totals.met}, partly ${totals.partly}, missed ${totals.missed}, ` +
-      `no verdict ${totals.none}, corrected ${totals.corrected}`;
+      `no verdict ${totals.none}, corrected ${totals.corrected}` +
+      (byPolicy.length > 0 ? `, by policy ${byPolicy.length}` : '');
     const stdout = [
       ...rows.map(formatRow),
       total,
@@ -84,6 +94,7 @@ export function runLedger(opts: LedgerOptions): CommandResult {
       ...classes.map(formatClass),
       VERDICT_RATES_HEADING,
       ...rates.map(formatVerdictRates),
+      ...(policyRates === null ? [] : [POLICY_RATES_HEADING, ...policyRates.map(formatVerdictRates)]),
     ].join('\n');
     return { exitCode: 0, stdout, stderr: '' };
   } catch (cause) {

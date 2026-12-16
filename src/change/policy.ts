@@ -1,0 +1,185 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import { defaultBranch } from '../archive/default-branch.js';
+import { covers, zonesOf } from '../guard/zones.js';
+import { parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import type { Risk } from '../intent/types.js';
+import { CONFIG_PATH, defaultRiskOf, higherRisk, RISKS } from '../project.js';
+import {
+  ACCEPTANCE_RULES,
+  type AcceptanceRule,
+  DEFAULT_POLICY,
+  intentRule,
+  readPolicy,
+  type RiskPolicy,
+  riskPolicy,
+  weakerPolicy,
+} from '../risk-policy.js';
+import { effectiveRisk, mergedCapabilities } from './capabilities.js';
+import { git } from './history.js';
+import type { Change } from './load.js';
+
+/**
+ * configurable-gates: which person steps a change's risk policy takes over, read from a
+ * source an agent cannot change. Everything here only reads.
+ *
+ * The policy a gate follows is the default branch's (`origin/HEAD`, read from git, never the
+ * working tree), or that of the project folders `Change.policyFrom` names (the guard names the
+ * base branch's checkout and its tip; the stricter wins), or, without either, the checkout's
+ * own. Only the `intent` and `acceptance` rules are read this way: the required sections are
+ * what `validate` checks in the checkout.
+ */
+
+/** One gate the policy opened instead of a person, as `change.yaml` and the ledger line record it. */
+export interface PolicyRecord {
+  step: 'intent' | 'accept';
+  /** `risk.<class>.intent` or `risk.<class>.acceptance`. */
+  key: string;
+  value: string;
+  /** The commit of the default branch the setting was read from; null when it was not read from git. */
+  commit: string | null;
+}
+
+/** The policy gates follow, and where it was read. */
+export interface GatePolicy {
+  policy: RiskPolicy;
+  /** The default branch's commit, or null for a checkout or the guard's folders. */
+  commit: string | null;
+  /** The config texts it was read from, null for one that is missing: compared with the checkout's. */
+  configs: Array<string | null>;
+}
+
+const parseConfig = (text: string | null): Record<string, unknown> => {
+  if (text === null) return {};
+  try {
+    const data: unknown = parseYaml(text);
+    return data !== null && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+const policyOfText = (text: string | null): RiskPolicy => readPolicy(parseConfig(text).risk).policy;
+
+const readText = (file: string): string | null => (existsSync(file) ? readFileSync(file, 'utf8') : null);
+
+/** The stricter of policies for the gates: a step goes to the policy only when every one gives it. */
+function stricter(policies: RiskPolicy[]): RiskPolicy {
+  const out = structuredClone(policies[0] ?? DEFAULT_POLICY);
+  for (const risk of RISKS) {
+    for (const policy of policies.slice(1)) {
+      if (intentRule(policy, risk) === 'person') out[risk].intent = 'person';
+      const rank = (rule: AcceptanceRule) => ACCEPTANCE_RULES.indexOf(rule);
+      if (rank(policy[risk].acceptance) > rank(out[risk].acceptance)) out[risk].acceptance = policy[risk].acceptance;
+    }
+  }
+  return out;
+}
+
+/** Where the gates of a change read their policy (see the file comment). */
+export function gatePolicy(change: Pick<Change, 'root' | 'policyFrom'>): GatePolicy {
+  if (change.policyFrom !== undefined && change.policyFrom.length > 0) {
+    const configs = change.policyFrom.map((project) => readText(join(project, CONFIG_PATH)));
+    return { policy: stricter(configs.map(policyOfText)), commit: null, configs };
+  }
+  const ref = defaultBranch(change.root);
+  if (ref !== null) {
+    const commit = git(change.root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])?.trim() ?? null;
+    const text = git(change.root, ['show', `${ref}:./${CONFIG_PATH}`]);
+    return { policy: policyOfText(text), commit, configs: [text] };
+  }
+  return { policy: riskPolicy(change.root), commit: null, configs: [] };
+}
+
+/** The class the intent rule is read at: the highest of the change's risk, `default_risk` and every stored risk it touches. */
+export function governingClass(change: Change, risk: Risk = effectiveRisk(change)): Risk {
+  let defaultRisk: Risk = 'standard';
+  try {
+    defaultRisk = defaultRiskOf(parseConfig(readText(join(change.root, CONFIG_PATH))));
+  } catch {
+    // An unreadable default risk is `validate`'s to report; the change's own classes still count.
+  }
+  return higherRisk(risk, defaultRisk);
+}
+
+/** How the checkout's config weakens the policy source's: its risk policy, its zones or its default risk; `[]` when it does not. */
+export function checkoutWeakens(change: Pick<Change, 'root'>, source: GatePolicy): string[] {
+  if (source.configs.length === 0) return [];
+  const mine = readText(join(change.root, CONFIG_PATH));
+  const found = new Set<string>();
+  for (const text of source.configs) {
+    if (text === mine) continue;
+    for (const line of weakerPolicy(policyOfText(text), policyOfText(mine))) found.add(`the risk policy: ${line}`);
+    const theirs = parseConfig(text);
+    const ours = parseConfig(mine);
+    const kept = zonesOf(ours.force_high).patterns;
+    for (const zone of zonesOf(theirs.force_high).patterns) {
+      if (!kept.some((k) => covers(k, zone))) found.add(`the zone "${zone}"`);
+    }
+    try {
+      if (RISKS.indexOf(defaultRiskOf(ours)) < RISKS.indexOf(defaultRiskOf(theirs))) found.add('default_risk');
+    } catch {
+      found.add('default_risk');
+    }
+  }
+  return [...found];
+}
+
+/** Why a change needs a person whatever its policy, or null. */
+function personNeeded(change: Change, source: GatePolicy): string | null {
+  if ((change.riskStatements ?? []).length > 0 || change.riskStatementsValue !== undefined) {
+    return 'a risk statement is approved by a person, whatever the risk policy';
+  }
+  let defaultRisk: Risk;
+  try {
+    defaultRisk = defaultRiskOf(parseConfig(readText(join(change.root, CONFIG_PATH))));
+  } catch {
+    return 'default_risk cannot be read';
+  }
+  if (RISKS.indexOf(change.risk) < RISKS.indexOf(defaultRisk)) {
+    return `its risk "${change.risk}" is below default_risk "${defaultRisk}", which a person approves`;
+  }
+  const weakens = checkoutWeakens(change, source);
+  if (weakens.length > 0) {
+    return `this checkout's ivk/config.yaml weakens ${weakens.join(', ')} against the default branch, which only the owner merges`;
+  }
+  return null;
+}
+
+/** The first error of the change's own intents, merged, or null when they validate. */
+function intentError(change: Change, risk: Risk): string | null {
+  const sections = riskPolicy(change.root);
+  for (const merged of mergedCapabilities(change)) {
+    if (merged.intent.source !== 'file' && merged.intent.source !== 'delta') continue;
+    const issue =
+      merged.intent.issues.find((i) => i.level === 'error') ??
+      (merged.intent.text === null
+        ? undefined
+        : validateIntentFile(parseIntentFile(merged.intent.text, sections), risk, { policy: sections }).find((i) => i.level === 'error'));
+    if (merged.intent.text === null && issue === undefined) return `${merged.capability}: the intent cannot be read`;
+    if (issue !== undefined) return `${merged.capability}: ${issue.message}`;
+  }
+  return null;
+}
+
+/** The intent gate as the policy decides it: null when the rule at the governing class is `person`. */
+export type PolicyIntent = { open: true; record: PolicyRecord } | { open: false; reason: string } | null;
+
+/** Whether the policy opens a change's `intent` gate (no person's approval is looked at here). */
+export function policyIntent(change: Change, risk?: Risk): PolicyIntent {
+  const source = gatePolicy(change);
+  const governing = governingClass(change, risk);
+  if (intentRule(source.policy, governing) !== 'policy') return null;
+  const key = `risk.${governing}.intent`;
+  const person = personNeeded(change, source);
+  if (person !== null) return { open: false, reason: `not opened by policy ${key}: ${person}` };
+  const error = intentError(change, governing);
+  if (error !== null) return { open: false, reason: `not opened by policy ${key} until the intent validates: ${error}` };
+  return { open: true, record: { step: 'intent', key, value: 'policy', commit: source.commit } };
+}
+
+/** The words a gate opened by a record shows: `by policy risk.high.intent: policy at <commit>`. */
+export function policyNote(record: PolicyRecord): string {
+  return `by policy ${record.key}: ${record.value}${record.commit === null ? '' : ` at ${record.commit.slice(0, 12)}`}`;
+}
