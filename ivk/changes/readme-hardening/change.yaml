@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["project-readme"]
-approvals: []
+corrects: [ "project-readme" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:09:40.689Z, digest: 326574d02899b2a4d27dda5582749e26451b89bda3bd1a17c21755c48106caf6, base: 130725aa666a4943048917853175bc49fd680cfad57d7accf1d07fcf8ed52a08, bound: { 'project-readme: Outcome "Nobody edits it by hand"': fed005acc6944a13843b49fb491f11ee0561d5ca9fb17f1d8cf6d7c5ee4265c9 } } ]
