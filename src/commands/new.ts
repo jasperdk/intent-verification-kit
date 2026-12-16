@@ -18,7 +18,10 @@ import {
   UsageError,
 } from '../project.js';
 import { projectTemplate } from '../guidance.js';
-import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
+import { answerWords, askIntent, guidedIntent, stillEmpty } from '../guide.js';
+import { INTENT_WORD_LIMIT } from '../intent/intent-file.js';
+import { canonicalCapabilities } from '../change/capabilities.js';
+import { capabilityOverview, README_PATH } from '../readme/render.js';
 import { askValid, type Terminal } from '../prompt.js';
 import { changeYaml, deltaTemplate, intentTemplate, ruleSetTemplate, withSections } from '../templates.js';
 import { projectSectionsAt, riskPolicy } from '../risk-policy.js';
@@ -171,6 +174,19 @@ function writePlan(plan: NewPlan): string[] {
 }
 
 /**
+ * What `new` says after writing a change that names no capability (intent-elicitation):
+ * `validate` reports it as `change-empty` until it has one, and how to add one.
+ */
+function noCapability(plan: NewPlan, id: string): string[] {
+  if (plan.files.some(([path]) => path.startsWith('intents/'))) return [];
+  return [
+    `This change names no capability, so "ivk validate" reports change-empty until it has one. ` +
+      `Add one: write ${plan.rel}/intents/<capability>/intent.md ("ivk instructions intent" says how), ` +
+      `or remove ${plan.rel} and run "ivk new ${id} --capability <capability>".`,
+  ];
+}
+
+/**
  * Start a `flow: 2` change: `change.yaml` and an intent or delta template per
  * capability. It writes no `design.md`, `tasks.md` or `progress.md`: a design and a task
  * list are the agent's choice. Writes nothing when it refuses.
@@ -179,24 +195,73 @@ export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
     const plan = planNew(opts);
     if ('exitCode' in plan) return plan;
-    return { exitCode: 0, stdout: writePlan(plan).join('\n'), stderr: '' };
+    return { exitCode: 0, stdout: [...writePlan(plan), ...noCapability(plan, opts.id)].join('\n'), stderr: '' };
   });
 }
 
 const INTERRUPTED: CommandResult = refused('\nInterrupted: nothing was written', agentNext('run ivk new again to start the change'));
 
-/** Ask for the capability's name; `''` for none, `null` when interrupted or never valid. */
-function askCapability(terminal: Terminal): Promise<string | null> {
-  return askValid(terminal, 'Capability this change is about (empty for none): ', (answer) => {
+/** A capability name as typed, checked; the reason when it is not a valid name. */
+function validCapability(answer: string): string | { invalid: string } {
+  try {
+    return requireCapability(answer.trim());
+  } catch (cause) {
+    if (cause instanceof UsageError) return { invalid: cause.reason };
+    throw cause;
+  }
+}
+
+/**
+ * Choose the capabilities a change touches (intent-elicitation): the project's canonical
+ * capabilities by context, each with its line from the project README; which of them the change
+ * touches; then whether it is a new one, with the change ID proposed as its name when no
+ * capability has it. Nothing is chosen without an answer. `null` when interrupted.
+ */
+async function askCapabilities(terminal: Terminal, root: string, id: string): Promise<string[] | null> {
+  const groups = capabilityOverview(root);
+  const existing = canonicalCapabilities(root);
+  const chosen: string[] = [];
+  if (existing.length === 0) {
+    terminal.write('This project has no capabilities yet.\n');
+  } else {
+    const lines = [`The capabilities of this project, each with its line from ${README_PATH}:`];
+    for (const group of groups) {
+      if (group.capabilities.length === 0) continue;
+      lines.push('', group.context === null ? 'Not in a context:' : `${group.context}${group.purpose === '' ? '' : `: ${group.purpose}`}`);
+      for (const { capability, sentence } of group.capabilities) lines.push(`  - ${capability}${sentence === '' ? '' : `: ${sentence}`}`);
+    }
+    terminal.write(`${lines.join('\n')}\n\n`);
+    const picked = await askValid(
+      terminal,
+      'Which of these does the change touch? Name them, separated by commas; leave it empty for none of them.\nCapabilities: ',
+      (answer) => {
+        const names = answer.split(/[\s,]+/).filter((name) => name !== '');
+        const unknown = names.find((name) => !existing.includes(name));
+        if (unknown !== undefined) {
+          return { invalid: `"${unknown}" is not a capability of this project: name one from the list, or give it as a new capability next.` };
+        }
+        return names;
+      },
+    );
+    if (picked === null) return null;
+    chosen.push(...new Set(picked));
+  }
+  const proposal = existing.includes(id) || typeof validCapability(id) !== 'string' ? null : id;
+  const also = chosen.length > 0 ? 'also ' : '';
+  const question =
+    proposal === null
+      ? `Is it ${also}a new capability? Give its name, or leave it empty for none.\nNew capability: `
+      : `Is it ${also}a new capability? Answer "yes" to name it "${proposal}" (the change ID), give another name, ` +
+        'or leave it empty for none.\nNew capability: ';
+  const added = await askValid(terminal, question, (answer) => {
     const name = answer.trim();
     if (name === '') return '';
-    try {
-      return requireCapability(name);
-    } catch (cause) {
-      if (cause instanceof UsageError) return { invalid: cause.reason };
-      throw cause;
-    }
+    if (proposal !== null && name.toLowerCase() === 'yes') return proposal;
+    return validCapability(name);
   });
+  if (added === null) return null;
+  if (added !== '' && !chosen.includes(added)) chosen.push(added);
+  return chosen;
 }
 
 /**
@@ -210,33 +275,48 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
     let plan = planNew(opts);
     if ('exitCode' in plan) return plan;
     if ((opts.capabilities ?? []).length === 0) {
-      const capability = await askCapability(terminal);
-      if (capability === null) return INTERRUPTED;
-      if (capability !== '') {
-        plan = planNew({ ...opts, capabilities: [capability] });
+      const capabilities = await askCapabilities(terminal, plan.root, opts.id);
+      if (capabilities === null) return INTERRUPTED;
+      if (capabilities.length > 0) {
+        plan = planNew({ ...opts, capabilities });
         if ('exitCode' in plan) return plan;
       }
     }
     // Required elements left empty: of the capabilities at the change's risk, and of the rule sets.
     const empty = { capability: [] as string[], ruleSet: [] as string[] };
+    // `/done` ends the dialogue: what was answered is written, the rest keeps its template.
+    const state: { done?: boolean } = {};
+    const words = new Map<string, number>();
     for (const entry of plan.files) {
+      if (state.done) break;
       const capability = /^intents\/(.+)\/intent\.md$/.exec(entry[0])?.[1];
       if (capability === undefined) continue;
       terminal.write(
         `\nThe intent of "${capability}": answer in your own words.\n` +
-          'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
+          'End an answer with an empty line. An empty answer skips the question or ends the probing of an item; ' +
+          `"/done" writes what you have answered so far; Ctrl+C stops without writing anything.\n`,
       );
       const policy = riskPolicy(plan.root);
       const ruleSet = isRuleSetName(capability);
-      const answers = await askIntent(terminal, plan.risk, entry[1], policy, ruleSet);
+      const answers = await askIntent(terminal, plan.risk, entry[1], policy, ruleSet, state);
       if (answers === null) return INTERRUPTED;
+      for (const { element, words: n } of answerWords(answers)) words.set(element, (words.get(element) ?? 0) + n);
       entry[1] = guidedIntent(entry[1], answers);
       const list = ruleSet ? empty.ruleSet : empty.capability;
       for (const element of stillEmpty(answers, plan.risk, policy, ruleSet)) {
         if (!list.includes(element)) list.push(element);
       }
     }
-    const lines = writePlan(plan);
+    const total = [...words.values()].reduce((sum, n) => sum + n, 0);
+    if (total > INTENT_WORD_LIMIT) {
+      const longest = [...words.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([element, n]) => `${element} (${n} words)`);
+      terminal.write(
+        `Your answers hold ${total} words; the owner reads at most ${INTENT_WORD_LIMIT} words before approving, and ` +
+          `"ivk validate" warns above that. Longest: ${longest.join(', ')}. ` +
+          'To shorten it, replace an answer with a shorter one of your own in the file before it is approved.\n',
+      );
+    }
+    const lines = [...writePlan(plan), ...noCapability(plan, opts.id)];
     if (empty.capability.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.capability.join(', ')}`);
     if (empty.ruleSet.length > 0) lines.push(`Still empty, required in a rule set: ${empty.ruleSet.join(', ')}`);
     return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };

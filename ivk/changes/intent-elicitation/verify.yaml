@@ -248,3 +248,255 @@ runs:
         class: new
         hash: 5992c1a5b724cee58564e764019e12a319c374d3f30a591dc0f3c739e554672d
         red: true
+  - n: 2
+    at: 2026-12-16T22:27:16.037Z
+    by: verify
+    intent: 7488d0b09d5e276d76e008938e4d50b3fc0183e71ff406eac093bcced95b2d7c
+    spec: 8714d78a05114cc0f9249ba243d281cf9fc71f9edd4cee146f7ebd599c09660f
+    state: 932e5effb365fc48c9f8c2215d1733721562021976f1b47f1cf8231bdae2533e
+    decisions: bf4074bb73664041219e5d4f0a07cdfe708f8b90b8153bf25080a9c2a97a5ce6
+    checks: 40
+    passed: 40
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guide.test.ts -t "asks every element in the
+          template's order"
+        status: passed
+        exit_code: 0
+        duration_ms: 1542
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "each question names the element
+          and says when it is required"
+        status: passed
+        exit_code: 0
+        duration_ms: 1557
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is
+          met, what must never happen and who is affected"
+        status: passed
+        exit_code: 0
+        duration_ms: 1711
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by
+          name then text until no name"
+        status: passed
+        exit_code: 0
+        duration_ms: 1379
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: capabilities are listed with their README line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1348
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: existing and new capabilities are chosen"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1610
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: an invalid
+          capability name is asked again"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1619
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "answers are written as given
+          under their element"
+        status: passed
+        exit_code: 0
+        duration_ms: 1403
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an
+          empty line and is trimmed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1461
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: writes the
+          change from the answers"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1516
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "no question offers a default
+          answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 1465
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an element with no answer keeps
+          the template's text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1792
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "names the required elements
+          still empty"
+        status: passed
+        exit_code: 0
+        duration_ms: 1680
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: says which
+          required elements are still empty"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1610
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: end of input
+          writes nothing and exits 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1329
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an interrupt closes the
+          terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 1419
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes
+          before the first question"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1779
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "only stdin and stdout both a
+          terminal, without --no-guide, guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 1380
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "without a terminal new
+          writes today's template and asks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1418
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the --no-guide option
+          writes today's template"
+        status: passed
+        exit_code: 0
+        duration_ms: 1098
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a capability
+          that takes a delta is not asked about"'
+        status: passed
+        exit_code: 0
+        duration_ms: 925
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit tells the
+          agent to ask one question at a time and use --no-guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 896
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit uses the
+          dialogue's questions"
+        status: passed
+        exit_code: 0
+        duration_ms: 1119
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit --json"
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the new page describes capabilities and probes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1020
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit proposes capabilities with reasons"'
+        status: passed
+        exit_code: 0
+        duration_ms: 887
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no capability is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: choosing none is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 857
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a vague word is probed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 862
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: an after-merge outcome is challenged"'
+        status: passed
+        exit_code: 0
+        duration_ms: 891
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: probing continues until nothing is added"'
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no probe offers an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 863
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit probes contradictions and assumptions"'
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: /done writes what was answered"'
+        status: passed
+        exit_code: 0
+        duration_ms: 867
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a plain done is an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: depth by risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the word limit is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+      - command: "npx vitest run tests/intent-elicitation.test.ts -t
+          \"intent-elicitation: elicit shortens only with the person's words\""
+        status: passed
+        exit_code: 0
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/guided-intent.test.ts -t "no new runtime
+          dependency and no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 792
+        tests: 1

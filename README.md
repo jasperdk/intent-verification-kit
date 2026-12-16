@@ -54,7 +54,7 @@ ivk init
 The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
-**capability**). In a terminal, `new` asks for the intent one question at a time. After setup, commands work from any
+**capability**). In a terminal, `new` asks for the intent one question at a time. It probes answers that leave something open, and without `--capability` it first shows the project's capabilities and helps you choose. After setup, commands work from any
 subfolder of the project.
 
 ```sh

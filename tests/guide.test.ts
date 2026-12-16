@@ -69,7 +69,9 @@ describe('Outcomes and constraints one by one', () => {
       '', // Intent
       '', // Domain Context
       'Fast', 'It is fast.', '', 'A timer shows it.', '', // outcome 1, its text, its follow-up
+      '', // the probe of "fast", declined (intent-elicitation)
       'Cheap', 'It costs little.', '', '', // outcome 2, its text, follow-up skipped
+      '', // its counter-case at standard risk, declined
       '', // no more outcomes
       'Offline', 'Works offline.', '', 'Data leaves the machine.', '', // constraint 1
       '', // no more constraints

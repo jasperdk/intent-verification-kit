@@ -449,16 +449,6 @@ describe('the built binary', () => {
 const ALL_EMPTY = ['', '', '', '', '', ''];
 
 describe('guided', () => {
-  test('guided: asks for the capability name when none is given', async () => {
-    const root = project();
-    const terminal = fakeTerminal(['reports', ...ALL_EMPTY]);
-    const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
-    expect(r.exitCode).toBe(0);
-    expect(terminal.output()).toContain('Capability');
-    expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
-    expect(r.stdout).toContain('ivk/changes/x/intents/reports/intent.md');
-  });
-
   test('guided: an invalid capability name is asked again', async () => {
     const root = project();
     const terminal = fakeTerminal(['bad name!', 'reports', ...ALL_EMPTY]);
@@ -466,15 +456,6 @@ describe('guided', () => {
     expect(r.exitCode).toBe(0);
     expect(terminal.output()).toContain('Invalid capability "bad name!"');
     expect(existsSync(changePath(root, 'x', 'intents/reports/intent.md'))).toBe(true);
-  });
-
-  test('guided: an empty capability name means none', async () => {
-    const root = project();
-    const terminal = fakeTerminal(['']);
-    const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
-    expect(r.exitCode).toBe(0);
-    expect(Object.keys(snapshot(changePath(root, 'x')))).toEqual(['change.yaml']);
-    expect(r.stdout).toBe('ivk/changes/x/change.yaml');
   });
 
   test('guided: a capability that takes a delta is not asked about', async () => {
@@ -518,8 +499,9 @@ describe('guided', () => {
     const terminal = fakeTerminal([
       said[0], '', said[1], '', said[2], '',
       said[3], '', said[4], '',
-      said[5], said[6], '', said[8], '', '',
-      said[9], said[10], '', said[12], '', '',
+      // At high risk each outcome and constraint is probed for its counter-case (intent-elicitation); an empty reply declines it.
+      said[5], said[6], '', said[8], '', '', '',
+      said[9], said[10], '', said[12], '', '', '',
       said[13], '', said[14], '',
       said[15], '', said[16], '', said[17], '',
     ]);
