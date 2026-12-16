@@ -65,6 +65,7 @@ gives the fix of each code.
 | `no-outcome-or-constraint` | error | The intent has neither an outcome nor a constraint (low) | add an `### Outcome:` or a `### Constraint:` |
 | `criterion-without-serves` | error | A criterion without a `Serves:` line | add a `Serves: <outcome>` line under the criterion, naming the outcome it serves |
 | `unknown-serves` | error | A `Serves:` name that the intent lacks | name an outcome of the intent on the `Serves:` line, as the intent spells it |
+| `serves-other-capability` | error | A `Serves:` part that is an item id of another capability (`<other>#O2`); it serves nothing, reported on the delta's or spec's `Serves:` line | name an item of the criterion's own capability, by its name, `O2` or `<capability>#O2` |
 | `unknown-constraint` | error | A Constraint Checks item that the intent lacks | name a constraint of the intent, as the intent spells it, or remove the item |
 | `outcome-not-served` | error | An outcome no criterion serves (standard, high) | add a criterion with `Serves: <outcome>` for the outcome the message names |
 | `constraint-not-covered` | error | A constraint neither served nor listed | serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line |

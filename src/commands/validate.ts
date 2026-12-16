@@ -277,6 +277,21 @@ function tooLongIssue(change: Change): Issue | undefined {
 
 const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.level === 'error');
 
+/** The line of the `Serves:` of the criterion an issue message names (`Criterion "<name>"`) in a spec delta; undefined when the delta has none. */
+function deltaServesLine(delta: string, message: string): number | undefined {
+  const name = /^Criterion "([^"]*)"/.exec(message)?.[1];
+  if (name === undefined) return undefined;
+  const norm = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+  let inside = false;
+  const lines = delta.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(lines[i]);
+    if (heading) inside = /^###\s/.test(lines[i]) && norm(heading[1].replace(/^criterion:\s*/i, '')) === norm(name) && /^criterion:/i.test(heading[1]);
+    else if (inside && /^\s*serves:/i.test(lines[i])) return i + 1;
+  }
+  return undefined;
+}
+
 function merged(issues: Issue[], suffix: string): Issue[] {
   return issues.map(({ line: _line, ...issue }) => ({ ...issue, message: issue.message + suffix }));
 }
@@ -524,7 +539,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   if (intent.source !== 'canonical' || intent.text === null || capability.oldFormat || hasErrors(intent.issues)) {
     return [];
   }
-  const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability));
+  const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability), capability.capability);
   // A canonical intent is settled: it may no longer be edited.
   const ruleSet = isRuleSetName(capability.capability);
   const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet }), MERGED);
@@ -557,7 +572,7 @@ function canonicalSpecReport(root: string, capability: string, path: string, tex
       issues: [wrongFormat(`The intent of "${capability}" is in the old format: a spec needs an intent in the intent-driven format.`)],
     };
   }
-  return { path, risk, issues: validateSpec(parseSpec(text), withIds(parseIntentFile(intent), canonicalIds(root, capability)), risk) };
+  return { path, risk, issues: validateSpec(parseSpec(text), withIds(parseIntentFile(intent), canonicalIds(root, capability), capability), risk) };
 }
 
 /**
@@ -625,7 +640,7 @@ function changeFileReport(
       !hasErrors(issues)
     ) {
       issues.push(
-        ...merged(validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability)), fileRisk), MERGED_SPEC),
+        ...merged(validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability), capability.capability), fileRisk), MERGED_SPEC),
       );
     }
     return { path, risk: fileRisk, issues };
@@ -640,11 +655,15 @@ function changeFileReport(
   issues.push(...fileIssues);
   const intentText = intent.text !== null && !hasErrors(intent.issues) && !isOldFormat(intent.text) ? intent.text : null;
   if (intentText !== null) {
-    const intentFile = withIds(parseIntentFile(intentText), mergedIds(change, capability));
+    const intentFile = withIds(parseIntentFile(intentText), mergedIds(change, capability), capability.capability);
     if (place.name === SPEC_FILE) {
       issues.push(...validateSpec(parseSpec(text), intentFile, fileRisk));
     } else if (spec.text !== null && !hasErrors(fileIssues)) {
-      issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, fileRisk), MERGED_SPEC));
+      const found = validateSpec(parseSpec(spec.text), intentFile, fileRisk);
+      // Another capability's id is on a Serves line of the delta: reported there, with its line.
+      const own = (issue: Issue) => issue.code === 'serves-other-capability' && deltaServesLine(text, issue.message) !== undefined;
+      issues.push(...found.filter(own).map((issue) => ({ ...issue, line: deltaServesLine(text, issue.message)! })));
+      issues.push(...merged(found.filter((issue) => !own(issue)), MERGED_SPEC));
     }
   }
   // The BASELINE lines need no intent: they are judged against the canonical spec.

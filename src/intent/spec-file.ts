@@ -262,7 +262,7 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
 
   for (const criterion of spec.criteria) {
-    const serves = servedNames(criterion.servesText, names, intent.ids);
+    const serves = servedNames(criterion.servesText, names, intent.ids, intent.idScope);
     if (serves.length === 0) {
       error(
         'criterion-without-serves',
@@ -272,8 +272,16 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
     }
     for (const name of serves) {
       const k = key(name);
+      const foreign = /^([^#\s]+)#[OCR]\d+$/i.exec(name);
       if (outcomes.has(k) || constraints.has(k)) {
         served.add(k);
+      } else if (foreign !== null && intent.idScope !== undefined) {
+        // An id of another capability names none of this one's items (item-states-hardening).
+        error(
+          'serves-other-capability',
+          `Criterion "${criterion.name}" serves "${name}", an item of the capability "${foreign[1]}": a Serves line names only items of its own capability, "${intent.idScope}".`,
+          criterion.servesLine ?? criterion.line,
+        );
       } else {
         error(
           'unknown-serves',

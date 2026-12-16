@@ -83,6 +83,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'no-outcome-or-constraint': 'add an `### Outcome:` or a `### Constraint:`',
   'criterion-without-serves': 'add a `Serves: <outcome>` line under the criterion, naming the outcome it serves',
   'unknown-serves': 'name an outcome of the intent on the `Serves:` line, as the intent spells it',
+  'serves-other-capability': "name an item of the criterion's own capability, by its name, `O2` or `<capability>#O2`",
   'unknown-constraint': 'name a constraint of the intent, as the intent spells it, or remove the item',
   'outcome-not-served': 'add a criterion with `Serves: <outcome>` for the outcome the message names',
   'constraint-not-covered': 'serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line',

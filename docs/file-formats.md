@@ -429,6 +429,12 @@ reviews: []                   # acceptances, written by `ivk accept`
 - `flow` must be `2`. An open change where it is missing or `1` belongs to the
   [earlier workflow](earlier-workflow.md), which is removed: every command refuses it. It
   stays in the file because it tells the two kinds of change apart in the archive.
+- An `approvals:` entry of a change with a `delta.md` records, beside `seq`, `step`, `by`,
+  `at`, `digest` and `base`, its `bound` hashes of each canonical item the delta names and
+  `bound_ids`, the id each of those outcomes and constraints had then (by the same key, such
+  as `'handover: Outcome "The note lists open tasks"': O2`; `{}` when none had an id, as for an
+  item the change only adds), so that a later supersede of
+  that id closes the `intent` gate ([workflow](workflow.md#changes-and-gates)).
 - `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
