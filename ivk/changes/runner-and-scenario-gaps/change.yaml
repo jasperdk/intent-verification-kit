@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:09:30.538Z, digest: 24f9d175907cf037be1a40e1255f1179e098b407b9bb3c6f3cc62a995e5a6c34, base: 2f9cb3264c15cc51f3e24c1845bd02c8f90a5d691c4efe0d32ee3c8271c861ac, bound: { "guard-coverage: Outcome \"A runner's line is read to its end\"": null, 'lasting-decisions: Outcome "An unchecked scenario is bound to its own words"': null, 'lasting-decisions: Constraint "Narrowing ends no acceptance"': null } } ]
