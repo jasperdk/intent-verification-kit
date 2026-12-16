@@ -38,10 +38,10 @@ Serves: The intent approval is a setting per class, The default is today
 Serves: Lights off is possible, Checks never switch off
 In a lights-off project, `new`, `verify`, `loop` and `archive` SHALL take a change at each class to the archive without an interactive terminal, and a failing check SHALL still refuse the archive.
 
-#### Scenario: From new to archive
-- GIVEN a lights-off project and a change at `high` with an unchecked row
-- WHEN `new`, `verify` and `archive` run without a terminal
-- THEN the change is archived and no command asked a question
+#### Scenario: From new to archive at every class
+- GIVEN a lights-off project and three changes, one at `low`, one at `standard` and one at `high` with an unchecked row
+- WHEN `new`, `verify` and `archive` run for each without a terminal
+- THEN all three are archived and no command asked a question
 - CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: lights off from new to archive"`
 
 #### Scenario: A failing check still refuses
@@ -108,7 +108,7 @@ Serves: Nobody to hand to, still blocked, An intent without a person
 
 ### Criterion: Some steps never go to the policy
 Serves: Some steps are always a person's, A weaker policy needs the owner, The intent approval is a setting per class
-The intent rule SHALL be read at the governing class: the highest of the change's risk, `default_risk`, the stored risk of every capability it touches and any zone raise. A change that weakens the risk policy or `force_high`, holds a risk statement or a risk below `default_risk` SHALL keep its `intent` gate closed until `ivk approve`, whatever the intent rule; `override` and `verdict` SHALL need a terminal as today; the hook SHALL refuse an edit that weakens the risk policy.
+The intent rule SHALL be read at the governing class: the highest of the change's risk, `default_risk`, the stored risk of every capability it touches and any zone raise. A change that weakens the risk policy or `force_high`, holds a risk statement or a risk below `default_risk` SHALL keep its `intent` gate closed until `ivk approve`, whatever the intent rule (how `gate` sees the weakening is the design's); `override` and `verdict` SHALL need a terminal as today; the hook SHALL refuse an edit that weakens the risk policy.
 
 #### Scenario: A change that lowers a risk
 - GIVEN a lights-off project and a change with a risk statement

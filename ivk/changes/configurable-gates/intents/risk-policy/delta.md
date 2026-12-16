@@ -11,10 +11,10 @@ Success is that a project can hand each person step to its policy, per risk clas
 - **Risk class:** `low`, `standard` or `high`, set in a change's `change.yaml`.
 - **Risk policy:** the `risk:` map in `config.yaml`. For each class it can name the required sections, the acceptance rule and the intent rule. A class or a field it leaves out keeps today's rule.
 - **Required section:** an intent section that must be present and not empty at a class. Today: `Intent` at `low`; `Intent` and `Domain Context` at `standard`; all six sections at `high`.
-- **Outcome rule:** the number of items an intent needs at a class, apart from its sections.
+- **Outcome rule:** the number of items an intent needs at a class, apart from its sections. Today: at least one outcome or constraint at `low`, and at least one outcome at `standard` and `high`.
 - **Built-in section:** one of `Intent`, `Domain Context`, `Outcomes`, `Constraints`, `Out of Scope` and `Ethical Considerations`.
 - **Project section:** a section named in the risk policy that is not a built-in section, such as `Security`.
-- **Acceptance rule:** when a person is asked to accept a verified change before it is archived: `never`, `when-unchecked` or `always`. Today: `when-unchecked` at `high`, `never` at `low` and `standard`.
+- **Acceptance rule:** when a person is asked to accept a verified change before it is archived: `never`, `when-unchecked` or `always`. Today: `when-unchecked` at `high` (a row is unchecked, or the last acceptance answered `fix`), `never` at `low` and `standard`.
 - **Intent rule:** who opens the `intent` gate at a class: `person` (today, by `ivk approve`) or `policy`.
 - **Person step:** a step that waits for a person today: the intent approval and the acceptance. The verdict waits for nobody and is not one.
 - **Policy-opened gate:** a gate the default rules leave to a person, opened instead because the policy on the default branch says none is needed.
@@ -61,17 +61,17 @@ The guard reports a finding when a pull request makes the risk policy weaker, in
 No setting skips `validate`, the red run, `verify`, the replay or the guard, or opens a gate a failing check keeps closed.
 
 ### Constraint: Some steps are always a person's
-Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class.
+Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class. *My call:* how `gate` sees that a change weakens the policy or the zones is left to the design.
 
 ### Constraint: The default is today
-Without an intent rule every command, record and guard result is as before. This repository keeps `person` at every class.
+Without an intent rule every command, record and guard result is as before; the one exception is the hook refusing an edit that weakens the policy. This repository keeps `person` at every class.
 
 ### Constraint: A policy is never a person
 No record names a person, `human` or a name for a policy-opened gate.
 
 ## REPLACED Out of Scope
 
-`force_high` and risk zones (`risk-zones`). Custom steps or gates beyond the two person steps. A fourth risk class. Items in a project section. Changes without `flow: 2`. Choosing, claiming or dispatching work, merging pull requests, or a second agent inside the product: the factory around ivk does that. How a person is asked (`intent-elicitation`). *My call:* an eval: the ledger split measures the effect on real changes.
+`force_high` and risk zones (`risk-zones`). Saying in `status` and `approve` which rule raised a change's risk, which belongs with the zones because only the guard sees the diff. Inherited intents. Custom steps or gates beyond the two person steps. A fourth risk class. Items in a project section. Changes without `flow: 2`. Choosing, claiming or dispatching work, merging pull requests, or a second agent inside the product: the factory around ivk does that. How a person is asked (`intent-elicitation`). *My call:* an eval: the ledger split measures the effect on real changes.
 
 ## REPLACED Ethical Considerations
 
