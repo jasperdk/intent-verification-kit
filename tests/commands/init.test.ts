@@ -391,7 +391,8 @@ test('existing commands are unchanged', () => {
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.
-  expect(archive).toEqual([archiveBefore[0], `${archiveBefore[1]} | --undo`]);
+  // archive-after-merge adds --queue, --results and --no-run to archive (its approved intent and design ask for them), after --undo.
+  expect(archive).toEqual([archiveBefore[0], `${archiveBefore[1]} | --undo | --queue | --results <path> | --no-run`]);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
   expect({ guard, hook, hooks, override }).toEqual({
     guard: ['<base>', '--head <dir>'],

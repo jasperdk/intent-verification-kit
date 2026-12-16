@@ -2,7 +2,8 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { mergedCapabilities } from '../change/capabilities.js';
-import { flowGates } from '../change/gates.js';
+import { flowGates, waitsForAcceptance } from '../change/gates.js';
+import { readRuns } from '../verify/record.js';
 import { changeHashes } from '../change/hashes.js';
 import { capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
 import { archivedRisk } from '../change/merged.js';
@@ -96,6 +97,49 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
 
 const LEDGER = `${PROJECT_FOLDER}/ledger.jsonl`;
 
+export interface QueuedChanges {
+  base: string;
+  head: string;
+  /** The open changes whose queue record the pull request adds or changes. */
+  queued: string[];
+  /** The project whose config the bench takes, when it is not `base`. */
+  config?: string;
+}
+
+/**
+ * Rule K for a queued archive (archive-after-merge): each queued change is put on a bench of
+ * the base branch's config and canonical files, in turn, is asked its gates and writes what
+ * `archive` would write. The head holds none of it: the job writes it after the merge. A
+ * missing acceptance the owner could record now is no finding: the job waits for it.
+ */
+export function notQueuable({ base, head, queued, config }: QueuedChanges): string[] {
+  if (queued.length === 0) return [];
+  const found: string[] = [];
+  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
+  try {
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS]] as const) {
+      if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
+    }
+    for (const id of queued) {
+      const at = `${changesDir(head).slice(head.length + 1)}/${id}`;
+      const back = `take the queue record out (git checkout <base> -- ${at}/queued.yaml), put what the owner decided on back as it is on the base branch, and queue again`;
+      try {
+        const change = onBench(bench, head, id, at, base);
+        for (const { what, owner } of closedGates(change, true)) {
+          found.push(`${at}: queued for the archive, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
+        }
+        publishOnBench(change, new Date().toISOString().slice(0, 10));
+        rmSync(change.dir, { recursive: true, force: true });
+      } catch (cause) {
+        found.push(`${at}: queued for the archive, but cannot be judged (${reasonOf(cause)}), so it is not known to be what the owner approved. ${agentNext(back)}`);
+      }
+    }
+  } finally {
+    rmSync(bench, { recursive: true, force: true });
+  }
+  return found;
+}
+
 /** The run an archived change's `verify.yaml` says it was published on, or null. */
 function publishedOf(folder: string): number | null {
   try {
@@ -169,15 +213,18 @@ function onBench(bench: string, head: string, id: string, at: string, base: stri
 }
 
 /** The decisions an archive needs that the change does not hold, and the owner's way to give each. */
-function closedGates(change: Change): Array<{ what: string; owner: string }> {
+function closedGates(change: Change, queued = false): Array<{ what: string; owner: string }> {
   const uncovered = (reason: string) => ({
     what: `the owner's approval does not cover it (${reason})`,
     owner: `ivk approve ${change.id}, when the archived text is wanted`,
   });
   // Without verify runs: whether the checks ran is CI's to find out, by running them.
-  const { intent, accept } = flowGates(change, changeHashes(change), []);
+  const hashes = changeHashes(change);
+  const { intent, accept } = flowGates(change, hashes, []);
   if (!intent.open) return [uncovered(intent.reason)];
   if (accept.open) return [];
+  // Queued: the job leaves a change that only waits for the owner's acceptance queued until it is there.
+  if (queued && waitsForAcceptance(change, hashes, readRuns(change.dir), accept.reason)) return [];
   return [
     {
       what: `the owner's acceptance is missing (${accept.reason})`,

@@ -116,9 +116,9 @@ sequenceDiagram
   policy](docs/workflow.md#the-risk-policy). A capability's stored risk only rises, unless an approved change lowers it with a
   [risk statement](docs/workflow.md#lowering-a-stored-risk). You can accept, request a fix, or send the intent back to be revised. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request ends with `ivk archive <change>`, so one merge finishes the
-  change, unless an acceptance is asked or the intent gate is closed. `ivk archive <change> --undo` comes before a
-  later fix; after a merge of the default branch, run `archive` again. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
+- **Closing a change.** The closing pull request ends with `ivk archive <change> --queue`; after the merge the [archive job](docs/ci.md#the-archive-job) archives it, also once you accept, and two closing pull requests do not conflict.
+  Without the job it ends with `ivk archive <change>`, unless an acceptance is asked or the intent gate is closed, and `ivk archive <change> --undo`
+  comes before a later fix. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
   judgment alongside the history of the work. After a week in use a change without one is named at the end
   of `ivk status`, and `ivk verdict --all` asks about each in one sitting and one pull request. For example, start a correction with
@@ -169,7 +169,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`--all`](docs/commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
-| [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
+| [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--queue` leaves the archive to the archive job after the merge; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](docs/commands/verdict.md) | Judge an archived result in use; `--all` asks about each waiting one in one sitting | a person |
 | [`decisions`](docs/commands/decisions.md) | List the current decisions of the project, a context or a change | anyone |
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |

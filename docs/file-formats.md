@@ -41,6 +41,8 @@ ivk/
       verify.yaml                   every verify run, written by verify and archive
       loop.yaml                     the rounds, stops and blocks of the change's loop
       fidelity.md                   the report written by the last verify run
+      queued.yaml                   the queue record, written by archive --queue
+      refused.yaml                  why the archive job refused the queued change
       reviews/01/, 02/, ...         what was shown, per acceptance (high risk), and
                                     files.txt: the path and hash of each accepted file
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
@@ -696,7 +698,8 @@ unchanged and gains one line.
 A run's `state` is one hash of everything a check command could read when the run was
 made: every file under the project root, by path and content. Left out are `.git` and
 `node_modules` at any depth, and what the workflow itself writes in the change's own
-folder: `change.yaml`, `verify.yaml`, `fidelity.md`, `loop.yaml` and `reviews/`. An
+folder: `change.yaml`, `verify.yaml`, `fidelity.md`, `loop.yaml`, `reviews/`,
+`queued.yaml` and `refused.yaml`. An
 approval or an acceptance recorded after a run therefore leaves its state as it was; an
 edit to any other file, `design.md` and `tasks.md` of the change included, gives
 another state.
@@ -707,6 +710,37 @@ file changed while its checks ran, when a file could not be read, and when it wa
 recorded before runs had one. Such a run opens the gates as before and is never
 reused: `archive` runs the checks. Build output that a check rewrites with other
 bytes on every run, in a folder other than `node_modules`, has the same effect.
+
+### `queued.yaml` and `refused.yaml`
+
+`ivk archive <change> --queue` writes `ivk/changes/<change>/queued.yaml` in the closing pull
+request ([archive-after-merge](ci.md#the-archive-job)):
+
+```yaml
+run: 4                 # the passing run archive would publish on
+intent: <hash>         # the change's intent and spec hashes at queue time
+spec: <hash>
+queued_on: <commit>    # HEAD when --queue ran
+```
+
+`queued_on` makes every queuing a change to the file, so a re-queue on a new branch always
+makes a new queuing commit. Nothing reads the values to decide: the guard and the archive job
+work everything out again from the change folder.
+
+When the archive job cannot archive a queued change whose queuing commit it knows, it commits
+`ivk/changes/<change>/refused.yaml`:
+
+```yaml
+queued_at: "<queuing commit>"   # the commit the job took its tool from
+reason: "<the refusal, as archive, the guard or the job printed it>"
+```
+
+It is a file of its own, never a key of `queued.yaml`: the job's commit must never be the
+newest one that changed `queued.yaml`, or the pin would move past the pull request that queued
+the change. The same refusal of the same queuing commit writes the same bytes, so the job
+commits nothing new. `ivk status` shows the record only while `queued_at` is the change's
+current queuing commit. `archive` moves both files with the change folder. Neither is an
+approved file.
 
 ### `loop.yaml`
 

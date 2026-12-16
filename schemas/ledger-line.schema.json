@@ -105,6 +105,20 @@
         "no_progress_stops": { "$ref": "#/$defs/tally" },
         "red": { "$ref": "#/$defs/tally" },
         "red_to_baseline": { "$ref": "#/$defs/tally" },
+        "carried": {
+          "description": "Carried edits: each archive, capability and item whose edit the change's intent carried, once. Only when one was carried.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "capability", "item"],
+            "properties": {
+              "from": { "type": "string" },
+              "capability": { "type": "string" },
+              "item": { "type": "string" }
+            }
+          }
+        },
         "contexts": {
           "description": "Contexts: the SHA-256 of each context file the archive wrote, by context. Only when it wrote one.",
           "type": "object",

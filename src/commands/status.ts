@@ -27,6 +27,7 @@ import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { type Next, nextStepVerified, type VerifiedInput } from '../status.js';
+import { isQueued, queuingCommit, readRefusal, type RefusalRecord } from '../archive/queue.js';
 import { readEvents } from '../loop/record.js';
 import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
@@ -61,7 +62,44 @@ interface ChangeStatus {
   acceptedFiles: AfterAcceptance | null;
   /** What the red runs say about each item. */
   red: RedStatus;
+  /** Queued for the archive job (archive-after-merge), with the refusal it recorded for the current queuing commit. */
+  queue: QueueState | null;
   next: Next;
+}
+
+interface QueueState {
+  /** The job recorded this refusal for the commit that queued the change now; null when none applies. */
+  refusal: RefusalRecord | null;
+}
+
+/** Whether a change is queued, and the job's refusal when it names the commit that queued it now: an older one is stale. */
+function queueStateOf(change: Change): QueueState | null {
+  if (!isQueued(change.dir)) return null;
+  const refusal = readRefusal(change.dir);
+  const queuedAt = refusal === null ? null : queuingCommit(change.root, change.id);
+  return { refusal: refusal !== null && queuedAt !== null && refusal.queued_at === queuedAt ? refusal : null };
+}
+
+/** The next step of a queued change: after a refusal the agent's fix; otherwise the job's, unless a gate asks someone first. */
+function queuedNext(change: Change, queue: QueueState, next: Next): Next {
+  if (queue.refusal !== null) {
+    return {
+      command:
+        `correct what the refusal names in a new pull request, run ivk verify ${change.id} until it passes, then ivk archive ${change.id} --queue ` +
+        'there and merge it with a merge commit: the queuing moves the tool the job uses, and the refusal no longer applies',
+      who: 'implementer',
+    };
+  }
+  if (next.who === 'implementer' && next.command === `ivk archive ${change.id}`) {
+    return { command: `nothing: the archive job archives ${change.id} after the merge that queued it`, who: 'implementer' };
+  }
+  return next;
+}
+
+function queueLines(queue: QueueState | null, id: string): string[] {
+  if (queue === null) return [];
+  if (queue.refusal === null) return [`Queued: ivk/changes/${id}/queued.yaml; the archive job archives it after the merge`];
+  return [`Refused after the merge (queued by ${queue.refusal.queued_at.slice(0, 12)}); the change stays queued:`, ...queue.refusal.reason.split('\n').map((line) => `  ${line}`)];
 }
 
 /**
@@ -161,6 +199,8 @@ function acceptedFilesLine(a: AfterAcceptance): string {
 
 function statusOf(change: Change): ChangeStatus {
   const input = verifiedInputOf(change);
+  const queue = queueStateOf(change);
+  const next = nextStepVerified(input);
   const risk = effectiveRisk(change);
   return {
     change,
@@ -171,7 +211,8 @@ function statusOf(change: Change): ChangeStatus {
     classes: classifyItems(mergedCapabilities(change)),
     acceptedFiles: acceptedFilesOf(change, risk),
     red: redStatus(change),
-    next: nextStepVerified(input),
+    queue,
+    next: queue === null ? next : queuedNext(change, queue, next),
   };
 }
 
@@ -191,7 +232,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function toJson({ change, input, progress, classes, acceptedFiles, red, next }: ChangeStatus) {
+function toJson({ change, input, progress, classes, acceptedFiles, red, queue, next }: ChangeStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -235,6 +276,7 @@ function toJson({ change, input, progress, classes, acceptedFiles, red, next }: 
     red: { bound: red.bound, seen: red.seen, missing: red.missing.length, red_to_baseline: red.turnedBaseline },
     reproduction: red.reproduction,
     progress,
+    queue: queue === null ? null : { queued: true, refusal: queue.refusal },
     next: nextJson(next),
   };
 }
@@ -287,7 +329,7 @@ function redLine(red: RedStatus): string | null {
   );
 }
 
-function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, next }: ChangeStatus): string {
+function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, next }: ChangeStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -323,6 +365,7 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   if (redText !== null) lines.push(redText);
   lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
+  lines.push(...queueLines(queue, change.id));
   lines.push(...nextLines(next));
   return lines.join('\n');
 }

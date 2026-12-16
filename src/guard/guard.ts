@@ -6,13 +6,14 @@ import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { resolvedNames } from '../hooks/harness.js';
-import { hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
+import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
-import { notApproved } from './approved.js';
+import { notApproved, notQueuable } from './approved.js';
+import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
@@ -502,6 +503,13 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   found.push(
     ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined, lines: newLines }),
   );
+  // K for a queued archive (archive-after-merge): each change whose queue record the pull request adds or
+  // changes is archived on the bench as if this pull request archived it, and judged the same way.
+  const queued = headOpen.filter((id) => {
+    const record = `${CHANGES}/${id}/${QUEUE_FILE}`;
+    return existsSync(join(head, record)) && fingerprint(base, record) !== fingerprint(head, record);
+  });
+  found.push(...notQueuable({ base, head, queued, config: tipStricter ? tip : undefined }));
 
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
   // approved files the tip has. A branch that leaves them as they started, or makes them the tip's, passes.
@@ -624,6 +632,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         'Agents never weaken the hooks; "ivk hooks install" adds or updates them. ' +
           putBack(file, 'or run ivk hooks install to bring the hooks up to date'),
+    );
+  }
+
+  // E1. The archive job (archive-after-merge) runs its workflow and script with a credential that may
+  // push to the default branch: once there, neither changes in a pull request, nor goes.
+  for (const path of ARCHIVE_JOB_FILES) {
+    const was = fingerprint(base, path);
+    if (was === null || was === fingerprint(head, path)) continue;
+    found.push(
+      `${path}: the archive job was ${existsSync(join(head, path)) ? 'changed' : 'removed'}. It runs with a credential that may push ` +
+        'to the default branch, so a pull request does not change it; the owner does, outside the guard. ' +
+        putBack(path, 'the archive job is changed only by the owner'),
     );
   }
 

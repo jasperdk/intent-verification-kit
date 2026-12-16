@@ -9,9 +9,10 @@ const SKIPPED = new Set(['.git', 'node_modules']);
  * What the workflow itself writes in the folder of the change being verified: a run,
  * its report, an approval or a review must not make the run they belong to stale. The
  * intent and the spec of the change are compared by their own hashes; `change.yaml`
- * is covered by the approval.
+ * is covered by the approval. The queue and refusal records (archive-after-merge) are
+ * the workflow's too.
  */
-const OWN_RECORDS = new Set(['change.yaml', 'verify.yaml', 'fidelity.md', 'loop.yaml', 'reviews']);
+const OWN_RECORDS = new Set(['change.yaml', 'verify.yaml', 'fidelity.md', 'loop.yaml', 'reviews', 'queued.yaml', 'refused.yaml']);
 
 /**
  * Every file a check command could read, as path and content hash, in the order the

@@ -1,4 +1,4 @@
-# `ivk archive <change> [--fresh] [--undo] [--json]`
+# `ivk archive <change> [--queue] [--fresh] [--undo] [--results <path> [--no-run]] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
 anything, it collects every reason it cannot go ahead:
@@ -127,6 +127,52 @@ With an `on:` map in `config.yaml`, both shapes hold `"events"`: the
 absent. An archive that publishes fires `archived` after the ledger line, the canonical
 files and the archived folder are written; `--undo` and an archive of an archived change
 fire nothing.
+
+## Queueing the archive: `--queue`
+
+The closing pull request of a change ends with `ivk archive <change> --queue`
+(archive-after-merge). It runs every check `archive` runs, with the same refusals and exit
+codes, reuses a passing run or runs the checks as `archive` does, and then writes only
+`ivk/changes/<change>/queued.yaml` ([its format](../file-formats.md#queuedyaml-and-refusedyaml)): no ledger line,
+canonical file, project README or archive folder. The change stays open, and
+`ivk status <change>` shows it queued. After the merge the
+[archive job](../ci.md#the-archive-job) archives it on the default branch.
+
+```
+$ ivk archive shift-handover --queue
+shift-handover: queued; verify run 2 passed earlier and no file has changed since, so no check was run again; ivk/changes/shift-handover/queued.yaml written, nothing published. The archive job archives it after the merge
+```
+
+Two things differ from `archive`:
+
+- **A missing acceptance alone does not refuse.** When the `accept` gate is closed with
+  `no acceptance`, `stale` or `answered fix`, and the owner could run `ivk accept` now (after a
+  `fix` answer that needs a passing run newer than it), the change is queued and the output
+  says the owner's acceptance is all that is missing; the job archives the change once the
+  acceptance is on the default branch. Every other `accept:` reason, such as
+  `answered revise-intent`, is refused.
+- **Every check must be a test selection.** The job answers checks from test reports and
+  starts no command, so a check that is no test selection is refused with exit `1`
+  (`<check>: is no test selection; …`). Rewrite it as a test, or archive in the pull request.
+
+It needs git: the record names the commit it was made at (`queued_on`), so every queuing
+changes the file and makes a commit of its own. A second `--queue` rewrites it. `--json` prints
+`{ "change", "archived": false, "queued": true, "run", "reused", "waiting" }`; `--queue` cannot be used
+with `--undo`, `--results` or `--no-run` (exit `2`).
+
+The guard judges a pull request that adds or changes a queue record as if it archived the
+change: on a copy of the base branch it asks the gates and writes what `archive` would
+write, and fails when the owner's decisions do not cover it.
+
+## Answered from test reports: `--results` and `--no-run`
+
+`--results <path>` answers each check that is a test selection from test reports (a JSON
+report, or a folder of them), as [`ivk verify --results`](verify.md) does. With `--no-run`
+no command is started: a check the reports do not answer is a refusal,
+`check not answered by the reports: <check>`, before anything runs. The archive job always
+passes both. A passing run that `archive` may reuse is still reused. When the only refusal
+is a missing acceptance the owner could record now, `--json` adds `"waiting": true` to the
+refusal. `--no-run` without `--results` is wrong usage (exit `2`).
 
 ## Contexts
 
