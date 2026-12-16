@@ -33,13 +33,14 @@ Serves: A Codex settings file in a subfolder is guarded too
 In a project that chooses Codex, the tool-call hook of every harness the project chooses SHALL
 refuse a change that turns hooks off in the `.codex/config.toml` of any folder in the project,
 and adding or changing a `.codex/hooks.json` or a `.codex/ivk-hook.mjs` below the project folder,
-as it refuses weakening the project's own; edits that leave hooks on SHALL pass. The guard SHALL
-read every such file in the tree and report the same.
+as it refuses weakening the project's own. An edit by a patch or a file edit that leaves hooks on
+SHALL pass; a shell command that writes any of these files SHALL be refused, as one that writes
+the project's own is. The guard SHALL read every such file in the tree and report the same.
 
 #### Scenario: Edits through a tool call
 - GIVEN a project that chooses Claude Code and Codex, with both harnesses' hooks installed
-- WHEN a Codex agent (by a patch and by a shell command) and a Claude Code agent (by a file edit and by a shell command) each write a subfolder's `.codex/config.toml` that turns hooks off, add a subfolder's `.codex/hooks.json`, add a subfolder's `.codex/ivk-hook.mjs`, and set only a model in a subfolder's `.codex/config.toml`
-- THEN each of the first three is refused naming Intent Verification Kit's hooks, and the last passes
+- WHEN a Codex agent (by a patch and by a shell command) and a Claude Code agent (by a file edit and by a shell command) each write a subfolder's `.codex/config.toml` that turns hooks off, add a subfolder's `.codex/hooks.json`, and add a subfolder's `.codex/ivk-hook.mjs`; and a Codex agent by a patch, a Claude Code agent by a file edit, and each by a shell command set only a model in a subfolder's `.codex/config.toml`
+- THEN each write that turns hooks off or adds a hooks file or launcher is refused naming Intent Verification Kit's hooks; setting only a model passes by a patch and by a file edit, and is refused by a shell command, as a shell command writing the project's own `.codex/config.toml` is
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a Codex settings file in a subfolder is guarded as the root's"`
 
 #### Scenario: The guard
