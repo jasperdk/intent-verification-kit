@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-corrects: ["inherited-rules"]
-approvals: []
+corrects: [ "inherited-rules" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T11:10:30.572Z, digest: 7a774d447dcb67abeb2a46c9901641a37fede525ea7ff51be3d800ce9ee8d38a, base: ac99a00e8596802077080b1671f5c4410d153ff43838f96eb8d83d095bd9ae70, bound: { 'change-authoring: Outcome "A rule set starts from a rule-set template"': null, 'intent-format: Outcome "An item with no text or a placeholder name is refused"': null, 'ivk: Outcome "Wrong usage exits 2 for every command"': null } } ]
