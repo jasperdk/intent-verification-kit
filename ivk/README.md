@@ -80,6 +80,4 @@ None yet.
 
 ## Decisions
 
-- [A Codex config the reader cannot read counts as off](decisions/a-codex-config-the-reader-cannot-read-counts-as-off.md) (project): the reader tokenizes the TOML forms Codex accepts for keys, headers, strings and inline tables, and reads anything else as off, also a valid text that leaves hooks on.
-- [The Codex entry finds the project itself and fails closed](decisions/the-codex-entry-finds-the-project-itself-and-fails-closed.md) (project): each Codex entry walks up from the folder Codex runs it in to the nearest folder that holds `ivk/` and `.codex/hooks.json`, hands it to the hook in `IVK_PROJECT_DIR`, and runs the launcher (or the…
 - [The project README is derived, never a source](decisions/the-project-readme-is-derived-never-a-source.md) (project): `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
