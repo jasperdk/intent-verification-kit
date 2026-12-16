@@ -20,7 +20,8 @@ const BEFORE = [
   "block --item --lift --reason",
   "ledger --check --json",
   "decisions --all --change --context --json",
-  "archive --fresh --json --undo",
+  // archive-after-merge adds --queue, --results and --no-run to archive (its approved intent and design ask for them).
+  "archive --fresh --json --no-run --queue --results --undo",
   "guard --head",
   "hook",
   "hooks",

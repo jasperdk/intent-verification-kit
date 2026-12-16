@@ -8,7 +8,8 @@ const repo = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}
 const words = (text: string) => text.replace(/\s+/g, ' ');
 const instructions = (artefact: string) => words(runInstructions({ cwd: project(), artefact }).stdout);
 
-const CLOSING = 'The closing pull request of a change ends with "ivk archive <change>"';
+// archive-after-merge: the closing pull request queues the archive; archiving in it stays for a project without the job.
+const CLOSING = 'The closing pull request of a change ends with "ivk archive <change> --queue"';
 const EXCEPTIONS = ['an acceptance is asked', 'the intent gate is closed'];
 
 test('instructions loop says the closing pull request ends with its archive, and names the exceptions', () => {

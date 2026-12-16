@@ -8,7 +8,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { UsageError } from '../project.js';
 import { readJunit } from './junit.js';
 import type { CheckResult, SelectionReport } from './run.js';
-import { type ReportFormat, type Selection, selects } from './selection.js';
+import { placeWith, type ReportFormat, type Selection, selects, type TestRunner } from './selection.js';
 import { agentNext } from '../hints.js';
 
 export interface ReportedTest {
@@ -261,3 +261,32 @@ export function failedTests(reports: Reports): string[] {
     ...reports.files.filter((f) => f.loadError !== undefined).map(loadLine),
   ];
 }
+
+/**
+ * Answer every test selection from the test reports, as `verify --results` does, with the
+ * number of selected tests that ran. Any other command is run by `run` (`archive --results`);
+ * without it (`archive --results --no-run`) it fails unrun. The reports are read once, here.
+ */
+export function reportAnswerer(
+  root: string,
+  resultsPath: string,
+  runners: readonly TestRunner[],
+  run?: (command: string) => CheckResult,
+): (command: string) => CheckResult {
+  const reports = readReports(root, resultsPath, [...new Set(runners.map((r) => r.reportFormat))]);
+  return (command) => {
+    const { placement, runner } = placeWith(command, runners);
+    if (placement.kind !== 'selection' || runner === undefined) {
+      if (run !== undefined && placement.kind === 'other') return { ...run(command), command, tests: null };
+      return { command, status: 'failed', exitCode: null, durationMs: 0, tail: `${NOT_ANSWERED}: it was not run`, tests: null };
+    }
+    const result = answerSelection(command, placement, reports, runner.reportFormat);
+    const ran = reports.tests.filter(
+      (t) => (t.format ?? 'json') === runner.reportFormat && (t.status === 'passed' || t.status === 'failed') && selects(placement, t.file, t.name),
+    ).length;
+    return { ...result, tests: ran };
+  };
+}
+
+/** The start of the refusal for a check the reports cannot answer. */
+export const NOT_ANSWERED = 'check not answered by the reports';

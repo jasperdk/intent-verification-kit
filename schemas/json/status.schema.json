@@ -533,6 +533,50 @@
             }
           ]
         },
+        "queue": {
+          "description": "Queued for the archive job (archive-after-merge): the refusal the job recorded for the commit that queued it now, if any; null when not queued.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "queued",
+                "refusal"
+              ],
+              "properties": {
+                "queued": {
+                  "const": true
+                },
+                "refusal": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "queued_at",
+                        "reason"
+                      ],
+                      "properties": {
+                        "queued_at": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
         "next": {
           "$ref": "#/$defs/next"
         }

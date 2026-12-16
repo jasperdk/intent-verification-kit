@@ -62,7 +62,8 @@ test('no command, option or question is added', () => {
     'ledger: --check --json',
     // decision-records adds decisions (a command its approved intent asks for).
     'decisions: --all --change --context --json',
-    'archive: --fresh --json --undo',
+    // archive-after-merge adds --queue, --results and --no-run to archive (its approved intent and design ask for them).
+    'archive: --fresh --json --no-run --queue --results --undo',
     'guard: --head',
     'hook: ',
     'hooks: ',
