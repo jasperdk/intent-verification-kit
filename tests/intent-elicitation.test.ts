@@ -48,7 +48,7 @@ describe('capability guidance', () => {
 
   test('intent-elicitation: existing and new capabilities are chosen', async () => {
     const root = project(flat('reports'));
-    const terminal = fakeTerminal(['reports', 'yes', '', '', '', '', '', '']);
+    const terminal = fakeTerminal(['reports', 'yes', '', '', '', '', '', '', '']);
     const r = await runNewGuided({ cwd: root, id: 'monthly', now: NOW, terminal });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(terminal.output()).toContain('"monthly"');
@@ -104,6 +104,18 @@ describe('probing', () => {
     expect(r.exitCode, r.stderr).toBe(0);
     expect(terminal.output()).toContain(PROBE().afterMerge);
     expect(intentOf(root, 'x', 'reports')).toContain('fewer support tickets\n\nThe help page answers the top question.');
+
+    // Only an outcome whose answers name nothing but such a result is challenged: a checkable result beside it is enough.
+    for (const said of [
+      ['The help page shows the answer to the top question. Fewer tickets follow.', '', ''],
+      ['fewer support tickets', '', 'The help page shows the answer to the top question.', ''],
+    ]) {
+      const mixed = project();
+      const asked = fakeTerminal(['', '', 'Less support', ...said, '', '', '', '']);
+      const m = await runNewGuided({ cwd: mixed, id: 'x', capabilities: ['reports'], risk: 'low', now: NOW, terminal: asked });
+      expect(m.exitCode, m.stderr).toBe(0);
+      expect(asked.output(), said.join(' / ')).not.toContain(PROBE().afterMerge);
+    }
   });
 
   test('intent-elicitation: probing continues until nothing is added', async () => {
@@ -164,6 +176,14 @@ describe('probing', () => {
       expect(count(out, PROBE().refuse), risk).toBe(expected[risk]);
       expect(intentOf(root, 'x', 'reports')).toContain('Within one day.');
     }
+
+    // At standard the refusal is asked once per change, also when Out of Scope is left empty.
+    const root = project();
+    const terminal = fakeTerminal(['', '', '', '', '', 'Sending to customers.', '', '']);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], risk: 'standard', now: NOW, terminal });
+    expect(r.exitCode, r.stderr).toBe(0);
+    expect(count(terminal.output(), PROBE().refuse)).toBe(1);
+    expect(intentOf(root, 'x', 'reports')).toMatch(/## Out of Scope\n\nSending to customers\.\n/);
   });
 });
 

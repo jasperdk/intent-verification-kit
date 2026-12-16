@@ -445,8 +445,8 @@ describe('the built binary', () => {
   }, 30_000);
 });
 
-/** One empty answer per element: no outcome or constraint is named. */
-const ALL_EMPTY = ['', '', '', '', '', ''];
+/** One empty answer per element, so no outcome or constraint is named, and one for what the person would refuse, asked at standard risk under Out of Scope (intent-elicitation). */
+const ALL_EMPTY = ['', '', '', '', '', '', ''];
 
 describe('guided', () => {
   test('guided: an invalid capability name is asked again', async () => {

@@ -4,9 +4,9 @@ import { DEFAULT_POLICY, type RiskPolicy } from './risk-policy.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
 import { intentTemplate } from './templates.js';
-import { DONE_ANSWER, firstVague, namesAfterMerge, PROBE, vagueProbe } from './probes.js';
+import { DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, vagueProbe } from './probes.js';
 
-export { AFTER_MERGE_WORDS, DONE_ANSWER, firstVague, namesAfterMerge, PROBE, VAGUE_WORDS, vagueProbe } from './probes.js';
+export { AFTER_MERGE_WORDS, DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, VAGUE_WORDS, vagueProbe } from './probes.js';
 
 /**
  * The guided dialogue: fixed questions that lead a person through an intent, one
@@ -155,20 +155,17 @@ async function probe(terminal: Terminal, answers: string[], fixed: string[]): Pr
 }
 
 /**
- * The fixed probes of a step at a risk (intent-elicitation, "Depth follows the risk"): an
- * outcome that names a result seen only after the merge is challenged at every risk; at
- * `standard` each outcome is asked its counter-case and Out of Scope once what the person
- * would refuse; at `high` every outcome and constraint is asked both.
+ * The fixed probes of an outcome or constraint at a risk (intent-elicitation, "Depth follows
+ * the risk"): an outcome whose answers name only results seen after the merge is challenged
+ * at every risk; at `standard` each outcome is asked its counter-case; at `high` every outcome
+ * and constraint is asked its counter-case and what the person would refuse. The refusal at
+ * `standard`, once per change, is asked at Out of Scope by `askIntent`.
  */
-function fixedProbes(step: GuideStep, risk: Risk, answers: readonly string[]): string[] {
+function fixedProbes(step: ItemsStep, risk: Risk, answers: readonly string[]): string[] {
   const out: string[] = [];
-  if (step.kind === 'items') {
-    if (step.item === 'Outcome' && namesAfterMerge(answers)) out.push(PROBE.afterMerge);
-    if (risk === 'high' || (risk === 'standard' && step.item === 'Outcome')) out.push(PROBE.counterCase);
-    if (risk === 'high') out.push(PROBE.refuse);
-  } else if (risk === 'standard' && step.element === 'Out of Scope') {
-    out.push(PROBE.refuse);
-  }
+  if (step.item === 'Outcome' && namesOnlyAfterMerge(answers)) out.push(PROBE.afterMerge);
+  if (risk === 'high' || (risk === 'standard' && step.item === 'Outcome')) out.push(PROBE.counterCase);
+  if (risk === 'high') out.push(PROBE.refuse);
   return out;
 }
 
@@ -227,7 +224,12 @@ export async function askIntent(
         const got: string[] = [];
         answers[step.element] = got;
         await askWithFollowUps(terminal, step.question, step.followUps, got);
-        if (got[0] !== '') await probe(terminal, got, fixedProbes(step, risk, got));
+        // At standard what the person would refuse is asked once per change, here, answered or not.
+        if (risk === 'standard' && step.element === 'Out of Scope') {
+          const refused = await askAnswer(terminal, PROBE.refuse);
+          if (refused !== '') got.push(refused);
+        }
+        if (got.some((answer) => answer !== '')) await probe(terminal, got, []);
         continue;
       }
       const items: ItemAnswers[] = [];

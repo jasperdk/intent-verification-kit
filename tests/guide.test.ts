@@ -16,8 +16,8 @@ import { createTerminal } from '../src/prompt.js';
 import { intentTemplate } from '../src/templates.js';
 import { fakeTerminal } from './helpers/cli.js';
 
-/** One empty answer per element: no outcome or constraint is named. */
-const ALL_EMPTY = ['', '', '', '', '', ''];
+/** One empty answer per element, so no outcome or constraint is named, and one for what the person would refuse, asked at standard risk under Out of Scope (intent-elicitation). */
+const ALL_EMPTY = ['', '', '', '', '', '', ''];
 
 const body = (text: string, name: string) => section(parseIntentFile(text).doc, name)?.body.trim();
 
@@ -76,6 +76,7 @@ describe('Outcomes and constraints one by one', () => {
       'Offline', 'Works offline.', '', 'Data leaves the machine.', '', // constraint 1
       '', // no more constraints
       '', // Out of Scope
+      '', // what the person would refuse, asked once at standard risk (intent-elicitation)
       '', // Ethical Considerations
     ]);
     const answers = await askIntent(terminal, 'standard');

@@ -52,5 +52,15 @@ export function firstVague(answers: readonly string[], probed: ReadonlySet<strin
   return undefined;
 }
 
-/** Whether an answer names a result that only shows after the merge. */
-export const namesAfterMerge = (answers: readonly string[]) => answers.some((answer) => AFTER_MERGE_PATTERNS.some((p) => p.test(answer)));
+/**
+ * Whether an outcome's answers name only results that show after the merge: every sentence of
+ * them holds a word of `AFTER_MERGE_WORDS`. A sentence without one, such as a checkable result
+ * beside "fewer tickets", is enough not to be challenged.
+ */
+export function namesOnlyAfterMerge(answers: readonly string[]): boolean {
+  const sentences = answers
+    .flatMap((answer) => answer.split(/(?<=[.!?;])\s+|\n+/))
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence !== '');
+  return sentences.length > 0 && sentences.every((sentence) => AFTER_MERGE_PATTERNS.some((p) => p.test(sentence)));
+}

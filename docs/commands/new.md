@@ -106,9 +106,10 @@ over the network.
      `robust`, `many`, `soon` and others) gets `"<word>": what would someone measure
      or see that shows it, and how much is enough?`, the reply's own vague words
      included;
-   - an outcome that names a result seen only after the merge (from a fixed list:
-     `adoption`, `fewer`, `tickets`, `incidents`, `over time` and others) is
-     challenged to say what a check or a person could see in the closing pull request;
+   - an outcome whose answers name only results seen after the merge (every sentence
+     holds a word of a fixed list: `adoption`, `fewer`, `tickets`, `incidents`,
+     `over time` and others) is challenged to say what a check or a person could see in
+     the closing pull request; a sentence with a checkable result beside it is enough;
    - the counter-case ("When should this not happen, or not hold?") and what you would
      refuse ("What would you refuse, even if someone asked for it?"), as the risk
      requires.
@@ -118,7 +119,7 @@ over the network.
    | Risk | Counter-case | What you would refuse |
    |---|---|---|
    | `low` | never | never |
-   | `standard` | each outcome | once, under Out of Scope |
+   | `standard` | each outcome | once, under Out of Scope, answered or not |
    | `high` | each outcome and constraint | each outcome and constraint |
 
    Vague words and after-the-merge results are probed at every risk. A probe never

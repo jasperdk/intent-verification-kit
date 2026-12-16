@@ -256,7 +256,9 @@ async function askCapabilities(terminal: Terminal, root: string, id: string): Pr
   const added = await askValid(terminal, question, (answer) => {
     const name = answer.trim();
     if (name === '') return '';
-    if (proposal !== null && name.toLowerCase() === 'yes') return proposal;
+    if (name.toLowerCase() === 'yes') {
+      return proposal !== null ? proposal : { invalid: 'No name is proposed here: give the new capability\'s name, or leave it empty for none.' };
+    }
     return validCapability(name);
   });
   if (added === null) return null;
