@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { guard } from '../../src/guard/guard.js';
 import { cli } from '../helpers/cli.js';
-import { claudeShell, EXTENSION, fresh, keep, PI_ONLY, read, SETTINGS, write } from './helpers.js';
+import { approvedProject, claudeShell, EXTENSION, fresh, keep, normalisedOff, piAdapter, PI_ONLY, read, SETTINGS, write } from './helpers.js';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -89,4 +89,25 @@ test('the guard reports a removed or turned-off extension', () => {
   expect(guard({ base, head, allowOwnerStep: false }).violations.join('\n')).not.toMatch(/\bpi (pre-tool-use|stop)\b/);
   writeFileSync(join(head, SETTINGS), '{ "extensions": ["-extensions/ivk.js"] }\n');
   expect(guard({ base, head, allowOwnerStep: false }).violations.join('\n')).toMatch(/pi pre-tool-use|pi stop/);
+});
+
+test('an entry Pi normalises is refused, reported and fails the guard', async () => {
+  const agent = approvedProject();
+  const pi = await piAdapter();
+  for (const entry of normalisedOff(agent)) {
+    const content = `${JSON.stringify({ extensions: [entry] })}\n`;
+    const r = pi.check({ toolName: 'write', input: { path: SETTINGS, content }, cwd: agent, root: agent }, agent);
+    expect(r ?? 'let through', entry).toMatch(/pi pre-tool-use|pi stop/);
+  }
+  const head = fresh({}, PI_ONLY);
+  cli(head, ['hooks', 'install']);
+  const base = keep(realpathSync(mkdtempSync(join(tmpdir(), 'pi-base-'))));
+  cpSync(head, base, { recursive: true });
+  for (const entry of normalisedOff(head)) {
+    writeFileSync(join(head, SETTINGS), `${JSON.stringify({ extensions: [entry] })}\n`);
+    const status = cli(head, ['hooks', 'status']).stdout;
+    expect(status, entry).toMatch(/^pi pre-tool-use\s+disabled\b/m);
+    expect(status, entry).toMatch(/^pi stop\s+disabled\b/m);
+    expect(guard({ base, head, allowOwnerStep: false }).violations.join('\n'), entry).toMatch(/pi pre-tool-use|pi stop/);
+  }
 });
