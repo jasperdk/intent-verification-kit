@@ -1,0 +1,159 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 6c7e3a750ee8eda9990c9bcf00edb22e512880f5
+    clean: true
+    at: 2026-12-16T13:20:02.588Z
+    by: verify
+    intent: 7d6e3fe795c10a08667c0b9cf738643c10ad2e7682d569bb34f827f45e356d81
+    spec: 625603ce1f6a47ee376db7fa5c0b34ec6dd189c6262103cbc55234ebff590f2e
+    checks: 11
+    passed: 0
+    failed: 11
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          project rule-set template"'
+        status: failed
+        exit_code: 1
+        duration_ms: 801
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          context rule-set template"'
+        status: failed
+        exit_code: 1
+        duration_ms: 798
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          rule-set interview"'
+        status: failed
+        exit_code: 1
+        duration_ms: 700
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          rule-set start documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 676
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          placeholder outcome"'
+        status: failed
+        exit_code: 1
+        duration_ms: 799
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: empty
+          constraint"'
+        status: failed
+        exit_code: 1
+        duration_ms: 780
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes:
+          canonical empty item warns"'
+        status: failed
+        exit_code: 1
+        duration_ms: 774
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop
+          typo exits 2"'
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser
+          errors exit 2"'
+        status: failed
+        exit_code: 1
+        duration_ms: 765
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json
+          help version"'
+        status: failed
+        exit_code: 1
+        duration_ms: 792
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage
+          exit documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 664
+        tests: 1
+    items:
+      - capability: change-authoring
+        kind: scenario
+        criterion: New writes a rule-set template for a rule set
+        name: The project rule set
+        class: new
+        hash: 2d1122b54b5e1a0806e27ebaeeebb69b34d3e4ec1e918d8cc928a4b7f28d68a8
+        red: true
+      - capability: change-authoring
+        kind: scenario
+        criterion: New writes a rule-set template for a rule set
+        name: A context's rule set
+        class: new
+        hash: b98a2325273fba5a2fdd8e3eca0b3c0592cb87d8cd8c8f6246f6d9ff405b74c8
+        red: true
+      - capability: change-authoring
+        kind: scenario
+        criterion: New writes a rule-set template for a rule set
+        name: The interview asks only what a rule set has
+        class: new
+        hash: 5ae46c61408f1d7f0772a2ad6e47e9c58fed0fcd3267c7740fc93ebdf4228ddc
+        red: true
+      - capability: change-authoring
+        kind: scenario
+        criterion: New writes a rule-set template for a rule set
+        name: The documentation names the command
+        class: new
+        hash: fc643aba86eea3b4f7a8435273388100ab520897bc9ef740f3ae5d884d73146b
+        red: true
+      - capability: intent-format
+        kind: scenario
+        criterion: An empty or placeholder item is an error in a change
+        name: A template outcome left unfilled
+        class: new
+        hash: 6c09207c0a441540c39c8325f343019e36ce18ca8b673950447aa09480cd9996
+        red: true
+      - capability: intent-format
+        kind: scenario
+        criterion: An empty or placeholder item is an error in a change
+        name: A named constraint with no text
+        class: new
+        hash: 2e5f5d0a871fbdea0211d4695931162054d7f78d3c0828db46bdcb647d3656b7
+        red: true
+      - capability: intent-format
+        kind: scenario
+        criterion: An empty or placeholder item is an error in a change
+        name: A canonical file is warned, not failed
+        class: new
+        hash: 1d75fc7e5a2881742558186cdb62ca6cd89bcf265fd67cb472fc09e4b76c7d71
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: Every usage error exits 2
+        name: A typo in loop is not keep working
+        class: new
+        hash: e457995f4a7d406df0b5aeb5b0484728087f055d01e6de04f40f0924f277482c
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: Every usage error exits 2
+        name: Each kind of parser error
+        class: new
+        hash: 8e7e07ae23e36983b6a6129d67bfed483a72e8fd6d12819fafeffc3a5cbaac3e
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: Every usage error exits 2
+        name: JSON, help and version
+        class: new
+        hash: 3ad2824aba5eb7f5d89eb461be950673dba1437c18147a703cf198046c3b9a64
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: Every usage error exits 2
+        name: The documentation says so
+        class: new
+        hash: d1a7766cafb9b7dad0fdf1a85bf97e06cb187ec21a9e406b5789a825e02e6109
+        red: true
