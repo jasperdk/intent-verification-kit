@@ -10,7 +10,7 @@ import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
 import { Refusal } from './approvals.js';
-import { acceptanceBinding, type Binding, bindingOf, changedSinceAcceptance, hasDelta, movedSinceApproval } from './binding.js';
+import { acceptanceBinding, type Binding, bindingOf, changedSinceAcceptance, earlierRowBinding, hasDelta, movedSinceApproval } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { type CarriedEdit, carriedSince } from './carried.js';
 import { changeHashes, type Hashes } from './hashes.js';
@@ -135,7 +135,8 @@ export function reviewNeeded(change: Change, risk: Risk = effectiveRisk(change))
  */
 export function changedSinceDecision(change: Change, decision: Decision2): string[] | null {
   if (decision.bound === undefined) return null;
-  return changedSinceAcceptance(decision.bound, acceptanceBinding(change, reviewRows(change)));
+  const rows = reviewRows(change);
+  return changedSinceAcceptance(decision.bound, acceptanceBinding(change, rows), earlierRowBinding(change, rows));
 }
 
 /**

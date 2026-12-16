@@ -192,8 +192,9 @@ export function cliCall(words: string[]): { command: string; args: string[] } | 
 
 /** A runner's options that take a separate value (guard-gaps). */
 const WITH_VALUE = ['-p', '--package', '-c', '--call', '--filter', '-C', '--dir', '--prefix', '-w', '--workspace'];
-/** A runner's own word before the program. */
+/** A runner's own word before the program. `npx` and `bunx` have none: a program there may be called `exec` (runner-and-scenario-gaps). */
 const RUNNER_WORDS = ['exec', 'dlx', 'x'];
+const WITHOUT_WORD = ['npx', 'bunx'];
 
 interface RunnerLine {
   /** The runner's program name, its own word, and whether it takes a package there. */
@@ -224,7 +225,7 @@ function runnerLine(w: string[]): RunnerLine | null {
   };
   options();
   let word = '';
-  if (RUNNER_WORDS.includes(w[i] ?? '')) {
+  if (!WITHOUT_WORD.includes(runner) && RUNNER_WORDS.includes(w[i] ?? '')) {
     word = w[i];
     i++;
     options();
@@ -248,6 +249,12 @@ function isAddress(word: string): boolean {
 
 const namesCli = (word: string) => PROGRAMS.includes(basename(word.replace(/\\/g, '/')).replace(/(?<=.)@.*$/, '').replace(/\.js$/, ''));
 
+/** The CLI's command at the start of `words`, after an end-of-options marker if one stands there (runner-and-scenario-gaps). */
+function commandAt(words: string[]): { command: string; args: string[] } | null {
+  const w = words[0] === '--' ? words.slice(1) : words;
+  return w.length > 0 && COMMANDS.includes(w[0]) ? { command: w[0], args: w.slice(1) } : null;
+}
+
 /** The CLI's command through a package runner, read as the runner reads its line (guard-gaps). */
 function runnerCall(w: string[]): { command: string; args: string[] } | null {
   const line = runnerLine(w);
@@ -256,14 +263,18 @@ function runnerCall(w: string[]): { command: string; args: string[] } | null {
   // A package given by an address: only the first word after it, or after the CLI's name, is the command.
   if (line.takesPackage && isAddress(program)) {
     const words = after.length > 0 && namesCli(after[0]) ? after.slice(1) : after;
-    return words.length > 0 && COMMANDS.includes(words[0]) ? { command: words[0], args: words.slice(1) } : null;
+    return commandAt(words);
   }
   // A package given by an address with `-p` or `--package`: the first word after the program is the
   // command, whatever the program is called (guard-low-points).
-  if (line.packages.some(isAddress) && after.length > 0 && COMMANDS.includes(after[0])) return { command: after[0], args: after.slice(1) };
+  if (line.packages.some(isAddress)) {
+    const call = commandAt(after);
+    if (call !== null) return call;
+  }
   // The CLI's name later on the line, after options this reading does not know, followed by one of its commands.
   for (let i = 0; i + 1 < line.rest.length; i++) {
-    if (namesCli(line.rest[i]) && COMMANDS.includes(line.rest[i + 1])) return { command: line.rest[i + 1], args: line.rest.slice(i + 2) };
+    const call = namesCli(line.rest[i]) ? commandAt(line.rest.slice(i + 1)) : null;
+    if (call !== null) return call;
   }
   return null;
 }

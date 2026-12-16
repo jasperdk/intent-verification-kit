@@ -88,7 +88,10 @@ asks nobody again, although the checks have to pass on the new merged text befor
 publishes. When some of it changed, the `accept` gate closes with `stale: <what changed>`, for
 instance `stale: the change's own files changed` or
 `stale: unchecked row handover: Constraint "The note is plain text" is new`. A row that got a
-check ends nothing. An acceptance recorded before `bound:` existed is tied to the merged intent
+check ends nothing. An unchecked scenario's row is its own text and the statement of the
+criterion it is under: an edit of another scenario of that criterion ends nothing, unless the
+change names the criterion or the edit is in its own files. An acceptance recorded before
+that narrowing is compared on the whole criterion, as it was. An acceptance recorded before `bound:` existed is tied to the merged intent
 and spec as a whole, and reads `stale`. See
 [How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
 
