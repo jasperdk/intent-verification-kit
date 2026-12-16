@@ -1,0 +1,153 @@
+- id: O1
+  kind: outcome
+  name: The zones of a project are read and checked
+  state: active
+- id: O2
+  kind: outcome
+  name: A pull request that touches a zone needs a change at high risk
+  state: active
+- id: O3
+  kind: outcome
+  name: The zones cannot be shrunk unnoticed
+  state: active
+- id: O4
+  kind: outcome
+  name: This repository's zones cover its enforcement
+  state: active
+- id: O5
+  kind: outcome
+  name: The README documents the zones
+  state: active
+- id: O6
+  kind: outcome
+  name: A project can require an intent for all its work
+  state: active
+  since: intent-coverage
+- id: O7
+  kind: outcome
+  name: What covers is settled
+  state: active
+  since: intent-coverage
+- id: O8
+  kind: outcome
+  name: Exempt paths are named by the project
+  state: active
+  since: intent-coverage
+- id: O9
+  kind: outcome
+  name: Only the owner switches the rule off or widens it
+  state: active
+  since: intent-coverage
+- id: O10
+  kind: outcome
+  name: The documentation describes the coverage rule
+  state: active
+  since: intent-coverage
+- id: C1
+  kind: constraint
+  name: A project without zones behaves as before
+  state: active
+- id: C2
+  kind: constraint
+  name: Nothing changes outside the zones
+  state: active
+- id: C3
+  kind: constraint
+  name: Zones are decided by paths only
+  state: active
+- id: C4
+  kind: constraint
+  name: Never an agent-settable bypass
+  state: active
+- id: C5
+  kind: constraint
+  name: Existing records stay valid
+  state: active
+- id: C6
+  kind: constraint
+  name: No new runtime dependency
+  state: active
+- id: C7
+  kind: constraint
+  name: Off unless the owner switches it on
+  state: active
+  since: intent-coverage
+- id: R1
+  kind: criterion
+  name: force_high is a list of path patterns
+  state: active
+- id: R2
+  kind: criterion
+  name: validate reports a broken or empty zone
+  state: active
+- id: R3
+  kind: criterion
+  name: A zone path needs a covering change
+  state: active
+- id: R4
+  kind: criterion
+  name: Shrinking the zones is a finding
+  state: active
+- id: R5
+  kind: criterion
+  name: This repository's zones are its enforcement
+  state: active
+- id: R6
+  kind: criterion
+  name: The README documents the zones as the Autonomy Boundary
+  state: active
+- id: R7
+  kind: criterion
+  name: Without zones nothing changes
+  state: superseded
+  ended_by: intent-coverage
+  successor: R8
+  text: |-
+    Serves: A project without zones behaves as before, Nothing changes outside the zones, Existing records stay valid
+    With no `force_high`, an empty one, or a pull request that touches no zone path, the
+    guard and `validate` SHALL report exactly what they reported before, and a change
+    archived before the zones existed SHALL never be reported for the paths it touched.
+
+    #### Scenario: No zones
+    - GIVEN projects with no `force_high`, with `force_high:` empty and with `[]`, and a pull request that changes source files
+    - WHEN the guard and `validate` run
+    - THEN neither reports anything new
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"`
+    - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"`
+
+    #### Scenario: Outside the zones
+    - GIVEN a project with zones and a pull request that touches only other files
+    - WHEN the guard compares base and head
+    - THEN there is no finding
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"`
+
+    #### Scenario: Archived before the zones
+    - GIVEN a change at `standard` risk archived with files in what is now a zone, and a later pull request that adds that zone
+    - WHEN the guard compares base and head
+    - THEN the archived change is not reported
+    - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"`
+- id: R8
+  kind: criterion
+  name: Without zones nothing changes
+  state: active
+  since: intent-coverage
+- id: R9
+  kind: criterion
+  name: The coverage rule is read and checked
+  state: active
+  since: intent-coverage
+- id: R10
+  kind: criterion
+  name: A covered path needs a covering change
+  state: active
+  since: intent-coverage
+- id: R11
+  kind: criterion
+  name: Only the owner weakens the coverage rule
+  state: active
+  since: intent-coverage
+- id: R12
+  kind: criterion
+  name: The coverage rule is documented
+  state: active
+  since: intent-coverage

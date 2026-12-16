@@ -108,7 +108,7 @@ The guard SHALL fail, with or without the label, when a pull request adds a path
 
 ### Criterion: An archive's ledger line is worked out again
 Serves: The ledger line matches the archive, Honest work passes as before
-For every change a pull request archives, the guard SHALL work out the facts of its ledger line from the archived files and the base branch, with the code `archive` uses, and SHALL fail, with or without the label, when the line has another value for one or lacks one. Facts that only the agent's machine knows, the link to the line before, and keys the guard does not know SHALL be left alone.
+For every change a pull request archives, the guard SHALL work out the facts of its ledger line from the archived files and the base branch, the base branch's ledger included, with the code `archive` uses, and SHALL fail, with or without the label, when the line has another value for one or lacks one. Facts that only the agent's machine knows, the link to the line before, and keys the guard does not know SHALL be left alone.
 
 #### Scenario: One fact altered at a time
 - GIVEN an approved change that was archived
@@ -135,6 +135,12 @@ For every change a pull request archives, the guard SHALL work out the facts of 
 - THEN it reports nothing
 - BASELINE: an honest archive passed before and must go on passing
 - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "every honest archive passes"`
+
+#### Scenario: A correction with decisions
+- GIVEN an approved change that corrects an archived change and records decisions in its design, archived as `archive` archives it
+- WHEN the guard judges the pull request
+- THEN it reports nothing: it works out the same decisions the line holds, because the change it corrects is on the base branch's ledger
+- CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "a correction with decisions is worked out with the base ledger"`
 
 ### Criterion: The loop record is compared when its change is archived
 Serves: An archived loop record is complete

@@ -26,7 +26,7 @@ A pull request that deletes an open change holding the owner's approval gets a f
 The guard fails when a pull request adds a path that differs from a protected one only in capital letters or how an accent is stored: Macs and Windows may take the two for one. *My call (recommended):* protected paths only.
 
 ### Outcome: The ledger line matches the archive
-When a pull request archives a change, the guard works out the facts from its files, such as risk, counts and acceptance, and fails when the ledger line differs.
+When a pull request archives a change, the guard works out the facts from its files and from the base branch, ledger included, such as risk, counts, acceptance and decisions, and fails when the ledger line differs. A change that corrects an archived one and records decisions passes when its line holds what its archive gives.
 
 ### Outcome: An archived loop record is complete
 The guard fails when a pull request archives a change and an event in its loop record on the base branch is gone or altered.

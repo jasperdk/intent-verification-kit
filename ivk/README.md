@@ -38,7 +38,7 @@ None yet.
 - [governed-workflow](intents/governed-workflow/intent.md): The earlier workflow, the one for changes whose `change.yaml` has no `flow: 2`, asked a person for five approvals and a fidelity review.
 - [guard-coverage](intents/guard-coverage/intent.md): The guard in CI and the hook on the agent's machine protect the owner's decisions.
 - [guard-hardening](intents/guard-hardening/intent.md): Intent Verification Kit's rules hold where something checks them: a hook that sees an agent's tool calls, and a guard in CI that compares a pull request with its base branch.
-- [guided-intent](intents/guided-intent/intent.md): `openintend new` writes an intent template full of comments and leaves the person to fill it in alone.
+- [guided-intent](intents/guided-intent/intent.md): What the person did not think through becomes the agent's guess.
 - [harness-choice](intents/harness-choice/intent.md): The package ships one adapter, and `hooks install`, `hooks status`, `skills install` and `init` act for every adapter it ships.
 - [inherited-rules](intents/inherited-rules/intent.md): A rule that holds for the whole project has no place to be written once.
 - [intent-budget](intents/intent-budget/intent.md): The owner controls a change by reading its intent before approving it, so every extra word costs them time, and nothing tells the agent writing it when there are too many.
@@ -67,6 +67,7 @@ None yet.
 - [red-before-green](intents/red-before-green/intent.md): A check counts today when it exits `0`, and nothing shows that it could ever have failed.
 - [red-reasons](intents/red-reasons/intent.md): The `red-before-green` capability makes a new item's checks be seen failing before the code exists, and counts any check that ended `failed` as red.
 - [replay](intents/replay/intent.md): Since `red-before-green`, a new item counts as seen red when a red run in `verify.yaml` records its checks failing.
+- [review-check](intents/review-check/intent.md): The rule that a pull request merges only once the latest review verdict on it says approved at its head commit is written down, but nothing checks it.
 - [risk-policy](intents/risk-policy/intent.md): A change's risk class decides two things: which intent sections `validate` requires, and whether a person is asked to accept the result.
 - [risk-zones](intents/risk-zones/intent.md): The risk class of a change is chosen when the change is started, and nothing checks it against what the change then touches.
 - [scenario-classes](intents/scenario-classes/intent.md): A spec holds scenarios and constraint checks, and `openintend verify` treats them all alike: each has a command, and the command has to exit `0`.
@@ -80,4 +81,7 @@ None yet.
 
 ## Decisions
 
+- [A Codex config the reader cannot read counts as off](decisions/a-codex-config-the-reader-cannot-read-counts-as-off.md) (project): the reader tokenizes the TOML forms Codex accepts for keys, headers, strings and inline tables, and reads anything else as off, also a valid text that leaves hooks on.
+- [Coverage candidates are the paths git tracks](decisions/coverage-candidates-are-the-paths-git-tracks.md) (project): when the guard command passes git's tracked paths, the coverage rule judges only those; a direct call walks the folders.
+- [The Codex entry finds the project itself and fails closed](decisions/the-codex-entry-finds-the-project-itself-and-fails-closed.md) (project): each Codex entry walks up from the folder Codex runs it in to the nearest folder that holds `ivk/` and `.codex/hooks.json`, hands it to the hook in `IVK_PROJECT_DIR`, and runs the launcher (or the…
 - [The project README is derived, never a source](decisions/the-project-readme-is-derived-never-a-source.md) (project): `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
