@@ -6,5 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-corrects: [ "guard-base-ledger" ]
 approvals: []
