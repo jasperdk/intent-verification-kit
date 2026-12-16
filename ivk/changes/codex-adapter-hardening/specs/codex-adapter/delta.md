@@ -62,7 +62,8 @@ it finds no such folder, finds no launcher, cannot start it, or the launcher or 
 code other than `0` or `2`; the stop entry SHALL then exit `0`, saying why. Each entry's command
 SHALL still end with the hook's last words. The hook SHALL refuse each command and patch as a hook
 failure when it is run without `IVK_PROJECT_DIR`, or when that folder does not hold `ivk/` and a
-`.codex/hooks.json` with Intent Verification Kit's entries. An installed Codex entry in an
+`.codex/hooks.json` with Intent Verification Kit's entries. An entry of this form, with the
+default launcher or a `--command` prefix, SHALL read as current. An installed Codex entry in an
 earlier form SHALL read as out of date in `ivk hooks status`; `ivk hooks install` SHALL replace it
 with the entry of this form, keeping a `--command` prefix it ran, and say that Codex asks for
 trust again.
@@ -100,7 +101,7 @@ trust again.
 #### Scenario: Entries of an earlier form
 - GIVEN a project whose Codex entries an earlier `hooks install` wrote, once with the default prefix and once with a `--command` prefix
 - WHEN `ivk hooks status` runs, then `ivk hooks install`
-- THEN status reports the Codex hooks as out of date, and install writes the entries of this form, keeping the `--command` prefix, and says Codex asks for trust again
+- THEN status reports the Codex hooks as out of date, install writes the entries of this form, keeping the `--command` prefix, and says Codex asks for trust again, and status then reports them as current
 - CHECK: `npx vitest run tests/codex-adapter/install.test.ts -t "entries of an earlier form are out of date and install replaces them"`
 
 ### Criterion: A patch sent through the shell is judged as a patch
