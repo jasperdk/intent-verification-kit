@@ -87,9 +87,9 @@ The guard SHALL report a finding when a pull request turns `require_intent` from
 - CHECK: `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"`
 
 #### Scenario: The hook
-- GIVEN edits of `ivk/config.yaml` that set `require_intent: false` and that add an exempt pattern, and one that adds `require_intent: true`
+- GIVEN edits of `ivk/config.yaml` that set `require_intent: false`, that add an exempt pattern with the rule on, and that add one with the rule off, and an edit that adds `require_intent: true`
 - WHEN the hook judges them
-- THEN it refuses the first two naming the rule, and lets the third through
+- THEN it refuses the first three naming the rule, and lets the last through
 - CHECK: `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"`
 
 ### Criterion: The coverage rule is documented
@@ -109,14 +109,14 @@ Serves: A project without zones behaves as before, Nothing changes outside the z
 With the coverage rule off, and with no `force_high`, an empty one, or a pull request that touches no zone path, the guard, the hook and `validate` SHALL report exactly what they reported before, and a change archived before the zones existed SHALL never be reported for the paths it touched; the one exception is a pull request that changes `require_intent` or `intent_exempt` themselves, which is judged by *Only the owner weakens the coverage rule*.
 
 #### Scenario: No zones
-- GIVEN projects with no `force_high`, with `force_high:` empty and with `[]`, and a pull request that changes source files
+- GIVEN projects without the coverage rule, with no `force_high`, with `force_high:` empty and with `[]`, and a pull request that changes source files
 - WHEN the guard and `validate` run
 - THEN neither reports anything new
 - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"`
 - CHECK: `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"`
 
 #### Scenario: Outside the zones
-- GIVEN a project with zones and a pull request that touches only other files
+- GIVEN a project with zones, without the coverage rule, and a pull request that touches only other files
 - WHEN the guard compares base and head
 - THEN there is no finding
 - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"`
@@ -127,8 +127,8 @@ With the coverage rule off, and with no `force_high`, an empty one, or a pull re
 - THEN the archived change is not reported
 - CHECK: `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"`
 
-#### Scenario: The coverage rule off
-- GIVEN projects with `require_intent: false` and without the key, and a pull request that adds `src/hello.js` with no change
+#### Scenario: The coverage rule off, its keys untouched
+- GIVEN projects with `require_intent: false` and without the key, and a pull request that adds a source file with no change and leaves `require_intent` and `intent_exempt` as they are
 - WHEN the guard, the hook and `validate` run
 - THEN none reports anything new
-- CHECK: `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the rule off is today"`
+- CHECK: `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"`
