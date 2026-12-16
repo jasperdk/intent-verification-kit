@@ -2,9 +2,11 @@
 
 ## Intent
 
-A change is finished when it is archived: only then are its intent and spec the canonical ones and its line in the ledger. Today the closing pull request archives, so it holds a ledger line chained to the last line of `main`, the project README and canonical files as they are on `main` when it was cut. Two such pull requests always conflict: after one merges, the other takes its archive back, merges `main`, verifies, archives again and needs a fresh review. On 15 December 2026 that cost about fifteen extra rounds.
+A change is finished when it is archived: only then are its intent and spec the canonical ones and its line in the ledger. `openintend archive` and the CI guard already accept an archive in the pull request that builds the change, and about half of the intent-first changes were closed that way. The other half needed a second pull request, and some a new approval from the owner, for reasons that have nothing to do with the change itself. Until that second pull request merges, the code is on `main` and the change is still open, its capabilities are `pending`, and somebody has to remember to finish it.
 
-Success is that merging the closing pull request still finishes the change, while no pull request holds anything that depends on another one merging first. The pull request carries the code, the spec and a passing verify run; the archive is written after the merge, one at a time, by the same tool and the same rules. The owner approves and reviews as today and is asked nothing more.
+Four things cause this. An approval of a change with a delta is bound to the whole canonical intent of the capability, so the archive of any other change on that capability makes it stale. An archive inside a pull request cannot be taken back, so a review fix or a merge of `main` after it has to be done by hand on files nobody may edit by hand. Nothing says that the pull request that finishes the build also archives. And an intent can hold an outcome that only shows after the merge, which no pull request can close.
+
+Success is that merging one pull request finishes a change: the code, the spec, the verify run and the archive land together. The owner approves an intent once and is not asked again because another change was archived first.
 
 ## Domain Context
 
@@ -17,8 +19,8 @@ Success is that merging the closing pull request still finishes the change, whil
 
 ## Outcomes
 
-### Outcome: The closing pull request queues the archive
-`ivk archive <change> --queue` runs every check `archive` runs and writes nothing it publishes: it records that the change is ready to be archived after the merge. When the owner's acceptance is the only thing missing, it queues all the same; the job leaves the change queued, without failing, until the acceptance is on the default branch. `ivk instructions loop`, `README.md` and `CLAUDE.md` say that the closing pull request ends with it.
+### Outcome: The closing pull request holds the archive
+`openintend instructions loop`, `README.md` and `CLAUDE.md` say that the closing pull request of a `flow: 2` change ends with its archive, and that an implementer who leaves the archive out says in the pull request which of the named exceptions applies.
 
 ### Outcome: An approval survives an unrelated archive
 The intent approval of a change with a delta stays current when an unrelated archive changes the canonical base, so `openintend gate <change> intent` still exits `0` and the CI guard reports nothing for that change.
@@ -38,18 +40,6 @@ After an archive is taken back, the branch can merge the default branch, be veri
 ### Outcome: An intent holds only what can be checked before the merge
 `openintend instructions intent` and `openintend instructions elicit` say that an outcome must be checkable in the closing pull request, and that what only shows once the work is merged or in use belongs to the verdict or to a later change.
 
-### Outcome: The guard judges a queued archive from the pull request alone
-For a pull request that queues an archive, the guard archives the change on a copy of the base branch and reports every finding it reports today for an archive in a pull request, including what the owner's decisions do not cover.
-
-### Outcome: Two closing pull requests do not conflict
-Two pull requests cut from the same commit that each queue the archive of a different change can both be merged without either being changed, when neither change alters a capability the other publishes.
-
-### Outcome: Main archives what was queued, in merge order
-After a merge to the default branch, a CI job archives every queued change, one at a time in the order they were merged, with `ivk archive` built from the default branch as it was before that merge. Before it pushes, it runs the guard and `ivk ledger --check` on each archive commit, and pushes no archive that either fails.
-
-### Outcome: A refused archive is reported, not lost
-When the job cannot archive a queued change, the change stays open and queued, the job records the reason on the default branch, still pushes the other archives, fails and names the reason, and `ivk status <change>` shows that reason and the agent's next step.
-
 ## Constraints
 
 ### Constraint: No new step for a person
@@ -67,19 +57,14 @@ The agent still never records an approval, an acceptance or a verdict, and never
 ### Constraint: A new capability is bound as today
 A change that supplies a complete `intent.md` for a capability is bound to its canonical base exactly as today.
 
-### Constraint: The pull request holds no ledger line
-A pull request that queues an archive adds no ledger line, archive folder, canonical file or project README change for that change. The ledger, the canonical files and the README are written only on the default branch, by the job.
-
-### Constraint: The code of a pull request never runs with write access
-The job that pushes to the default branch runs no code of the merged pull request; checks that need that code run in a job without write access, and the archiving job reads their results.
-
-### Constraint: The chain is unchanged
-The ledger keeps its format and its chain: each line still carries the hash of the line before it, and `ivk ledger --check` reads lines written before this change as before.
-
 ## Out of Scope
 
-A merge queue: GitHub offers none for a repository owned by a person. A ledger line without its chain, chained later: it would need a new ledger format and still a writer after the merge. Archiving in the closing pull request stays possible by hand, for a project without CI. Changes without `flow: 2`. A CI guard finding for a closing pull request that neither archives nor queues: the instructions say it, as before.
+A `high` change with an unchecked row: `openintend accept` works on files that are on the default branch, so that change is merged first, accepted, and archived in a second pull request. It is the named exception, and making `accept` work on a pull request branch is left out because it would put the `owner-step` label on an implementation pull request.
+
+Changes without `flow: 2`. An archive made by CI at merge time. A CI guard finding for a closing pull request that does not archive: *My call:* the rule is in the instructions and is not enforced, because the exception above and a stale approval are legitimate reasons. The format of the ledger, including the chain the open change `ledger-binding` adds: two pull requests that archive at the same time still conflict on the ledger, and the second one takes its archive back, merges and archives again. A warning from `validate` about an outcome that reads as checkable only after the merge: the instructions say it, and nothing detects it.
 
 ## Ethical Considerations
 
-The person affected is the owner, whose approval and acceptance are the only decisions a person makes about a change. Today the owner reviews the archive itself; after this change the owner reviews what will be archived, and a job writes it. The harm to avoid is a job with write access to `main` that publishes something nobody approved, or that runs code a pull request brought in. Three things limit that: the guard proves before the merge what the archive will publish, the job runs only the tool from before the merge, and it runs the guard on its own commit before pushing. The job needs a credential that may push to `main`; the owner gives it once, and can take it back.
+The person affected is the owner, whose approval is the one decision a person makes about a change. Today the approval of a delta covers the whole canonical intent it was read against; after this change it covers the delta and the items the delta names. The harm to avoid is an approved change being published into a capability whose surrounding text the owner would not have accepted it next to. Two things limit that: every other archive on the capability comes from an intent the same owner approved, and an item the change itself touches still closes the gate. What is lost is that the owner is told when the surroundings moved; what is gained is that the owner is no longer asked to approve the same text twice, which teaches approving without reading.
+
+Taking an archive back is a way to remove a ledger line and rewrite canonical files, which is what the ledger exists to prevent. It is limited to archives that are not on the default branch, so no record that anyone has relied on can be withdrawn, and the guard still compares every pull request with its base.
