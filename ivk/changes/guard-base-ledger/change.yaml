@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-corrects: ["guard-gaps"]
-approvals: []
+corrects: [ "guard-gaps" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T20:41:15.549Z, digest: eb4d45ddbcfe36499b99a640ac230b5ebe90351587cd52fac20379cbd8ad03a0, base: 2c02cd3459a009d2bc34d261b06bdf41a138dac666573bb0c17a113f852c2f79, bound: { 'guard-coverage: Outcome "The ledger line matches the archive"': 7e5b44c752256a559a25d4c95aee5e1f31178515c1fb6feeed49cfb64d2ac176 }, bound_ids: { 'guard-coverage: Outcome "The ledger line matches the archive"': O4 } } ]
