@@ -152,6 +152,19 @@ describe('the rule and the canonical intents name the documentation', () => {
     for (const name of named) expect(helpers, name).toMatch(new RegExp(`export (function|const) ${name}\\b`));
   });
 
+  // An item names the README when it says README outside the other READMEs: the walkthrough's,
+  // the evals' and ivk/README.md, the project overview ivk writes, not the user-facing README.
+  const namesTheReadme = (body: string): boolean =>
+    /README/.test(body.replace(/examples\/handover\/README\.md|evals\/README\.md|ivk\/README\.md/g, ''));
+
+  test('an item that names README.md still names the README; one that names only ivk/README.md or another README does not', () => {
+    expect(namesTheReadme('The README says how to start.')).toBe(true);
+    expect(namesTheReadme('`README.md` lists every command.')).toBe(true);
+    expect(namesTheReadme('Read the capabilities in `ivk/README.md` and the README.')).toBe(true);
+    expect(namesTheReadme('Read the capabilities in `ivk/README.md`.')).toBe(false);
+    expect(namesTheReadme('See `examples/handover/README.md` and `evals/README.md`.')).toBe(false);
+  });
+
   test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
     // The change is open in ivk/changes/docs-split, or archived under its date.
     const archive = 'ivk/changes/archive';
@@ -184,8 +197,8 @@ describe('the rule and the canonical intents name the documentation', () => {
       for (const part of text.split(/^(?=## )/m).filter((p) => /^## (Outcomes|Constraints)\n/.test(p))) {
         for (const item of part.split(/^(?=### )/m).filter((p) => p.startsWith('### '))) {
           const name = /^### (?:Outcome|Constraint): (.+)$/m.exec(item)?.[1].trim() ?? '';
-          const body = item.slice(item.indexOf('\n') + 1).replace(/examples\/handover\/README\.md|evals\/README\.md/g, '');
-          if (!/README/.test(body)) continue;
+          const body = item.slice(item.indexOf('\n') + 1);
+          if (!namesTheReadme(body)) continue;
           if (/docs\/|documentation/.test(body)) continue; // re-pointed (after the archive)
           if (modified.has(`${capability}|${name.toLowerCase()}`)) continue; // re-pointed by this change's delta
           if (!delta.has(capability) && lastArchive(capability) >= created) continue;
