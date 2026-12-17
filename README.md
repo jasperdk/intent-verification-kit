@@ -236,8 +236,8 @@ file that imports nothing else from it.
 - **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)
   (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks). They do not hold back product code while the intent gate is closed: rule 3 in `AGENTS.md` asks the agent to wait for the approval, and outside a zone nothing checks it.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
-  required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
-  [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
+  required, turn on "Require branches to be up to date", make `.github/workflows/**` a zone, and in a public repository
+  create the Actions policy that allows `pull_request_target` for the guard: see [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
   it before merging. The guard judges a pull request from a fork; no real one has been seen yet.
 
 ## Contributing

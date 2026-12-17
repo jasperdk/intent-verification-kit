@@ -46,6 +46,10 @@ protection for the default branch:
 - and make `.github/workflows/**` a zone under `force_high`: another workflow can name a
   job `guard` too, and only a zone makes adding one a finding.
 
+In a public repository on GitHub, also create the Actions policy that lets the guard workflow
+run on `pull_request_target`: see [Allow the guard in a public repository](#allow-the-guard-in-a-public-repository).
+A private repository needs none.
+
 The workflow runs on `pull_request_target` for `opened`, `edited`, `synchronize`,
 `reopened`, `labeled` and `unlabeled`. GitHub reports a pull request pointed at another
 branch as `edited`, so the guard judges it again against the new target.
@@ -97,6 +101,38 @@ change's `contexts/<context>/context.md` once the change is approved by rule 2. 
 [decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too, and so is an edit
 of `ivk/README.md`, the [project README](file-formats.md#the-project-readme), which only `ivk init`
 and `ivk archive` write.
+
+## Allow the guard in a public repository
+
+GitHub blocks `pull_request_target` in a public repository unless an Actions policy allows
+it. Until one does, every run of the guard workflow ends in `startup_failure` before it
+starts, the required `guard` check never reports, and no pull request can be merged. A private
+repository, or an internal one, is not affected. `ivk hooks install` and `ivk hooks status` end with a
+note that says so wherever the guard workflow is installed; they cannot tell whether the
+repository is public or already has the policy, and they create nothing.
+
+Create the policy once, as the repository's owner, in one of two ways:
+
+- in the repository's **Settings**, under **Actions**, **Policies**: a new policy, enforcement
+  active, targeting the workflow path `.github/workflows/ivk-guard.yml`, with an event rule
+  that allows `pull_request_target`;
+- or with `POST /repos/{owner}/{repo}/actions/policies` and this body, saved as
+  `policy.json` and sent with `gh api --method POST repos/{owner}/{repo}/actions/policies --input policy.json`:
+
+```json
+{
+  "name": "Guard may use pull_request_target",
+  "target": "actions",
+  "enforcement": "active",
+  "conditions": { "workflow_path": { "include": [".github/workflows/ivk-guard.yml"], "exclude": [] } },
+  "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } }]
+}
+```
+
+The body is that of the policy Intent Verification Kit's own repository uses. GitHub's REST
+reference lists `target` only in the response; the body above, with it, is the one known to
+work. An event rule is an allow list for the workflows it targets, so the policy names only
+the guard workflow, and only the one event that workflow runs on.
 
 ## Choose the harnesses
 

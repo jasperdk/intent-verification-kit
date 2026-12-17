@@ -1,0 +1,110 @@
+runs:
+  - n: 1
+    kind: red
+    commit: f8411df1fce9a548089a6a3f7c5caaddebbaaa97
+    clean: true
+    at: 2026-12-17T06:39:07.164Z
+    by: verify
+    intent: b9ef4ed90d7c41c187f8166c9bab742a4b5616732a2e267295952a78ce697363
+    spec: 8a9d97c2602a9c0f76bca1e85fc36c0d3542f866772a78bb7a3de8f62a310aec
+    checks: 3
+    passed: 1
+    failed: 2
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name
+          the actions policy a public repository needs"
+        status: failed
+        exit_code: 1
+        duration_ms: 14054
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "no guard
+          workflow, no policy note"
+        status: passed
+        exit_code: 0
+        duration_ms: 4695
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks
+          page lists the actions policy"
+        status: failed
+        exit_code: 1
+        duration_ms: 4115
+        tests: 1
+    items:
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks name the policy a public repository needs
+        name: The guard workflow is installed
+        class: new
+        hash: 868085eab95d6cdc831cdd139cf516b0f844c97cd9ba179f0ecbef49bd55f6db
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks name the policy a public repository needs
+        name: No guard workflow
+        class: new
+        hash: cbe6db15738a0b5980c536678896fca6be201c738a9d70df3618f31e1f81df7c
+        red: false
+      - capability: first-run
+        kind: scenario
+        criterion: The hooks page lists the policy beside branch protection
+        name: The pages
+        class: new
+        hash: 2bacf967a5b65c02d66a69b8f9a335159c34d3b8e8b692fa25fc4ed5b5d6e2e8
+        red: true
+  - n: 2
+    kind: red
+    commit: 81b922cbba0117d40c9ea58908f076807c35d1d7
+    clean: true
+    at: 2026-12-17T06:39:39.217Z
+    by: verify
+    intent: b9ef4ed90d7c41c187f8166c9bab742a4b5616732a2e267295952a78ce697363
+    spec: 8a9d97c2602a9c0f76bca1e85fc36c0d3542f866772a78bb7a3de8f62a310aec
+    checks: 3
+    passed: 0
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name
+          the actions policy a public repository needs"
+        status: failed
+        exit_code: 1
+        duration_ms: 3056
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "no guard
+          workflow, no policy note"
+        status: failed
+        exit_code: 1
+        duration_ms: 4539
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks
+          page lists the actions policy"
+        status: failed
+        exit_code: 1
+        duration_ms: 3737
+        tests: 1
+    items:
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks name the policy a public repository needs
+        name: The guard workflow is installed
+        class: new
+        hash: 868085eab95d6cdc831cdd139cf516b0f844c97cd9ba179f0ecbef49bd55f6db
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks name the policy a public repository needs
+        name: No guard workflow
+        class: new
+        hash: cbe6db15738a0b5980c536678896fca6be201c738a9d70df3618f31e1f81df7c
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The hooks page lists the policy beside branch protection
+        name: The pages
+        class: new
+        hash: 2bacf967a5b65c02d66a69b8f9a335159c34d3b8e8b692fa25fc4ed5b5d6e2e8
+        red: true
