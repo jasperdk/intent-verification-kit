@@ -36,7 +36,6 @@ For every change a pull request archives, the guard SHALL work out the facts of 
 - GIVEN an approved change that corrects an archived change and records decisions in its design, archived as `archive` archives it
 - WHEN the guard judges the pull request
 - THEN it reports nothing: it works out the same decisions the line holds, because the change it corrects is on the base branch's ledger
-- BASELINE: passes since `guard-base-ledger`
 - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "a correction with decisions is worked out with the base ledger"`
 
 #### Scenario: A correction of an archive in the same pull request
