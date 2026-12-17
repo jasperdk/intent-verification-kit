@@ -76,7 +76,11 @@ request are the base branch's, and the pull request is checked out beside them o
 be read, never installed, built or run. A pull request that edits the guard, the gate
 code or the workflow is still judged by the versions on the base branch. The label
 `owner-step` covers only the findings an owner step causes; every other finding fails
-with or without it.
+with or without it. Where the project names its owners (`owners` in `config.yaml`), the
+label counts only from a named owner, as GitHub records it
+([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); the guard workflow
+`ivk hooks install` writes then also has `pull-requests: read`, and its token goes to the
+guard step only. The guard reads the workflow with and without that access as current.
 
 **Harnesses.** Claude Code is covered through its project settings, Codex, in a
 project that chooses it, through `.codex/hooks.json` ([below](#codex)), and Pi, in a project
@@ -346,6 +350,7 @@ from the README's install steps reaches only your own machine, not CI.
 - **The label covers what is pushed after it.** The guard decides when it runs, so a
   commit pushed after the owner added `owner-step` is covered too. Its notices name each
   added record, who it says made it and the approved files changed beside it: read them
-  before merging.
+  before merging. Where the project names its owners, a push by anyone else after the
+  label ends it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)).
 - **Look-alike letters are shown as they are.** A prompt marks hidden characters, not a
   letter of another script that looks like a Latin one.
