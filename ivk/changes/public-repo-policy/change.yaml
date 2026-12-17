@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T23:15:08.722Z, digest: fc59394b764a2bbb02fdb47a07d267d76e083cfed4a1ee573436915a9bbfee23, base: fea3f746d2e87c66526aa330958dd9aae9cc1b9967f152f3cc6b63741bb4dba9, bound: { 'first-run: Outcome "A public repository is told what lets the guard start"': null }, bound_ids: {} } ]
