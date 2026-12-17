@@ -62,7 +62,7 @@ project exits `2`. The findings:
   names each setting with both values
   (`ivk/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
-- **R.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
+- **S.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
   risk policy does not open: the guard asks the change's gates with the base's policy (and the
   tip's, the stricter winning) and compares step, key and value. Only `ivk verify` writes
   `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a

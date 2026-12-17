@@ -72,7 +72,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
  *      its capabilities other than its archive gives, or changes one no archive writes (see
  *      `approved.ts`).
- *   R. adds or changes a policy record (`policy:` in an open change's change.yaml) that the
+ *   S. adds or changes a policy record (`policy:` in an open change's change.yaml) that the
  *      base branch's risk policy does not give: the gates are read with the base's policy (and
  *      the tip's, the stricter winning), and the label does not waive it (configurable-gates).
  *   O. changes the project README (`README_PATH`) to anything other than what the base
@@ -463,7 +463,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     );
   }
 
-  // R. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
+  // S. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
   // default branch's policy, so each entry a pull request adds or changes must be one the base's policy gives.
   for (const id of headOpen) {
     const now = list(head, id, 'policy') ?? [];
