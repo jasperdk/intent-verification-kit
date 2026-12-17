@@ -28,6 +28,7 @@ The check SHALL read a review or comment as a verdict when the first non-empty l
 - GIVEN a review at the head whose first line is "Review of 1c67f66f (base 88faefb8)." and whose second line is "**Verdict: approved.**"
 - WHEN the check decides
 - THEN it fails, saying there is no review verdict yet for the head
+- BASELINE: the check read a verdict only at the start of the first line, so a verdict on a later line was none before; the check guards that loosening the first line does not reach the lines after it
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict only on a later line is none"`
 
 ### Criterion: The commit is read as before
@@ -49,7 +50,7 @@ A comment SHALL name the first full hash in its text, wherever it stands; a revi
 #### Scenario: The base in full before the head
 - GIVEN a comment whose first line is "Against base <the base's full hash>, head <the head's full hash>: **Verdict: approved.**", and a review at the head with the same first line
 - WHEN the check decides each
-- THEN both fail: the comment names the base, and the review names no commit
+- THEN both fail, and the descriptions say the latest verdict is approved at the base's short hash for the comment, and at no commit for the review
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a full hash of the base before the head names the base"`
 
 #### Scenario: A short hash of another commit
@@ -78,6 +79,7 @@ A first line that says "changes requested" in any form SHALL NOT be an approval.
 - GIVEN an approval at the head, followed by a review at the head whose first line asks for changes in each form the check reads: at the start, after the commit, without bold, and in words without the verdict phrase
 - WHEN the check decides each
 - THEN each fails
+- BASELINE: each form already failed, the verdict at the start as the latest verdict and the others as a request for changes after the approval; the check guards that reading more first lines turns none of them into a pass
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "no form of changes requested passes"`
 
 ### Criterion: The documentation says where the verdict is read
