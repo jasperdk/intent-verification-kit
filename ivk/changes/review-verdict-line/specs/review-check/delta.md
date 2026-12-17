@@ -4,7 +4,7 @@
 
 ### Criterion: A verdict phrase anywhere in the first line
 Serves: A verdict anywhere in the first line counts
-The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase, `Verdict: approved` or `Verdict: changes requested` in any case, wherever in the line it stands. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
+The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase, `Verdict: approved` or `Verdict: changes requested` in any case, wherever in the line it stands, and does not otherwise say "changes requested". A first line that holds `Verdict: approved` and also says "changes requested" SHALL be no verdict. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
 
 #### Scenario: A review that names the commit first
 - GIVEN a review at the head whose first line is "Review of 1c67f66f (base 88faefb8, merge of main 3c1d9a02). **Verdict: approved.** Ready to merge."

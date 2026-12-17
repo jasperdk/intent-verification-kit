@@ -21,7 +21,8 @@ any form, still never does.
 ## REPLACED Domain Context
 
 - **Review verdict:** a review or comment on a pull request whose first line holds
-  exactly one verdict phrase, anywhere in the line. Not `ivk verdict`, which records
+  exactly one verdict phrase, anywhere in the line, and does not otherwise say
+  "changes requested". Not `ivk verdict`, which records
   the owner's verdict on a change in the ledger.
 - **Verdict phrase:** `Verdict: approved` or `Verdict: changes requested`, in any case,
   bold or not.
@@ -34,8 +35,8 @@ any form, still never does.
 ## ADDED Outcomes
 
 ### Outcome: A verdict anywhere in the first line counts
-A review or comment whose first line holds one verdict phrase is a verdict, wherever the
-phrase stands, so "Review of 1c67f66f (base 88faefb8). **Verdict: approved.**" reads as
+A review or comment whose first line holds one verdict phrase, and does not otherwise say
+"changes requested", is a verdict, wherever the phrase stands, so "Review of 1c67f66f (base 88faefb8). **Verdict: approved.**" reads as
 an approval. A first line holding two verdict phrases, the same or different, is no
 verdict. A verdict phrase only on a later line is still none.
 
@@ -45,7 +46,8 @@ for it, or none when that first full hash is another commit. A short hash, befor
 after the verdict, names no commit and contradicts none.
 
 ### Outcome: Changes requested never passes
-A first line that says "changes requested" in any form is never an approval. A latest
+A first line that says "changes requested" in any form is never an approval: beside
+`Verdict: approved` it is no verdict. A latest
 verdict that asks for changes, in any form the check reads, fails `review`, as does a
 first line asking for changes after the approval. Reading more first lines can turn a
 missed approval into a pass, never a request for changes.
