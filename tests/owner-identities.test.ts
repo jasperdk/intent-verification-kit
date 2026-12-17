@@ -228,6 +228,18 @@ test('owner-identities: the names come from the base branch', () => {
   expect(r.out).toContain(NOT_COUNTED);
   expect(r.out).toMatch(new RegExp(`error: ${CONFIG}: ${NAMES}`));
   expect(r.out).toMatch(/error: .*approvals changed/);
+
+  // The way back in for an owner missing from the list: they cannot add themselves, a named owner can.
+  const locked = repository({}, config(['owner']), { hooks: false });
+  write(locked, { [CONFIG]: config(['owner', 'locked-out']) });
+  commit(locked, 'name the missing owner');
+  const by = (login: string) => facts({ author: login, label: { actor: login, at: LABELLED }, pushes: [{ actor: login, at: '2026-12-17T10:00:05Z', after: HEAD }] });
+  const self = labelled(locked, by('locked-out'));
+  expect(self.exitCode, self.out).toBe(1);
+  expect(self.out).toMatch(new RegExp(`error: ${CONFIG}: ${NAMES}`));
+  const named = labelled(locked, by('owner'));
+  expect(named.exitCode, named.out).toBe(0);
+  expect(named.out).toMatch(new RegExp(`notice: ${CONFIG}: ${NAMES}`));
 });
 
 test('owner-identities: a name the tip took out does not count', () => {
