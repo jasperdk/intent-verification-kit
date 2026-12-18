@@ -132,7 +132,8 @@
       "additionalProperties": false,
       "properties": {
         "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
-        "acceptance": { "enum": ["never", "when-unchecked", "always", null] }
+        "acceptance": { "enum": ["never", "when-unchecked", "always", null] },
+        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] }
       }
     },
     "seconds": { "type": "number", "exclusiveMinimum": 0 },

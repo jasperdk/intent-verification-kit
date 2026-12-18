@@ -105,6 +105,21 @@
         "no_progress_stops": { "$ref": "#/$defs/tally" },
         "red": { "$ref": "#/$defs/tally" },
         "red_to_baseline": { "$ref": "#/$defs/tally" },
+        "policy": {
+          "description": "Configurable gates: each gate the risk policy opened instead of a person. Only when one was.",
+          "type": "array",
+          "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["step", "key", "value", "commit"],
+              "properties": {
+                "step": { "enum": ["intent", "accept"] },
+                "key": { "type": "string", "pattern": "^risk\\.(low|standard|high)\\.(intent|acceptance)$" },
+                "value": { "enum": ["policy", "never", "when-unchecked"] },
+                "commit": { "type": ["string", "null"] }
+              }
+            }
+        },
         "carried": {
           "description": "Carried edits: each archive, capability and item whose edit the change's intent carried, once. Only when one was carried.",
           "type": "array",

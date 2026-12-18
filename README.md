@@ -77,7 +77,7 @@ A person makes three decisions on a change, in this order: **approve** the inten
 before any work is built; **accept** the verified result, before it is archived (only
 at `high` risk, and only when a check leaves something to judge); and give a
 **verdict** on the archived result once it is in use.
-`ivk status <change>` says at any point what is next and whose step it is.
+`ivk status <change>` says at any point what is next and whose step it is. A project can hand the first two to its risk policy per class (`risk.<class>.intent` and `risk.<class>.acceptance` in `ivk/config.yaml`), up to a lights-off project where a change goes from request to archive with nobody present: the setting counts from the default branch, the checks still decide, and the record says the policy opened the gate, never a person ([Person steps and a lights-off project](docs/workflow.md#person-steps-and-a-lights-off-project)).
 
 ```mermaid
 sequenceDiagram
@@ -209,7 +209,7 @@ file that imports nothing else from it.
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent that did the work also wrote
   the checks, and a person is asked only about what the spec declares unchecked. Work that is wrong in a way its own
   checks do not see goes through; the verdict is where that is found out. A ledger line with `"review":null` at `high`
-  says nobody was asked to accept the result.
+  says nobody was asked to accept the result. Where the risk policy also opens the `intent` gate (lights-off), nobody reads the intent either: `ivk ledger` marks those archives `by policy` and counts their verdicts apart.
 - **A passing check proves only what the command tests.** The agent writes both the scenario and the check, so
   `verify` cannot show that the intent was met. A command that matches no test, such as a mistyped test name, can
   still exit `0` and pass; for a change with `red: required` such a check passes in the red run too, so it is never

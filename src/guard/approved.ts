@@ -172,9 +172,13 @@ function lineFindings(
   };
   const facts = worked.facts as Record<string, unknown>;
   for (const [fact, should] of Object.entries(facts)) {
-    if (fact === 'review') continue;
+    if (fact === 'review' || fact === 'policy') continue;
     compare(fact, line[fact], should);
   }
+  // Configurable gates: the step, key and value of each record; the commit is the default branch the archive saw, which the bench has not.
+  const withoutCommit = (value: unknown) =>
+    Array.isArray(value) ? value.map((e) => { const { commit: _c, ...rest } = (e ?? {}) as Record<string, unknown>; return rest; }) : value;
+  if ('policy' in facts || line.policy !== undefined) compare('policy', withoutCommit(line.policy), withoutCommit(facts.policy));
   // Contexts (`contexts`): a line that names context files or moves the archive does not give is a finding too.
   // Decisions (`decision-records`) as well.
   for (const fact of ['contexts', 'moves', 'decisions']) if (!(fact in facts) && line[fact] !== undefined) compare(fact, line[fact], undefined);
@@ -210,7 +214,8 @@ function onBench(bench: string, head: string, id: string, at: string, base: stri
   cpSync(join(head, at), dir, { recursive: true });
   // The bench has no git history: an approval without a binding is looked up in the pull request's.
   // An edit is carried only from the base branch's archives (carried-edits).
-  return { ...loadChange(bench, id), history: head, archives: base };
+  // The gates read the risk policy the bench took: the base's, or the tip's where it is stricter (configurable-gates).
+  return { ...loadChange(bench, id), history: head, archives: base, policyFrom: [bench] };
 }
 
 /** The decisions an archive needs that the change does not hold, and the owner's way to give each. */

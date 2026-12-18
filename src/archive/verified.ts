@@ -5,10 +5,11 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { acceptanceAsked, acceptingDecision, flowGates, latestRun, reviewBlocker, waitsForAcceptance } from '../change/gates.js';
+import { acceptanceAsked, acceptingDecision, flowGates, latestRun, policyRecords, reviewBlocker, waitsForAcceptance } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { archivedRisk, storedRisk } from '../change/merged.js';
+import type { PolicyRecord } from '../change/policy.js';
 import type { Risk } from '../intent/types.js';
 import { type AcceptingAnswer, type ArchiveEvent3, appendLine, type CarriedFrom, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
@@ -392,6 +393,8 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     red: red.seen,
     red_to_baseline: red.turnedBaseline,
     ...carriedFacts(change),
+    // Configurable gates: only when the risk policy opened a gate instead of a person.
+    ...policyFacts(change, after.risk ?? undefined),
     // Contexts (`contexts`): only when the archive writes a context file or moves a capability.
     ...(after.plan !== null && Object.keys(after.plan.contexts).length > 0 ? { contexts: after.plan.contexts } : {}),
     ...(after.plan !== null && Object.keys(after.plan.moves).length > 0 ? { moves: after.plan.moves } : {}),
@@ -399,6 +402,12 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     ...(after.plan !== null && Object.keys(after.plan.decisions).length > 0 ? { decisions: after.plan.decisions } : {}),
   };
   return { event, ...(accepted ? { accepted } : {}) };
+}
+
+/** The `policy` fact of a ledger line: the gates the risk policy opened; absent when it opened none. */
+function policyFacts(change: Change, risk?: Risk): { policy?: PolicyRecord[] } {
+  const records = policyRecords(change, risk);
+  return records.length === 0 ? {} : { policy: records };
 }
 
 /** The `carried` fact of a ledger line: each archive, capability and item an edit was carried from, once; absent when none was. */
