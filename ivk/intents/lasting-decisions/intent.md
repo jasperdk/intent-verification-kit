@@ -45,8 +45,8 @@ An acceptance made on an unchecked scenario ends when the scenario's own text or
 
 ## Constraints
 
-### Constraint: A person approves every intent
-No intent gate that is closed today is open after this change. An item another archive altered still closes the gate, and only `openintend approve`, answered by a person at a terminal, opens it.
+### Constraint: A person or the owner's policy opens every intent gate
+No intent gate that is closed today is open after this change. An item another archive altered still closes the gate, and only `ivk approve`, answered by a person at a terminal, opens it, or the policy where `risk-policy` hands the step over.
 
 ### Constraint: Nothing is decided unseen
 No prompt leaves out anything it shows today. What moved is shown in addition, and an unchecked row the person was not shown always ends their acceptance.

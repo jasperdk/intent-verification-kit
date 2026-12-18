@@ -14,7 +14,7 @@ import { flow2Files, project, snapshot } from '../helpers/project.js';
 const README = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
 
 function emptyDir(): string {
-  return realpathSync(mkdtempSync(join(tmpdir(), 'openintend-init-')));
+  return realpathSync(mkdtempSync(join(tmpdir(), 'ivk-init-')));
 }
 
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');

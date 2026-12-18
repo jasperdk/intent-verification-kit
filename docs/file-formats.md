@@ -83,10 +83,12 @@ force_high:               # zones: paths only a change at high risk may touch; n
 require_intent: false     # true: every file outside ivk/ needs a change with an approved intent; false when omitted
 intent_exempt:            # paths the coverage rule leaves out; none when omitted
   - "docs/**"
+owners: [your-login]      # GitHub logins whose label owner-step the guard counts; anyone's when omitted
 risk:                     # the risk policy per class; today's rules when omitted
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
     acceptance: when-unchecked   # never, when-unchecked or always
+    intent: person               # person (ivk approve) or policy; read from the default branch
 on:                       # event commands: shell commands run after a step; none when omitted
   verified: ./scripts/notify-chat.sh
   archived:
@@ -120,7 +122,8 @@ dotted path.
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
 | `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
-| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections` and the `acceptance` rule | today's rules | a map of classes, each with `sections` (a list of names) and `acceptance` (`never`, `when-unchecked`, `always`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
+| `owners` | The owners' GitHub logins: where the base branch names them, the guard counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); `hooks install` then gives the guard workflow read access to pull requests | none: the label counts as before | a list of GitHub logins; an empty list names no one, as does a key with no value, which `validate` warns about | `guard`, `validate`, `hooks install` |
+| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule and who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`) and `intent` (`person`, `policy`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
 | `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
@@ -209,7 +212,7 @@ a decision and then publishes what it wrote. `publish.via` names the route:
 
 | `publish.via` | What the step does after it has recorded the decision |
 |---|---|
-| `github`, or no `publish:` | [Opens a pull request](commands.md#an-owner-step-opens-its-own-pull-request) with `gh`, labelled `owner-step`; prints the commands when git, `origin` or `gh` is not there |
+| `github`, or no `publish:` | [Opens a pull request](commands.md#an-owner-step-opens-its-own-pull-request) with `gh`, labelled `owner-step`; prints the commands without git or `origin`; with `origin`, stops before it asks when git has no identity or `gh` is missing or not logged in |
 | `none` | Prints those commands and runs none of them |
 | `command` | Runs `publish.command` and reports how it ended |
 
@@ -418,8 +421,15 @@ performers:                   # optional; who did each step
   implement: agent:claude
 approvals: []                 # written by `ivk approve`
 reviews: []                   # acceptances, written by `ivk accept`
+policy:                       # written by `ivk verify`: the gates the risk policy opened instead of a person
+  - { step: intent, key: risk.standard.intent, value: policy, commit: 3f2a9c… }
 ```
 
+- `policy` is written only by `ivk verify`: a list of records with exactly `step`
+  (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`),
+  `value` and `commit` (the default branch's full commit hash, or `null` where no default
+  branch was read), and nothing else, no name. `validate` reports any
+  other shape (`policy-record-invalid`), and so does the guard's rule S.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing
@@ -859,6 +869,13 @@ Lines are only ever appended.
   ([Carried edits](workflow.md#carried-edits)): one `{"from","capability","item"}` per archived
   change, capability and item, where `item` is `Outcome "<name>"`, `Constraint "<name>"` or
   `intent.md`. A line without it carried nothing, or was written before edits could be carried.
+- `policy`, written after `red_to_baseline` and before `carried`, only when the risk policy
+  opened a gate of the change instead of a person
+  ([Person steps](workflow.md#person-steps-and-a-lights-off-project)): one
+  `{"step","key","value","commit"}` per gate, `step` `intent` or `accept`, `key` the setting
+  (`risk.<class>.intent` or `risk.<class>.acceptance`), `value` its value and `commit` the default
+  branch's commit it was read from, or `null` without git. The guard works it out again without
+  the commit.
 - `contexts` and `moves`, written after `carried` and only when not empty, record
   what the archive did to [contexts](contexts.md): `contexts` the SHA-256 of each context
   file it wrote, by context, and `moves` each capability it moved, as

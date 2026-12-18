@@ -2,6 +2,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, wr
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { repoRoot } from './paths.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 /** The compiled stop rule, which the global test setup builds to `evals/.build`. */
 const COMPILED = ['evals', '.build', 'evals', 'src'];
@@ -13,8 +14,22 @@ const COMPILED = ['evals', '.build', 'evals', 'src'];
  * so nothing in them leads to the repository.
  */
 export function prepareTools(): { dir: string; binDir: string; stopHook: string } {
+  const dir = makeTemporaryFolder('oi-eval-tools-');
+  try {
+    return fill(dir);
+  } catch (error) {
+    removeTemporaryFolder(dir);
+    throw error;
+  }
+}
+
+/** Remove a tool folder `prepareTools` made. Without this call it is removed when the process ends. */
+export function removeTools(tools: { dir: string }): void {
+  removeTemporaryFolder(tools.dir);
+}
+
+function fill(dir: string): { dir: string; binDir: string; stopHook: string } {
   const root = repoRoot();
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-tools-')));
   const copy = (from: string[], to: string[]): void => {
     const source = join(root, ...from);
     if (!existsSync(source)) throw new Error(`${source}: missing; run "npm run build" and compile the evals first`);

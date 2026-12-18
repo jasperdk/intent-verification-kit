@@ -280,7 +280,7 @@ test('publish: a decision on files that differ from the default branch is not pu
 
 test('publish: outside a git repository only the files are named', async () => {
   const root = project(flow2Files('c1'));
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-nogit-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-nogit-')));
   const env = environment(base);
   const terminal = fakeTerminal(['', '1']);
   const result = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => NAME, publish: { env } });
@@ -290,10 +290,9 @@ test('publish: outside a git repository only the files are named', async () => {
   expect(existsSync(env.GH_LOG!)).toBe(false);
 });
 
-test('publish: without a remote, without gh, or with --no-pr the commands are printed', async () => {
+test('publish: without a remote or with --no-pr the commands are printed', async () => {
   const cases: Array<{ name: string; r: Repo; noPr?: boolean; why: string; from: string }> = [
     { name: 'no remote', r: repo(flow2Files('c1'), { remote: false }), why: 'git has no remote "origin"', from: 'git switch -c owner-step/c1-intent\n' },
-    { name: 'no gh', r: repo(flow2Files('c1'), { withGh: false }), why: 'gh is not installed', from: 'git switch -c owner-step/c1-intent origin/main' },
     { name: '--no-pr', r: repo(flow2Files('c1')), noPr: true, why: '--no-pr was given', from: 'git switch -c owner-step/c1-intent origin/main' },
   ];
   for (const { name, r, noPr, why, from } of cases) {
@@ -316,27 +315,6 @@ test('publish: without a remote, without gh, or with --no-pr the commands are pr
     expect(branchesOf(r, r.clone), name).toBe('');
     expect(r.ghCalls().filter((call) => call.startsWith('pr ')), name).toEqual([]);
   }
-  // gh installed but not logged in.
-  const r = repo(flow2Files('c1'));
-  const result = await approve({ ...r, env: { ...r.env, GH_AUTH_EXIT: '1' } });
-  expect(result.stdout).toContain('Not published: gh is not logged in ("gh auth login").');
-});
-
-test('publish: a failed push says what was done and prints the rest', async () => {
-  const r = repo(flow2Files('c1'));
-  writeFileSync(join(r.bare, 'hooks', 'pre-receive'), '#!/bin/sh\necho "refused by the remote" >&2\nexit 1\n');
-  chmodSync(join(r.bare, 'hooks', 'pre-receive'), 0o755);
-  const result = await approve(r);
-  expect(result.exitCode).toBe(0);
-  expect(loadChange(r.root, 'c1').approvals).toHaveLength(1);
-  expect(result.stdout).toMatch(/Committed [0-9a-f]{12} on the branch owner-step\/c1-intent, cut from origin\/main\./);
-  expect(result.stdout).toContain('The push failed:');
-  expect(result.stdout).toContain('  git push -u origin owner-step/c1-intent');
-  expect(result.stdout).toContain('--label owner-step');
-  expect(result.stdout).not.toContain('git switch');
-  expect(r.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
-  expect(r.git(r.clone, 'status', '--porcelain')).toBe('M ivk/changes/c1/change.yaml');
-  expect(branchesOf(r, r.clone)).toBe('owner-step/c1-intent');
 });
 
 test('publish: a branch name that is taken gets a number', async () => {

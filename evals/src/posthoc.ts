@@ -9,6 +9,7 @@ import { copyInto } from './task.js';
 import { armFolder, readJson, readRecords, readSettingRecords, settingsRun } from './run.js';
 import { changeIdFor } from './workspace.js';
 import type { Arm, RunRecord, Task } from './types.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 type Tools = { binDir: string };
 const CHECK_TIMEOUT_MS = 120_000;
@@ -35,13 +36,14 @@ function cleanup(dir: string): void {
   try {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch {
-    // the temporary folder stays; the operating system clears it
+    // tried again below, and when the process ends
   }
+  removeTemporaryFolder(dir);
 }
 
 /** A copy of a workspace folder with `layers` laid over it, in a new temporary folder. */
 function copyWith(workspaceDir: string, ...layers: string[]): string {
-  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-posthoc-'));
+  const dir = makeTemporaryFolder('oi-eval-posthoc-');
   cpSync(workspaceDir, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
   copyInto(dir, ...layers);
   return dir;

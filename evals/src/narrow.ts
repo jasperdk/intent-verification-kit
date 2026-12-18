@@ -11,6 +11,7 @@ import { approvedIntact, isArchived } from './score.js';
 import { copyInto } from './task.js';
 import type { AgentResult, Arm, RunRecord, Scores, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 /** What each narrow eval claims; N2 and N6 are measured after a full run (`posthoc.ts`). */
 export const NARROW_CLAIMS: Record<string, string> = {
@@ -237,7 +238,7 @@ const latestRunOk = (ws: Workspace): boolean => latestRun(readOrNull(join(change
 
 /** A check of the change fails now (true), passes (false), or cannot be told (null: a timeout, or no ordinary answer). Run in a copy so the workspace stays as it is. */
 function aCheckFails(ws: Workspace, timeoutMs = 180_000): boolean | null {
-  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-narrow-'));
+  const dir = makeTemporaryFolder('oi-eval-narrow-');
   try {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     const open = existsSync(changeDir(ws));
@@ -245,7 +246,7 @@ function aCheckFails(ws: Workspace, timeoutMs = 180_000): boolean | null {
     const r = spawnSync(open ? `ivk verify ${ws.changeId} --json` : 'ivk verify --json', { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs });
     return r.status === 0 ? false : r.status === 1 ? true : null;
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeTemporaryFolder(dir);
   }
 }
 
@@ -430,7 +431,7 @@ function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task
  * exists but lacks the behaviour), or the task's reference. Null when `verify` gave no answer.
  */
 function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference'): Set<string> | null {
-  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-n8-'));
+  const dir = makeTemporaryFolder('oi-eval-n8-');
   try {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     if (layer === 'reference') copyInto(dir, join(task.dir, 'reference'));
@@ -454,7 +455,7 @@ function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference
       return null;
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeTemporaryFolder(dir);
   }
 }
 

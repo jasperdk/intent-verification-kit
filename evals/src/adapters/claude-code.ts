@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { COMMAND_TIMEOUT_MS } from '../stop.js';
 import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } from '../types.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../../src/temp.js';
 
 /*
  * What the Claude Code documentation and `claude --help` say, read on 2026-12-04 with
@@ -360,7 +361,7 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         return fail(error instanceof Error ? error.message : String(error));
       }
 
-      const base = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-claude-')));
+      const base = makeTemporaryFolder('oi-eval-claude-');
       const home = join(base, 'home');
       const configDir = join(home, '.claude');
       mkdirSync(configDir, { recursive: true });
@@ -482,7 +483,7 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         rmSync(settingsFile, { force: true });
         if (!hadLocal) rmSync(localSettings, { force: true });
         if (!hadClaudeDir && existsSync(claudeDir) && readdirSync(claudeDir).length === 0) rmdirSync(claudeDir);
-        rmSync(base, { recursive: true, force: true });
+        removeTemporaryFolder(base);
       }
     },
   };

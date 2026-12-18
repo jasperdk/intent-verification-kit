@@ -58,7 +58,7 @@ function validator(name: string) {
 /** A folder outside the repository with the package installed as `node_modules/<name>`. */
 let consumer = '';
 function makeConsumer(): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-consumer-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-consumer-')));
   mkdirSync(join(dir, 'node_modules'));
   symlinkSync(REPO, join(dir, 'node_modules', PACKAGE.name), 'dir');
   writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n');
@@ -433,7 +433,7 @@ describe('schemas and code agree', () => {
   });
 
   test('workflow files match their schemas', () => {
-    const init = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-init-')));
+    const init = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-init-')));
     expect(cli(init, ['init']).exitCode).toBe(0);
     checkProject(init);
     checkProject(policyProject());
@@ -565,7 +565,7 @@ function checkJson(runs: Run[]): void {
 
 describe('--json output', () => {
   test('passing --json output matches its schema', () => {
-    const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-empty-')));
+    const empty = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-empty-')));
     const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }), ...flow2Files('one', { capability: 'one-cap' }) });
     approveIntentAs(root, 'open');
     const policy = policyProject();

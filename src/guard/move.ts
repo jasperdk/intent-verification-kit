@@ -28,6 +28,8 @@ export interface Repository {
   git: (...args: string[]) => string;
   /** The project's folder inside the repository, `''` at its top, with a trailing `/` otherwise. */
   prefix: string;
+  /** The environment git runs in: the guard's, without its token (owner-identities); the process's own when not given. */
+  env?: NodeJS.ProcessEnv;
 }
 
 interface Entry {
@@ -211,7 +213,7 @@ export function copyForJudging(repo: Repository, base: string, headFolder: Folde
 function catFiles(repo: Repository, shas: string[]): Map<string, Buffer> {
   const out = new Map<string, Buffer>();
   if (shas.length === 0) return out;
-  const r = spawnSync('git', ['cat-file', '--batch'], { cwd: repo.git('rev-parse', '--show-toplevel'), input: [...new Set(shas)].join('\n') + '\n', maxBuffer: 1 << 30 });
+  const r = spawnSync('git', ['cat-file', '--batch'], { cwd: repo.git('rev-parse', '--show-toplevel'), input: [...new Set(shas)].join('\n') + '\n', maxBuffer: 1 << 30, ...(repo.env === undefined ? {} : { env: repo.env }) });
   if (r.status !== 0) throw new Error(`git cat-file failed: ${r.stderr.toString()}`);
   const buf = r.stdout;
   let at = 0;

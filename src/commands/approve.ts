@@ -12,7 +12,8 @@ import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js'
 import { sinceApproval } from '../since.js';
 import { intentBrief, intentSummary } from '../summary.js';
 import { wrapLines } from '../wrap.js';
-import { acceptanceRule, riskPolicy } from '../risk-policy.js';
+import { acceptanceRule } from '../risk-policy.js';
+import { gatePolicy } from '../change/policy.js';
 import { canonicalFolders, OwnerStep, type PublishOptions, waitLine, WROTE_ONLY } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
@@ -97,7 +98,7 @@ function storedRiskLines(change: Change): string[] {
 
 /** The sentence that tells the person what else they will be asked, at the change's effective risk. */
 export function askedNext(change: Change): string {
-  const rule = acceptanceRule(riskPolicy(change.root), effectiveRisk(change));
+  const rule = acceptanceRule(gatePolicy(change).policy, effectiveRisk(change));
   if (rule === 'always') return 'You will be asked once more, to accept the result after its checks pass.';
   return rule === 'when-unchecked'
     ? 'You will be asked once more only if the agent leaves something unchecked; otherwise the change is archived when its checks pass.'
@@ -256,6 +257,8 @@ async function approveIntent(
     opens: [changeFolder(change.id)],
     body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `ivk approve ${change.id}`),
   });
+  // A publish that failed before the push took the approval back (owner-step-preflight).
+  if (step.takenBack) return refuse(published.join('\n'), ownerNext(`ivk approve ${change.id} once that is fixed`));
   // `approved` fires after the approval is recorded and published.
   const fired = fireEvent(change.root, 'approved', { change: change.id, risk: current.risk, at: approval.at }, { steps: ['intent'], by: approval.by });
   return {
@@ -389,6 +392,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
             'ivk approve --all',
           ),
         });
+  if (step.takenBack) return refuse(published.join('\n'), ownerNext('ivk approve --all once that is fixed'));
   // `approved` fires once per change approved, after every approval is recorded and published.
   const fired: Fired[] = approvals.map((a) =>
     fireEvent(root, 'approved', { change: a.change.id, risk: a.change.risk, at: a.at }, { steps: ['intent'], by: a.by }),

@@ -1,4 +1,4 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { mergedCapabilities } from '../change/capabilities.js';
@@ -9,10 +9,11 @@ import { capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExis
 import { archivedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, PROJECT_FOLDER, UsageError } from '../project.js';
-import { factsOnBench, publishedContent } from '../archive/verified.js';
+import { benchRefusals, factsOnBench, publishedContent } from '../archive/verified.js';
 import { parse } from 'yaml';
 import { fingerprint } from './fingerprint.js';
 import { applyPlan, planPaths, publishPlan } from '../archive/plan.js';
+import { ARCHIVE_LINE_KEYS } from '../ledger.js';
 import { canonicalLabel } from '../context/layout.js';
 
 /**
@@ -72,6 +73,10 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
         for (const { what, owner } of closedGates(change)) {
           found.push(`${at}: archived, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
         }
+        // K. What archive itself would refuse on the base, beyond the gates (guard-line-facts).
+        for (const refusal of benchRefusals(change, folder.slice(0, 10))) {
+          found.push(`${at}: archived, but ivk archive refuses it on the base branch: ${refusal}. Only what archive allows is archived. ${agentNext(back)}`);
+        }
         // N. The facts of its ledger line, worked out before it is published on the bench.
         const line = lines?.get(id);
         const worked = line === undefined ? null : factsOnBench(change, folder.slice(0, 10), publishedOf(join(head, at)));
@@ -84,6 +89,9 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
         judged = false;
         found.push(`${at}: cannot be judged (${reasonOf(cause)}), so it is not known to be what the owner approved. ${agentNext(back)}`);
       }
+      // The next archive is judged on the ledger the agent's machine had: this line follows the base's.
+      const line = lines?.get(id);
+      if (line !== undefined) appendLedgerLine(bench, line);
     }
     // After a change that could not be judged, what the canonical files should be is not known.
     if (judged) {
@@ -118,9 +126,11 @@ export function notQueuable({ base, head, queued, config }: QueuedChanges): stri
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS]] as const) {
+    // The base's ledger too, as for an archive in the pull request (guard-line-facts).
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS], [base, LEDGER]] as const) {
       if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
+    const today = new Date().toISOString().slice(0, 10);
     for (const id of queued) {
       const at = `${changesDir(head).slice(head.length + 1)}/${id}`;
       const back = `take the queue record out (git checkout <base> -- ${at}/queued.yaml), put what the owner decided on back as it is on the base branch, and queue again`;
@@ -129,7 +139,11 @@ export function notQueuable({ base, head, queued, config }: QueuedChanges): stri
         for (const { what, owner } of closedGates(change, true)) {
           found.push(`${at}: queued for the archive, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
         }
-        publishOnBench(change, new Date().toISOString().slice(0, 10));
+        // K. What archive --queue itself would refuse on the base, beyond the gates (guard-line-facts).
+        for (const refusal of benchRefusals(change, today, true)) {
+          found.push(`${at}: queued for the archive, but ivk archive --queue refuses it on the base branch: ${refusal}. Only what archive allows is archived. ${agentNext(back)}`);
+        }
+        publishOnBench(change, today);
         rmSync(change.dir, { recursive: true, force: true });
       } catch (cause) {
         found.push(`${at}: queued for the archive, but cannot be judged (${reasonOf(cause)}), so it is not known to be what the owner approved. ${agentNext(back)}`);
@@ -139,6 +153,14 @@ export function notQueuable({ base, head, queued, config }: QueuedChanges): stri
     rmSync(bench, { recursive: true, force: true });
   }
   return found;
+}
+
+/** Append a ledger line to the bench's ledger, after a line break when its last line has none. */
+function appendLedgerLine(bench: string, line: Record<string, unknown>): void {
+  const file = join(bench, LEDGER);
+  mkdirSync(dirname(file), { recursive: true });
+  const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  appendFileSync(file, `${before === '' || before.endsWith('\n') ? '' : '\n'}${JSON.stringify(line)}\n`);
 }
 
 /** The run an archived change's `verify.yaml` says it was published on, or null. */
@@ -168,26 +190,43 @@ function lineFindings(
   const shown = (value: unknown) => (value === undefined ? 'missing' : JSON.stringify(value));
   const differ: string[] = [];
   const compare = (fact: string, inLine: unknown, should: unknown) => {
-    if (JSON.stringify(inLine) !== JSON.stringify(should)) differ.push(`${fact}: ${shown(inLine)} in the line, ${JSON.stringify(should)} worked out`);
+    if (JSON.stringify(inLine) !== JSON.stringify(should)) differ.push(`${fact}: ${shown(inLine)} in the line, ${shown(should)} worked out`);
   };
   const facts = worked.facts as Record<string, unknown>;
   for (const [fact, should] of Object.entries(facts)) {
-    if (fact === 'review') continue;
+    if (fact === 'review' || fact === 'policy') continue;
     compare(fact, line[fact], should);
   }
-  // Contexts (`contexts`): a line that names context files or moves the archive does not give is a finding too.
-  // Decisions (`decision-records`) as well.
-  for (const fact of ['contexts', 'moves', 'decisions']) if (!(fact in facts) && line[fact] !== undefined) compare(fact, line[fact], undefined);
+  // Configurable gates: the step, key and value of each record; the commit is the default branch the archive saw, which the bench has not.
+  const withoutCommit = (value: unknown) =>
+    Array.isArray(value) ? value.map((e) => { const { commit: _c, ...rest } = (e ?? {}) as Record<string, unknown>; return rest; }) : value;
+  if ('policy' in facts || line.policy !== undefined) compare('policy', withoutCommit(line.policy), withoutCommit(facts.policy));
+  // The other direction: every key this version knows that the line holds and the archive does not give
+  // (carried edits, contexts, moves, decisions, and any key added later). `review`, `policy` and `content` are compared on their own.
+  for (const fact of ARCHIVE_LINE_KEYS) {
+    if (fact === 'prev' || fact === 'review' || fact === 'policy' || fact === 'content' || fact in facts) continue;
+    if (line[fact] !== undefined) compare(fact, line[fact], undefined);
+  }
   const review = facts.review as Record<string, unknown> | null;
   const said = line.review as Record<string, unknown> | null | undefined;
   if (review === null || said === null || said === undefined || typeof said !== 'object') compare('review', said === undefined || said === null ? said : 'an acceptance', review === null ? null : 'an acceptance');
   else for (const fact of ['decision', 'revisions']) compare(`review.${fact}`, said[fact], review[fact]);
-  const lineContent = (line.content ?? {}) as Record<string, Record<string, unknown> | undefined>;
-  for (const [capability, hashes] of Object.entries(content as Record<string, Record<string, unknown>>)) {
-    for (const [file, hash] of Object.entries(hashes)) compare(`content.${capability}.${file}`, lineContent[capability]?.[file], hash);
-    // The place: a line that puts a capability in a context the archive does not is a finding too.
-    if (!('context' in hashes) && lineContent[capability]?.context !== undefined) compare(`content.${capability}.context`, lineContent[capability]?.context, undefined);
-  }
+  // The content hashes in full, both ways: each capability and each file of either side (the place, `context`, too).
+  const record = (value: unknown): Record<string, unknown> =>
+    value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const workedContent = content as Record<string, Record<string, unknown>>;
+  const lineContent = record(line.content);
+  if (line.content !== undefined && record(line.content) !== line.content) compare('content', line.content, workedContent);
+  else
+    for (const capability of new Set([...Object.keys(workedContent), ...Object.keys(lineContent)])) {
+      const hashes = workedContent[capability];
+      if (hashes === undefined) {
+        compare(`content.${capability}`, lineContent[capability], undefined);
+        continue;
+      }
+      const said = record(lineContent[capability]);
+      for (const file of new Set([...Object.keys(hashes), ...Object.keys(said)])) compare(`content.${capability}.${file}`, said[file], hashes[file]);
+    }
   return differ.length === 0 ? [] : [`${LEDGER}: the line of "${id}" does not hold what its archive gives: ${differ.join('; ')}. ${next}`];
 }
 
@@ -210,7 +249,8 @@ function onBench(bench: string, head: string, id: string, at: string, base: stri
   cpSync(join(head, at), dir, { recursive: true });
   // The bench has no git history: an approval without a binding is looked up in the pull request's.
   // An edit is carried only from the base branch's archives (carried-edits).
-  return { ...loadChange(bench, id), history: head, archives: base };
+  // The gates read the risk policy the bench took: the base's, or the tip's where it is stricter (configurable-gates).
+  return { ...loadChange(bench, id), history: head, archives: base, policyFrom: [bench] };
 }
 
 /** The decisions an archive needs that the change does not hold, and the owner's way to give each. */

@@ -12,6 +12,7 @@ import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { coverageFindings } from './intent-coverage.js';
+import { ownerNameFindings } from './owners.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
@@ -19,6 +20,7 @@ import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
+import { policyRecordsProblem } from '../change/policy.js';
 import { readRiskStatements } from '../change/risk-statements.js';
 import { canonicalPathOf } from '../context/layout.js';
 import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
@@ -55,9 +57,11 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *   P. with the coverage rule on (`require_intent`), changes a file outside `ivk/` and the
  *      exempt paths without a change with an open intent gate behind it; Q. switches that
  *      rule off or widens its exemptions (see `intent-coverage.ts`); or
+ *   R. adds, changes or removes the owners' names (`owners` in config.yaml, see `owners.ts`); or
  *   H. makes the risk policy (`risk:` in config.yaml) weaker: the policy in effect on the
- *      head no longer requires a section the base required at some class, or asks for
- *      an acceptance less often. The policies in effect are compared, not the text; or
+ *      head no longer requires a section the base required at some class, asks for an
+ *      acceptance less often, or hands the intent approval to the policy where the base asked
+ *      a person. The policies in effect are compared, not the text; or
  *   I. adds or changes a command under an owner event (`on.approved`, `on.accepted` in
  *      config.yaml), which runs with the owner's permissions when the owner runs that
  *      step, or adds, changes or removes a file such a command names on the base or the
@@ -69,12 +73,15 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
  *      its capabilities other than its archive gives, or changes one no archive writes (see
  *      `approved.ts`).
+ *   S. adds or changes a policy record (`policy:` in an open change's change.yaml) that the
+ *      base branch's risk policy does not give: the gates are read with the base's policy (and
+ *      the tip's, the stricter winning), and the label does not waive it (configurable-gates).
  *   O. changes the project README (`README_PATH`) to anything other than what the base
  *      branch's tool writes from the head's canonical files. No owner step writes it, so the
  *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P and Q, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P, Q and R, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -131,18 +138,40 @@ function openChanges(root: string): string[] {
  * A gate of a change in `root`. An edit is carried only from the archives of `archives`
  * (carried-edits): the guard names the base branch's checkout, never the head's default branch.
  */
-function gate(root: string, id: string, step: string, archives?: string): { open: boolean; reason: string; carriedFrom: string[] } {
-  const r = runGate({ cwd: root, change: id, step, json: true, ...(archives === undefined ? {} : { archives }) });
+function gate(
+  root: string,
+  id: string,
+  step: string,
+  archives: string | undefined,
+  policyFrom: string[],
+  checkoutConfigFrom?: string,
+): { open: boolean; reason: string; carriedFrom: string[]; policy: Record<string, unknown> | null } {
+  const r = runGate({
+    cwd: root,
+    change: id,
+    step,
+    json: true,
+    policyFrom,
+    ...(archives === undefined ? {} : { archives }),
+    ...(checkoutConfigFrom === undefined ? {} : { checkoutConfigFrom }),
+  });
   try {
-    const out = JSON.parse(r.stdout) as { open?: unknown; reason?: unknown; carried?: unknown };
+    const out = JSON.parse(r.stdout) as { open?: unknown; reason?: unknown; carried?: unknown; policy?: unknown };
     const carriedFrom = Array.isArray(out.carried)
       ? [...new Set(out.carried.map((edit) => String((edit as { from?: unknown } | null)?.from)))]
       : [];
-    return { open: out.open === true, reason: typeof out.reason === 'string' ? out.reason : '', carriedFrom };
+    const policy = out.open === true && out.policy !== null && typeof out.policy === 'object' ? (out.policy as Record<string, unknown>) : null;
+    return { open: out.open === true, reason: typeof out.reason === 'string' ? out.reason : '', carriedFrom, policy };
   } catch {
-    return { open: false, reason: (r.stderr || r.stdout || 'gate could not be read').trim(), carriedFrom: [] };
+    return { open: false, reason: (r.stderr || r.stdout || 'gate could not be read').trim(), carriedFrom: [], policy: null };
   }
 }
+
+/** A policy record as compared: its step, key and value; the commit is what the agent's checkout saw. */
+const recordKey = (entry: unknown): string => {
+  const e = (entry ?? {}) as Record<string, unknown>;
+  return JSON.stringify([e.step, e.key, e.value]);
+};
 
 /** The `approvals` or `reviews` list of a change.yaml, as comparable text. */
 function recorded(root: string, id: string, key: string): string {
@@ -166,6 +195,15 @@ function loopEvents(root: string, path: string): string[] | null {
     return Array.isArray(events) ? events.map((event: unknown) => JSON.stringify(event)) : null;
   } catch {
     return null;
+  }
+}
+
+/** The `policy:` value of a change.yaml as written, `[]` without one or when the file does not read. */
+function policyValue(root: string, id: string): unknown {
+  try {
+    return parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}')?.policy ?? [];
+  } catch {
+    return [];
   }
 }
 
@@ -251,6 +289,16 @@ function verdictDetail(line: string): string {
   }
 }
 
+/** The `policy` fact of a ledger line that archives change `id`, `[]` for any other line. */
+function policyFactOf(line: string, id: string): unknown[] {
+  try {
+    const entry = JSON.parse(line);
+    return entry?.type === 'archive' && String(entry.id ?? '') === id && Array.isArray(entry.policy) ? entry.policy : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The change ID of a ledger line and whether it is a verdict. */
 function ledgerLine(line: string): { id: string; verdict: boolean } {
   try {
@@ -273,8 +321,8 @@ function riskOf(root: string, id: string): string {
 }
 
 /** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
-function isCovering(root: string, id: string): boolean {
-  return riskOf(root, id) === 'high' && gate(root, id, 'intent').open;
+function isCovering(root: string, id: string, policyFrom: string[]): boolean {
+  return riskOf(root, id) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
 }
 
 export interface GuardOptions {
@@ -292,6 +340,11 @@ export interface GuardOptions {
    * committed package files of a zone, which a walk of the folders does not see.
    */
   tracked?: { base: Map<string, string>; head: Map<string, string> };
+  /**
+   * Whether a commit is on the base branch (configurable-gates): a policy record names the default
+   * branch's commit. Given by \`ivk guard\`, which has git; without it only the record's shape is judged.
+   */
+  onBaseBranch?: (commit: string) => boolean;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -326,7 +379,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -344,6 +397,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   };
   const baseOpen = openChanges(base);
   const headOpen = openChanges(head);
+  /** Where the gates read the risk policy: the base branch, and its tip where it differs; the stricter wins (configurable-gates). */
+  const policyFrom = tip === undefined ? [base] : [base, tip];
 
   const archiveDirs = (root: string) =>
     existsSync(join(root, ARCHIVE))
@@ -409,8 +464,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // counts as carried only from the base branch's archives.
   const reported = new Set<string>();
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
-    if (!gate(base, id, 'intent', base).open) continue;
-    const now = gate(head, id, 'intent', base);
+    if (!gate(base, id, 'intent', base, policyFrom).open) continue;
+    const now = gate(head, id, 'intent', base, policyFrom);
     if (now.open) continue;
     reported.add(id);
     const closed = closedByArchive({ base, head, id, reason: now.reason, archived: inOrder, foreign });
@@ -423,7 +478,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       );
       continue;
     }
-    (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
+    // A gate the head's config alone closed, by weakening the base's policy, zones or default risk:
+    // that is the owner's policy step (rule H), which only the owner's label waives (configurable-gates).
+    const byConfig = gate(head, id, 'intent', base, policyFrom, base).open;
+    (ownerStepEdit(base, head, id) || byConfig ? byOwner : (f: string) => found.push(f))(
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
@@ -433,12 +491,77 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // A2. An intent gate that only the pull request's own archives keep open, by an edit carried
   // from them: the approval is only claimed. An edit counts once its archive is on the base branch.
   for (const id of headOpen.filter((c) => !reported.has(c))) {
-    const own = gate(head, id, 'intent', head);
-    if (!own.open || own.carriedFrom.length === 0 || gate(head, id, 'intent', base).open) continue;
+    const own = gate(head, id, 'intent', head, policyFrom);
+    if (!own.open || own.carriedFrom.length === 0 || gate(head, id, 'intent', base, policyFrom).open) continue;
     found.push(
       `${id}: its "intent" gate is open only by edits carried from ${own.carriedFrom.join(', ')}, and an edit counts ` +
         "only from an archive that is on the base branch. The owner's approval does not cover the edit yet. " +
         agentNext(`take the edit of ${CHANGES}/${id}/intents/ out of this pull request, and carry it in a pull request of its own once the archive is merged`),
+    );
+  }
+
+  // S. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
+  // default branch's policy, so each entry a pull request adds or changes must be one the base's policy gives,
+  // name a commit of the base branch where the guard can tell, and be of the one shape verify writes.
+  const judgePolicy = (id: string, at: string, given: () => Set<string>, again: string) => {
+    const value = policyValue(head, at);
+    if (JSON.stringify(value) === JSON.stringify(policyValue(base, id))) return;
+    const path = `${CHANGES}/${at}/change.yaml`;
+    const shape = policyRecordsProblem(value);
+    if (shape !== null) {
+      found.push(
+        `${path}: policy: is not what ivk verify writes (${shape}). ` +
+          'A policy record holds exactly step, key, value and commit, and only ivk verify writes policy:. ' +
+          agentNext(again),
+      );
+      return;
+    }
+    const now = Array.isArray(value) ? (value as Array<Record<string, unknown>>) : [];
+    const foreign = onBaseBranch === undefined ? [] : now.filter((e) => typeof e.commit === 'string' && !onBaseBranch(e.commit));
+    if (foreign.length > 0) {
+      found.push(
+        `${path}: policy: names a commit that is not on the base branch (${foreign.map((e) => String(e.commit).slice(0, 12)).join(', ')}). ` +
+          "A policy record names the default branch's commit its setting was read from, and only ivk verify writes policy:. " +
+          agentNext(again),
+      );
+      return;
+    }
+    const allowed = given();
+    const wrong = now.filter((entry) => !allowed.has(recordKey(entry)));
+    if (wrong.length > 0) {
+      const shown = wrong.map((x) => `${String(x.step)} ${String(x.key)}: ${String(x.value)}`);
+      found.push(
+        `${path}: policy: records a gate the base branch's risk policy does not open (${shown.join('; ')}). ` +
+          "A gate opens by policy only as the default branch's risk policy says, and only ivk verify writes policy:. " +
+          agentNext(again),
+      );
+    }
+  };
+  for (const id of headOpen) {
+    judgePolicy(
+      id,
+      id,
+      () =>
+        new Set(
+          ['intent', 'accept'].flatMap((step) => {
+            const g = gate(head, id, step, base, policyFrom);
+            return g.policy === null ? [] : [recordKey(g.policy)];
+          }),
+        ),
+      `take the change to ${CHANGES}/${id}/change.yaml out of the pull request (git checkout <base> -- ${CHANGES}/${id}/change.yaml), ` +
+        `then run ivk verify ${id} on a checkout whose default branch gives the policy`,
+    );
+  }
+  // A change this pull request archives: its records are those of the ledger line it adds, which rule N
+  // holds to what the archive gives with the base's policy.
+  const addedLines = after.startsWith(before) ? after.slice(before.length).split('\n').filter((l) => l.trim()) : [];
+  for (const [id, folder] of archived) {
+    judgePolicy(
+      id,
+      folder.slice(CHANGES.length + 1),
+      () => new Set(addedLines.flatMap((line) => policyFactOf(line, id)).map(recordKey)),
+      `take the archive back with ivk archive ${id} --undo, put policy: of "${id}" back as it is on the base branch, ` +
+        `run ivk verify ${id} and archive again`,
     );
   }
 
@@ -492,7 +615,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   for (const line of (after.startsWith(before) ? after.slice(before.length) : '').split('\n').filter((l) => l.trim())) {
     try {
       const data = JSON.parse(line) as Record<string, unknown>;
-      if (data !== null && typeof data === 'object' && data.type === 'archive' && typeof data.id === 'string') newLines.set(data.id, data);
+      // The line K pairs with the archive (any line but a verdict), so a changed `type` is a fact that differs too.
+      if (data !== null && typeof data === 'object' && !Array.isArray(data) && data.type !== 'verdict' && typeof data.id === 'string') newLines.set(data.id, data);
     } catch {
       // A line that does not read is rule C's.
     }
@@ -692,8 +816,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   if (zonePaths.length > 0) {
     const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
     const covered =
-      headOpen.some((id) => worksOn(id) && isCovering(head, id)) ||
-      [...archived.keys()].some((id) => isCovering(base, id));
+      headOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
+      [...archived.keys()].some((id) => isCovering(base, id, policyFrom));
     if (!covered) {
       for (const path of zonePaths) {
         byOwner(
@@ -710,8 +834,12 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
   const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
   const coveredAtAnyRisk = () =>
-    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent').open) || [...archived.keys()].some((id) => gate(base, id, 'intent').open);
+    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
+    [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
   for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
+
+  // R. The owners' names (owner-identities) change only by the owner: the label counts by them.
+  for (const finding of ownerNameFindings(base, head)) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The

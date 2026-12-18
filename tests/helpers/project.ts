@@ -38,7 +38,7 @@ export function project(
   files: Record<string, string> = {},
   config = 'version: 1\ndefault_risk: standard\n',
 ): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-')));
   write(root, { 'ivk/config.yaml': config, 'ivk/ledger.jsonl': '', ...files });
   return root;
 }

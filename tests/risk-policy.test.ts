@@ -70,10 +70,10 @@ test('policy issues: each value that cannot be used, with its line, and the defa
     [3, 'risk: "medium" is not a risk class: use low, standard or high'],
     [6, 'risk.high.acceptance "sometimes" is not never, when-unchecked or always'],
     [7, 'risk.high.sections must be a list of section names, not "Security"'],
-    [8, 'risk.high: unknown field "owner": use sections or acceptance'],
+    [8, 'risk.high: unknown field "owner": use sections, acceptance or intent'],
     [10, 'risk.standard.sections: "3" is not a section name'],
     [10, 'risk.standard.sections: "" is not a section name'],
-    [11, 'risk.low must be a map with sections and acceptance, not "yes"'],
+    [11, 'risk.low must be a map with sections, acceptance and intent, not "yes"'],
   ]);
   const { policy } = readPolicy({ high: { acceptance: 'sometimes', sections: 'Security' }, standard: { sections: ['Intent', 3] } });
   expect(policy.high).toEqual(DEFAULT_POLICY.high);

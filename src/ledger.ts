@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeAtomic } from './atomic.js';
+import type { PolicyRecord } from './change/policy.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
 import { fileHint } from './hints.js';
@@ -111,6 +112,12 @@ export interface ArchiveEvent3 {
    */
   carried?: CarriedFrom[];
   /**
+   * Configurable gates (`configurable-gates`): each gate the risk policy opened instead of a
+   * person, with the setting and the default branch's commit it was read from. Written only
+   * when the policy opened one; absent is none.
+   */
+  policy?: PolicyRecord[];
+  /**
    * Contexts (`contexts`): the SHA-256 of each context file the archive wrote, by context.
    * Written only when it wrote one; absent is none.
    */
@@ -137,6 +144,48 @@ export interface ArchiveEvent3 {
    */
   prev?: string | null;
 }
+
+/**
+ * Every key of an archive line this version knows, in the order on disk. The compiler holds
+ * it to `ArchiveEvent3`: a key added there and not here does not build. The guard compares
+ * each of them in both directions (rule N); a key not listed is one of a later version.
+ */
+export const ARCHIVE_LINE_KEYS = Object.keys({
+  v: 0,
+  type: 0,
+  id: 0,
+  date: 0,
+  risk: 0,
+  implementer: 0,
+  performers: 0,
+  outcomes: 0,
+  criteria: 0,
+  checks: 0,
+  unchecked: 0,
+  assumptions: 0,
+  baselines: 0,
+  verify_runs: 0,
+  failed_runs: 0,
+  rounds: 0,
+  approvals: 0,
+  blocks: 0,
+  spec_versions: 0,
+  run: 0,
+  run_by: 0,
+  review: 0,
+  corrects: 0,
+  removed: 0,
+  no_progress_stops: 0,
+  red: 0,
+  red_to_baseline: 0,
+  carried: 0,
+  policy: 0,
+  contexts: 0,
+  moves: 0,
+  decisions: 0,
+  content: 0,
+  prev: 0,
+} satisfies Record<keyof ArchiveEvent3, 0>) as ReadonlyArray<keyof ArchiveEvent3>;
 
 /** An item of a change's intent that carried another archive's edit. */
 export interface CarriedFrom {
@@ -272,6 +321,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.red === undefined ? {} : { red: event.red }),
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
     ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
+    ...(event.policy === undefined ? {} : { policy: event.policy.map(({ step, key, value, commit }) => ({ step, key, value, commit })) }),
     ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
     ...(event.moves === undefined ? {} : { moves: event.moves }),
     ...(event.decisions === undefined ? {} : { decisions: event.decisions }),
@@ -365,6 +415,8 @@ export interface LedgerRow {
   verdictNote: string | null;
   /** The archived changes whose `corrects` names this one, in ledger order. */
   correctedBy: string[];
+  /** The risk policy opened a gate of the change instead of a person (configurable-gates); absent when it opened none. */
+  policy?: true;
 }
 
 export interface LedgerTotals {
@@ -439,6 +491,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       verdict: null,
       verdictNote: null,
       correctedBy: [],
+      ...(v3 && Array.isArray(data.policy) && data.policy.length > 0 ? { policy: true as const } : {}),
     };
     rows.push(row);
     byId.set(row.id, row);

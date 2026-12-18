@@ -23,7 +23,7 @@ afterAll(() => {
   for (const dir of temp) rmSync(dir, { recursive: true, force: true });
 });
 function tempDir(): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-skills-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-skills-')));
   temp.push(dir);
   return dir;
 }

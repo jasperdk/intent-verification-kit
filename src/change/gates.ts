@@ -1,8 +1,9 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { writeAtomic } from '../atomic.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
-import { acceptanceRule, riskPolicy } from '../risk-policy.js';
+import { acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { noReproduction, redStatus } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -28,6 +29,7 @@ import {
 } from './load.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { movedStatements } from './risk-statements.js';
+import { gatePolicy, type PolicyRecord, policyIntent, policyNote } from './policy.js';
 
 /** The gated steps of a `flow: 2` change. */
 export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
@@ -40,6 +42,8 @@ export type Gate2 =
       note?: string;
       /** The intent gate: the other archives' edits it stays open by (carried-edits). */
       carried?: CarriedEdit[];
+      /** The gate was opened by the risk policy instead of a person (configurable-gates). */
+      policy?: PolicyRecord;
     }
   | { open: false; reason: string };
 
@@ -52,7 +56,15 @@ export type { VerifyRun };
 const latest = <T extends { seq: number }>(items: T[]): T | undefined =>
   items.reduce<T | undefined>((best, item) => (!best || item.seq > best.seq ? item : best), undefined);
 
-function intentGate(change: Change, hashes: Hashes): Gate2 {
+/** True when a person answered `revise-intent` after the latest intent approval, or with none. */
+function revisedSinceApproval(change: Change): boolean {
+  const approval = latest(change.approvals.filter((a) => a.step === 'intent'));
+  // An approval must come strictly after the answer; a tied seq does not, as in personGate.
+  return change.decisions.some((d) => answerOf(d.decision) === 'revise-intent' && (approval === undefined || d.seq >= approval.seq));
+}
+
+/** The `intent` gate as a person's approval opens it, the policy left out. */
+function personGate(change: Change, hashes: Hashes): Gate2 {
   const approval = latest(change.approvals.filter((a) => a.step === 'intent'));
   if (!approval) return { open: false, reason: 'no approval' };
   const revisions = change.decisions.filter((d) => answerOf(d.decision) === 'revise-intent').map((d) => d.seq);
@@ -85,6 +97,22 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   return { open: true, by: approval.by, at: approval.at };
 }
 
+/**
+ * The `intent` gate: open by a person's current approval, or else, where the risk policy on the
+ * default branch hands the step over at the change's governing class, by the policy. A person's
+ * `revise-intent` answer is not overridden by the policy: one given after the latest approval,
+ * or with no approval at all, keeps the gate closed until a person approves. `risk` is the effective risk.
+ */
+function intentGate(change: Change, hashes: Hashes, risk?: Risk): Gate2 {
+  const person = personGate(change, hashes);
+  if (person.open || person.reason === 'superseded by revise-intent') return person;
+  const policy = policyIntent(change, risk);
+  if (policy === null) return person;
+  if (revisedSinceApproval(change)) return { open: false, reason: 'superseded by revise-intent' };
+  if (!policy.open) return { open: false, reason: policy.reason };
+  return { open: true, note: policyNote(policy.record), policy: policy.record };
+}
+
 /** The other archives' edits an open intent gate stays open by, one line each, as `status` and `approve` show them. */
 export function carriedLines(gate: Gate2): string[] {
   if (!gate.open || gate.carried === undefined) return [];
@@ -94,9 +122,12 @@ export function carriedLines(gate: Gate2): string[] {
 /** The start of the intent gate's reason when a stored risk a risk statement names moved. */
 export const STORED_RISK_MOVED = 'stored risk moved';
 
-/** Whether the `intent` gate of a change is open now, read from its files alone. */
+/**
+ * Whether a person's approval opens the `intent` gate of a change now, read from its files
+ * alone. The policy is left out: `validate` softens issues only for an intent a person settled.
+ */
 export function intentApproved(change: Change): boolean {
-  return intentGate(change, changeHashes(change)).open;
+  return personGate(change, changeHashes(change)).open;
 }
 
 const accepts = (decision: Decision2): boolean => {
@@ -113,7 +144,7 @@ export const REVIEW_NOT_NEEDED = 'not asked: every row is checked';
  * without a policy: only at `high`.
  */
 export function acceptanceAsked(change: Change, risk: Risk = effectiveRisk(change)): boolean {
-  return acceptanceRule(riskPolicy(change.root), risk) !== 'never';
+  return acceptanceRule(gatePolicy(change).policy, risk) !== 'never';
 }
 
 /**
@@ -126,7 +157,11 @@ export function acceptanceAsked(change: Change, risk: Risk = effectiveRisk(chang
  * when omitted.
  */
 export function reviewNeeded(change: Change, risk: Risk = effectiveRisk(change)): boolean {
-  const rule = acceptanceRule(riskPolicy(change.root), risk);
+  return neededBy(change, acceptanceRule(gatePolicy(change).policy, risk));
+}
+
+/** Whether an acceptance rule asks a person to accept the change now. */
+function neededBy(change: Change, rule: AcceptanceRule): boolean {
   if (rule === 'never') return false;
   if (rule === 'always') return true;
   const last = latest(change.decisions);
@@ -157,15 +192,36 @@ export function acceptingDecision(change: Change, hashes: Hashes): Decision2 | u
   return current ? decision : undefined;
 }
 
+/**
+ * The record of an `accept` gate the risk policy opened: one today's rules would leave to a
+ * person (`DEFAULT_POLICY`) that the policy's acceptance rule does not ask; null otherwise.
+ * Only in a project that sets an intent rule: without one every record is as before.
+ */
+export function policyAcceptance(change: Change, risk: Risk = effectiveRisk(change)): PolicyRecord | null {
+  const source = gatePolicy(change);
+  if (!setsIntentGateRule(source.policy)) return null;
+  const rule = acceptanceRule(source.policy, risk);
+  if (neededBy(change, rule) || !neededBy(change, acceptanceRule(DEFAULT_POLICY, risk))) return null;
+  // An acceptance a person recorded opens the gate itself.
+  if (rule !== 'never' && acceptingDecision(change, changeHashes(change))) return null;
+  return { step: 'accept', key: `risk.${risk}.acceptance`, value: rule, commit: source.commit };
+}
+
 function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): Gate2 {
-  if (!acceptanceAsked(change, risk)) return { open: true, note: 'not asked at this risk' };
+  if (!acceptanceAsked(change, risk)) {
+    const record = intent.open ? policyAcceptance(change, risk) : null;
+    return record === null ? { open: true, note: 'not asked at this risk' } : { open: true, note: policyNote(record), policy: record };
+  }
   if (!intent.open) return { open: false, reason: 'intent closed' };
   const accepted = acceptingDecision(change, hashes);
   if (accepted) {
     const answer = answerOf(accepted.decision);
     return { open: true, by: accepted.by, at: accepted.at, note: `${answer} by ${accepted.by} at ${accepted.at}` };
   }
-  if (!reviewNeeded(change, risk)) return { open: true, note: REVIEW_NOT_NEEDED };
+  if (!reviewNeeded(change, risk)) {
+    const record = policyAcceptance(change, risk);
+    return record === null ? { open: true, note: REVIEW_NOT_NEEDED } : { open: true, note: policyNote(record), policy: record };
+  }
   const decision = latest(change.decisions);
   if (!decision) return { open: false, reason: 'no acceptance' };
   if (!accepts(decision)) return { open: false, reason: `answered ${answerOf(decision.decision)}` };
@@ -200,9 +256,33 @@ function archiveGate(change: Change, hashes: Hashes, runs: VerifyRun[], before: 
  * cannot be read, so nothing reads it.
  */
 export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], risk?: Risk): Record<Step2, Gate2> {
-  const intent = intentGate(change, hashes);
-  const accept = reviewGate(change, hashes, intent, risk ?? effectiveRisk(change));
+  const effective = risk ?? effectiveRisk(change);
+  const intent = intentGate(change, hashes, effective);
+  const accept = reviewGate(change, hashes, intent, effective);
   return { intent, accept, archive: archiveGate(change, hashes, runs, [intent, accept]) };
+}
+
+/**
+ * The gates the risk policy opened instead of a person, `intent` first (configurable-gates).
+ * `risk` is the effective risk, computed when omitted.
+ */
+export function policyRecords(change: Change, risk?: Risk): PolicyRecord[] {
+  const gates = flowGates(change, changeHashes(change), [], risk);
+  return [gates.intent, gates.accept].flatMap((gate) => (gate.open && gate.policy !== undefined ? [gate.policy] : []));
+}
+
+/**
+ * Write the change's policy records under `policy:` in `change.yaml`, replacing the list, and
+ * take the key out when there are none. Only `verify` calls this; the approval hash does not read
+ * the key, and no person's record is touched.
+ */
+export function recordPolicy(change: Change): void {
+  const records = policyRecords(change);
+  if (records.length === 0 && !change.doc.has('policy')) return;
+  if (records.length === 0) change.doc.delete('policy');
+  else change.doc.set('policy', records);
+  // Only this key: approvals and reviews are written as they are.
+  writeAtomic(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
 }
 
 /** Why an approval is refused when what was shown changed before it was confirmed. */
@@ -285,7 +365,7 @@ export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[])
   const archive = agentNext(`nothing to accept: once ivk verify ${id} passes, run ivk archive ${id}`);
   const risk = effectiveRisk(change);
   if (!acceptanceAsked(change, risk)) return { reason: `${id}: no acceptance is asked at risk "${risk}"`, hint: archive };
-  const intent = intentGate(change, hashes);
+  const intent = intentGate(change, hashes, risk);
   if (!intent.open) {
     return { reason: `${id}: the intent gate is closed (${intent.reason}): run "ivk approve ${id}" first`, hint: ownerNext(`ivk approve ${id}`) };
   }

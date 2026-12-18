@@ -28,9 +28,9 @@ export interface Before {
   verify: string | null;
   /**
    * Every project path the archive wrote or removed, with what it held before (contexts):
-   * written only when the archive moved a capability, wrote a context file or wrote a
-   * decision record (decision-records). When there,
-   * undo restores these paths instead of `capabilities`.
+   * the canonical files, `items.yaml`, context files and decision records. Absent only in a
+   * record an earlier version wrote for an archive without a move, a context file or a
+   * decision record. When there, undo restores these paths instead of `capabilities`.
    */
   paths?: Record<string, Kept>;
 }
@@ -47,10 +47,8 @@ const bytesOf = (kept: Exclude<Kept, null>): Buffer =>
 
 /** What `archive` is about to replace. Read before it writes anything. */
 export function readBefore(change: Change, capabilities: string[], plan?: PublishPlan): Before {
-  const paths =
-    plan !== undefined && (Object.keys(plan.moves).length > 0 || Object.keys(plan.contexts).length > 0 || Object.keys(plan.decisions).length > 0)
-      ? Object.fromEntries(planPaths(plan).sort().map((path) => [path, keep(join(change.root, path))]))
-      : undefined;
+  // Every path of the plan, items.yaml (item-states) included (#567), so undo restores each.
+  const paths = plan === undefined ? undefined : Object.fromEntries(planPaths(plan).sort().map((path) => [path, keep(join(change.root, path))]));
   return {
     ...(paths === undefined ? {} : { paths }),
     capabilities: capabilities.map((capability) => ({

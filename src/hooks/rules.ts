@@ -4,6 +4,7 @@ import { caseBlind } from './case.js';
 import * as YAML from 'yaml';
 import { adapters, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
+import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
@@ -888,7 +889,7 @@ export function checkWrite(root: string, file: string, after?: string | null, op
   }
   for (const path of paths) {
     if (!PROJECT_CONFIG.test(path)) continue;
-    const refusal = checkChoice(root, path, after) ?? checkIntentRule(root, path, after);
+    const refusal = checkChoice(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
   const target = hookTarget(root, file);

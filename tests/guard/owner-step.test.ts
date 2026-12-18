@@ -18,7 +18,7 @@ const LEDGER = 'ivk/ledger.jsonl';
 
 /** The base of a pull request: a copy of the project as it is now. */
 function baseOf(head: string): string {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true });
   return base;
 }

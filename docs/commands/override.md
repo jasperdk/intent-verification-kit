@@ -10,7 +10,9 @@ ivk override shift-handover intents/handover/intent.md --from proposed-intent.md
 ```
 
 It needs an interactive terminal (exit `2` without one) and the tool-call hook refuses
-it to an agent. It shows the diff and the gates the edit will close, asks `Write it` or
+it to an agent. With a remote `origin` it refuses before it shows anything (exit `1`) when git
+has no identity or `gh` is not installed or not logged in, and a publish that fails before
+the push takes the edit back (exit `1`): see [An owner step opens its own pull request](../commands.md#an-owner-step-opens-its-own-pull-request). It shows the diff and the gates the edit will close, asks `Write it` or
 `Do not write`, writes the one file, and opens a pull request labelled `owner-step`
 for it as the other owner steps do (`--no-pr` prints the commands instead, and a project can set another
 route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps)). The pull

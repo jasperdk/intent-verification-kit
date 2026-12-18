@@ -38,8 +38,10 @@ import {
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
+import { policyRecordsProblem } from '../change/policy.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
 import { README_PATH, readmeState } from '../readme/render.js';
+import { ownersIn, ownersWithoutValue } from '../owners.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -178,6 +180,26 @@ export function intentRuleReports(root: string): FileReport[] {
 }
 
 /**
+ * `owners` (owner-identities): an error for each value that is not a GitHub login, and a
+ * warning for a key with no value, which names no one as an absent key does. A config
+ * that does not read is reported elsewhere.
+ */
+function ownersReport(root: string): Issue[] {
+  const owners = ownersIn(root);
+  if (owners.set === null) return [];
+  const invalid = owners.issues.map((message): Issue => ({ level: 'error', code: 'owners-invalid', message }));
+  if (!ownersWithoutValue(readConfig(root))) return invalid;
+  return [
+    ...invalid,
+    {
+      level: 'warning',
+      code: 'owners-no-value',
+      message: 'owners has no value, so it names no one: the guard counts the label owner-step without asking GitHub who made the owner step',
+    },
+  ];
+}
+
+/**
  * `ivk/config.yaml` checked as a whole: unknown and not-read keys, the
  * `version`, each read key's value (with the message of the command that reads it)
  * and the zones under `force_high`, as one report. `invalid` lists the read keys whose
@@ -195,6 +217,7 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
     ...zoneReports(root).flatMap((report) => report.issues),
     ...intentRuleReports(root).flatMap((report) => report.issues),
+    ...ownersReport(root),
   ];
   const path = 'ivk/config.yaml';
   const hinted = found.map((issue) => hintIssue(root, path, issue));
@@ -265,6 +288,26 @@ function placeOf(
     };
   }
   return null;
+}
+
+/** The `policy:` records of a change.yaml must be the shape verify writes (configurable-gates). */
+function policyRecordIssues(change: Change): Issue[] {
+  let value: unknown;
+  try {
+    value = (change.doc.toJS() as Record<string, unknown> | null)?.policy;
+  } catch {
+    return [];
+  }
+  const problem = policyRecordsProblem(value);
+  return problem === null
+    ? []
+    : [
+        {
+          level: 'error',
+          code: 'policy-record-invalid',
+          message: `policy: is not what ivk verify writes (${problem}): only ivk verify writes policy:, a list of records with exactly step, key, value and commit. Run ivk verify ${change.id} again.`,
+        },
+      ];
 }
 
 const wrongFormat = (message: string): Issue => ({ level: 'error', code: 'wrong-format-for-flow', message, line: 1 });
@@ -469,6 +512,7 @@ export function validateFiles(
       // A change that changes nothing would otherwise look ready for approval (first-run).
       ...(isEmptyChange(change) ? [{ level: 'error' as const, code: 'change-empty', message: emptyReason(id), line: 1 }] : []),
       ...riskStatementIssues(root, change.riskStatementsValue),
+      ...policyRecordIssues(change),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [
             {

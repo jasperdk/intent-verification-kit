@@ -8,7 +8,7 @@ import { gitUserName } from '../src/git.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'openintend-git-')));
+const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'ivk-git-')));
 // Isolate from the machine's own git configuration.
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', HOME: temp() };
 

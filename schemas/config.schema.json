@@ -59,6 +59,11 @@
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
     },
+    "owners": {
+      "description": "The owners' GitHub logins. Where the base branch names them, the CI guard counts the label owner-step only when GitHub says a named owner opened the pull request, added the label and made every push after it. None when omitted or empty: the label counts as before.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" }
+    },
     "harnesses": {
       "description": "The harnesses the project's agents run, by adapter name. hooks install, hooks status, skills install, skills status, init's notes and validate's hook warnings cover these only. None named: the adapters' default.",
       "type": ["array", "null"],
@@ -127,7 +132,8 @@
       "additionalProperties": false,
       "properties": {
         "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
-        "acceptance": { "enum": ["never", "when-unchecked", "always", null] }
+        "acceptance": { "enum": ["never", "when-unchecked", "always", null] },
+        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] }
       }
     },
     "seconds": { "type": "number", "exclusiveMinimum": 0 },

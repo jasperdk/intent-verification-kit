@@ -401,7 +401,7 @@ test('the setup command gets the starting checkout in IVK_CHECKOUT', () => {
 });
 
 test('a project below the root of its repository is replayed', () => {
-  const top = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-mono-')));
+  const top = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-mono-')));
   const root = join(top, 'app');
   const inner = project({ ...FILES, 'tests/a.mjs': "import { shared } from '../../shared.mjs';\nif (shared !== 1) process.exit(1);\n", ...flow2Files('c1', { spec: SPEC, extra: BOUND }) }, CONFIG);
   write(top, { 'shared.mjs': 'export const shared = 1;\n' });

@@ -15,6 +15,16 @@ export interface GateOptions {
    * (carried-edits): the guard names the base branch's checkout. Not a command-line option.
    */
   archives?: string;
+  /**
+   * The projects whose config gives the risk policy, instead of the default branch
+   * (configurable-gates): the guard names the base branch's checkout and its tip. Not a command-line option.
+   */
+  policyFrom?: string[];
+  /**
+   * The project whose config counts as the checkout's when it is compared with the policy
+   * source (configurable-gates): the guard names the base branch's checkout. Not a command-line option.
+   */
+  checkoutConfigFrom?: string;
 }
 
 const STEP_LIST = `${FLOW2_STEPS.slice(0, -1).join(', ')} or ${FLOW2_STEPS.at(-1)}`;
@@ -67,6 +77,8 @@ export function runGate(opts: GateOptions): CommandResult {
     }
 
     if (opts.archives !== undefined) change = { ...change, archives: opts.archives };
+    if (opts.policyFrom !== undefined) change = { ...change, policyFrom: opts.policyFrom };
+    if (opts.checkoutConfigFrom !== undefined) change = { ...change, checkoutConfigFrom: opts.checkoutConfigFrom };
     const step = requireStep(opts.step);
     // Only the archive gate reads verify runs, so only it depends on verify.yaml.
     const runs = step === 'archive' ? recordedRuns(change) : [];

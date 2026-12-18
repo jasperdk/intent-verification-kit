@@ -1,0 +1,9 @@
+id: "owner-step-preflight"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-16"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T23:14:59.550Z, digest: 9ea8fd8a77deccaf781c4e12985eb456267c947b3de9e1fa7d8149a4d196f139, base: 4fa7c23721069cd5ac3c2b3271212437cdffb1fd3bc2c66674e2355b609f6d52, bound: { 'decision-prompts: Outcome "A step that cannot publish asks nothing"': null, 'decision-prompts: Outcome "A failed publish records nothing"': null, 'decision-prompts: Outcome "A sole code owner merges their own step"': null, 'decision-prompts: Constraint "The checkout is left as it was once the pull request is open"': 42421ce31de004ecfa2221bfb96d56428e76552cd693cf2327cc37186989748b, 'decision-prompts: Constraint "Git and gh stay optional"': 3bd0e5dc5fccd5661e7e35b53e6c83c9c54d298d7552b60efdefb0c17a3955a6, 'owner-step-publishing: Outcome "The publish route is a setting"': 72e41a1f0fc505743532fec2e7ef3edb2f5ab3df193b276a2fb9c00a8b61dfb0 }, bound_ids: { 'decision-prompts: Constraint "The checkout is left as it was once the pull request is open"': C11, 'decision-prompts: Constraint "Git and gh stay optional"': C12, 'owner-step-publishing: Outcome "The publish route is a setting"': O1 } } ]

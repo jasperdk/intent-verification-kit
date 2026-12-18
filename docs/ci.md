@@ -37,6 +37,35 @@ pull request's code. This repository's test side is `tests/**`, and its setup co
 links the installed packages one by one, so that the build stamps its tests keep in
 `node_modules/.cache` stay those of the checkout.
 
+## A pending hook reinstall
+
+This repository's own `.claude/settings.json` names every tool the Claude Code adapter
+checks. A pull request that makes the adapter check a new tool cannot also reinstall the
+settings (the guard judges that against the base branch), so the reinstall is a pull
+request of its own after the merge. Until then the tool is listed in
+`tests/hooks/pending-reinstall.json`, an array of `{ "tool": "<name>", "until": "YYYY-MM-DD" }`,
+which is empty except between an adapter change and its reinstall.
+
+- **The test.** `tests/hooks/coverage.test.ts` (the matcher test) takes the listed tools
+  out of the settings comparison, and fails when a listed tool is one the settings already
+  name or the adapter does not check, when its date is more than 14 days ahead of the day the
+  test runs, or when a checked tool the settings lack is not listed. A date that has passed
+  fails no test.
+- **The warning.** After the build, CI runs `node scripts/pending-reinstall.mjs`. For each
+  entry whose date has passed it prints a `::warning::` annotation naming the tool and the
+  date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
+  meanwhile reports the tool-call hook as out of date.
+- **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
+  It exits `1` when the base's list has an entry whose date has passed and the pull request
+  changes a hook file (the files `ivk hooks install` writes), `adapters/claude-code/index.mjs`
+  or the list, without leaving the list empty. Other pull requests pass, and so does the
+  reinstall: `ivk hooks install` and an empty list. Changed paths come from
+  `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
+
+The step runs the pull request's own copy of the script and of `ci.yml`, so a pull request
+could weaken it; that shows in its diff, and the guard, which runs from the base branch, is
+unchanged. Other projects see no change: nothing of this is in `src/`.
+
 ## Replay in your own CI
 
 Set `verify.test_paths` (and `verify.replay_setup`, when the checks need installed packages or a
@@ -79,7 +108,15 @@ judged by the base branch's guard and CLI build, not its own. It also runs when 
 request is `edited`, which is how GitHub reports a new target branch. A pull request from a fork is
 fetched too, after the base branch's packages are installed, and moved outside the judge's
 folder: it is read, never run (see [A pull request from a fork](hooks.md)). The owner step that recorded it
-adds the label when it opens the pull request; only the owner adds it otherwise.
+adds the label when it opens the pull request; only the owner adds it otherwise. A project
+that names its owners (`owners` in `config.yaml`) has the guard check that: the label counts
+only when GitHub says a named owner opened the pull request, added the label and made every
+push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)). For that,
+`ivk hooks install` writes the guard workflow with one more permission, `pull-requests: read`,
+beside `contents: read`, and hands the job's token (`GH_TOKEN`) to the guard step only, which
+runs after the pull request is read and moved out of the judge's folder. The job can still
+write nothing. Without `owners` the workflow is as before. Run `ivk hooks install` again after
+naming owners, in the same owner step or after it.
 
 ## The review check
 
