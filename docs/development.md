@@ -23,8 +23,17 @@ run ends, also when a test fails or the run is interrupted. It points `TMPDIR`, 
 `TEMP` at that folder, so a test that makes a folder with `mkdtemp(tmpdir())`, and the
 CLI, git and the scripts a test starts, need not remove what they make. A test that
 starts a process with an environment of its own passes `temporaryFolder()` from that file
-along. A run that is killed leaves its folder; the next run removes it once it is six
-hours old and its process has ended. Nothing else in the temporary folder is touched.
+along. A run that is killed with SIGKILL leaves its folder, which names the run's process
+in `.ivk-test-run.pid`; nothing removes it for you.
+
+Product code makes its temporary folders with `makeTemporaryFolder` from
+[`src/temp.ts`](../src/temp.ts) and removes them with `removeTemporaryFolder` (or
+`withTemporaryFolder`), never with `mkdtemp` of its own. The folders of one process sit in
+one root, `ivk-run-<random>`, which is removed as soon as it is empty and when the process
+exits; a watcher process (`src/verify/cleanup.ts`) removes it when the process is ended by
+a signal, SIGKILL included. No signal listener is added, so a signal ends the CLI as before,
+also while it waits for a check. The tests under `tests/temp-folders/` run each command
+with `TMPDIR` pointed at an empty folder and read it afterwards.
 
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `hooks install` writes (see [Hooks](hooks.md)), run through

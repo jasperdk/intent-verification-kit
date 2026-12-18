@@ -1,10 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { REPO } from './build.js';
-import { PID_FILE, RUN_PREFIX, STALE_MS, sweep } from './temp-root.js';
+import { PID_FILE, RUN_PREFIX } from './temp-root.js';
 
 const VITEST = join(REPO, 'node_modules', 'vitest', 'vitest.mjs');
 
@@ -93,37 +93,3 @@ test('hangs', async () => {
     }
   });
 }
-
-/** A run root in `parent` named `name`, last touched `ageMs` ago, of process `pid` (none written when null). */
-function root(parent: string, name: string, ageMs: number, pid: number | null): string {
-  const path = join(parent, name);
-  mkdirSync(join(path, 'ivk-x'), { recursive: true });
-  if (pid !== null) writeFileSync(join(path, PID_FILE), `${pid}\n`);
-  const when = (Date.now() - ageMs) / 1000;
-  utimesSync(path, when, when);
-  return path;
-}
-
-test('the sweep removes only stale roots of runs that ended, and nothing else', () => {
-  const parent = fresh('ivk-sweep');
-  const gone = 2 ** 22 + 12_345; // above any pid macOS or Linux hands out by default
-  const crashed = root(parent, `${RUN_PREFIX}crashed`, STALE_MS + 60_000, gone);
-  const noPid = root(parent, `${RUN_PREFIX}nopid`, STALE_MS + 60_000, null);
-  const young = root(parent, `${RUN_PREFIX}young`, 60_000, gone);
-  const live = root(parent, `${RUN_PREFIX}live`, STALE_MS + 60_000, process.pid);
-  const foreign = root(parent, 'openintend-old', STALE_MS + 60_000, gone);
-  const other = root(parent, 'something-else', STALE_MS + 60_000, null);
-  writeFileSync(join(parent, `${RUN_PREFIX}file`), 'x');
-  const target = root(parent, 'target', STALE_MS + 60_000, null);
-  symlinkSync(target, join(parent, `${RUN_PREFIX}link`));
-
-  expect(sweep(parent).sort()).toEqual([crashed, noPid].sort());
-  for (const kept of [young, live, foreign, other, target, join(parent, `${RUN_PREFIX}file`), join(parent, `${RUN_PREFIX}link`)]) {
-    expect(existsSync(kept), kept).toBe(true);
-  }
-  expect(existsSync(join(target, 'ivk-x'))).toBe(true);
-});
-
-test('the sweep of a folder that is not there removes nothing', () => {
-  expect(sweep(join(tmpdir(), 'ivk-no-such-folder'))).toEqual([]);
-});

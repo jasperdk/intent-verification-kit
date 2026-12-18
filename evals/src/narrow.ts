@@ -431,7 +431,7 @@ function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task
  * exists but lacks the behaviour), or the task's reference. Null when `verify` gave no answer.
  */
 function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference'): Set<string> | null {
-  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-n8-'));
+  const dir = makeTemporaryFolder('oi-eval-n8-');
   try {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     if (layer === 'reference') copyInto(dir, join(task.dir, 'reference'));

@@ -1,4 +1,4 @@
-import { chmodSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,22 +11,8 @@ import { join } from 'node:path';
  */
 export const RUN_PREFIX = 'ivk-test-run-';
 
-/** The file in a run's root that names the process of that run. */
+/** The file in a run's root that names the process of that run, for a person who finds a root a killed run left. */
 export const PID_FILE = '.ivk-test-run.pid';
-
-/** How long a run's root is left untouched before a later run may sweep it. */
-export const STALE_MS = 6 * 60 * 60 * 1000;
-
-/** Whether process `pid` is running (one of another user counts as running). */
-function running(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
 
 /** Remove `path` and everything in it, also folders a test made read-only. */
 export function removeTree(path: string): void {
@@ -51,46 +37,6 @@ export function removeTree(path: string): void {
   rmSync(path, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
 }
 
-/**
- * Remove the roots in `parent` that runs which ended without removing them (killed or
- * crashed) left: only folders named with `RUN_PREFIX`, owned by this user, untouched
- * for `staleMs`, whose run's process is not running. Nothing else is touched. Returns
- * the folders removed.
- */
-export function sweep(parent: string, now = Date.now(), staleMs = STALE_MS): string[] {
-  let names: string[];
-  try {
-    names = readdirSync(parent);
-  } catch {
-    return [];
-  }
-  const uid = process.getuid?.();
-  const removed: string[] = [];
-  for (const name of names) {
-    if (!name.startsWith(RUN_PREFIX)) continue;
-    const path = join(parent, name);
-    try {
-      // lstat: a link is never followed, and never counts as a root.
-      const stat = lstatSync(path);
-      if (!stat.isDirectory()) continue;
-      if (uid !== undefined && stat.uid !== uid) continue;
-      if (now - stat.mtimeMs < staleMs) continue;
-      let pid = Number.NaN;
-      try {
-        pid = Number(readFileSync(join(path, PID_FILE), 'utf8').trim());
-      } catch {
-        // no pid file: the run died before it wrote one
-      }
-      if (running(pid)) continue;
-      removeTree(path);
-      removed.push(path);
-    } catch {
-      // a root that cannot be read or removed is left for the next run
-    }
-  }
-  return removed;
-}
-
 const NAMES = ['TMPDIR', 'TMP', 'TEMP'] as const;
 
 /**
@@ -103,13 +49,12 @@ export function temporaryFolder(): Record<string, string> {
 }
 
 /**
- * Start a run in `parent`: sweep what earlier runs left, make the run's root and point
+ * Start a run in `parent`: make the run's root and point
  * the temporary folder of this process, and of every process it starts, at it. Returns
  * the root and the function that ends the run: it puts the temporary folder back and
  * removes the root. The root is also removed when the process exits before that.
  */
 export function startRun(parent = tmpdir()): { root: string; end: () => void } {
-  sweep(parent);
   const root = mkdtempSync(join(parent, RUN_PREFIX));
   writeFileSync(join(root, PID_FILE), `${process.pid}\n`);
   const saved = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
@@ -118,7 +63,7 @@ export function startRun(parent = tmpdir()): { root: string; end: () => void } {
     try {
       removeTree(root);
     } catch {
-      // left for the sweep of a later run
+      // left as it is: removeTree opened what it could
     }
   };
   process.once('exit', remove);
