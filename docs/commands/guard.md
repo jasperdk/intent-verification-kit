@@ -12,7 +12,9 @@ filter defined there runs on the pull request's files. A `--head` folder that is
 project exits `2`. The findings:
 
 - **A.** a gate that was open is closed (only `intent` counts), unless
-  the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
+  the pull request's own archive closed it: see [below](#a-gate-the-archive-closed). A gate
+  that only the pull request's `config.yaml` closed, by weakening the base's risk policy,
+  zones or `default_risk`, is the owner's finding, as H is: only the owner's label waives it;
 - **B.** the approvals or acceptances of an open change changed, or those of a
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
@@ -64,7 +66,11 @@ project exits `2`. The findings:
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
 - **S.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
   risk policy does not open: the guard asks the change's gates with the base's policy (and the
-  tip's, the stricter winning) and compares step, key and value. Only `ivk verify` writes
+  tip's, the stricter winning) and compares step, key and value; a `policy:` that is not a
+  list of records with exactly `step`, `key`, `value` and `commit` (a full commit hash or
+  `null`) is a finding too, and so is a commit that is not on the base branch. The records of
+  a change the pull request archives are judged the same way, against the `policy` fact of
+  the ledger line it adds. Only `ivk verify` writes
   `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a
   covering change's gate with the base's policy too, so a pull request's own `config.yaml`
   opens none of its gates (see [Person steps](../workflow.md#person-steps-and-a-lights-off-project));

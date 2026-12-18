@@ -157,6 +157,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'config-unknown-version': 'set `version` to 1',
   'guidance-unknown-file': 'rename the file to an artefact the folder accepts, or remove it',
   'template-unreadable': 'rename or move the heading the message names so the parser can place it, or remove it',
+  'policy-record-invalid': 'run ivk verify on the change again; never write policy: by hand',
   'red-unknown': 'set `red:` to `required`, or leave the key out',
   'risk-statement-invalid': 'write each risk statement with capability, from, to and a reason, one per capability',
   'risk-statement-raises': 'set to no higher than from, or take the statement out',

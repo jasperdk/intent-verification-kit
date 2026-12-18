@@ -425,6 +425,11 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   - { step: intent, key: risk.standard.intent, value: policy, commit: 3f2a9c… }
 ```
 
+- `policy` is written only by `ivk verify`: a list of records with exactly `step`
+  (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`),
+  `value` and `commit` (the default branch's full commit hash, or `null` where no default
+  branch was read), and nothing else, no name. `validate` reports any
+  other shape (`policy-record-invalid`), and so does the guard's rule S.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing

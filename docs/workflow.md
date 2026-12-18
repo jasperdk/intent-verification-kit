@@ -156,6 +156,8 @@ The verdict is not a gate: nothing waits for it, and it stays a person's
   finding, which only the owner's label waives, and the hook's refusal;
 - a change with a risk statement (`risk_statements:`) or with a `risk` below
   `default_risk`: its `intent` gate opens only with `ivk approve`;
+- a person's `revise-intent` answer: it keeps the `intent` gate closed until `ivk approve`,
+  also when nobody had approved the intent before;
 - `ivk override`, which changes an approved file, and `ivk verdict`.
 
 With `policy` at a class, the `intent` gate of a change opens once its intent
@@ -193,7 +195,9 @@ What still holds:
   weakens the default branch's policy, zones or `default_risk`, no gate in it opens by
   policy. Once a new setting is merged, open changes follow it at the next command: a
   stronger rule closes the gates the policy opened, which then wait for `ivk approve`,
-  and a weaker one opens gates still waiting. A person's approval is never touched.
+  and a weaker one opens gates still waiting. A person's approval is never touched. The
+  owner's pull request that weakens the setting passes the guard with the label
+  `owner-step` while changes the policy opened are open.
 - **The record never claims a person.** `ivk verify` writes each gate the policy opened
   under `policy:` in the change's `change.yaml`, with the setting and the default
   branch's commit (`{ step: intent, key: risk.standard.intent, value: policy, commit: … }`),
