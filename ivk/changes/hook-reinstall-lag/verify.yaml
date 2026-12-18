@@ -1,0 +1,80 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 60202b6c8a97452959bad328527a9804ce5d89cc
+    clean: true
+    at: 2026-12-18T06:43:01.466Z
+    by: verify
+    intent: 583e6fccbe48d6be86989caa22208c5c782cc0060404260446602b141d50beff
+    spec: 0e7ec95b28c11a443795816c688c8e594263e8ef185ebeece1f7edf366efb04c
+    checks: 5
+    passed: 1
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: failed
+        exit_code: 1
+        duration_ms: 1018
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag:
+          pending"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1039
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag:
+          warning"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1244
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag:
+          overdue"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1233
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag:
+          status"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1423
+        tests: 1
+    items:
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: The matcher and the checked tools agree
+        class: new
+        hash: b55273e6ef826e5aa817c65d839d8577cfcc2868589a5ed11d84c1f886355cda
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: A pending entry is sound
+        class: new
+        hash: 5befd19e30335a0c83b604353ad4a82948d7d260d9a706ac70a52a062b1b66a0
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: An overdue entry warns
+        class: new
+        hash: cc0e07892f9a986d77a662c80a0a8392b054f4b8bd84a4e09554e19a3b14a5d1
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: An overdue entry stops only hook work
+        class: new
+        hash: ad65f8d04f8b812caa619ca950831c73f6e49a8a07073e43dba75c6977fb3cd5
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: A pending reinstall is reported
+        class: baseline
+        hash: dfdd3428a82a31403932590dd4098fe7f209e80f48416d15ec7104ed68af34a1
+        red: true
