@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { loadChange } from '../change/load.js';
+import { Refusal } from '../change/approvals.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
@@ -155,6 +156,8 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
         `It approves nothing: the edit closes ${open.length > 0 ? `the ${open.join(', ')} gate(s)` : 'no open gate'}, ` +
         `and \`ivk approve ${change.id}\` opens them again. Merging it is the owner's.`,
     });
+    // A publish that failed before the push took the edit back (owner-step-preflight).
+    if (step.takenBack) return refuse(published.join('\n'), ownerNext(`${again} once that is fixed`));
     return {
       exitCode: 0,
       stdout: [`${change.id}: wrote ${file} (owner override)`, ...published, `Next (owner): ivk approve ${change.id}`].join('\n'),
@@ -162,6 +165,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();

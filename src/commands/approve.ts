@@ -256,6 +256,8 @@ async function approveIntent(
     opens: [changeFolder(change.id)],
     body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `ivk approve ${change.id}`),
   });
+  // A publish that failed before the push took the approval back (owner-step-preflight).
+  if (step.takenBack) return refuse(published.join('\n'), ownerNext(`ivk approve ${change.id} once that is fixed`));
   // `approved` fires after the approval is recorded and published.
   const fired = fireEvent(change.root, 'approved', { change: change.id, risk: current.risk, at: approval.at }, { steps: ['intent'], by: approval.by });
   return {
@@ -389,6 +391,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
             'ivk approve --all',
           ),
         });
+  if (step.takenBack) return refuse(published.join('\n'), ownerNext('ivk approve --all once that is fixed'));
   // `approved` fires once per change approved, after every approval is recorded and published.
   const fired: Fired[] = approvals.map((a) =>
     fireEvent(root, 'approved', { change: a.change.id, risk: a.change.risk, at: a.at }, { steps: ['intent'], by: a.by }),

@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
+import { Refusal } from './change/approvals.js';
 import { touchedCapabilities } from './change/capabilities.js';
 import { CAPABILITY_FILES, type Change } from './change/load.js';
 import { rechain } from './ledger.js';
@@ -24,8 +25,10 @@ import { howEnded, indentTail, shellRunner } from './verify/run.js';
  * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
  * the files the step wrote are committed on a new branch cut from the remote's default
  * branch, pushed, and opened as a pull request labelled `owner-step`. Git and `gh` are
- * programs run when present; without them the commands are printed instead. That is the
- * `github` route; `publish.via` in config.yaml can name `none`, which prints the
+ * programs run when present; without git or a remote `origin` the commands are printed
+ * instead. With `origin`, a step that could not publish (no git identity, no `gh` or no
+ * login) is refused before it asks, and a publish that fails before the push takes the
+ * record back (owner-step-preflight). That is the `github` route; `publish.via` in config.yaml can name `none`, which prints the
  * commands, or `command`, which hands the step as JSON to the project's own command
  * (publish-providers).
  *
@@ -44,6 +47,9 @@ export const LABEL = 'owner-step';
 /** What the label is, as the owner step creates it when the repository lacks it (first-run). */
 const LABEL_DESCRIPTION = "An owner's decision, published by ivk";
 const LABEL_COLOR = '0E8A16';
+
+/** What a step says when its branch is pushed but no pull request was opened (owner-step-preflight). */
+const ONLY_HERE = 'The decision is recorded only in this checkout until the pull request is merged.';
 
 /** What the body of an owner step's pull request says about its files. */
 export const WROTE_ONLY = 'This pull request holds only the files that step wrote.';
@@ -149,12 +155,21 @@ export class OwnerStep {
   private readonly env: NodeJS.ProcessEnv;
   /** How the last `finish` published: the pull request it opened, the command that ran, or null. */
   published: { kind: 'pull request'; url: string } | { kind: 'command'; command: string } | null = null;
+  /**
+   * Whether the last `finish` took the record back: publishing failed before the push and
+   * the files the step wrote were put back (owner-step-preflight). The step recorded
+   * nothing, and the command refuses with what `finish` returned.
+   */
+  takenBack = false;
 
   /**
    * Reads where the project is and whether publishing can run: a git repository with a
    * remote `origin` and a logged-in `gh`, and no `--no-pr`. Runs no git command that writes.
    * Without `--no-pr` it reads the `publish:` setting, once, and throws a UsageError for
-   * one it cannot use: the step stops before it asks or records anything.
+   * one it cannot use: the step stops before it asks or records anything. On the `github`
+   * route with `origin` it throws a Refusal when git has no identity or `gh` is missing or
+   * not logged in, naming each (owner-step-preflight). A command builds it after its check
+   * for an interactive terminal, so a run without one never gets here.
    */
   constructor(
     private readonly root: string,
@@ -182,9 +197,13 @@ export class OwnerStep {
     if (noPr) return print('--no-pr was given');
     if (setting?.via === 'none') return print('publish.via is none in config.yaml');
     if (!run('git', ['remote', 'get-url', 'origin'], topDir, this.env).ok) return print('git has no remote "origin"');
-    const auth = run('gh', ['auth', 'status'], topDir, this.env);
-    if (auth.missing) return print('gh is not installed');
-    if (!auth.ok) return print('gh is not logged in ("gh auth login")');
+    const missing = this.unready(topDir);
+    if (missing.length > 0) {
+      throw new Refusal(
+        ['Cannot publish this step on GitHub from here, so nothing was asked or recorded:', ...missing.map((line) => `  - ${line}`)].join('\n'),
+        'To record it without publishing: run the step again with --no-pr, or set publish.via in ivk/config.yaml to none or command.',
+      );
+    }
     const listed = run(
       'gh',
       ['pr', 'list', '--label', LABEL, '--state', 'open', '--json', 'number,url,files', '--limit', '100'],
@@ -200,6 +219,31 @@ export class OwnerStep {
       return print('"gh pr list" did not answer with a list');
     }
     return { kind: 'publish', top: topDir, prefix, open };
+  }
+
+  /**
+   * What stops the `github` route from publishing, each with what fixes it; empty when
+   * nothing does. The identity is the one git would commit with (`git var`); when it has
+   * none, the name and the email are named as git's config and environment lack them.
+   */
+  private unready(top: string): string[] {
+    const out: string[] = [];
+    const ident = (key: string) => run('git', ['var', key], top, this.env).ok;
+    if (!ident('GIT_AUTHOR_IDENT') || !ident('GIT_COMMITTER_IDENT')) {
+      const set = (variable: string) => (this.env[variable] ?? '').trim() !== '';
+      const configured = (key: string) => run('git', ['config', '--get', key], top, this.env).stdout.trim() !== '';
+      const name = configured('user.name') || (set('GIT_AUTHOR_NAME') && set('GIT_COMMITTER_NAME'));
+      const email = configured('user.email') || set('EMAIL') || (set('GIT_AUTHOR_EMAIL') && set('GIT_COMMITTER_EMAIL'));
+      if (!name) out.push('git has no user.name: git config --global user.name "Your Name"');
+      if (!email) out.push('git has no user.email: git config --global user.email "you@example.com"');
+      if (name && email) {
+        out.push('git has no identity to commit with: git config --global user.name "Your Name" and git config --global user.email "you@example.com"');
+      }
+    }
+    const auth = run('gh', ['auth', 'status'], top, this.env);
+    if (auth.missing) out.push('gh is not installed: install it from https://cli.github.com, then gh auth login');
+    else if (!auth.ok) out.push('gh is not logged in: gh auth login');
+    return out;
   }
 
   /** Whether the step will commit, push and open a pull request. */
@@ -274,10 +318,13 @@ export class OwnerStep {
 
   /**
    * After the decision is recorded: publish what the step wrote, or say what to run.
-   * Returns the lines to print. Never throws for a git or `gh` failure: the decision
-   * stands and its exit code is kept.
+   * Returns the lines to print. Never throws for a git or `gh` failure. When the `github`
+   * route fails before the push, the record is taken back and `takenBack` is set: the
+   * command then refuses with these lines. Otherwise the decision stands and its exit code
+   * is kept.
    */
   finish(input: FinishInput): string[] {
+    this.takenBack = false;
     const written = this.written(input.before, this.watch(input.before.roots));
     if (written.length === 0) return [];
     const files = written.map((w) => w.path);
@@ -430,11 +477,8 @@ export class OwnerStep {
     const fetched = this.git(['fetch', '--quiet', 'origin']);
     const base = this.defaultBranch();
     let opening = this.opening(`refs/remotes/origin/${base}`, written, input);
-    const fallback = (what: string) => [
-      ...leftLine(opening),
-      `Not published: ${what}. Nothing was committed or pushed. To publish it:`,
-      ...this.commands(`owner-step/${input.branch}`, opening.named, { ...input, body: opening.body }, base),
-    ];
+    // Before the push nothing has left this checkout: a failure takes the record back.
+    const fallback = (what: string, branch: string | null = null) => this.takeBack(what, written, branch);
     if (!fetched.ok) return fallback(`"git fetch origin" failed: ${fetched.stderr.split('\n')[0]}`);
     const headRef = this.git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
     if (!headRef.ok) return fallback('origin/HEAD names no default branch ("git remote set-head origin --auto" sets it)');
@@ -511,20 +555,14 @@ export class OwnerStep {
 
     const done = [...leftLine(opening), `Committed ${commit.slice(0, 12)} on the branch ${branch}, cut from origin/${base}.`];
     const pushed = this.git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
-    if (!pushed.ok) {
-      return [
-        ...done,
-        `The push failed: ${pushed.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
-        ...this.commands(branch, files, { ...input, body }, base, 'push'),
-      ];
-    }
+    if (!pushed.ok) return fallback(`The push failed: ${pushed.stderr.split('\n')[0]}`, branch);
     done.push(`Pushed ${branch} to origin.`);
     const top = this.mode.kind === 'publish' ? this.mode.top : this.root;
     const noLabel = this.ensureLabel(top);
     if (noLabel !== null) {
       return [
         ...done,
-        `The label ${LABEL} is missing and "gh label create" failed: ${noLabel}. The written files stay as they are. To finish:`,
+        `The label ${LABEL} is missing and "gh label create" failed: ${noLabel}. ${ONLY_HERE} To finish:`,
         `  ${this.labelCommand()}`,
         ...this.commands(branch, files, { ...input, body }, base, 'pr'),
       ];
@@ -538,7 +576,7 @@ export class OwnerStep {
     if (!pr.ok) {
       return [
         ...done,
-        `"gh pr create" failed: ${pr.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
+        `"gh pr create" failed: ${pr.stderr.split('\n')[0]}. ${ONLY_HERE} To finish:`,
         ...this.commands(branch, files, { ...input, body }, base, 'pr'),
       ];
     }
@@ -634,6 +672,69 @@ export class OwnerStep {
     return theirs.equals(w.before) ? w.after : `${w.path} is not the same on the default branch`;
   }
 
+  /** A project file's bytes, or null when it is not a file. */
+  private current(path: string): Buffer | null {
+    const abs = join(this.root, ...path.split('/'));
+    return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+  }
+
+  private remove(path: string): void {
+    const abs = join(this.root, ...path.split('/'));
+    unlinkSync(abs);
+    removeEmptyParents(dirname(abs), this.root);
+  }
+
+  /**
+   * Put each written file back as it was before the step while it still holds exactly what
+   * the step wrote, and remove each file it created. The others, changed since, are kept,
+   * with the commands that put them back.
+   */
+  private putBack(written: Written[]): { kept: string[]; commands: string[] } {
+    const kept: string[] = [];
+    const commands: string[] = [];
+    let saved: string | null = null;
+    for (const w of written) {
+      const now = this.current(w.path);
+      const untouched = now !== null && w.after !== null && now.equals(w.after);
+      if (untouched) {
+        if (w.before === null) this.remove(w.path);
+        else writeFileSync(join(this.root, ...w.path.split('/')), w.before);
+        continue;
+      }
+      kept.push(w.path);
+      if (w.before === null) {
+        commands.push(`  ${shell(['rm', '--', w.path])}`);
+      } else {
+        saved ??= mkdtempSync(join(tmpdir(), 'ivk-before-'));
+        const copy = join(saved, w.path.split('/').join('__'));
+        writeFileSync(copy, w.before);
+        commands.push(`  ${shell(['cp', copy, w.path])}`);
+      }
+    }
+    return { kept, commands };
+  }
+
+  /**
+   * Publishing failed before the push (owner-step-preflight): remove the branch made
+   * here, put back what the step wrote and say that nothing was recorded; when a file
+   * changed since and is left, say instead that the decision is still in it, unpublished,
+   * with the command that takes it back. Sets `takenBack`.
+   */
+  private takeBack(what: string, written: Written[], branch: string | null): string[] {
+    if (branch !== null) this.git(['update-ref', '-d', `refs/heads/${branch}`]);
+    const { kept, commands } = this.putBack(written);
+    this.takenBack = true;
+    if (kept.length === 0) return [`Not published: ${what}.`, 'Nothing was recorded: the files the step wrote are as they were before it.'];
+    // A file changed since the step wrote it is left: the decision may still be in it, so
+    // the step does not say that nothing was recorded (owner-step-preflight).
+    return [
+      `Not published: ${what}.`,
+      `The decision is still in ${kept.join(', ')}, which changed after the step wrote it, and it is not published. ` +
+        'To take it back as it was before the step:',
+      ...commands,
+    ];
+  }
+
   /**
    * Once the pull request is open: put each written file back as it was before the step,
    * while it still holds exactly what the step wrote; remove the files it created. The
@@ -651,48 +752,18 @@ export class OwnerStep {
     for (const e of opening.extra) if (untracked(e.path)) published.set(e.path, e.content);
 
     const removed: string[] = [];
-    const kept: string[] = [];
-    const commands: string[] = [];
     const keptPublished: string[] = [];
-    let saved: string | null = null;
-    const current = (path: string) => {
-      const abs = join(this.root, ...path.split('/'));
-      return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
-    };
-    const remove = (path: string) => {
-      const abs = join(this.root, ...path.split('/'));
-      unlinkSync(abs);
-      removeEmptyParents(dirname(abs), this.root);
-    };
     for (const [path, content] of [...published].sort(([a], [b]) => a.localeCompare(b))) {
-      const now = current(path);
+      const now = this.current(path);
       if (now === null) continue;
       if (now.equals(content)) {
-        remove(path);
+        this.remove(path);
         removed.push(path);
       } else {
         keptPublished.push(path);
       }
     }
-    for (const w of written) {
-      if (published.has(w.path)) continue;
-      const now = current(w.path);
-      const untouched = now !== null && w.after !== null && now.equals(w.after);
-      if (untouched) {
-        if (w.before === null) remove(w.path);
-        else writeFileSync(join(this.root, ...w.path.split('/')), w.before);
-        continue;
-      }
-      kept.push(w.path);
-      if (w.before === null) {
-        commands.push(`  ${shell(['rm', '--', w.path])}`);
-      } else {
-        saved ??= mkdtempSync(join(tmpdir(), 'ivk-before-'));
-        const copy = join(saved, w.path.split('/').join('__'));
-        writeFileSync(copy, w.before);
-        commands.push(`  ${shell(['cp', copy, w.path])}`);
-      }
-    }
+    const { kept, commands } = this.putBack(written.filter((w) => !published.has(w.path)));
     const lines =
       opening.folders.length === 0
         ? ['Your checkout is as it was before the step: the record arrives with the merge of the pull request.']

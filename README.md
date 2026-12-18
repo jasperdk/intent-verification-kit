@@ -180,7 +180,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
-open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
+open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). With a remote `origin` a step first checks that git has an identity and `gh` is logged in, and asks and records nothing when it could not publish; where you are the only code owner, you merge its pull request as an administrator ([why](docs/commands.md#an-owner-step-opens-its-own-pull-request)). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
 run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). `owners` in `config.yaml` names the owners' GitHub logins: the guard then counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it, and fails when it cannot find out ([Owners](docs/commands/guard.md#owners-who-may-make-an-owner-step)). A project can replace the templates, in
 `ivk/templates/`, and add rules, in `ivk/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 

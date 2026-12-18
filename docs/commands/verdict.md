@@ -8,7 +8,11 @@ It refuses:
    exit `2`, before anything is read;
 2. a value other than `met`, `partly` or `missed`, exit `2`;
 3. a change that is not archived, open changes included (`"<id>" is not an archived
-   change`), exit `1`.
+   change`), exit `1`;
+4. with a remote `origin` on the `github` route, a computer that cannot publish: git has no
+   identity, or `gh` is not installed or not logged in, exit `1`, before anything is shown.
+   A publish that fails before the push takes the verdict back and exits `1`: see
+   [An owner step opens its own pull request](../commands.md#an-owner-step-opens-its-own-pull-request).
 
 It shows the change's row from the ledger, its current verdict, for a change with an
 acceptance whether files changed after it (`After the acceptance: no file changed.`,

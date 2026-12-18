@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest';
 import { cli } from './helpers/cli.js';
 import { buildProgram } from '../src/cli.js';
 import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
-import { specsWith } from './helpers/specs.js';
+import { openSpecs, specsWith } from './helpers/specs.js';
 
 const README = repoFile('README.md');
 const LIMIT = 250;
@@ -267,8 +267,10 @@ describe('checks follow the text', () => {
         if (/(spec|delta)\.md$/.test(f)) specs.push([path, repoFile(path)]);
       }
     }
-    const missing: string[] = [];
-    for (const [spec, text] of specs) {
+    // A selection an open change already corrects waits for its archive, as in decision-words-specs.
+    const open = openSpecs();
+    const missingIn = (text: string): string[] => {
+      const out: string[] = [];
       for (const [, command] of text.matchAll(/^- CHECK: `([^`]*)`$/gm)) {
         const m = /^npx vitest run ((?:tests\/[\w./-]+ ?)+)(?: -t "([^"]+)")?$/.exec(command);
         if (!m || m[2] === undefined) continue;
@@ -284,10 +286,16 @@ describe('checks follow the text', () => {
             return files.flatMap((f) => titlesOf(readFileSync(f, 'utf8')));
           });
         for (const alternative of m[2].split('|')) {
-          if (!titles.some((title) => title.includes(alternative) || new RegExp(alternative).test(title))) missing.push(`${spec}: ${alternative}`);
+          if (!titles.some((title) => title.includes(alternative) || new RegExp(alternative).test(title))) out.push(alternative);
         }
       }
-    }
+      return out;
+    };
+    const missing = specs.flatMap(([spec, text]) =>
+      missingIn(text)
+        .filter((alternative) => !open.some(([name, corrected]) => name === spec && !missingIn(corrected).includes(alternative)))
+        .map((alternative) => `${spec}: ${alternative}`),
+    );
     expect(missing).toEqual([]);
   });
 });

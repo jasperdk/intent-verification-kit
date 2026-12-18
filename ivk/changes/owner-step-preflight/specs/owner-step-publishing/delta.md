@@ -1,5 +1,24 @@
 # Spec delta: owner-step-publishing
 
+## ADDED Criteria
+
+### Criterion: Only the github route checks git and gh before asking
+Serves: The publish route is a setting
+With `publish.via: github`, or without the key, an owner step in a repository with a remote `origin` SHALL stop before it asks when git has no identity or `gh` is missing or not logged in, as the capability `decision-prompts` says. With `publish.via: none` or `command` it SHALL check neither and record and publish as before.
+
+#### Scenario: github named
+- GIVEN a project with `publish.via: github`, an `origin`, and git without an identity
+- WHEN the owner approves
+- THEN it exits `1` before asking, names the identity, and records nothing
+- CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: publish.via github checks before asking"`
+
+#### Scenario: none and command check nothing
+- GIVEN a project with `publish.via: none` and one with `publish.via: command`, both with an `origin`, git without an identity and no `gh`
+- WHEN the owner approves in each
+- THEN the first records the approval and prints the commands, the second runs its command, and both exit `0`
+- CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: publish.via none and command check nothing"`
+- BASELINE: neither route reads the identity or `gh` today; the check guards that the new check stays off them
+
 ## MODIFIED Criteria
 
 ### Criterion: A project without the setting is unchanged
