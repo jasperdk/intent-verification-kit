@@ -7,8 +7,10 @@ Serves: No temporary folder is left behind
 Each command, script and eval runner entry that creates anything under the system temp
 folder SHALL remove it before its process ends, on every way out: exit `0`, `1` and `2`,
 a thrown error, SIGINT and SIGTERM. A signal SHALL still end the process non-zero once
-the removal is done. Everything it creates there SHALL be named `ivk-…`. The only folder
+the removal is done. Every name it chooses there SHALL begin with `ivk-`. The only folder
 left on purpose is an owner step's copy of the owner's files, whose path the step prints.
+An eval workspace the system will not let go of after retries is left as a stated limit,
+and the runner prints its path.
 The tests run each process with `TMPDIR` pointed at a new, empty folder and read that
 folder after the process has ended.
 
@@ -48,20 +50,38 @@ folder after the process has ended.
 - THEN after the first two the folder is empty, and after the third it holds only the `ivk-before-` folder whose path the step printed
 - CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: owner steps leave nothing but the copy they print"`
 
-#### Scenario: The scripts and the eval runner
-- GIVEN `scripts/archive-job.mjs` on a queued change it archives and one it refuses, `scripts/prepublish.mjs` stopped by a failing step, and the eval runner's task check and tool setup
+#### Scenario: The scripts
+- GIVEN `scripts/archive-job.mjs` on a queued change it archives and one it refuses, and `scripts/prepublish.mjs` stopped by a failing step
 - WHEN each runs with `TMPDIR` pointed at an empty folder
 - THEN the folder is empty afterwards
-- CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive job, prepublish and the eval runner leave nothing"`
+- CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive job and prepublish leave nothing"`
+
+#### Scenario: The eval runner, every entry point
+- GIVEN the eval runner's `check-tasks`, `guards`, a `run` with the fake adapter that is scored, its `posthoc`, a `narrow` run with the fake adapter, and a run with the claude-code adapter against a stub `claude` command
+- WHEN each runs with `TMPDIR` pointed at an empty folder
+- THEN the folder is empty afterwards: the workspaces, the shared tools, the scoring and check folders and the adapter's home are gone
+- CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every eval runner entry point leaves nothing"`
+
+#### Scenario: An eval run interrupted
+- GIVEN a `run` with the fake adapter whose agent waits inside its workspace
+- WHEN SIGINT is sent to one run and SIGTERM to another
+- THEN each ends non-zero, and the workspace and the shared tools are gone from the `TMPDIR` folder
+- CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval run stopped by SIGINT or SIGTERM leaves nothing"`
+
+#### Scenario: An eval workspace that cannot be removed
+- GIVEN a run whose workspace removal fails with `EBUSY` on every retry
+- WHEN the run ends
+- THEN the run is still recorded, the workspace is the only thing left in the `TMPDIR` folder, and the runner prints its path
+- CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval workspace that cannot be removed is named"`
 
 #### Scenario: Every creator is covered and named ivk-
 - GIVEN the files under `src/`, `adapters/`, `scripts/` and `evals/src/`
 - WHEN they are searched for code that creates under the system temp folder
-- THEN each such file is in the list the tests above cover, and every name it creates begins with `ivk-`, so a new creator fails until it is tested
+- THEN each such file is in the list the tests above cover, and every name it chooses there begins with `ivk-`, so a new creator fails until it is tested
 - CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every file that creates under the temp folder is covered and names it ivk-"`
 
 #### Scenario: The documentation states the promise and its limit
 - GIVEN the README and the documentation pages
 - WHEN they are read
-- THEN they say that a run removes what it created in the temp folder, name the owner step's copy as the one folder left on purpose, and say that a process killed with SIGKILL, or a machine that stops, can leave `ivk-` folders behind
+- THEN they say that a run removes what it created in the temp folder, name the owner step's copy as the one folder left on purpose, and say that a process killed with SIGKILL, or a machine that stops, can leave `ivk-` folders behind, as can an eval workspace the system will not let go of
 - CHECK: `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the documentation states the promise and its limit"`
