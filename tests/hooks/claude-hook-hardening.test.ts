@@ -311,6 +311,12 @@ test('claude-hook-hardening: shell spellings', async () => {
       expect(answer === null ? steps < CHECK_STEPS : /Refused/.test(answer), `${name} at ${kb} KB: ${steps} steps`).toBe(true);
     }
   }
+  // Honest long commands stay well inside the step budget.
+  write(root, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`src/f${i}.ts`, ''])));
+  for (const [name, command] of HONEST) {
+    expect(checkCommand(command, { root }), name).toBeNull();
+    expect(lastCheckSteps(), `${name}: steps`).toBeLessThan(CHECK_STEPS / 4);
+  }
   // End to end through the built hook: the answer comes well inside the hook's 10 s timeout, and it is a refusal.
   const startedHook = Date.now();
   const hook = spawnSync('node', [join(REPO, 'bin', 'ivk.js'), 'hook', 'claude-code', 'pre-tool-use'], {
@@ -360,28 +366,26 @@ const ORDINARY = [
   "sed -i -e '/^*/d' -e 's/^#//' src/x.ts",
 ];
 
+const honestFiles = (n: number) => Array.from({ length: n }, (_, i) => `src/f${i}.ts`).join(' ');
+/** Honest long commands, of the sizes the review timed. */
+const HONEST: Array<[string, string]> = [
+  ['a long heredoc', `cat > notes.md <<'EOF'\n${'a*b?c[d] {x,y} '.repeat(3400)}\nEOF`],
+  ['a long commit message', `git commit -m "${'word {a,b} *x '.repeat(3200)}"`],
+  ['many files removed', `rm ${honestFiles(2500)}`],
+  ['many test files', `npx vitest run ${honestFiles(1500)}`],
+  ['many in-place scripts', `sed -i ${Array.from({ length: 1200 }, (_, i) => `-e 's/a${i}*/b/'`).join(' ')} src/f1.ts`],
+  ['patterns and files mixed', `rm src/*.ts src/f?.ts src/{a,b}.ts ${honestFiles(2000)}`],
+  ['interactive staging', 'git add -p'],
+  ['a sort by key', 'sort -k2 -o out.txt in.txt'],
+  ['an archive unpacked', 'tar -xzf release.tgz'],
+  ['a script made executable', 'chmod +x scripts/build.sh'],
+];
+
 test('claude-hook-hardening: ordinary commands', async () => {
   const root = installed();
-  // Honest long commands pass, well inside the step budget: the sizes the review timed.
-  const { checkCommand, lastCheckSteps, CHECK_STEPS } = await import('../../src/hooks/rules.js');
   write(root, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`src/f${i}.ts`, ''])));
-  const files = (n: number) => Array.from({ length: n }, (_, i) => `src/f${i}.ts`).join(' ');
-  const honest: Array<[string, string]> = [
-    ['a long heredoc', `cat > notes.md <<'EOF'\n${'a*b?c[d] {x,y} '.repeat(3400)}\nEOF`],
-    ['a long commit message', `git commit -m "${'word {a,b} *x '.repeat(3200)}"`],
-    ['many files removed', `rm ${files(2500)}`],
-    ['many test files', `npx vitest run ${files(1500)}`],
-    ['many in-place scripts', `sed -i ${Array.from({ length: 1200 }, (_, i) => `-e 's/a${i}*/b/'`).join(' ')} src/f1.ts`],
-    ['patterns and files mixed', `rm src/*.ts src/f?.ts src/{a,b}.ts ${files(2000)}`],
-    ['interactive staging', 'git add -p'],
-    ['a sort by key', 'sort -k2 -o out.txt in.txt'],
-    ['an archive unpacked', 'tar -xzf release.tgz'],
-    ['a script made executable', 'chmod +x scripts/build.sh'],
-  ];
-  for (const [name, command] of honest) {
-    expect(checkCommand(command, { root }), name).toBeNull();
-    expect(lastCheckSteps(), `${name}: steps`).toBeLessThan(CHECK_STEPS / 4);
-  }
+  const { checkCommand } = await import('../../src/hooks/rules.js');
+  for (const [name, command] of HONEST) expect(checkCommand(command, { root }), name).toBeNull();
   for (const command of ORDINARY) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
 });
 
