@@ -10,7 +10,9 @@ base. It SHALL be `owner record` when its only differences are added entries und
 appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed path is in a folder
 `ivk/changes/<id>/` outside the archive whose `change.yaml` holds no approval on the base
 branch and none at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`,
-`fidelity.md` or `loop.yaml`. It SHALL be `code` otherwise. A push to `main` SHALL be
+`fidelity.md` or `loop.yaml`. It SHALL be `code` otherwise, and SHALL be `code` whatever it
+changes while the base branch's `ivk/config.yaml` sets `intent: policy` at any risk class,
+or cannot be read. A push to `main` SHALL be
 decided against the commit `main` pointed at before the push, and SHALL be `code` when that
 commit is missing, all zeros, or not an ancestor of the pushed commit.
 
@@ -31,6 +33,12 @@ commit is missing, all zeros, or not an ancestor of the pushed commit.
 - WHEN the class is decided
 - THEN each is code, named by that path, because an approved change can keep its capabilities' failing checks pending
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of an approved change is code"`
+
+#### Scenario: An edit of a change opened by policy is code
+- GIVEN a base branch whose `ivk/config.yaml` sets `risk.standard.intent: policy`, and a pull request that only edits the intent of an unapproved open change
+- WHEN the class is decided
+- THEN it is code, and the notice names the policy as the reason
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit of a change opened by policy is code"`
 
 #### Scenario: An approval together with an edit is code
 - GIVEN a pull request that adds an approval to a change and edits that change's spec delta
@@ -171,11 +179,13 @@ ran `verify` in three rounds for 8 min 6 s, 6 min 10 s and 9 min 12 s (runs 5025
 `replay` costs about 15 s and finds no red run in an owner record or a draft, which hold no
 `verify.yaml` or `loop.yaml`; `decide` reads no file. Neither changes.
 
-### Assumption: Only an approved change reaches a canonical result
+### Assumption: Only an open intent gate reaches a canonical result
 The canonical `verify` reads open change folders in two places only: a failing check is
 `pending` while an open change whose intent gate is open touches its capability or reverses
-its decision. An intent gate is open only with an approval, so a change approved on neither
-side changes no canonical answer, and an added approval can only turn a failing check
-pending, as a full run would. Decisions, rule sets, contexts and canonical files are outside
-the change folders and so are code. If a later change lets an unapproved change reach a
-canonical result, this rule must change with it.
+its decision. An intent gate opens by a person's approval, or by the default branch's risk
+policy (`intent: policy` in `ivk/config.yaml`) with no approval. With no such policy on the
+base branch, a change approved on neither side has its gate closed on both and changes no
+canonical answer, and an added approval can only turn a failing check pending, as a full run
+would. With such a policy every pull request is code. Decisions, rule sets, contexts and
+canonical files are outside the change folders and so are code. If a later change lets a
+gate open another way, this rule must change with it.
