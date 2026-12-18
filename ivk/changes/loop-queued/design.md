@@ -44,9 +44,18 @@ change is `high` already.
 reasons `loop.yaml` accepts (`STOP_REASONS` in `src/loop/record.ts` is unchanged), and
 the ledger's counts do not move.
 
+## A refusal record that does not read
+
+`readRefusal` in `src/archive/queue.ts` returns null for a `refused.yaml` that does not
+read; the job relies on that and keeps it. `verifiedInputOf` reads the record through a
+strict reader beside it that throws a `UsageError` naming the file when `refused.yaml`
+exists but is not a map with string `queued_at` and `reason`. So `loop` and `status <change>`
+exit `2` for it, before anything is appended, and a broken record is never read as
+"no refusal", which would answer `stop (queued)`.
+
 ## Files
 
-`src/status.ts`, `src/loop/state.ts`, `src/commands/loop.ts`, `src/commands/status.ts`,
+`src/status.ts`, `src/archive/queue.ts` (the strict reader), `src/loop/state.ts`, `src/commands/loop.ts`, `src/commands/status.ts`,
 `src/commands/instructions.ts` (the loop contract), `docs/commands/loop.md`,
 `docs/commands/status.md` where it shows the queued line, the README's loop notes, and
 `tests/commands/loop.test.ts`, `tests/commands/instructions.test.ts`, `tests/commands/approve.test.ts`. None is in a

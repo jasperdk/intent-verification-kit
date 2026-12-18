@@ -82,6 +82,31 @@ approving again, which grants the rounds anew.
 - THEN the next step is the owner's `ivk approve <change>` marked as a budget stop, the prompt says the loop stopped for its budget, a new approval is recorded, and the loop then continues with the fix at round 1
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "a refused queued change with a spent budget can be approved again"`
 
+### Criterion: A broken loop file is never an answer
+Serves: The project's conventions
+A `loop.yaml` that is not a list of well-formed events, a refusal record
+(`refused.yaml`) of a queued change that does not read as one, an unknown change and a
+change without `flow: 2` SHALL be exit `2` naming the file or the change, MUST NOT be
+answered with stop or continue, and MUST NOT append anything.
+
+#### Scenario: A file edited by hand or cut short
+- GIVEN a `loop.yaml` whose `events` is not a list, or that holds an event of an unknown type, a round without a time, a stop with an unknown reason or a block with an empty reason
+- WHEN the events are read
+- THEN reading fails as a broken project file whose message names `openintend/changes/<change>/loop.yaml`
+- CHECK: `npx vitest run tests/loop`
+
+#### Scenario: Wrong usage of the loop command
+- GIVEN an unknown change, a change without `flow: 2`, and a change with a broken `loop.yaml`
+- WHEN the loop is asked
+- THEN each exits `2` and nothing is appended
+- CHECK: `npx vitest run tests/commands/loop.test.ts`
+
+#### Scenario: A refusal record that does not read
+- GIVEN a queued change whose `refused.yaml` is not YAML, and one whose record lacks `queued_at` or `reason`
+- WHEN the loop and `ivk status <change>` are asked
+- THEN each exits `2` naming `ivk/changes/<change>/refused.yaml`, the loop does not say `stop (queued)`, and nothing is appended
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refusal record that does not read is never an answer"`
+
 ## ADDED Criteria
 
 ### Criterion: A queued change stops the loop, a refused one continues with the fix

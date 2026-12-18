@@ -1,5 +1,28 @@
 # Delta: loops
 
+## REPLACED Domain Context
+
+- **Loop:** an agent working on one `flow: 2` change, started again by a harness until
+  Intent Verification Kit says it may stop. A change has one loop.
+- **Harness:** the program that runs the agent and decides whether it gets another
+  turn: a shell loop, a Claude Code Stop hook, a `/goal` in Claude Code or Codex, a
+  scripted workflow.
+- **Round:** one time the harness asks Intent Verification Kit whether the agent may stop and is
+  told to continue. What the agent does inside a round is its own business.
+- **Budget:** the number of rounds a loop gets, set in the change and approved by the
+  owner with the intent. A change without a budget has none.
+- **Exit:** the way a loop ends. There are four: the change is finished (archived, or
+  queued for the archive job with nothing left before it), the next step is the
+  owner's, the budget is spent, or the agent reported that it is blocked.
+- **Queued:** a change whose closing pull request ran `ivk archive <change> --queue`;
+  the archive job archives it after the merge, or refuses it and records why.
+- **Block:** the agent's recorded statement, with a reason, that it cannot go on
+  without the owner. It is a statement, not a decision.
+- **Lift:** the record that ends a block without a new approval.
+- **Owner's record:** an approval or a review decision on the change. Rounds are
+  counted since the latest one.
+- **Recipe:** instructions in the README for wiring the contract into one harness.
+
 ## MODIFIED Outcomes
 
 ### Outcome: A loop ends in one of four ways and each is recorded
