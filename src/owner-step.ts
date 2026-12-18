@@ -716,20 +716,23 @@ export class OwnerStep {
 
   /**
    * Publishing failed before the push (owner-step-preflight): remove the branch made
-   * here, put back what the step wrote and say that nothing was recorded. Sets `takenBack`.
+   * here, put back what the step wrote and say that nothing was recorded; when a file
+   * changed since and is left, say instead that the decision is still in it, unpublished,
+   * with the command that takes it back. Sets `takenBack`.
    */
   private takeBack(what: string, written: Written[], branch: string | null): string[] {
     if (branch !== null) this.git(['update-ref', '-d', `refs/heads/${branch}`]);
     const { kept, commands } = this.putBack(written);
     this.takenBack = true;
-    const lines = [`Not published: ${what}.`, 'Nothing was recorded: the files the step wrote are as they were before it.'];
-    if (kept.length > 0) {
-      lines.push(
-        `Left as it is, because it changed after the step wrote it: ${kept.join(', ')}. To put it back as it was before the step:`,
-        ...commands,
-      );
-    }
-    return lines;
+    if (kept.length === 0) return [`Not published: ${what}.`, 'Nothing was recorded: the files the step wrote are as they were before it.'];
+    // A file changed since the step wrote it is left: the decision may still be in it, so
+    // the step does not say that nothing was recorded (owner-step-preflight).
+    return [
+      `Not published: ${what}.`,
+      `The decision is still in ${kept.join(', ')}, which changed after the step wrote it, and it is not published. ` +
+        'To take it back as it was before the step:',
+      ...commands,
+    ];
   }
 
   /**
