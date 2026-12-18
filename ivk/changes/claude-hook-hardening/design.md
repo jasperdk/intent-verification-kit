@@ -109,7 +109,10 @@ built by appending, never by re-joining the whole prefix. A pattern word longer 
 is not expanded but judged by name, since what it expands to may be short. Outside the
 shells' pattern forms (groups with or without an operator before them, a leading `^`, `#`
 repetition, `~` exclusion, number ranges), the characters of a word are literal: a mode word
-such as `+x` is no pattern. A folder outside the project folder is
+such as `+x` is no pattern. (Superseded: every pattern character the matcher does not read
+exactly stands for any text again, zsh's negation anywhere in a segment reads as any text from
+there on, and the one exception is a `+` that opens a word, an option sign. Past any cap (brace
+alternatives, widening passes, nesting depth) the hook refuses; it never drops the rest.) A folder outside the project folder is
 never read for this (no hook file is there, and a read there could outlast the timeout); a
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any

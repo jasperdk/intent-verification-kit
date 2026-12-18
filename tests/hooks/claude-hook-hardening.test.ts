@@ -222,7 +222,17 @@ const HOOK_FILE_SPELLINGS = [
  * exactly: wherever it sits in a word, the word is judged as the widest it could be.
  */
 const SHELL_SYNTAX = ['(de)', '@(de)', '+(de)', '*(de)', '?(de)', '!(x)', '(de|x)'];
+/** Pattern characters the matcher does not read exactly: each stands for any text, wherever it sits in a word. */
+const SHELL_CHARACTERS = ['(', ')', '|', '<', '>', '!', '^', '{', '}', '#', '@', '+', '='];
 const SYNTAX_SPELLINGS = [
+  ...SHELL_CHARACTERS.flatMap((c) => [`rm '.clau${c}de/settings.json'`, `rm '.claude/settings${c}json'`]),
+  // zsh's negation inside a segment: anything from it to the end of the segment.
+  "rm '.claude/settings^json'",
+  "rm '.claude/s^x'",
+  "rm -rf '.claude/*^x'",
+  "rm '.github/workflows/ivk-guard^x'",
+  "rm '.c^x/settings.json'",
+  "rm '.claude/settings.^x'",
   ...SHELL_SYNTAX.flatMap((group) => [`rm '.clau${group}/settings.json'`, `rm '.claude/settings.js${group.replace('de', 'on')}'`]),
   "rm '.claude/^x.json'",
   "rm '.clauu#de/settings.json'",
@@ -238,6 +248,13 @@ const SYNTAX_ORDINARY = [
   "rm '[draft] notes.txt'",
   'rm src/[[:alpha:]]*.ts',
   'rm "build/"@(old).log',"rm 'notes (old).txt'", "rm 'a|b.txt'", "rm 'v<2>.log'", "rm 'release!.md'", "rm 'c#.txt'"];
+
+/** Past a cap, the hook refuses: alternatives past the brace limit, groups past the widening passes, nesting past its depth. */
+const CAP_SPELLINGS = [
+  `rm .claude/{${'x,'.repeat(70)}settings}.json`,
+  `rm .claude/${'@('.repeat(17)}settings${')'.repeat(17)}.json`,
+  `bash -c "bash -c \\"bash -c 'bash -c \\\\"rm .claude/settings.json\\\\"'\\""`,
+];
 
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
 const NO_FOLDER = ['rm settings.json', 'mv settings.local.json /tmp/x'];
@@ -335,6 +352,10 @@ test('claude-hook-hardening: shell spellings', async () => {
   expect(check({ tool_name: 'Bash', tool_input: { command: `rm ${outside}/*.log` }, cwd: root }, root), 'outside, absolute').toBeNull();
   expect(check({ tool_name: 'Bash', tool_input: { command: 'rm outside/*/.claude/settings.json' }, cwd: root }, root), 'outside, back in').toMatch(/Refused/);
   for (const command of NO_FOLDER) expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
+  for (const command of CAP_SPELLINGS) {
+    expect(shell(root, command), command).toMatch(/^Refused/);
+    expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toMatch(/^Refused/);
+  }
   for (const command of SYNTAX_SPELLINGS) {
     expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
     expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toMatch(/Intent Verification Kit's hooks/);

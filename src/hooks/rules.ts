@@ -230,8 +230,10 @@ function braceWords(word: string, budget = { left: 64 }): string[] {
   const group = firstBraceGroup(word);
   if (group === null) return [word];
   const cuts = [group.open, ...group.commas, group.close];
+  // Past the cap the hook refuses: dropping the rest would leave alternatives unjudged.
+  if (cuts.length - 1 > budget.left) throw new Overrun();
   const out: string[] = [];
-  for (let k = 0; k + 1 < cuts.length && budget.left > 0; k++) {
+  for (let k = 0; k + 1 < cuts.length; k++) {
     budget.left--;
     out.push(...braceWords(word.slice(0, group.open) + word.slice(cuts[k] + 1, cuts[k + 1]) + word.slice(group.close + 1), budget));
   }
@@ -272,6 +274,31 @@ function decoded(word: string): string {
  * another folder (`elsewhere`), a word equal to the end of a hook file's path (its name, or
  * its name with folders above it) counts too.
  */
+/**
+ * The widest one segment of a word can be in the shells an agent may run (sh, bash, zsh, with
+ * any option). The forms the reader knows are read as what they can match at most: zsh's
+ * exclusion as what comes before it, its negation (`^`, anywhere in the segment) as any text from
+ * there on, a group with or without its operator, a number range, and repetition with the
+ * character before it. Every other pattern character the matcher does not read exactly stands for
+ * any text. The one exception: a `+` that opens a word is an option sign (`chmod +x`), not a pattern.
+ */
+function widestPart(part: string, first: boolean): string {
+  const sign = first ? (/^\++(?!\()/.exec(part)?.[0] ?? '') : '';
+  let rest = part.slice(sign.length).replace(/(.)~.*$/, '$1').replace(/\^.*$/, '*');
+  for (let pass = 0; ; pass++) {
+    const next = rest.replace(/[?*+@!]?\([^()]*\)/g, '*');
+    if (next === rest) break;
+    if (pass >= 16) throw new Overrun();
+    rest = next;
+  }
+  rest = rest
+    .replace(/<\d*-\d*>/g, '*')
+    .replace(/.?#+/g, '*')
+    .replace(/[?*+@!]?\(.*$/, '*')
+    .replace(/[()|<>!^{}#@+=]+/g, '*');
+  return sign + rest;
+}
+
 function namesConfig(word: string, elsewhere = false, root?: string): boolean {
   const forms = braceWords(word);
   if (word.includes('$')) forms.push(...braceWords(decoded(word)));
@@ -281,21 +308,7 @@ function namesConfig(word: string, elsewhere = false, root?: string): boolean {
   const wide = forms.map((form) =>
     form
       .split('/')
-      .map((part) =>
-        part.startsWith('^')
-          ? '*'
-          : part
-              .replace(/(.)~.*$/, '$1')
-              // A group, with the operator before it that makes it one (`@(`, `+(`, `!(`, `*(`, `?(`), and zsh's
-              // number range and repetition: the shells' pattern forms beyond `*`, `?` and `[…]`. Outside these forms
-              // the characters are literal, as in `chmod +x`.
-              .replace(/[?*+@!]?\([^()]*\)/g, '*')
-              .replace(/<\d*-\d*>/g, '*')
-              // `x#` is zero or more of `x`, so the character before it may be gone too.
-              .replace(/.?#+/g, '*')
-              // A group the reader could not close stands for any text from where it opens.
-              .replace(/[?*+@!]?\(.*$/, '*'),
-      )
+      .map((part, index) => widestPart(part, index === 0))
       .join('/'),
   );
   return [...new Set([...forms, ...wide])].some((form) => namesConfigAs(form, elsewhere, root));
@@ -691,10 +704,11 @@ function widenGroups(command: string): string {
       .replace(/(?<![?*+@!])\([^()\s|]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
       // zsh's number range, attached to a word.
       .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
-    if (next === text) break;
+    if (next === text) return text;
     text = next;
   }
-  return text;
+  // Groups nested deeper than the passes can widen: the hook cannot tell what they reach, so it refuses.
+  throw new Overrun();
 }
 
 function checkCommandIn(command: string, opts: RuleOptions, depth: number): string | null {
@@ -715,11 +729,12 @@ function checkCommandIn(command: string, opts: RuleOptions, depth: number): stri
     spend(words.length);
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
-    if (depth < 3) {
-      for (const text of textsRun(words, program)) {
-        const inner = checkCommand(text, { ...opts, elsewhere }, depth + 1);
-        if (inner) return inner;
-      }
+    const texts = textsRun(words, program);
+    // Commands nested deeper than the hook reads are not let through unread: the hook refuses.
+    if (depth >= 3 && texts.length > 0) throw new Overrun();
+    for (const text of texts) {
+      const inner = checkCommand(text, { ...opts, elsewhere }, depth + 1);
+      if (inner) return inner;
     }
     if (createsOwnerStepLabel(words)) {
       return (
