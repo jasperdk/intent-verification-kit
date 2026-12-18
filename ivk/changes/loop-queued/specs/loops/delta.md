@@ -1,0 +1,100 @@
+# Spec delta: loops
+
+## MODIFIED Criteria
+
+### Criterion: The answer follows from the state of the change
+Serves: One command says whether the agent may stop, A loop ends in one of four ways and each is recorded
+The answer SHALL be computed from the change's files, its git history and the ledger:
+stop when the change is archived, when it is queued and its next step is the archive
+job's, when the next step or the step after it is the owner's, when the budget is spent
+with work left, or when a block stands; continue otherwise. Nothing an agent prints or
+passes on the command line SHALL change it.
+
+#### Scenario: Each state has its answer
+- GIVEN a loop state for each of: owner's step, implementer's step followed by an owner's step, a spent budget, a standing block, and a plain implementer step
+- WHEN the answer is computed
+- THEN the first four are stop with reason `owner`, `owner`, `budget` and `blocked`, and the last is continue
+- CHECK: `npx vitest run tests/loop`
+
+#### Scenario: An archived change
+- GIVEN a change that is in the ledger
+- WHEN the loop is asked
+- THEN it exits `0` with `stop (archived)` and creates no file
+- CHECK: `npx vitest run tests/commands/loop.test.ts`
+
+### Criterion: Rounds and stops are recorded by the CLI
+Serves: A loop ends in one of four ways and each is recorded
+Each continue answer SHALL append a `round` event, with the latest verify run or
+`null`, to the change's `loop.yaml`, and each stop answer a `stop` event with its
+reason, except a stop for an archived or a queued change, which SHALL write nothing.
+Events SHALL be numbered from 1 in the order they were recorded. A stop that repeats
+the previous event SHALL NOT be appended again, so the file MUST NOT grow while a
+harness waits for the owner.
+
+#### Scenario: Events are numbered and kept in order
+- GIVEN a change folder without `loop.yaml`
+- WHEN a round, a block with an item and a lift are appended
+- THEN reading the file returns them numbered 1, 2 and 3 with the fields given, and a folder without the file reads as no events
+- CHECK: `npx vitest run tests/loop`
+
+#### Scenario: A round names the latest verify run
+- GIVEN an approved change with one failed verify run
+- WHEN the loop is asked
+- THEN the recorded round holds `run: 1`, and `run: null` when there was no run
+- CHECK: `npx vitest run tests/commands/loop.test.ts`
+
+#### Scenario: Asking again while waiting for the owner
+- GIVEN a change whose answer is stop for the same reason three times in a row
+- WHEN the loop is asked each time
+- THEN `loop.yaml` holds one stop event, and a stop, a different stop and the first again are three events
+- CHECK: `npx vitest run tests/commands/loop.test.ts`
+
+## ADDED Criteria
+
+### Criterion: A queued change stops the loop, a refused one continues with the fix
+Serves: A queued change stops the loop, a refused one names the fix, status and loop agree
+For a change that holds a queue record, `ivk loop <change>` SHALL take the next step
+that `ivk status <change>` gives. When that step is the archive job's (status:
+`nothing: the archive job archives <change> after the merge that queued it`), the loop
+SHALL exit `0`, print `<change>: stop (queued). ` followed by that step on stdout, give
+`queued` as the `reason` of `--json`, and leave `loop.yaml` as it was. When the job's
+refusal names the commit that queued the change now, the loop SHALL continue with the
+implementer's fix that status names. When a gate or a run moved after the queuing, the
+loop SHALL answer as for any change with that step. For a queued change the next step
+SHALL never be `ivk archive <change>`.
+
+#### Scenario: Queued, nothing left
+- GIVEN a verified change queued with `ivk archive <change> --queue` and committed
+- WHEN the loop is asked twice, as text and with `--json`
+- THEN each exits `0`, stdout says `stop (queued)` and the step status names, the JSON `reason` is `queued` and `next` equals that of `status --json`, and `loop.yaml` is byte for byte as it was, or still absent
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change stops and writes nothing"`
+
+#### Scenario: Refused by the archive job
+- GIVEN a queued change with a refusal record that names its current queuing commit
+- WHEN the loop is asked
+- THEN it exits `1`, records a round, and its next step is the fix status names, never `ivk archive <change>`
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refused queued change continues with the fix"`
+
+#### Scenario: A stale refusal
+- GIVEN a queued change whose refusal record names an earlier queuing commit
+- WHEN the loop is asked
+- THEN it exits `0` with `stop (queued)`
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier queuing does not hold the loop"`
+
+#### Scenario: Work left after the queuing
+- GIVEN a queued change whose spec changed after its passing run
+- WHEN the loop is asked
+- THEN it exits `1` with `ivk verify <change>` as the next step, the same step status gives
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change with work left continues"`
+
+#### Scenario: Through the built binary in a git repository
+- GIVEN a temporary project in git with a verified change, queued and committed
+- WHEN the built `ivk loop <change>` runs
+- THEN it exits `0` with `stop (queued)` and `git status --porcelain` prints nothing
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "the built binary stops after archive --queue and leaves the worktree clean"`
+
+#### Scenario: The loop instructions
+- GIVEN the built-in artefacts
+- WHEN `ivk instructions loop` runs
+- THEN it says that after `ivk archive <change> --queue` the loop answers `stop (queued)`, and that after a refusal the fix goes in a new pull request
+- CHECK: `npx vitest run tests/commands/instructions.test.ts -t "instructions loop names the queued stop"`
