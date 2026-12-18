@@ -60,9 +60,8 @@ which is empty except between an adapter change and its reinstall.
   It exits `1` when the base's list has an entry whose date has passed and the pull request
   changes a hook file, `adapters/claude-code/index.mjs` or the list, without leaving the list
   empty. A hook file is one the guard protects as a hook: the files `ivk hooks install`
-  writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`, also its
-  earlier name `openintend-guard.yml`) and the archive job (`.github/workflows/archive.yml`,
-  `scripts/archive-job.mjs`). Other pull requests pass, and so does the
+  writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`) and the
+  archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). Other pull requests pass, and so does the
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
 
