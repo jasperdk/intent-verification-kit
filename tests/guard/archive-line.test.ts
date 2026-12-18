@@ -2,7 +2,7 @@
 // archived files and the base, with the code `archive` uses. A fact that differs, or is
 // missing, is a finding the label does not cover.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -14,7 +14,9 @@ import { guard } from '../../src/guard/guard.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
-import { changeWith, decision } from '../decisions/fixture.js';
+import { changeWith, decision, design } from '../decisions/fixture.js';
+import { change as contextChange, contextFile, flat } from '../contexts/fixture.js';
+import { archiveOrQueue, correctsNothing, selectedChange, selectedDecision, verified } from './refused-archive.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -186,6 +188,123 @@ test('a correction with decisions is worked out with the base ledger', () => {
   expect(line.corrects).toEqual(['first']);
   expect(Object.keys(line.decisions as object)).toHaveLength(1);
 
+  const r = guard({ base, head, allowOwnerStep: true });
+  expect(r.violations, r.violations.join('\n')).toEqual([]);
+});
+
+// guard-line-facts: the facts are compared both ways, also for corrections; a line that cannot
+// be worked out is said to be so; the bench ledger holds the base's lines and the pull request's.
+const lastOf = (root: string) => JSON.parse(readFileSync(join(root, LEDGER), 'utf8').trimEnd().split('\n').at(-1)!) as Record<string, unknown>;
+
+/** A correction with decisions, a context file and a move, archived after the change it corrects. */
+function richCorrection(): { base: string; head: string } {
+  const head = project({
+    ...flat('old'),
+    ...flow2Files('first', { capability: 'c-first' }),
+    ...contextChange('rich', 'corrects: [first]\nplace:\n  invoices: billing\n  old: billing\n', {
+      'contexts/billing/context.md': contextFile('billing'),
+      'intents/invoices/intent.md': INTENT_OK,
+      'specs/invoices/spec.md': SPEC_OK.replace('# Spec: cap', '# Spec: invoices'),
+      'design.md': design(decision('Keep it plain')).replace('# Design: c1', '# Design: rich'),
+    }),
+  });
+  makeVerified(head, 'first');
+  archive(head, 'first');
+  const base = copy(head);
+  makeVerified(head, 'rich');
+  archive(head, 'rich');
+  return { base, head };
+}
+
+test('a fact taken out of a correction is named with both values', () => {
+  for (const fact of ['decisions', 'moves', 'contexts']) {
+    const { base, head } = richCorrection();
+    let worked: unknown;
+    editLast(head, (line) => {
+      worked = line[fact];
+      delete line[fact];
+    });
+    expect(worked, fact).toBeDefined();
+    const found = factFindings(guard({ base, head, allowOwnerStep: true }));
+    expect(found, fact).toHaveLength(1);
+    expect(found[0], fact).toContain(`${fact}: missing in the line, ${JSON.stringify(worked)} worked out`);
+  }
+});
+
+test('a correction of an archive in the same pull request is worked out', () => {
+  const both = () => {
+    const head = project({
+      ...flow2Files('first', { capability: 'c-first' }),
+      ...changeWith('fix', [decision('Keep it plain')], { capability: 'c-fix', extra: 'corrects: [first]\n' }),
+    });
+    const base = copy(head);
+    makeVerified(head, 'first');
+    archive(head, 'first');
+    makeVerified(head, 'fix');
+    archive(head, 'fix');
+    expect(lastOf(head).corrects).toEqual(['first']);
+    return { base, head };
+  };
+  const honest = both();
+  const r = guard({ base: honest.base, head: honest.head, allowOwnerStep: true });
+  expect(r.violations, r.violations.join('\n')).toEqual([]);
+
+  const altered = both();
+  let worked: unknown;
+  editLast(altered.head, (line) => {
+    worked = line.decisions;
+    delete line.decisions;
+  });
+  const found = factFindings(guard({ base: altered.base, head: altered.head, allowOwnerStep: true }));
+  expect(found).toHaveLength(1);
+  expect(found[0]).toContain('"fix"');
+  expect(found[0]).toContain(`decisions: missing in the line, ${JSON.stringify(worked)} worked out`);
+});
+
+test('a line that cannot be worked out is a finding either way', () => {
+  for (const takenOut of [false, true]) {
+    const { base, head } = correctsNothing(false);
+    if (takenOut) editLast(head, (line) => delete line.decisions);
+    const r = guard({ base, head, allowOwnerStep: true });
+    const found = factFindings(r);
+    const label = takenOut ? 'decisions taken out' : 'decisions in the line';
+    expect(found, `${label}:\n${r.violations.join('\n')}`).toHaveLength(1);
+    expect(found[0], label).toMatch(/the line of "fix" cannot be worked out again \(.*corrects: "ghost" is not an archived change/);
+    expect(found[0], label).not.toContain('does not hold what its archive gives');
+  }
+});
+
+test('a missing base ledger is empty and an unreadable one is a finding', () => {
+  const missing = project(flow2Files('first', { capability: 'c-first' }));
+  rmSync(join(missing, LEDGER));
+  makeVerified(missing, 'first');
+  const base = copy(missing);
+  archive(missing, 'first');
+  const r = guard({ base, head: missing, allowOwnerStep: true });
+  expect(r.violations, r.violations.join('\n')).toEqual([]);
+
+  // The base's ledger holds a line that is no JSON: the archive is made on a copy with a readable one.
+  const strict = project(flow2Files('first', { capability: 'c-first' }));
+  makeVerified(strict, 'first');
+  const lenient = copy(strict);
+  archive(lenient, 'first');
+  writeFileSync(join(strict, LEDGER), 'not a ledger line\n');
+  const head = copy(lenient);
+  writeFileSync(join(head, LEDGER), `not a ledger line\n${readFileSync(join(lenient, LEDGER), 'utf8')}`);
+  const bad = guard({ base: strict, head, allowOwnerStep: true });
+  expect(bad.violations.join('\n')).toMatch(/ledger\.jsonl line 1 is not valid JSON/);
+});
+
+test('a queued correction is judged with the base ledger', () => {
+  const head = project({
+    ...selectedChange('first', { capability: 'c-first' }),
+    ...selectedChange('fix', { capability: 'c-fix', extra: 'corrects: [first]\n', decisions: [selectedDecision('Keep it plain')] }),
+  });
+  verified(head, 'first');
+  archiveOrQueue(head, 'first', false);
+  verified(head, 'fix');
+  const base = copy(head);
+  archiveOrQueue(head, 'fix', true);
   const r = guard({ base, head, allowOwnerStep: true });
   expect(r.violations, r.violations.join('\n')).toEqual([]);
 });

@@ -174,6 +174,10 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "policy": {
+                "description": "The risk policy opened a gate of the change instead of a person (configurable-gates); absent when it opened none.",
+                "const": true
               }
             }
           }
@@ -352,6 +356,113 @@
               }
             }
           }
+        },
+        "byPolicy": {
+          "description": "How many archived changes a policy let through; only when there are any.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "policyVerdictRates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "risk",
+              "archived",
+              "verdicts",
+              "unknown",
+              "met",
+              "corrected",
+              "standing"
+            ],
+            "properties": {
+              "risk": {
+                "type": "string"
+              },
+              "archived": {
+                "type": "integer"
+              },
+              "verdicts": {
+                "type": "integer"
+              },
+              "unknown": {
+                "type": "integer"
+              },
+              "met": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "count",
+                  "of",
+                  "percent"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "of": {
+                    "type": "integer"
+                  },
+                  "percent": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "corrected": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "count",
+                  "of",
+                  "percent"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "of": {
+                    "type": "integer"
+                  },
+                  "percent": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "standing": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "met",
+                  "of",
+                  "level"
+                ],
+                "properties": {
+                  "met": {
+                    "type": "integer"
+                  },
+                  "of": {
+                    "type": "integer"
+                  },
+                  "level": {
+                    "enum": [
+                      "fewer-than-20",
+                      "below-85",
+                      "85-over-20",
+                      "95-over-50"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "description": "The verdict figures of the changes a policy let through, apart from verdictRates; only when there are any."
         }
       }
     },

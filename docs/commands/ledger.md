@@ -86,6 +86,16 @@ the capability when a second place holds it too, and compares each context file 
 latest `contexts` hash written for it. Each [decision record](../decisions.md) a line names
 under `decisions` is compared with the latest hash written for its path.
 
+## Changes a policy let through
+
+A change whose gate the [risk policy](../workflow.md#person-steps-and-a-lights-off-project)
+opened instead of a person (its archive line has a `policy` fact) is marked `by policy` on its
+row, and the totals end with `by policy <n>`. Its verdicts are then left out of the verdict
+rates below and given in a section of their own, `Verdicts of changes a policy passed, per risk
+class`, so that what passed without a person can be audited apart. A ledger without such a
+line prints exactly what it printed before. `--json` adds `"policy": true` to such a row, and
+`byPolicy` and `policyVerdictRates` (the same shape as `verdictRates`) to the result.
+
 ## Verdict rates per risk class
 
 After **By risk class**, `ledger` prints one more line per effective risk class (`low`,

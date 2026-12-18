@@ -22,6 +22,15 @@ closed.
 | `accept` | Follows the acceptance rule of the effective risk in the [risk policy](../workflow.md#the-risk-policy) (`risk.<class>.acceptance`; by default `when-unchecked` at `high` and `never` below). At `never`: always (`not asked at this risk`). Otherwise: the latest acceptance answered `accept` or `accept-with-gaps` and [what it was made on](accept.md) still stands, or, at `when-unchecked` only, no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`). At `always` an acceptance is asked even when every row is checked | `intent closed`, `no acceptance`, `stale: <what changed>` (`stale` alone for an acceptance recorded without what it was made on), `answered <answer>` |
 | `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec; for a change with `red: required`, every new item was [seen red](../intents-and-specs.md#red-before-green) and a correction [has a reproduction](../intents-and-specs.md#a-correction-reproduces-the-fault-first) | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files`, and for a change with `red: required` `no red: <n> new item(s)` or `no reproduction: corrects <ids> but has no check that failed before the correction` |
 
+**Opened by the risk policy.** Where the [risk policy](../workflow.md#person-steps-and-a-lights-off-project)
+hands a step over at the change's class (`risk.<class>.intent: policy`, or an acceptance rule of
+`never` where the default rules would ask), the gate opens without a person and says so:
+`open (by policy risk.standard.intent: policy at 3f2a9c1e0b7d)`. The setting is read from the
+default branch, not the checkout. A change with a risk statement or a `risk` below `default_risk`,
+or a checkout whose `config.yaml` weakens the default branch's, stays closed with
+`not opened by policy <key>: <why>`, and so does one whose intent does not validate yet. A person's
+approval opens the gate as before.
+
 An open gate prints what opened it. An edit of the change's spec makes an earlier
 acceptance `stale`; any change to the merged spec means `archive` needs a new passing run
 on it. See [How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
@@ -29,8 +38,9 @@ on it. See [How long a decision lasts](../workflow.md#how-long-a-decision-lasts)
 only when no file has changed since it was made, and otherwise runs the checks again
 itself.
 
-`--json` prints `{ "change", "step", "open": true, "by", "at", "note"?, "carried"? }` or
+`--json` prints `{ "change", "step", "open": true, "by", "at", "note"?, "carried"?, "policy"? }` or
 `{ "change", "step", "open": false, "reason", "hint" }`. `carried` lists each carried edit
 of an `intent` gate kept that way: `{ "from", "capability", "item", "removed", "added" }`,
 where `from` is the archived change and `item` is `Outcome "<name>"`, `Constraint "<name>"`
-or `intent.md` for a complete intent.
+or `intent.md` for a complete intent. `policy` is the record of a gate the risk policy opened:
+`{ "step", "key", "value", "commit" }`, as `verify` writes it to `change.yaml`.

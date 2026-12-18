@@ -34,6 +34,37 @@
         },
         "note": {
           "type": "string"
+        },
+        "policy": {
+          "description": "The gate was opened by the risk policy instead of a person (configurable-gates).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "key",
+            "value",
+            "commit"
+          ],
+          "properties": {
+            "step": {
+              "enum": [
+                "intent",
+                "accept"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "commit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
         }
       }
     },

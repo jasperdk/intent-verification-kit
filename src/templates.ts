@@ -344,6 +344,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'When a person starts the change through you, lead them through its intent as ' +
         '"ivk instructions elicit" says, and write it from their answers.',
+      'Where risk.<class>.intent is policy in ivk/config.yaml, nobody approves the intent: write it from the request ' +
+        'you were given, quote the request in the Intent, and mark each element you added beyond it as *My call*, so a ' +
+        'person reading it later can tell the request from your choices.',
     ],
   },
   delta: {
@@ -559,6 +562,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'something too large to settle as an assumption in the spec. That is a correct way to end a round.',
       'The owner answers a block by approving again; "ivk block <change> --lift" is for when ' +
         'the owner answered in conversation.',
+      'A block stands under any risk policy: where the policy opened the gates instead of a person, block all ' +
+        'the same and stop. Nobody may be there to answer; the block is the record that the work needs a person, ' +
+        'and "ivk status" shows it waiting for one.',
       'The round budget is in change.yaml, which the owner approved: an edit closes the intent gate, ' +
         'and "ivk loop" then says stop. Never edit loop.yaml: the CLI writes it.',
       'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +

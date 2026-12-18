@@ -49,8 +49,8 @@ of a change it archives),
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
 or the archive other than through `ivk archive`, archives what the owner's approval
-or acceptance does not cover (judged again from the base branch), writes an archive line
-whose facts differ from what the archive gives, adds a path that differs from a protected
+or acceptance does not cover or that `ivk archive` would refuse (judged again from the base
+branch), writes an archive line whose facts differ from what the archive gives, adds a path that differs from a protected
 one only in case or Unicode form, drops an open change that holds an approval or acceptance
 (the label covers that), or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow), or changes or removes the

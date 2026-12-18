@@ -1,0 +1,330 @@
+- id: O1
+  kind: outcome
+  name: A person is asked only when there is a real choice
+  state: active
+- id: O2
+  kind: outcome
+  name: The record shows whether a person decided
+  state: active
+- id: O3
+  kind: outcome
+  name: The summary is in the prompt
+  state: active
+- id: O4
+  kind: outcome
+  name: A decision is picked from a few options
+  state: active
+- id: O5
+  kind: outcome
+  name: A reason is picked, not composed
+  state: active
+- id: O6
+  kind: outcome
+  name: The record still reads in words
+  state: active
+- id: O7
+  kind: outcome
+  name: No ratings
+  state: active
+- id: O8
+  kind: outcome
+  name: Every pending approval in one sitting
+  state: active
+- id: O9
+  kind: outcome
+  name: An owner step opens its own pull request
+  state: active
+- id: O10
+  kind: outcome
+  name: The tests use the words of the decision
+  state: active
+- id: O11
+  kind: outcome
+  name: The approval summary reads as sections
+  state: active
+- id: O12
+  kind: outcome
+  name: Long text is wrapped to the terminal
+  state: active
+- id: O13
+  kind: outcome
+  name: Approving a change that is new to the default branch publishes it
+  state: active
+- id: O14
+  kind: outcome
+  name: Printed commands commit only the files they name
+  state: active
+- id: O15
+  kind: outcome
+  name: The README describes the new case
+  state: active
+- id: O16
+  kind: outcome
+  name: An approval shows what it changes
+  state: active
+- id: O17
+  kind: outcome
+  name: What is removed can be read
+  state: active
+- id: O18
+  kind: outcome
+  name: What stays is counted
+  state: active
+- id: O19
+  kind: outcome
+  name: A step that cannot publish asks nothing
+  state: active
+  since: owner-step-preflight
+- id: O20
+  kind: outcome
+  name: A failed publish records nothing
+  state: active
+  since: owner-step-preflight
+- id: O21
+  kind: outcome
+  name: A sole code owner merges their own step
+  state: active
+  since: owner-step-preflight
+- id: C1
+  kind: constraint
+  name: Failed checks are never a person's choice
+  state: active
+- id: C2
+  kind: constraint
+  name: The intent is always approved by a person
+  state: active
+- id: C3
+  kind: constraint
+  name: A person's act still needs a terminal
+  state: active
+- id: C4
+  kind: constraint
+  name: Nothing is chosen for the person
+  state: active
+- id: C5
+  kind: constraint
+  name: The decision is tied to what was shown
+  state: active
+- id: C6
+  kind: constraint
+  name: Offered reasons come from the files, not from an agent
+  state: active
+- id: C7
+  kind: constraint
+  name: The formats of the records are unchanged
+  state: active
+- id: C8
+  kind: constraint
+  name: No new runtime dependency
+  state: active
+- id: C9
+  kind: constraint
+  name: Agents still never record a decision
+  state: active
+- id: C10
+  kind: constraint
+  name: Only what the step wrote is committed
+  state: active
+- id: C11
+  kind: constraint
+  name: The checkout is left as it was once the pull request is open
+  state: active
+- id: C12
+  kind: constraint
+  name: Git and gh stay optional
+  state: active
+- id: C13
+  kind: constraint
+  name: The owner-step label still means the owner did it
+  state: active
+- id: C14
+  kind: constraint
+  name: Each intent is still approved on its own
+  state: active
+- id: C15
+  kind: constraint
+  name: Every check still tests something
+  state: active
+- id: C16
+  kind: constraint
+  name: Only the layout changes
+  state: active
+- id: C17
+  kind: constraint
+  name: A resize does not void a decision, an edit still does
+  state: active
+- id: C18
+  kind: constraint
+  name: A change that is on the default branch is published as before
+  state: active
+- id: C19
+  kind: constraint
+  name: Nothing new is asked
+  state: active
+- id: C20
+  kind: constraint
+  name: Nothing that changes is left out
+  state: active
+- id: C21
+  kind: constraint
+  name: The approval covers the same files as before
+  state: active
+- id: R1
+  kind: criterion
+  name: Each prompt shows a summary of what is decided
+  state: active
+- id: R2
+  kind: criterion
+  name: A decision is a numbered choice
+  state: active
+- id: R3
+  kind: criterion
+  name: Reasons are offered from the files
+  state: active
+- id: R4
+  kind: criterion
+  name: The record holds words in the unchanged formats
+  state: active
+- id: R5
+  kind: criterion
+  name: Failed checks stop the archive whatever was answered
+  state: active
+- id: R6
+  kind: criterion
+  name: The intent approval and the terminal check stay
+  state: active
+- id: R7
+  kind: criterion
+  name: The documentation states the rule and the prompts
+  state: active
+- id: R8
+  kind: criterion
+  name: Approve all asks about each change
+  state: active
+- id: R9
+  kind: criterion
+  name: Only a person at a terminal decides
+  state: active
+- id: R10
+  kind: criterion
+  name: An owner step opens its own pull request
+  state: active
+- id: R11
+  kind: criterion
+  name: The record is laid onto the default branch's files
+  state: active
+- id: R12
+  kind: criterion
+  name: Without git, a remote or gh the commands are printed
+  state: removed
+  ended_by: owner-step-preflight
+  text: |-
+    Serves: Git and gh stay optional
+    When the project is not in a git repository, the command SHALL record the decision and name the files written, and run no git or `gh` command that writes. When there is no remote `origin`, `gh` is missing or not logged in, or `--no-pr` is given, it SHALL record the decision, make no branch, commit or push, leave the written files as written, and print the git and `gh` commands that publish it, with the branch, files, subject and label filled in. When a git or `gh` command fails part-way, it SHALL say what was done and print the commands that remain. In every case the exit code SHALL be the one the decision gives.
+
+    #### Scenario: Not a git repository
+    - GIVEN a project outside any git repository
+    - WHEN the person approves a change
+    - THEN the approval is recorded, the output names `change.yaml`, and it exits `0`
+    - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: outside a git repository only the files are named"`
+
+    #### Scenario: No remote, no gh, or --no-pr
+    - GIVEN a git repository without a remote; one with a remote but no `gh` on `PATH`; and one with both, run with `--no-pr`
+    - WHEN the person approves a change in each
+    - THEN the approval is recorded and stays in `change.yaml`, no branch or commit is made, and the output prints `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label owner-step` with the values filled in
+    - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"`
+
+    #### Scenario: The push is refused
+    - GIVEN a remote that rejects the push
+    - WHEN an approval is published
+    - THEN the approval stays recorded in `change.yaml`, the output says the commit was made and the push failed, prints the push and `gh pr create` commands, and the exit code is `0`
+    - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a failed push says what was done and prints the rest"`
+- id: R13
+  kind: criterion
+  name: Only the owner's run publishes and labels
+  state: active
+- id: R14
+  kind: criterion
+  name: The tests of accept say accept
+  state: active
+- id: R15
+  kind: criterion
+  name: An acceptance is asked only when a row is unchecked
+  state: active
+- id: R16
+  kind: criterion
+  name: Status and approve say whether an acceptance will be asked
+  state: active
+- id: R17
+  kind: criterion
+  name: An archive nobody accepted is recorded as not accepted
+  state: active
+- id: R18
+  kind: criterion
+  name: The approval summary is set out in numbered sections
+  state: active
+- id: R19
+  kind: criterion
+  name: Prompt text is wrapped to a bounded width
+  state: active
+- id: R20
+  kind: criterion
+  name: A resize is not an edit
+  state: active
+- id: R21
+  kind: criterion
+  name: A change new to the default branch is published with its approval
+  state: active
+- id: R22
+  kind: criterion
+  name: A change on the default branch is published as before
+  state: active
+- id: R23
+  kind: criterion
+  name: Printed commands commit only the named files
+  state: active
+- id: R24
+  kind: criterion
+  name: The README describes publishing a new change
+  state: active
+- id: R25
+  kind: criterion
+  name: The prompt shows the differences of an existing capability
+  state: active
+- id: R26
+  kind: criterion
+  name: A removed item is shown with its text and reason
+  state: active
+- id: R27
+  kind: criterion
+  name: The unchanged text is counted and located
+  state: active
+- id: R28
+  kind: criterion
+  name: A summary shows a stored risk that moves
+  state: active
+- id: R29
+  kind: criterion
+  name: Without git or a remote the commands are printed
+  state: active
+  since: owner-step-preflight
+- id: R30
+  kind: criterion
+  name: A step that cannot publish stops before it asks
+  state: active
+  since: owner-step-preflight
+- id: R31
+  kind: criterion
+  name: A publish that fails before the push takes the record back
+  state: active
+  since: owner-step-preflight
+- id: R32
+  kind: criterion
+  name: A take-back that cannot put a file back says the decision is still there
+  state: active
+  since: owner-step-preflight
+- id: R33
+  kind: criterion
+  name: The documentation covers a sole code owner
+  state: active
+  since: owner-step-preflight

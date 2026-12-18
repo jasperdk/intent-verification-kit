@@ -133,6 +133,11 @@ workflow and the pre-push hook are the same whatever the choice.
   `config.yaml` unparsable, and a shell command that writes the file, since what it leaves
   cannot be told. The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
+- **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
+  of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
+  weaker: a section no longer required, an acceptance asked less often, or `intent: policy`
+  where a person was asked. The guard's finding H, which only the owner's label waives, is the
+  check that binds.
 - **Nothing is deleted.** A harness taken out of the choice keeps its files until a person
   removes them, and those files stay protected by the hook and the guard as before.
 

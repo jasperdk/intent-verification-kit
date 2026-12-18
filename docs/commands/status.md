@@ -18,6 +18,18 @@ Tasks done: 2
 Next (owner): ivk accept shift-handover
 ```
 
+A gate the [risk policy](../workflow.md#person-steps-and-a-lights-off-project) opened says
+`open (by policy risk.standard.intent: policy at <commit>)`. The overview without a change ID
+then ends with the open changes a policy opened a gate of, so that they can be read later:
+
+```
+Opened by policy, not by a person:
+  shift-notes  intent (risk.standard.intent: policy)
+```
+
+A change blocked with `ivk block` whose gate the policy opened says
+`Loop: round 2 of 20; blocked, waiting for a person`: a block stands under any policy.
+
 An `intent` gate kept open by [carried edits](../workflow.md#carried-edits) says
 `open (approved by <name> at <time>; kept: carried edits from <ids>)`, and one line per
 edit follows it:

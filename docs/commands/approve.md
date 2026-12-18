@@ -169,6 +169,9 @@ A recorded approval is
 [published in a pull request](../commands.md#an-owner-step-opens-its-own-pull-request) labelled
 `owner-step`; with `--no-pr` the commands that publish it are printed instead. A project
 can set another route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps).
+With a remote `origin` it refuses before it shows anything (exit `1`) when git has no identity
+or `gh` is not installed or not logged in, and a publish that fails before the push takes the
+approval back (exit `1`): see [An owner step opens its own pull request](../commands.md#an-owner-step-opens-its-own-pull-request).
 
 **When you are asked again**, the prompt ends, directly above the question, with what differs
 from what was approved before, under the whole summary:

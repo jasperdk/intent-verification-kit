@@ -183,6 +183,8 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
         `Recorded by \`ivk accept ${change.id}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the files that step wrote. Merging it is the owner's.",
     });
+    // A publish that failed before the push took the acceptance back (owner-step-preflight).
+    if (step.takenBack) return refuse(published.join('\n'), ownerNext(`${again} once that is fixed`));
     // `accepted` fires after the acceptance is recorded and published.
     const fired = fireEvent(change.root, 'accepted', { change: change.id, risk: current.risk, at: record.at }, {
       answer: decision,

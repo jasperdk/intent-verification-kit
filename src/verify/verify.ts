@@ -12,6 +12,7 @@ import type { Issue } from '../intent/types.js';
 import { testRunners, verifyTimeoutMs } from '../project.js';
 import { type Answerer, type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
 import { classifyItems } from '../change/classes.js';
+import { recordPolicy } from '../change/gates.js';
 import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
 import { redReason, redStatus, type RedStatus } from './red.js';
 import { buildRows, inheritedRows, renderFidelity, type VRow, withRed } from './report.js';
@@ -302,6 +303,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
   const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows, decisions: decisionRows(change, decisions, results), criteria: criteriaLines(change, merged) };
   writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
+  // The gates the risk policy opened, as the run found them (configurable-gates); archive's run leaves them.
+  if (by === 'verify') recordPolicy(change);
   return { ok, issues, rows, run, failures, ...evidence, red };
 }
 

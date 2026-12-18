@@ -10,7 +10,7 @@
 // Intent files: parse and validate.
 export { parseIntentFile, validateIntentFile } from './intent/intent-file.js';
 export type { IntentCheck, IntentFile } from './intent/intent-file.js';
-export type { AcceptanceRule, ClassPolicy, RiskPolicy } from './risk-policy.js';
+export type { AcceptanceRule, ClassPolicy, IntentGateRule, RiskPolicy } from './risk-policy.js';
 
 // Specs: parse and validate against their intent.
 export { parseSpec, validateSpec } from './intent/spec-file.js';

@@ -156,7 +156,13 @@ test('every title selection of the three specs selects a test', () => {
   const files = testFiles();
   const all = specs();
   expect([...all.keys()].sort()).toEqual(CAPABILITIES);
-  const found = [...all].flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`));
+  // A selection an open change already corrects waits for its archive, as below.
+  const open = openSpecs();
+  const corrected = (capability: string, line: string) =>
+    open.some(([name, spec]) => name === capability && !selectingNothing(spec, files).includes(line));
+  const found = [...all].flatMap(([capability, spec]) =>
+    selectingNothing(spec, files).filter((line) => !corrected(capability, line)).map((line) => `${capability}: ${line}`),
+  );
   expect(found).toEqual([]);
 });
 

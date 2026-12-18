@@ -137,6 +137,12 @@ export interface Change {
    * the default branch of `root`: the guard names the base branch's checkout.
    */
   archives?: string;
+  /**
+   * The projects whose `ivk/config.yaml` gives the risk policy the gates follow, instead of the
+   * default branch (configurable-gates): the guard names the base branch's checkout and its tip,
+   * and the stricter wins. Not read from `change.yaml`.
+   */
+  policyFrom?: string[];
   doc: Document;
 }
 
