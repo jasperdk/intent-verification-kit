@@ -19,12 +19,20 @@ fails or takes longer than 120 seconds.
 Every test run keeps its temporary folders in one folder, `ivk-test-run-<random>` in the
 system's temporary folder, which the vitest global setup
 [`tests/helpers/temp-root.ts`](../tests/helpers/temp-root.ts) makes and removes when the
-run ends, also when a test fails or the run is interrupted. It points `TMPDIR`, `TMP` and
-`TEMP` at that folder, so a test that makes a folder with `mkdtemp(tmpdir())`, and the
-CLI, git and the scripts a test starts, need not remove what they make. A test that
-starts a process with an environment of its own passes `temporaryFolder()` from that file
-along. A run that is killed with SIGKILL leaves its folder, which names the run's process
-in `.ivk-test-run.pid`; nothing removes it for you.
+run ends, also when a test fails or the run gets SIGINT or SIGTERM. It points `TMPDIR`,
+`TMP` and `TEMP` at that folder, so a test that makes a folder with `mkdtemp(tmpdir())`,
+and the CLI, git and the scripts a test starts, need not remove what they make. A test
+that starts a process with an environment of its own passes `temporaryFolder()` from that
+file along.
+
+A run ended by SIGKILL or SIGHUP leaves its folder. That includes a vitest run that is
+the check of an `ivk verify` (or `loop` or `archive`) when the check times out, overflows
+its output, or is running when that command is interrupted: the check's process group is
+sent SIGKILL. Each run's folder names its process in `.ivk-test-run.pid`. At its start,
+every test run removes the folders earlier runs left: only folders directly in the
+system's temporary folder named `ivk-test-run-`, not links, owned by the user, untouched
+for six hours, and whose process is no longer running. Nothing else is touched; the sweep
+of ivk's own folders is the product's, not the suite's.
 
 Product code makes its temporary folders with `makeTemporaryFolder` from
 [`src/temp.ts`](../src/temp.ts) and removes them with `removeTemporaryFolder` (or
