@@ -30,6 +30,18 @@ jobs:
       - run: npm ci
       - id: build
         run: npm run build
+      # Tools whose reinstall into .claude/settings.json is pending (docs/ci.md#a-pending-hook-reinstall):
+      # a warning annotation per overdue entry; on a pull request it fails only hook work
+      # while the base's list has an overdue entry.
+      - name: pending hook reinstall
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node scripts/pending-reinstall.mjs --base "origin/$BASE_REF"
+          else
+            node scripts/pending-reinstall.mjs
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
       # Each test runs once. Every vitest run writes a JSON report to IVK_TEST_RESULTS
       # (vitest.config.ts). The suite leaves out tests/invariants: the invariant-tests check
       # node tests/invariants/support/budget.mjs runs and times them, in the verify step.
