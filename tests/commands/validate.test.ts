@@ -33,7 +33,7 @@ const OLD_CANONICAL =
   '## Validation\nv\n## Constraints\n### Constraint: A\nx\n';
 
 function project(files: Record<string, string>, config = 'version: 1\ndefault_risk: standard\n') {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-')));
   const all = { 'ivk/config.yaml': config, ...files };
   for (const [path, content] of Object.entries(all)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

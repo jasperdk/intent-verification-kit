@@ -27,7 +27,7 @@ function forgetBinding(root: string, id = 'c1') {
   saveChange(change);
 }
 const baseOf = (head: string) => {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true });
   return base;
 };

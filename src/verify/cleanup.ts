@@ -1,12 +1,13 @@
 /**
- * Removes a replay's temporary checkout when the process that made it ends without
- * doing so: `node cleanup.js <folder>`, started by `checkoutAt` with a pipe to its stdin
- * that closes when that process ends, however it ends.
+ * Removes a replay's temporary checkout, or the temporary root of a process (`temp.ts`),
+ * when the process that made it ends without doing so: `node cleanup.js <folder>`, started
+ * by `checkoutAt` or `temp.ts` with a pipe to its stdin that closes when that process ends,
+ * however it ends.
  *
  * Like `child.ts` it imports nothing from the project, so that Node can run it as it is,
  * from `dist/` and (in tests) from `src/`. Keep it free of syntax that needs compiling.
  */
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, rmSync } from 'node:fs';
 import { basename } from 'node:path';
 
 const folder = process.argv[2] ?? '';
@@ -17,11 +18,21 @@ const QUIET_ROUNDS = 4;
 // Ctrl-C reaches every process of the terminal; this one has its work after it.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => {});
 
+/** Whether `path` is a folder itself, not a file or a link. */
+function isFolder(path: string): boolean {
+  try {
+    return lstatSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 let started = false;
 function sweep(): void {
   if (started) return;
   started = true;
-  if (!basename(folder).startsWith('ivk-replay-') || !existsSync(folder)) process.exit(0);
+  // Only a replay's checkout or a process's temporary root (`temp.ts`): never another folder.
+  if (!/^ivk-(replay|run)-/.test(basename(folder)) || !isFolder(folder)) process.exit(0);
   let quiet = 0;
   let rounds = 0;
   const round = (): void => {

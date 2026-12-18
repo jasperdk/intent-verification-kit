@@ -8,6 +8,7 @@ import { classifyItems } from '../../src/change/classes.js';
 import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
 import { repoRoot } from './paths.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 export type Caught = 'caught' | 'not caught' | 'n/a';
 export interface Layers {
@@ -95,12 +96,12 @@ const read = (root: string, path: string): string => readFileSync(join(root, pat
 
 /** A temporary project, removed when `body` ends. */
 function inProject<T>(files: Record<string, string>, body: (root: string) => T): T {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-')));
+  const root = makeTemporaryFolder('ivk-guard-');
   try {
     write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\n', 'ivk/ledger.jsonl': '', ...CHECKS, ...files });
     return body(root);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeTemporaryFolder(root);
   }
 }
 
@@ -141,7 +142,7 @@ function ciGuard(root: string, base: string): Caught {
 
 /** A copy of the project as it is now: the base of a pull request. */
 function baseOf(root: string): string {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-base-')));
+  const base = makeTemporaryFolder('ivk-guard-base-');
   cpSync(root, base, { recursive: true });
   return base;
 }
@@ -156,7 +157,7 @@ function withBase<T>(root: string, body: (take: () => string) => T): T {
       return base;
     });
   } finally {
-    for (const base of bases) rmSync(base, { recursive: true, force: true });
+    for (const base of bases) removeTemporaryFolder(base);
   }
 }
 

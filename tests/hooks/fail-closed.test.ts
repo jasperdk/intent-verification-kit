@@ -82,7 +82,7 @@ test('fails while deciding: the adapter, runHook and the binary refuse, saying t
 });
 
 test('not built: input that is not JSON is refused', () => {
-  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-unbuilt-')));
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-unbuilt-')));
   mkdirSync(join(copy, 'scripts'));
   copyFileSync(HOOK, join(copy, 'scripts', 'claude-hook.mjs'));
   const r = spawn([join(copy, 'scripts', 'claude-hook.mjs')], 'not json {', copy);
@@ -109,7 +109,7 @@ const bash = (command: string, tool = 'Bash') => JSON.stringify({ tool_name: too
  * given Claude Code adapter (or the real one when none is given).
  */
 function hookCopy(adapterSource?: string): string {
-  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-stale-')));
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-stale-')));
   mkdirSync(join(copy, 'scripts'));
   copyFileSync(HOOK, join(copy, 'scripts', 'claude-hook.mjs'));
   writeFileSync(join(copy, 'package.json'), '{ "type": "module" }\n');

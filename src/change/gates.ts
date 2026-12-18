@@ -56,6 +56,13 @@ export type { VerifyRun };
 const latest = <T extends { seq: number }>(items: T[]): T | undefined =>
   items.reduce<T | undefined>((best, item) => (!best || item.seq > best.seq ? item : best), undefined);
 
+/** True when a person answered `revise-intent` after the latest intent approval, or with none. */
+function revisedSinceApproval(change: Change): boolean {
+  const approval = latest(change.approvals.filter((a) => a.step === 'intent'));
+  // An approval must come strictly after the answer; a tied seq does not, as in personGate.
+  return change.decisions.some((d) => answerOf(d.decision) === 'revise-intent' && (approval === undefined || d.seq >= approval.seq));
+}
+
 /** The `intent` gate as a person's approval opens it, the policy left out. */
 function personGate(change: Change, hashes: Hashes): Gate2 {
   const approval = latest(change.approvals.filter((a) => a.step === 'intent'));
@@ -93,13 +100,15 @@ function personGate(change: Change, hashes: Hashes): Gate2 {
 /**
  * The `intent` gate: open by a person's current approval, or else, where the risk policy on the
  * default branch hands the step over at the change's governing class, by the policy. A person's
- * `revise-intent` answer is not overridden by the policy. `risk` is the effective risk.
+ * `revise-intent` answer is not overridden by the policy: one given after the latest approval,
+ * or with no approval at all, keeps the gate closed until a person approves. `risk` is the effective risk.
  */
 function intentGate(change: Change, hashes: Hashes, risk?: Risk): Gate2 {
   const person = personGate(change, hashes);
   if (person.open || person.reason === 'superseded by revise-intent') return person;
   const policy = policyIntent(change, risk);
   if (policy === null) return person;
+  if (revisedSinceApproval(change)) return { open: false, reason: 'superseded by revise-intent' };
   if (!policy.open) return { open: false, reason: policy.reason };
   return { open: true, note: policyNote(policy.record), policy: policy.record };
 }

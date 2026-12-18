@@ -280,7 +280,7 @@ test('publish: a decision on files that differ from the default branch is not pu
 
 test('publish: outside a git repository only the files are named', async () => {
   const root = project(flow2Files('c1'));
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-nogit-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-nogit-')));
   const env = environment(base);
   const terminal = fakeTerminal(['', '1']);
   const result = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => NAME, publish: { env } });

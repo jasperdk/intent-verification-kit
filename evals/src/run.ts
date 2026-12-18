@@ -9,6 +9,7 @@ import { scoreRun } from './score.js';
 import { stopDecision } from './stop.js';
 import { ARM_FLAGS, checkSettingArms, settingFor } from './settings.js';
 import { prepareTools } from './tools.js';
+import { removeTemporaryFolder } from '../../src/temp.js';
 import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, StopAnswer, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
 
@@ -50,9 +51,8 @@ const RUNNER_PATHS = ['src', 'bin', 'adapters', 'evals/src', 'package.json'];
 let tools: ReturnType<typeof prepareTools> | null = null;
 export function sharedTools(): ReturnType<typeof prepareTools> {
   if (tools === null) {
-    const made = prepareTools();
-    tools = made;
-    process.on('exit', () => rmSync(made.dir, { recursive: true, force: true }));
+    // A held temporary folder: removed when the process ends, also on SIGINT or SIGTERM.
+    tools = prepareTools();
   }
   return tools;
 }
@@ -178,6 +178,8 @@ export async function runIn(
     return record;
   } finally {
     removeWorkspace(ws.root);
+    // Let go of it; one that could not be removed is tried again when the process ends.
+    removeTemporaryFolder(ws.root);
   }
 }
 

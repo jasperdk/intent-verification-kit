@@ -42,7 +42,7 @@ test('wrapper: the guard script exports the guard and needs a base', async () =>
 });
 
 test('not built: the hook script refuses what it would check and names the build', () => {
-  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-unbuilt-')));
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-unbuilt-')));
   mkdirSync(join(copy, 'scripts'));
   copyFileSync(HOOK, join(copy, 'scripts', 'claude-hook.mjs'));
   const script = join(copy, 'scripts', 'claude-hook.mjs');

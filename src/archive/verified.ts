@@ -447,11 +447,14 @@ function carriedFacts(change: Change): { carried?: CarriedFrom[] } {
 export function factsOnBench(change: Change, date: string, published: number | null): { facts: ArchiveEvent3 } | { reason: string } {
   const after = check(change, new Date(`${date}T12:00:00.000Z`));
   if (after.risk === null) return { reason: 'the risk of a capability it touches cannot be read' };
-  // Without a plan the archive's facts are not all known: none is compared (guard-line-facts).
-  if (after.plan === null) return { reason: `ivk archive would refuse it: ${after.refusals.join('; ')}` };
+  // A refusal of archive stops the facts: none is compared (guard-line-facts). Those only the agent's
+  // machine judges are left out, as for rule K: the plan is then worked out without them.
+  const refusals = after.refusals.filter((r) => !after.machine.includes(r));
+  if (refusals.length > 0) return { reason: `ivk archive would refuse it: ${refusals.join('; ')}` };
+  const plan = after.plan ?? publishPlan(change, after.merged, after.intents, (capability) => after.archived.get(capability), date);
   const run = readRuns(change.dir).find((r) => r.n === published);
   if (run === undefined) return { reason: 'its verify.yaml names no run it was published on' };
-  return { facts: lineFacts(change, after, run, new Date(`${date}T12:00:00.000Z`)).event };
+  return { facts: lineFacts(change, { ...after, plan }, run, new Date(`${date}T12:00:00.000Z`)).event };
 }
 
 /**

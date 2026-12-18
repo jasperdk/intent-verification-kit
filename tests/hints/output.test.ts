@@ -145,7 +145,7 @@ test('each guard finding carries a hint', () => {
   expect(runArchive({ cwd: head, change: 'demo', runner: passingRunner }).exitCode).toBe(0);
   write(head, flow2Files('open', { capability: 'other' }));
   approveIntentAs(head, 'open');
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true });
 
   write(head, { 'ivk/changes/open/intents/other/intent.md': `${INTENT_OK}changed\n` });

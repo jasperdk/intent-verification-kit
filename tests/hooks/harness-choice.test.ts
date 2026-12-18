@@ -176,7 +176,7 @@ describe('no choice means what a project has today', () => {
     expect(s.stdout).not.toMatch(/Harnesses chosen/);
     expect(Object.keys(JSON.parse(cli(root, ['hooks', 'status', '--json']).stdout))).toEqual(['hooks', 'localOnly']);
     expect(cli(root, ['skills', 'install']).stdout.trim()).toBe('.claude/skills/ivk-spec/SKILL.md: added claude-code ivk-spec');
-    const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-init-')));
+    const empty = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-init-')));
     temp.push(empty);
     expect(cli(empty, ['init']).stdout).toMatch(/There is no CLAUDE\.md/);
   });
@@ -263,7 +263,7 @@ describe('dropping a harness is never quiet', () => {
 
   test('harnesses: the guard reports a branch that drops a chosen harness', () => {
     const head = fresh('harnesses: [claude-code, codex]\n');
-    const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
     temp.push(base);
     cpSync(head, base, { recursive: true });
     write(head, { [CONFIG]: 'version: 1\nharnesses: [claude-code]\n' });
@@ -281,7 +281,7 @@ describe('dropping a harness is never quiet', () => {
   test('harnesses: the files of a harness that is not chosen stay protected', () => {
     const root = fresh();
     expect(cli(root, ['hooks', 'install']).exitCode).toBe(0);
-    const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
     temp.push(base);
     write(root, { [CONFIG]: 'version: 1\nharnesses: [other]\n' });
     cpSync(root, base, { recursive: true });

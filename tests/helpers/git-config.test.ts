@@ -7,7 +7,7 @@ import { write } from './project.js';
 import { environment } from './remote.js';
 
 const WHO = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
-const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'openintend-git-config-')));
+const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'ivk-git-config-')));
 
 /** The steps of a fixture after which git would start its maintenance in the background. */
 const starting = (env: NodeJS.ProcessEnv, steps: string[]): string[] => {

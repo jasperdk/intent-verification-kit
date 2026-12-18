@@ -35,7 +35,7 @@ afterEach(() => {
 const RUN = { at: 'x', by: 'verify' as const, intent: 'i', spec: 's', checks: 1, passed: 1, failed: 0, unchecked: 0, ok: true };
 
 test('writeAtomic replaces the whole file and leaves no temporary file', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'openintend-atomic-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ivk-atomic-'));
   const file = join(dir, 'verify.yaml');
   writeFileSync(file, 'old\n');
   writeAtomic(file, 'new\n');
@@ -44,7 +44,7 @@ test('writeAtomic replaces the whole file and leaves no temporary file', () => {
 });
 
 test('a write that fails half way leaves every record as it was, and no temporary file', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'openintend-atomic-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ivk-atomic-'));
   appendRun(dir, RUN);
   appendEvent(dir, { at: 'x', type: 'lift' });
   const ledger = join(dir, 'ledger.jsonl');
@@ -62,7 +62,7 @@ test('a write that fails half way leaves every record as it was, and no temporar
 });
 
 test('a process killed while writing leaves either the old record or the new one, never part of it', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'openintend-atomic-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ivk-atomic-'));
   const file = join(dir, 'verify.yaml');
   const old = 'runs: []\n';
   writeFileSync(file, old);

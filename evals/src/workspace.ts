@@ -11,6 +11,7 @@ import { git, ivk } from './in-workspace.js';
 import { repoRoot } from './paths.js';
 import type { Arm, Task, Workspace } from './types.js';
 import { checkSettingArms, settingFor } from './settings.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 const REVIEWER = 'eval:reviewer';
 /** Variables a workspace's commands need to run; everything else of the runner's environment stays behind. */
@@ -136,7 +137,7 @@ export function prepareWorkspace(
   options: { approve?: boolean; setting?: string } = {},
 ): Workspace {
   const approve = options.approve ?? true;
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
+  const root = makeTemporaryFolder('oi-eval-ws-');
   try {
     if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
     cpSync(join(task.dir, 'repo'), root, { recursive: true });
@@ -197,7 +198,7 @@ export function prepareWorkspace(
     const ws: Workspace = { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved, ...(setting === null ? {} : { setting: setting.name }) };
     return setting?.workspace === undefined ? ws : setting.workspace(ws);
   } catch (error) {
-    rmSync(root, { recursive: true, force: true });
+    removeTemporaryFolder(root);
     throw error;
   }
 }

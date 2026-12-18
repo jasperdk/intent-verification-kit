@@ -12,7 +12,9 @@ filter defined there runs on the pull request's files. A `--head` folder that is
 project exits `2`. The findings:
 
 - **A.** a gate that was open is closed (only `intent` counts), unless
-  the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
+  the pull request's own archive closed it: see [below](#a-gate-the-archive-closed). A gate
+  that only the pull request's `config.yaml` closed, by weakening the base's risk policy,
+  zones or `default_risk`, is the owner's finding, as H is: only the owner's label waives it;
 - **B.** the approvals or acceptances of an open change changed, or those of a
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
@@ -64,7 +66,11 @@ project exits `2`. The findings:
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
 - **S.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
   risk policy does not open: the guard asks the change's gates with the base's policy (and the
-  tip's, the stricter winning) and compares step, key and value. Only `ivk verify` writes
+  tip's, the stricter winning) and compares step, key and value; a `policy:` that is not a
+  list of records with exactly `step`, `key`, `value` and `commit` (a full commit hash or
+  `null`) is a finding too, and so is a commit that is not on the base branch. The records of
+  a change the pull request archives are judged the same way, against the `policy` fact of
+  the ledger line it adds. Only `ivk verify` writes
   `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a
   covering change's gate with the base's policy too, so a pull request's own `config.yaml`
   opens none of its gates (see [Person steps](../workflow.md#person-steps-and-a-lights-off-project));
@@ -85,7 +91,9 @@ project exits `2`. The findings:
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
   from the archive and the base, its ledger included, with the code `ivk archive` uses. Every
   fact is compared in both directions: one the line holds that the archive does not give, and
-  one the archive gives that the line lacks, decisions, moves and contexts included. The
+  one the archive gives that the line lacks. That is every key of an archive line this version
+  knows, decisions, moves, contexts, carried edits and policy records included, and the content
+  hashes by capability and file. The
   finding names each fact with the value in the line and the value worked out, and the label
   does not cover it. When the facts cannot be worked out, because `ivk archive` would refuse
   the change, the finding says the line cannot be worked out and why, and no fact of it is
@@ -358,12 +366,14 @@ guard workflow hands it: the issue events of the pull request (who added the lab
 repository's activity for its branch (who pushed). Who opened it and the commit judged come
 from the event of the workflow run. When any of that cannot be had (no run event, GitHub
 refusing or not answering, no record of the label, a pull request from another repository,
-no recorded push of the commit judged), or the names on the base branch do not read, the
+no recorded push of the commit judged), or the names on the base branch do not read (also a
+`config.yaml` that is there but cannot be read, such as a link that points nowhere), the
 label does not count either
 (`the label "owner-step" does not count: the guard could not find out who opened the pull request, added the label and pushed to it (…). …`).
 `ivk hooks install` writes the workflow with the read access this needs where the project
 names owners (see [CI](../ci.md)).
 
-Without `owners` on the base branch, or with an empty list, nothing changes: GitHub is not
-asked and the label counts as before. This helps only where agents work under a GitHub
+Without `owners` on the base branch, or with an empty list or a key with no value, nothing
+changes: GitHub is not asked and the label counts as before. `validate` warns about a key with no
+value (`owners-no-value`), which more likely means a list was forgotten. This helps only where agents work under a GitHub
 identity of their own: under the owner's account, GitHub cannot tell them apart.

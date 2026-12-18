@@ -66,7 +66,7 @@ function repository(): string {
 
 /** The guard of this build (the judge), run from a folder outside the branch's checkout. */
 function judge(head: string) {
-  const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-judge-')));
+  const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-judge-')));
   const r = spawnSync('node', [BIN, 'guard', 'main', '--head', head], {
     cwd: elsewhere,
     env: { ...process.env, GITHUB_ACTIONS: '', GUARD_ALLOW_OWNER_STEP: '' },
@@ -99,7 +99,7 @@ test('judge: a branch that replaces its own guard, CLI and workflow is judged by
 });
 
 test('head option: a folder that is not a project is a usage error, ordinary work passes', () => {
-  const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-empty-')));
+  const empty = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-empty-')));
   const r = judge(empty);
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain(empty);
