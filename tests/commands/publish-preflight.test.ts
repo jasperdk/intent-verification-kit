@@ -222,6 +222,46 @@ test('preflight: a refused push takes the record back', async () => {
   expect(localBranches(judged)).toBe('');
 });
 
+test('preflight: a record changed before the take-back is named, not denied', async () => {
+  const r = repo(flow2Files('c1'));
+  // The remote refuses the push and, while it does, the clone's change.yaml is edited after the step wrote it.
+  const target = join(r.root, CHANGE_YAML);
+  writeFileSync(join(r.bare, 'hooks', 'pre-receive'), `#!/bin/sh\necho "# edited meanwhile" >> '${target}'\necho "refused by the remote" >&2\nexit 1\n`);
+  chmodSync(join(r.bare, 'hooks', 'pre-receive'), 0o755);
+  const result = await approve(r, r.env);
+  expect(result.exitCode).toBe(1);
+  const now = read(r, CHANGE_YAML)!;
+  expect(now).toContain('# edited meanwhile');
+  expect(loadChange(r.root, 'c1').approvals).toHaveLength(1);
+  expect(result.stderr).toContain('The push failed');
+  expect(result.stderr).not.toContain('Nothing was recorded');
+  expect(result.stderr).toContain(`The decision is still in ${CHANGE_YAML}`);
+  expect(result.stderr).toContain('it is not published');
+  expect(result.stderr).toMatch(new RegExp(` {2}cp \\S+ ${CHANGE_YAML.replace(/\./g, '\\.')}`));
+  expect(localBranches(r)).toBe('');
+});
+
+test('preflight: a refused push takes an override back', async () => {
+  const r = repo(flow2Files('c1'));
+  approveIntentAs(r.root, 'c1');
+  onMain(r, {});
+  refusePushes(r);
+  const intentPath = 'ivk/changes/c1/intents/cap/intent.md';
+  const before = read(r, intentPath);
+  const from = join(r.base, 'proposed.txt');
+  writeFileSync(from, `${before}\nOne more line.\n`);
+  const result = await runOverride({
+    cwd: r.root, change: 'c1', file: 'intents/cap/intent.md', from, terminal: fakeTerminal(['1']), publish: { env: r.env },
+  });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain('The push failed');
+  expect(result.stderr).toContain('Nothing was recorded');
+  expect(result.stdout).not.toContain('owner override');
+  expect(read(r, intentPath)).toBe(before);
+  expect(localBranches(r)).toBe('');
+  expect(remoteBranches(r)).toBe('');
+});
+
 test('preflight: a failed fetch takes the record back', async () => {
   const r = repo(flow2Files('c1'));
   r.git(r.clone, 'remote', 'set-url', 'origin', join(r.base, 'gone.git'));
