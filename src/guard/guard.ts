@@ -615,7 +615,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   for (const line of (after.startsWith(before) ? after.slice(before.length) : '').split('\n').filter((l) => l.trim())) {
     try {
       const data = JSON.parse(line) as Record<string, unknown>;
-      if (data !== null && typeof data === 'object' && data.type === 'archive' && typeof data.id === 'string') newLines.set(data.id, data);
+      // The line K pairs with the archive (any line but a verdict), so a changed `type` is a fact that differs too.
+      if (data !== null && typeof data === 'object' && !Array.isArray(data) && data.type !== 'verdict' && typeof data.id === 'string') newLines.set(data.id, data);
     } catch {
       // A line that does not read is rule C's.
     }
