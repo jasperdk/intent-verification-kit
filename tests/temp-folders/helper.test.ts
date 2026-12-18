@@ -20,10 +20,40 @@ function script(body: string): string {
 
 const run = (file: string, temp: string) => spawnSync(process.execPath, [file], { encoding: 'utf8', env: withTemp(temp) });
 
-test('a folder is removed when its user is done, and its root with it', () => {
+test('a folder is removed when its user is done, and its root folder with it', () => {
   const temp = emptyTemp();
-  const r = run(script("temp.withTemporaryFolder('ivk-x-', (dir) => { if (!dir.includes('/ivk-run-')) process.exit(3); });\nif (temp.temporaryRoots().length !== 0) process.exit(4);\nsetTimeout(() => {}, 200);"), temp);
+  const r = run(
+    script(
+      "const fs = await import('node:fs');\n" +
+        "temp.withTemporaryFolder('ivk-x-', (dir) => { if (!dir.includes('/ivk-run-')) process.exit(3); });\n" +
+        `if (fs.readdirSync(${JSON.stringify(temp)}).length !== 0) process.exit(4);\n` +
+        'setTimeout(() => {}, 200);',
+    ),
+    temp,
+  );
   expect(r.status, r.stderr).toBe(0);
+  expect(left(temp)).toEqual([]);
+});
+
+test('folders made one after another share one root path and one watcher', () => {
+  const temp = emptyTemp();
+  const r = run(
+    script(
+      "const fs = await import('node:fs');\n" +
+        'const roots = new Set();\n' +
+        'for (let i = 0; i < 25; i++) {\n' +
+        "  temp.withTemporaryFolder('ivk-report-', (dir) => { roots.add(dir.slice(0, dir.lastIndexOf('/'))); });\n" +
+        `  if (fs.readdirSync(${JSON.stringify(temp)}).length !== 0) process.exit(4);\n` +
+        '}\n' +
+        'process.stdout.write(JSON.stringify({ roots: roots.size, ...temp.temporaryRoots() }));',
+    ),
+    temp,
+  );
+  expect(r.status, r.stderr).toBe(0);
+  const seen = JSON.parse(r.stdout) as { roots: number; paths: string[]; watchersStarted: number };
+  expect(seen.roots).toBe(1);
+  expect(seen.paths).toHaveLength(1);
+  expect(seen.watchersStarted).toBe(1);
   expect(left(temp)).toEqual([]);
 });
 

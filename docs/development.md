@@ -37,9 +37,10 @@ of ivk's own folders is the product's, not the suite's.
 Product code makes its temporary folders with `makeTemporaryFolder` from
 [`src/temp.ts`](../src/temp.ts) and removes them with `removeTemporaryFolder` (or
 `withTemporaryFolder`), never with `mkdtemp` of its own. The folders of one process sit in
-one root, `ivk-run-<random>`, which is removed as soon as it is empty and when the process
-exits; a watcher process (`src/verify/cleanup.ts`) removes it when the process is ended by
-a signal, SIGKILL included. No signal listener is added, so a signal ends the CLI as before,
+one root, `ivk-run-<random>`. Its folder is removed as soon as it is empty and made again at
+the same path when it is needed, and it is removed when the process exits. One watcher
+process (`src/verify/cleanup.ts`) per root, started once for the life of the process,
+removes it when the process is ended by a signal, SIGKILL included. No signal listener is added, so a signal ends the CLI as before,
 also while it waits for a check. The tests under `tests/temp-folders/` run each command
 with `TMPDIR` pointed at an empty folder and read it afterwards.
 
