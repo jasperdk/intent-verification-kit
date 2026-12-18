@@ -8,11 +8,11 @@ The class of a pull request SHALL be decided from the paths it changes against i
 base. It SHALL be `owner record` when its only differences are added entries under
 `approvals:`, `reviews:` or acceptances of a `change.yaml` of an open change, and lines
 appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed path is in a folder
-`ivk/changes/<id>/` outside the archive whose `change.yaml` holds no approval on the base
-branch and none at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`,
-`fidelity.md` or `loop.yaml`. It SHALL be `code` otherwise, and SHALL be `code` whatever it
-changes while the base branch's `ivk/config.yaml` sets `intent: policy` at any risk class,
-or cannot be read. A push to `main` SHALL be
+`ivk/changes/<id>/` outside the archive whose `intent` gate is closed on the base branch and
+at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`, `fidelity.md` or
+`loop.yaml`. It SHALL be `code` otherwise. Each gate SHALL be read by the base branch's build
+of `ivk`, on the base branch's project and on the pull request's, with the policy source the
+guard uses; a gate that build cannot read SHALL make the pull request `code`. A push to `main` SHALL be
 decided against the commit `main` pointed at before the push, and SHALL be `code` when that
 commit is missing, all zeros, or not an ancestor of the pushed commit.
 
@@ -28,17 +28,35 @@ commit is missing, all zeros, or not an ancestor of the pushed commit.
 - THEN it is a draft
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a draft"`
 
-#### Scenario: Any edit of an approved change is code
-- GIVEN a change with an approval on the base branch, and pull requests that each only edit a file under its `intents/`, edit its spec delta, remove its spec delta, or remove its folder
+#### Scenario: Any edit of a change with an open gate is code
+- GIVEN a change whose current approval opens its intent gate on the base branch, and pull requests that each only edit a file under its `intents/`, edit its spec delta, remove its spec delta, or remove its folder
 - WHEN the class is decided
-- THEN each is code, named by that path, because an approved change can keep its capabilities' failing checks pending
-- CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of an approved change is code"`
+- THEN each is code, named by that path, because a change with an open gate can keep its capabilities' failing checks pending
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an open gate is code"`
 
-#### Scenario: An edit of a change opened by policy is code
-- GIVEN a base branch whose `ivk/config.yaml` sets `risk.standard.intent: policy`, and a pull request that only edits the intent of an unapproved open change
+#### Scenario: A change opened by policy is code
+- GIVEN a base branch whose `ivk/config.yaml` sets `risk.standard.intent: policy`, an unapproved open change at standard risk whose gate that policy opens, and pull requests that each only edit its intent or remove its folder
 - WHEN the class is decided
-- THEN it is code, and the notice names the policy as the reason
-- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit of a change opened by policy is code"`
+- THEN each is code, and the notice names the change's open gate as the reason
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is code"`
+
+#### Scenario: An edit of a change with a closed gate is a draft
+- GIVEN an open change with an approval of an earlier text, so that its intent gate is closed, and a pull request that only edits its spec delta
+- WHEN the class is decided
+- THEN it is a draft
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a closed gate is a draft"`
+
+#### Scenario: An edit that opens a gate is code
+- GIVEN an open change whose intent gate is closed on the base branch, and a pull request that edits its intent back to the approved text
+- WHEN the class is decided
+- THEN it is code, because the gate is open at the head
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is code"`
+
+#### Scenario: A gate that cannot be read is code
+- GIVEN a pull request that only edits a change whose `change.yaml` the base branch's build cannot load
+- WHEN the class is decided
+- THEN it is code, and the notice says the gate could not be read
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is code"`
 
 #### Scenario: An approval together with an edit is code
 - GIVEN a pull request that adds an approval to a change and edits that change's spec delta
@@ -131,14 +149,15 @@ first path that made it code, and the steps skipped.
 
 ### Criterion: The class comes from the base branch and doubt runs everything
 Serves: Doubt runs everything
-The `verify` job SHALL run the deciding script as the base branch has it, read with `git`,
-never the pull request's copy, and SHALL run every step when the merge base or the changed
+The `verify` job SHALL run the deciding script and the `ivk` that reads the gates as the base
+branch has them, checked out and built from the base branch apart from the pull request's
+checkout, never the pull request's copy, and SHALL run every step when the merge base or the changed
 paths cannot be read or the script exits non-zero.
 
 #### Scenario: The pull request's copy is not run
 - GIVEN this repository's CI workflow
 - WHEN its `verify` job is read
-- THEN the deciding script is taken from the base branch with `git`
+- THEN the deciding script and the `ivk` that reads the gates come from the base branch
 - CHECK: `npx vitest run tests/ci.test.ts -t "the class is decided by the base branch's script"`
 
 #### Scenario: No merge base
@@ -182,10 +201,17 @@ ran `verify` in three rounds for 8 min 6 s, 6 min 10 s and 9 min 12 s (runs 5025
 ### Assumption: Only an open intent gate reaches a canonical result
 The canonical `verify` reads open change folders in two places only: a failing check is
 `pending` while an open change whose intent gate is open touches its capability or reverses
-its decision. An intent gate opens by a person's approval, or by the default branch's risk
-policy (`intent: policy` in `ivk/config.yaml`) with no approval. With no such policy on the
-base branch, a change approved on neither side has its gate closed on both and changes no
-canonical answer, and an added approval can only turn a failing check pending, as a full run
-would. With such a policy every pull request is code. Decisions, rule sets, contexts and
-canonical files are outside the change folders and so are code. If a later change lets a
-gate open another way, this rule must change with it.
+its decision. A gate opens by a person's approval or by the default branch's risk policy
+(`intent: policy` in `ivk/config.yaml`), so the class reads the gate, not the approval list.
+A change whose gate is closed on both sides changes no canonical answer; an added approval can
+only turn a failing check pending, as a full run would. Everything else that reads open
+changes runs in every class: `validate` (with the decisions' and the coverage checks) and the
+guard (with intent coverage). Decisions, rule sets, contexts and canonical files are outside
+the change folders and so are code. If a later change lets a closed gate reach a canonical
+result, this rule must change with it.
+
+### Assumption: Reading the gates costs seconds
+The `verify` job checks the base branch out into a folder of its own, installs and builds it
+(1 to 3 s each with the npm cache, as in run 50240623787), and runs that build's
+`ivk gate <change> intent` for each change the pull request touches, on both projects; it
+starts no code of the pull request.
