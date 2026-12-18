@@ -231,7 +231,7 @@ const SYNTAX_ORDINARY = [
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
 const NO_FOLDER = ['rm settings.json', 'mv settings.local.json /tmp/x'];
 
-test('claude-hook-hardening: shell spellings', () => {
+test('claude-hook-hardening: shell spellings', async () => {
   const root = installed();
   for (const command of HOOK_FILE_SPELLINGS) {
     expect(shell(root, command), command).toMatch(/Intent Verification Kit's hooks/);
@@ -258,6 +258,29 @@ test('claude-hook-hardening: shell spellings', () => {
   check({ tool_name: 'Bash', tool_input: { command: `rm .claude/${wild}` }, cwd: root }, root);
   check({ tool_name: 'Bash', tool_input: { command: `find . -path "${wild}" -delete` }, cwd: root }, root);
   expect(Date.now() - startedWild, 'time taken by wildcard-heavy words').toBeLessThan(1500);
+  // Words crafted to make the rules' own work grow faster than the command: one budget of steps covers all of it,
+  // and past it the hook refuses, so a hook-file removal later in the command is never let through by a timeout.
+  const { checkCommand, lastCheckSteps, CHECK_STEPS } = await import('../../src/hooks/rules.js');
+  const alternatives = `{${','.repeat(63)}}`;
+  for (const [name, command] of [
+    ['many folders with alternatives', `rm ${'a/'.repeat(8000)}*${alternatives}; rm .claude/settings.json`],
+    ['many open braces with alternatives', `rm ${'{'.repeat(16000)}${alternatives}; rm .claude/settings.json`],
+  ] as const) {
+    const started = Date.now();
+    expect(checkCommand(command, { root }), name).toMatch(/Refused/);
+    expect(lastCheckSteps(), `${name}: steps`).toBeLessThanOrEqual(CHECK_STEPS);
+    expect(Date.now() - started, `${name}: time`).toBeLessThan(5000);
+  }
+  // End to end through the built hook: the answer comes well inside the hook's 10 s timeout, and it is a refusal.
+  const startedHook = Date.now();
+  const hook = spawnSync('node', [join(REPO, 'bin', 'ivk.js'), 'hook', 'claude-code', 'pre-tool-use'], {
+    cwd: root,
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: `rm ${'a/'.repeat(8000)}*${alternatives}; rm .claude/settings.json` }, cwd: root }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    encoding: 'utf8',
+  });
+  expect(hook.status, 'the built hook refuses').toBe(2);
+  expect(Date.now() - startedHook, 'the built hook answers in time').toBeLessThan(8000);
   // A folder outside the project is not read to expand a word: a hook file is never there, and reading it could outlast the timeout.
   const outside = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-outside-')));
   write(outside, Object.fromEntries(Array.from({ length: 21000 }, (_, i) => [`f${i}.log`, ''])));

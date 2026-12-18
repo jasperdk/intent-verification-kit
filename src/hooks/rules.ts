@@ -182,7 +182,9 @@ function globMatch(tokens: GlobToken[], text: string): boolean {
   let i = 0;
   let star = -1;
   let mark = 0;
+  let work = 0;
   while (i < s.length) {
+    work++;
     const token = tokens[p];
     if (token !== undefined && token.kind === 'one' && token.ok(s[i])) {
       p++;
@@ -195,6 +197,7 @@ function globMatch(tokens: GlobToken[], text: string): boolean {
       i = ++mark;
     } else return false;
   }
+  spend(work);
   while (tokens[p]?.kind === 'star') p++;
   return p === tokens.length;
 }
@@ -224,27 +227,32 @@ const PATTERN = /[*?[]/;
 
 /** The words a shell word can stand for: its brace alternatives, at most 64. */
 function braceWords(word: string, budget = { left: 64 }): string[] {
-  for (let open = word.indexOf('{'); open !== -1; open = word.indexOf('{', open + 1)) {
-    let depth = 0;
-    const commas: number[] = [];
-    let close = -1;
-    for (let i = open; i < word.length; i++) {
-      if (word[i] === '{') depth++;
-      else if (word[i] === '}' && --depth === 0) {
-        close = i;
-        break;
-      } else if (word[i] === ',' && depth === 1) commas.push(i);
-    }
-    if (close === -1 || commas.length === 0) continue;
-    const cuts = [open, ...commas, close];
-    const out: string[] = [];
-    for (let k = 0; k + 1 < cuts.length && budget.left > 0; k++) {
-      budget.left--;
-      out.push(...braceWords(word.slice(0, open) + word.slice(cuts[k] + 1, cuts[k + 1]) + word.slice(close + 1), budget));
-    }
-    return out;
+  const group = firstBraceGroup(word);
+  if (group === null) return [word];
+  const cuts = [group.open, ...group.commas, group.close];
+  const out: string[] = [];
+  for (let k = 0; k + 1 < cuts.length && budget.left > 0; k++) {
+    budget.left--;
+    out.push(...braceWords(word.slice(0, group.open) + word.slice(cuts[k] + 1, cuts[k + 1]) + word.slice(group.close + 1), budget));
   }
-  return [word];
+  return out;
+}
+
+/** The leftmost brace group that closes and holds a comma at its own level, found in one pass; null when none. */
+function firstBraceGroup(word: string): { open: number; close: number; commas: number[] } | null {
+  spend(word.length);
+  const open: Array<{ at: number; commas: number[] }> = [];
+  let best: { open: number; close: number; commas: number[] } | null = null;
+  for (let i = 0; i < word.length; i++) {
+    const c = word[i];
+    if (c === '{') open.push({ at: i, commas: [] });
+    else if (c === ',' && open.length > 0) open[open.length - 1].commas.push(i);
+    else if (c === '}' && open.length > 0) {
+      const group = open.pop()!;
+      if (group.commas.length > 0 && (best === null || group.at < best.open)) best = { open: group.at, close: i, commas: group.commas };
+    }
+  }
+  return best;
 }
 
 /** A word as the shell may read it once `$'…'` quoting is decoded: its escapes turned into the characters they name. */
@@ -283,8 +291,7 @@ function namesConfig(word: string, elsewhere = false, root?: string): boolean {
       )
       .join('/'),
   );
-  forms.push(...wide.filter((form) => !forms.includes(form)));
-  return forms.some((form) => namesConfigAs(form, elsewhere, root));
+  return [...new Set([...forms, ...wide])].some((form) => namesConfigAs(form, elsewhere, root));
 }
 
 /**
@@ -295,6 +302,7 @@ function namesConfig(word: string, elsewhere = false, root?: string): boolean {
  */
 interface Scan {
   names: number;
+  steps: number;
   until: number;
   folders: Map<string, string[] | null>;
 }
@@ -303,12 +311,41 @@ const SCAN_MS = 2_000;
 let scan: Scan | null = null;
 
 /**
+ * The steps one check of a shell command may take: every piece of the rules' own work whose cost
+ * grows with the command (alternatives, folder parts, names read, matching) spends from it, and
+ * the deadline is looked at on each spend. Past either, the check stops and the hook refuses.
+ */
+export const CHECK_STEPS = 2_000_000;
+class Overrun extends Error {}
+let lastSteps = 0;
+
+/** The steps the last check of a shell command took (for tests). */
+export function lastCheckSteps(): number {
+  return lastSteps;
+}
+
+function spend(steps: number): void {
+  if (scan === null) return;
+  scan.steps += steps;
+  if (scan.steps > CHECK_STEPS || Date.now() > scan.until) {
+    scan.steps = Math.min(scan.steps, CHECK_STEPS);
+    throw new Overrun();
+  }
+}
+
+const OVERRUN_REFUSAL =
+  "Refused: Intent Verification Kit's hook cannot judge this command within its time, so it cannot tell whether it " +
+  `removes or changes a hook file. Split it into shorter commands. ${STOP}`;
+
+/**
  * The paths a pattern word reaches in a folder, as the shell expands it there (hidden names
  * included); null when that cannot be read within the check's budget, so the caller errs
  * toward refusal.
  */
 function expansions(root: string, word: string): { paths: string[]; outside: boolean } | null {
-  const budget = scan ?? { names: 0, until: Date.now() + SCAN_MS, folders: new Map<string, string[] | null>() };
+  const budget = scan ?? { names: 0, steps: 0, until: Date.now() + SCAN_MS, folders: new Map<string, string[] | null>() };
+  // No path is longer than this: a longer word reaches nothing, and is judged as written.
+  if (word.length > 4096) return { paths: [], outside: false };
   const parts = word.split('/');
   let paths = [word.startsWith('/') ? '/' : root];
   let outside = false;
@@ -335,8 +372,9 @@ function expansions(root: string, word: string): { paths: string[]; outside: boo
     if (part === '') continue;
     const next: string[] = [];
     for (const dir of paths) {
+      spend(1);
       if (!PATTERN.test(part)) {
-        next.push(join(dir, part));
+        next.push(dir.endsWith('/') ? `${dir}${part}` : `${dir}/${part}`);
         continue;
       }
       if (!inProject(dir)) {
@@ -355,18 +393,20 @@ function expansions(root: string, word: string): { paths: string[]; outside: boo
       if (names === null) continue;
       budget.names += names.length;
       if (budget.names > SCAN_NAMES || Date.now() > budget.until) return null;
+      spend(names.length);
       const re = patternOf(part);
       for (const name of names) if (re.test(name)) next.push(join(dir, name));
     }
     paths = next;
   }
   return {
-    paths: paths.filter((p) => existsSync(p)).map((p) => (word.startsWith('/') ? p : relative(root, p).split(sep).join('/'))),
+    paths: paths.filter((p) => (spend(1), existsSync(p))).map((p) => (word.startsWith('/') ? p : relative(root, p).split(sep).join('/'))),
     outside,
   };
 }
 
 function namesConfigAs(word: string, elsewhere: boolean, root?: string): boolean {
+  spend(word.length + 32);
   const slashed = word.replace(/\\/g, '/');
   if (slashed.replace(/\/+$/, '') === '') return false;
   const w = posix.normalize(slashed).replace(/\/+$/, '').replace(/^(?:\.\/)+/, '');
@@ -614,10 +654,14 @@ function textsRun(words: Words, program: string[]): string[] {
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   if (scan !== null) return checkCommandIn(command, opts, depth);
-  scan = { names: 0, until: Date.now() + SCAN_MS, folders: new Map() };
+  scan = { names: 0, steps: 0, until: Date.now() + SCAN_MS, folders: new Map() };
   try {
     return checkCommandIn(command, opts, depth);
+  } catch (error) {
+    if (error instanceof Overrun) return OVERRUN_REFUSAL;
+    throw error;
   } finally {
+    lastSteps = scan.steps;
     scan = null;
   }
 }
@@ -630,6 +674,7 @@ function widenGroups(command: string): string {
   // Quotes do not stop a group from being a pattern, and a group may hold another: read it without them, until nothing changes.
   let text = command.replace(/['"]/g, '');
   for (let pass = 0; pass < 16; pass++) {
+    spend(text.length);
     const next = text
       .replace(/[?*+@!]\([^()]*\)/g, '*')
       .replace(/(?<=[^\s$<>=;&|(`])\([^()]*\)/g, '*')

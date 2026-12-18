@@ -101,7 +101,11 @@ shares one budget per command check (names read and time, well inside the harnes
 timeout); past it the hook cannot tell and refuses. Matching a pattern against a name is
 bounded too: the matcher reads the pattern once into single-character tokens and stars and
 keeps one way back to the last star, so its work is at most the pattern's length times the
-name's, whatever the pattern holds. A folder outside the project folder is
+name's, whatever the pattern holds. Every other piece of the rules' own work whose cost grows
+with the command (brace alternatives, folder parts, names read, comparisons, widening) spends
+from one budget of steps per check, with the deadline looked at on every spend; past either,
+the check stops and the hook refuses. Brace groups are found in one pass, and expanded paths are
+built by appending, never by re-joining the whole prefix. A folder outside the project folder is
 never read for this (no hook file is there, and a read there could outlast the timeout); a
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any
