@@ -227,9 +227,10 @@ Outside a git repository it only names the files it wrote.
 **A publish that fails.** When a git command fails after you answered and before the
 branch is on `origin` (the fetch, `origin/HEAD` naming no default branch, building the
 commit, creating the branch, or a push the remote refuses), the step takes the record
-back: it removes the branch it made here, puts each file it wrote back as it was (a file
-you changed since is left as it is and named, with the command that puts it back),
-says what failed and that nothing was recorded, and exits `1`. Run it again once that
+back: it removes the branch it made here, puts each file it wrote back as it was, says
+what failed and that nothing was recorded, and exits `1`. A file that changed after the
+step wrote it is left as it is: then the step says instead that the decision is still in
+that file and is not published, and prints the `cp` command that takes it back. Run it again once that
 is fixed (`git remote set-head origin --auto` sets `origin/HEAD`). Once the branch is
 pushed, a label that cannot be created or a `gh pr create` that fails leaves the
 decision recorded: the step says that it is recorded only in this checkout until the
