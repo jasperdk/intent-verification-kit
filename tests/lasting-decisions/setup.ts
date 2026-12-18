@@ -116,7 +116,7 @@ export function gatesOf(root: string, id: string): Record<'intent' | 'accept' | 
 /** A bare `origin` whose HEAD names `main`, holding what the project has now; the project moves to branch `work`. */
 export function withOrigin(root: string): string {
   commitAll(root, 'start');
-  const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'openintend-origin-'))), 'origin.git');
+  const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-origin-'))), 'origin.git');
   git(root, 'clone', '-q', '--bare', root, bare);
   git(root, 'remote', 'add', 'origin', bare);
   git(root, 'fetch', '-q', 'origin');

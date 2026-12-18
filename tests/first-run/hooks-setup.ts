@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { REPO } from '../helpers/build.js';
+import { temporaryFolder } from '../helpers/temp-root.js';
 
 export const SETTINGS = '.claude/settings.json';
 
@@ -49,7 +50,7 @@ export function runHook(command: string, root: string, bin: string, input: unkno
     cwd: root,
     input: JSON.stringify(input),
     encoding: 'utf8',
-    env: { PATH: bin, HOME: dirname(bin), CLAUDE_PROJECT_DIR: root },
+    env: { ...temporaryFolder(), PATH: bin, HOME: dirname(bin), CLAUDE_PROJECT_DIR: root },
   });
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
 }

@@ -190,7 +190,7 @@ test('a failed selection without tests is not red', () => {
 });
 
 test('a JUnit suite error is a load failure unless a test of its file ran', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'openintend-junit-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ivk-junit-'));
   const read = (xml: string) => {
     writeFileSync(join(dir, 'r.xml'), xml);
     return selectionReport(dir, join(dir, 'r.xml'), 'junit');

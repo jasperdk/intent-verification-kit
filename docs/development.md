@@ -16,6 +16,34 @@ seed and prints it; a failure gives the command that replays it, which sets
 `node tests/invariants/support/budget.mjs` runs them once and exits `1` when the run
 fails or takes longer than 120 seconds.
 
+Every test run keeps its temporary folders in one folder, `ivk-test-run-<random>` in the
+system's temporary folder, which the vitest global setup
+[`tests/helpers/temp-root.ts`](../tests/helpers/temp-root.ts) makes and removes when the
+run ends, also when a test fails or the run gets SIGINT or SIGTERM. It points `TMPDIR`,
+`TMP` and `TEMP` at that folder, so a test that makes a folder with `mkdtemp(tmpdir())`,
+and the CLI, git and the scripts a test starts, need not remove what they make. A test
+that starts a process with an environment of its own passes `temporaryFolder()` from that
+file along.
+
+A run ended by SIGKILL or SIGHUP leaves its folder. That includes a vitest run that is
+the check of an `ivk verify` (or `loop` or `archive`) when the check times out, overflows
+its output, or is running when that command is interrupted: the check's process group is
+sent SIGKILL. Each run's folder names its process in `.ivk-test-run.pid`. At its start,
+every test run removes the folders earlier runs left: only folders directly in the
+system's temporary folder named `ivk-test-run-`, not links, owned by the user, untouched
+for six hours, and whose process is no longer running. Nothing else is touched; the sweep
+of ivk's own folders is the product's, not the suite's.
+
+Product code makes its temporary folders with `makeTemporaryFolder` from
+[`src/temp.ts`](../src/temp.ts) and removes them with `removeTemporaryFolder` (or
+`withTemporaryFolder`), never with `mkdtemp` of its own. The folders of one process sit in
+one root, `ivk-run-<random>`. Its folder is removed as soon as it is empty and made again at
+the same path when it is needed, and it is removed when the process exits. One watcher
+process (`src/verify/cleanup.ts`) per root, started once for the life of the process,
+removes it when the process is ended by a signal, SIGKILL included. No signal listener is added, so a signal ends the CLI as before,
+also while it waits for a check. The tests under `tests/temp-folders/` run each command
+with `TMPDIR` pointed at an empty folder and read it afterwards.
+
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `hooks install` writes (see [Hooks](hooks.md)), run through
 `scripts/claude-hook.mjs`, a thin wrapper over `ivk hook claude-code`. The

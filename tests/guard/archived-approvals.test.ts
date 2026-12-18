@@ -30,7 +30,7 @@ type Case = [string, () => PullRequest & { finding: string }];
 
 /** The base of a pull request: a copy of the project as it is now. */
 function baseOf(head: string): string {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true });
   return base;
 }
@@ -186,7 +186,7 @@ function undone(between: (root: string) => void): string {
   const root = deltaProject(C1);
   approveIntentAs(root, 'c1');
   commitAll(root, 'base');
-  const origin = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-origin-')));
+  const origin = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-origin-')));
   git(root, 'clone', '--quiet', '--bare', root, origin);
   git(root, 'remote', 'add', 'origin', origin);
   git(root, 'fetch', '--quiet', 'origin');

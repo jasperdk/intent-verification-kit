@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { hookStates, installHooks, prePushPath, readHookFiles, weakened } from '../../src/hooks/installed.js';
 import { project } from '../helpers/project.js';
+import { temporaryFolder } from '../helpers/temp-root.js';
 import { hookCommand, installIntoProject, npxCalls, pathWith, runHook, SETTINGS } from './hooks-setup.js';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -97,7 +98,7 @@ test('no local hook asks a registry', () => {
   runHook(hookCommand(root, 'Stop'), root, bin, { hook_event_name: 'Stop', cwd: root });
   const prePush = prePushPath(root)!;
   expect(readFileSync(prePush, 'utf8')).not.toContain('npx');
-  const push = spawnSync('/bin/sh', [prePush, 'origin', 'x'], { cwd: root, input: '', encoding: 'utf8', env: { PATH: bin, HOME: root } });
+  const push = spawnSync('/bin/sh', [prePush, 'origin', 'x'], { cwd: root, input: '', encoding: 'utf8', env: { ...temporaryFolder(), PATH: bin, HOME: root } });
   expect(push.status).not.toBe(0);
   expect(push.stderr + push.stdout).toMatch(/ivk is not installed/);
   expect(npxCalls(npxLog)).toEqual([]);

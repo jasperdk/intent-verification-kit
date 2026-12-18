@@ -18,6 +18,7 @@ import { Refusal } from './change/approvals.js';
 import { touchedCapabilities } from './change/capabilities.js';
 import { CAPABILITY_FILES, type Change } from './change/load.js';
 import { rechain } from './ledger.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from './temp.js';
 import { publishSetting } from './project.js';
 import { howEnded, indentTail, shellRunner } from './verify/run.js';
 
@@ -514,7 +515,7 @@ export class OwnerStep {
 
     const branch = this.freeBranch(`owner-step/${input.branch}`);
     // Build the commit in a separate index: the owner's branch, index and files stay as they are.
-    const scratch = mkdtempSync(join(tmpdir(), 'ivk-owner-step-'));
+    const scratch = makeTemporaryFolder('ivk-owner-step-');
     const index = { GIT_INDEX_FILE: join(scratch, 'index') };
     let commit: string;
     try {
@@ -548,7 +549,7 @@ export class OwnerStep {
       if (!made.ok) return fallback(`git could not make the commit: ${made.stderr.split('\n')[0]}`);
       commit = made.stdout.trim();
     } finally {
-      rmSync(scratch, { recursive: true, force: true });
+      removeTemporaryFolder(scratch);
     }
     const created = this.git(['update-ref', `refs/heads/${branch}`, commit, '']);
     if (!created.ok) return fallback(`git could not create the branch ${branch}: ${created.stderr.split('\n')[0]}`);
@@ -705,6 +706,7 @@ export class OwnerStep {
       if (w.before === null) {
         commands.push(`  ${shell(['rm', '--', w.path])}`);
       } else {
+        // Handed to the owner: the commands it prints copy from it, so it outlives the step.
         saved ??= mkdtempSync(join(tmpdir(), 'ivk-before-'));
         const copy = join(saved, w.path.split('/').join('__'));
         writeFileSync(copy, w.before);

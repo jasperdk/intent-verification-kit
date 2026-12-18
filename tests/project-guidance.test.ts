@@ -292,7 +292,7 @@ describe('Constraints', () => {
   }, 30_000);
 
   test('new and init write nothing into the folders', () => {
-    const fresh = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
+    const fresh = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-')));
     expect(runInit({ cwd: fresh }).exitCode).toBe(0);
     expect(existsSync(join(fresh, 'ivk', 'templates'))).toBe(false);
     expect(existsSync(join(fresh, 'ivk', 'instructions'))).toBe(false);

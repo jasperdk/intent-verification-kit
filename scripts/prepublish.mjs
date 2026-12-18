@@ -54,7 +54,15 @@ if (build.status !== 0) refuse(`npm run build failed:\n${build.stdout}${build.st
 
 // 3. What npm would publish.
 const work = mkdtempSync(join(tmpdir(), 'ivk-release-'));
-process.on('exit', () => rmSync(work, { recursive: true, force: true }));
+// Removed however the check ends: passed, refused, an error, or stopped by a signal.
+const removeWork = () => rmSync(work, { recursive: true, force: true });
+process.on('exit', removeWork);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.once(signal, () => {
+    removeWork();
+    process.kill(process.pid, signal);
+  });
+}
 {
   // npm publish passes its config on as npm_config_*: --dry-run=false keeps a rehearsal's dry run from this pack.
   const pack = run('npm', ['pack', '--json', '--ignore-scripts', '--dry-run=false', '--pack-destination', work], ROOT, WINDOWS);
