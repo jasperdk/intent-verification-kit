@@ -364,6 +364,17 @@ test('owner-identities: names that do not read fail', () => {
   expect(r.exitCode, r.out).toBe(1);
   expect(r.out).toContain(NOT_COUNTED);
   expect(r.out).toContain('could not read the names');
+
+  // A value that is there but no list (a string, a map) is no "no setting": the label fails closed.
+  for (const value of ['owners: owner\n', 'owners:\n  owner: true\n']) {
+    const broken = repository(flow2Files(ID), `version: 1\ndefault_risk: standard\n${value}`, { hooks: false });
+    approveIntentAs(broken, ID);
+    commit(broken, 'approve');
+    const judged = labelled(broken, facts());
+    expect(judged.exitCode, `${value}: ${judged.out}`).toBe(1);
+    expect(judged.out).toContain(NOT_COUNTED);
+    expect(judged.out).toMatch(/error: .*approvals changed/);
+  }
 });
 
 // --- The guard workflow gains read access only

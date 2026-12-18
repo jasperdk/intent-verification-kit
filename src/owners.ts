@@ -26,7 +26,8 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 export function ownersOf(config: Record<string, unknown>): { set: boolean; names: string[]; issues: string[] } {
   const value = config.owners;
   if (value === undefined || value === null) return { set: false, names: [], issues: [] };
-  if (!Array.isArray(value)) return { set: false, names: [], issues: [`owners must be a list of GitHub logins, not "${asText(value)}"`] };
+  // A value that is there but no list (a string, a map) names owners, none that reads: the label fails closed.
+  if (!Array.isArray(value)) return { set: true, names: [], issues: [`owners must be a list of GitHub logins, not "${asText(value)}"`] };
   const names: string[] = [];
   const issues: string[] = [];
   for (const entry of value as unknown[]) {
