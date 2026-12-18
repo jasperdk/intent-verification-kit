@@ -2,9 +2,13 @@
 // beyond the gates, for an archive in the pull request and for a queued one. Refusals that
 // depend on the agent's machine are left alone, and a queued change that only waits for the
 // owner's acceptance passes.
+import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { guard } from '../../src/guard/guard.js';
-import { project } from '../helpers/project.js';
+import { writeQueueRecord } from '../../src/archive/queue.js';
+import { readRuns } from '../../src/verify/record.js';
+import { flow2Files, project } from '../helpers/project.js';
+import { makeVerified } from '../helpers/workflow.js';
 import { archiveOrQueue, copy, correctsNothing, decisionTaken, selectedChange, selectedSpec, verified } from './refused-archive.js';
 
 vi.setConfig({ testTimeout: 120_000 });
@@ -52,4 +56,22 @@ test('a queued change that waits for the acceptance passes', () => {
   archiveOrQueue(head, 'high', true);
   const r = guard({ base, head });
   expect(r.violations, r.violations.join('\n')).toEqual([]);
+});
+
+// A queued change is judged as archive --queue judges it: a check the archive job could not
+// answer, one that is no test selection, is a refusal, with or without the label.
+test('a queued change whose check is no test selection is a finding', () => {
+  const base = project(flow2Files('plain', { capability: 'c-plain' }));
+  makeVerified(base, 'plain');
+  const head = copy(base);
+  const dir = join(head, 'ivk/changes/plain');
+  const run = readRuns(dir).at(-1)!;
+  expect(run.ok).toBe(true);
+  writeQueueRecord(dir, { run: run.n, intent: run.intent, spec: run.spec, queued_on: '' });
+  for (const allowOwnerStep of [false, true]) {
+    const r = guard({ base, head, allowOwnerStep });
+    const found = r.violations.filter((v) => v.startsWith('ivk/changes/plain: queued for the archive, but ivk archive --queue refuses it'));
+    expect(found.length, r.violations.join('\n')).toBeGreaterThan(0);
+    expect(found.join('\n')).toMatch(/is no test selection/);
+  }
 });
