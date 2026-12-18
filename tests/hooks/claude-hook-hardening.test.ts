@@ -233,6 +233,12 @@ const SYNTAX_SPELLINGS = [
   "rm '.github/workflows/ivk-guard^x'",
   "rm '.c^x/settings.json'",
   "rm '.claude/settings.^x'",
+  // A sign that a repetition operator, or quoting the shell decodes, turns into a pattern.
+  'setopt extendedglob; rm +#.claude/settings.json',
+  'rm -rf +#.claude',
+  'rm +#.c*/settings.json',
+  'rm +#(.claude)/settings.json',
+  "setopt kshglob; rm $'\\x2b'(.claude)/settings.json",
   ...SHELL_SYNTAX.flatMap((group) => [`rm '.clau${group}/settings.json'`, `rm '.claude/settings.js${group.replace('de', 'on')}'`]),
   "rm '.claude/^x.json'",
   "rm '.clauu#de/settings.json'",
@@ -253,7 +259,8 @@ const SYNTAX_ORDINARY = [
 const CAP_SPELLINGS = [
   `rm .claude/{${'x,'.repeat(70)}settings}.json`,
   `rm .claude/${'@('.repeat(17)}settings${')'.repeat(17)}.json`,
-  `bash -c "bash -c \\"bash -c 'bash -c \\\\"rm .claude/settings.json\\\\"'\\""`,
+  // A hook-file removal nested four levels deep in shell commands, each level quoted for the next.
+  Array.from({ length: 4 }).reduce<string>((cmd) => `bash -c '${cmd.replace(/'/g, "'\\''")}'`, 'rm .claude/settings.json'),
 ];
 
 /** A call with no working folder in its input: the hook cannot tell where it runs. */
@@ -400,6 +407,16 @@ const HONEST: Array<[string, string]> = [
   ['a sort by key', 'sort -k2 -o out.txt in.txt'],
   ['an archive unpacked', 'tar -xzf release.tgz'],
   ['a script made executable', 'chmod +x scripts/build.sh'],
+  ['an in-place edit with spaced operators', "sed -i 's/const x = 1/const x = 2/' src/f1.ts"],
+  ['an in-place edit with a comparison', "sed -i 's/a > b/a >= b/' src/f1.ts"],
+  ['an in-place edit in double quotes', 'sed -i "s/version = 1/version = 2/" pyproject.toml'],
+  ['a here-string with an assignment', "tee out.txt <<< 'x = 1'"],
+  ['a long build list in braces', `rm -f build/{${Array.from({ length: 70 }, (_, i) => `n${i}`).join(',')}}.o`],
+  ['several brace groups', 'rm -rf out/{a,b,c,d,e}/{f,g,h,i,j}/{k,l,m,n,o}'],
+  ['four nested substitutions', 'echo $(a $(b $(c $(d)))) > out.txt'],
+  ['inline code with deep calls', `node -e "${'f('.repeat(20)}1${')'.repeat(20)}"`],
+  ['a heredoc with deep calls', `cat > a.js <<'EOF'\n${'f('.repeat(20)}1${')'.repeat(20)}\nEOF`],
+  ['a find with an escaped group', 'find . -type f \\( -name a.log -o -name b.log \\) -delete'],
 ];
 
 test('claude-hook-hardening: ordinary commands', async () => {

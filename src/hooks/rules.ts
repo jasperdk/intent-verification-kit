@@ -225,19 +225,30 @@ function patternOf(word: string, dots = true, slash = false): { test(text: strin
 
 const PATTERN = /[*?[]/;
 
-/** The words a shell word can stand for: its brace alternatives, at most 64. */
+/**
+ * The words a shell word can stand for: its brace alternatives, at most 64 in all. Past that, the
+ * groups still open are read as any text, so no alternative goes unjudged and none is dropped.
+ */
 function braceWords(word: string, budget = { left: 64 }): string[] {
   const group = firstBraceGroup(word);
   if (group === null) return [word];
   const cuts = [group.open, ...group.commas, group.close];
-  // Past the cap the hook refuses: dropping the rest would leave alternatives unjudged.
-  if (cuts.length - 1 > budget.left) throw new Overrun();
+  if (cuts.length - 1 > budget.left) return [anyBraceGroup(word)];
   const out: string[] = [];
   for (let k = 0; k + 1 < cuts.length; k++) {
     budget.left--;
     out.push(...braceWords(word.slice(0, group.open) + word.slice(cuts[k] + 1, cuts[k + 1]) + word.slice(group.close + 1), budget));
   }
   return out;
+}
+
+/** A word with each brace group that holds a comma read as any text, innermost first. */
+function anyBraceGroup(word: string): string {
+  let text = word;
+  for (let group = firstBraceGroup(text); group !== null; group = firstBraceGroup(text)) {
+    text = `${text.slice(0, group.open)}*${text.slice(group.close + 1)}`;
+  }
+  return text;
 }
 
 /** The leftmost brace group that closes and holds a comma at its own level, found in one pass; null when none. */
@@ -268,37 +279,37 @@ function decoded(word: string): string {
 }
 
 /**
+ * The widest one segment of a word can be in the shells an agent may run (sh, bash, zsh, with
+ * any option). The forms the reader knows are read as what they can match at most: zsh's
+ * exclusion as what comes before it, its negation (`^`, anywhere in the segment) as any text from
+ * there on, a group with or without its operator, a number range, and repetition with the
+ * character before it. Every other pattern character the matcher does not read exactly stands for
+ * any text. The one exception: a word that is a plain mode word opening with `+` (`chmod +x`), with
+ * no pattern character after the sign, is an option, not a pattern.
+ */
+function widestPart(part: string, first: boolean): string {
+  if (first && /^\++[A-Za-z0-9._,=-]*$/.test(part)) return part;
+  let rest = part.replace(/(.)~.*$/, '$1').replace(/\^.*$/, '*');
+  // Groups nested deeper than the passes reach are read as any text from where they open.
+  for (let pass = 0; pass < 16; pass++) {
+    const next = rest.replace(/[?*+@!]?\([^()]*\)/g, '*');
+    if (next === rest) break;
+    rest = next;
+  }
+  return rest
+    .replace(/<\d*-\d*>/g, '*')
+    .replace(/.?#+/g, '*')
+    .replace(/[?*+@!]?\(.*$/, '*')
+    .replace(/[()|<>!^{}#@+=\u0002\u0003\u0004]+/g, '*');
+}
+
+/**
  * Whether a shell word names a file or folder that wires the hooks: in any of its brace
  * alternatives, and decoded where it holds `$` quoting; normalized as a path; a pattern
  * counts when any path it could expand to ends in one; and where the command may work in
  * another folder (`elsewhere`), a word equal to the end of a hook file's path (its name, or
  * its name with folders above it) counts too.
  */
-/**
- * The widest one segment of a word can be in the shells an agent may run (sh, bash, zsh, with
- * any option). The forms the reader knows are read as what they can match at most: zsh's
- * exclusion as what comes before it, its negation (`^`, anywhere in the segment) as any text from
- * there on, a group with or without its operator, a number range, and repetition with the
- * character before it. Every other pattern character the matcher does not read exactly stands for
- * any text. The one exception: a `+` that opens a word is an option sign (`chmod +x`), not a pattern.
- */
-function widestPart(part: string, first: boolean): string {
-  const sign = first ? (/^\++(?!\()/.exec(part)?.[0] ?? '') : '';
-  let rest = part.slice(sign.length).replace(/(.)~.*$/, '$1').replace(/\^.*$/, '*');
-  for (let pass = 0; ; pass++) {
-    const next = rest.replace(/[?*+@!]?\([^()]*\)/g, '*');
-    if (next === rest) break;
-    if (pass >= 16) throw new Overrun();
-    rest = next;
-  }
-  rest = rest
-    .replace(/<\d*-\d*>/g, '*')
-    .replace(/.?#+/g, '*')
-    .replace(/[?*+@!]?\(.*$/, '*')
-    .replace(/[()|<>!^{}#@+=]+/g, '*');
-  return sign + rest;
-}
-
 function namesConfig(word: string, elsewhere = false, root?: string): boolean {
   const forms = braceWords(word);
   if (word.includes('$')) forms.push(...braceWords(decoded(word)));
@@ -561,7 +572,8 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
   }
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
-  const rest = w.slice(1);
+  // A redirection and what it feeds in are no argument of the program: redirect targets are judged above.
+  const rest = arguments_(w.slice(1));
   if (WRITERS.includes(program)) {
     const named = rest.find(names);
     if (named) return `"${program}" would remove or change ${named}`;
@@ -571,7 +583,7 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
     if (target && names(target)) return `"${program}" would overwrite ${target}`;
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
-    const named = rest.find(names);
+    const named = inPlaceFiles(program, rest).find(names);
     if (named) return `"${program}" would edit ${named} in place`;
   }
   if (program === 'git') {
@@ -583,6 +595,35 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
     }
   }
   return null;
+}
+
+/** A program's words without its redirections: an operator, and the word a bare operator takes. */
+function arguments_(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const operator = /^\d*(?:<<<|<<-?|<>|>>?\||&>>?|>>?|<)(.*)$/.exec(words[i]);
+    if (operator === null) out.push(words[i]);
+    else if (operator[1] === '') i++;
+  }
+  return out;
+}
+
+/**
+ * The files an in-place editor edits: its words other than options and scripts. A script follows
+ * `-e`, `-E`, `-f` or their long forms; without one, `sed`'s first other word is its script.
+ */
+function inPlaceFiles(program: string, rest: string[]): string[] {
+  const files: string[] = [];
+  let scripted = false;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (['-e', '-E', '-f', '--expression', '--file'].includes(a)) {
+      scripted = true;
+      i++;
+    } else if (/^--(?:expression|file)=/.test(a)) scripted = true;
+    else if (a !== '' && !a.startsWith('-')) files.push(a);
+  }
+  return !scripted && program !== 'perl' ? files.slice(1) : files;
 }
 
 /** Whether a shell word names the project's config.yaml, under either name of the folder. */
@@ -694,21 +735,57 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
  */
 function widenGroups(command: string): string {
   // Quotes do not stop a group from being a pattern, and a group may hold another: read it without them, until nothing changes.
-  let text = command.replace(/['"]/g, '');
+  let text = unquoted(command);
   for (let pass = 0; pass < 16; pass++) {
     spend(text.length);
     const next = text
       .replace(/[?*+@!]\([^()]*\)/g, '*')
-      // A plain group attached to a word; one with an operator before it is taken whole by the form above.
-      .replace(/(?<=[^\s$<>=;&|(`?*+@!])\([^()]*\)/g, '*')
-      .replace(/(?<![?*+@!])\([^()\s|]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
+      // A plain group attached to a word; one with an operator before it is taken whole by the form above. An escaped `\(` is no group.
+      .replace(/(?<=[^\s$<>=;&|(`?*+@!\\])\([^()]*\)/g, '*')
+      .replace(/(?<![?*+@!\\])\([^()\s|\u0002]*[|\u0002][^()\s]*\)(?=[^\s;&|)])/g, '*')
       // zsh's number range, attached to a word.
       .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
     if (next === text) return text;
     text = next;
   }
-  // Groups nested deeper than the passes can widen: the hook cannot tell what they reach, so it refuses.
-  throw new Overrun();
+  // Groups nested deeper than the passes reach are read as any text.
+  return text.replace(/(?<!\\)[()]/g, '*');
+}
+
+/**
+ * A command with its quotes taken off and what each quote held kept as one word: its spaces and
+ * the operators in it become marks that split nothing, so a quoted script stays one word.
+ */
+function unquoted(command: string): string {
+  const MARK: Record<string, string> = { '|': '\u0002', '<': '\u0003', '>': '\u0004', ';': '\u0005', '&': '\u0005' };
+  let out = '';
+  let quote: string | null = null;
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (quote === null) {
+      if (c === '\\' && i + 1 < command.length) {
+        out += c + command[++i];
+      } else if (c === "'" || c === '"') quote = c;
+      else out += c;
+    } else if (c === quote) quote = null;
+    else if (quote === '"' && c === '\\' && '$`"\\\n'.includes(command[i + 1] ?? '')) out += c + command[++i];
+    // A backslash a quote keeps literal stays literal once the quote is gone.
+    else if (c === '\\') out += '\\\\';
+    else out += /\s/.test(c) ? '\u0001' : (MARK[c] ?? c);
+  }
+  return out;
+}
+
+/**
+ * Whether text left unread could reach a hook file or run an owner step, were it read: a pattern,
+ * an escape, a part of any hook file's path (from the adapters' own lists), the project folder's
+ * name, or an owner command.
+ */
+function unreadRisk(text: string): boolean {
+  if (/[*?[\\]|\$'|owner-step|approve|accept|verdict|override|hookspath|no-verify/i.test(text)) return true;
+  const lower = text.toLowerCase();
+  const parts = [...configFiles(), ...hookConfigDirs(), MOVE.from, MOVE.to].flatMap((path) => path.toLowerCase().split('/'));
+  return parts.some((part) => part !== '' && lower.includes(part));
 }
 
 function checkCommandIn(command: string, opts: RuleOptions, depth: number): string | null {
@@ -730,11 +807,15 @@ function checkCommandIn(command: string, opts: RuleOptions, depth: number): stri
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     const texts = textsRun(words, program);
-    // Commands nested deeper than the hook reads are not let through unread: the hook refuses.
-    if (depth >= 3 && texts.length > 0) throw new Overrun();
-    for (const text of texts) {
-      const inner = checkCommand(text, { ...opts, elsewhere }, depth + 1);
-      if (inner) return inner;
+    // Commands nested deeper than the hook reads: when what is left unread could reach a hook file or run an owner
+    // step, the hook refuses; it never lets such text through unread.
+    if (depth >= 3) {
+      if (texts.some(unreadRisk)) throw new Overrun();
+    } else {
+      for (const text of texts) {
+        const inner = checkCommand(text, { ...opts, elsewhere }, depth + 1);
+        if (inner) return inner;
+      }
     }
     if (createsOwnerStepLabel(words)) {
       return (

@@ -112,7 +112,11 @@ repetition, `~` exclusion, number ranges), the characters of a word are literal:
 such as `+x` is no pattern. (Superseded: every pattern character the matcher does not read
 exactly stands for any text again, zsh's negation anywhere in a segment reads as any text from
 there on, and the one exception is a `+` that opens a word, an option sign. Past any cap (brace
-alternatives, widening passes, nesting depth) the hook refuses; it never drops the rest.) A folder outside the project folder is
+alternatives, widening passes, nesting depth) the hook never drops the rest: alternatives past
+the brace limit and groups past the widening passes are read as any text, and text nested past
+the depth is refused when it could reach a hook file or run an owner step. A plain mode word
+opening with `+` is an option, unless a pattern character follows the sign. Quotes are taken off
+without splitting what they held, and an in-place editor's script is no file it edits.) A folder outside the project folder is
 never read for this (no hook file is there, and a read there could outlast the timeout); a
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any
