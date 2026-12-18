@@ -58,12 +58,14 @@ that `ivk status <change>` gives. When that step is the archive job's (status:
 `nothing: the archive job archives <change> after the merge that queued it`), the loop
 SHALL exit `0`, print `<change>: stop (queued). ` followed by that step on stdout, give
 `queued` as the `reason` of `--json`, and leave `loop.yaml` as it was. When the job's
-refusal names the commit that queued the change now and the next step without the queue
-is the implementer's and no stop, the next step in `status` and the loop SHALL be the
-implementer's fix that status names, and the loop SHALL continue. When that step is the
-owner's or a stop (a standing block, a spent budget, no progress, a gate that waits for
-the owner), `status` and the loop SHALL give it unchanged, refused or not, and the loop
-SHALL stop with its reason. When a gate or a run moved after the queuing, the loop SHALL
+refusal names the commit that queued the change now, the fix that status names SHALL
+take the place of the archive as the implementer's step, and the loop SHALL continue
+with it only while the next step is the implementer's: a standing block, a gate that
+waits for the owner, and a spent budget or no progress with that fix left SHALL give the
+owner's step in `status` and the loop alike, and the loop SHALL stop with its reason. A
+standing block on a queued change SHALL be the owner's step, not a finished change; a
+spent budget SHALL not stop a queued change whose run passes and that holds no current
+refusal. When a gate or a run moved after the queuing, the loop SHALL
 answer as for any change with that step. For a queued change the next step SHALL never
 be `ivk archive <change>`.
 
@@ -79,11 +81,29 @@ be `ivk archive <change>`.
 - THEN it exits `1`, records a round, and its next step is the fix status names, never `ivk archive <change>`
 - CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refused queued change continues with the fix"`
 
-#### Scenario: A refusal does not outrank a block or a spent budget
-- GIVEN a queued change with a current refusal and a standing block, and one with a current refusal and a spent budget
-- WHEN `ivk loop` and `ivk status` are asked about each
-- THEN the loop exits `0` with `stop (blocked)` and `stop (budget: <n> of <n> rounds used)`, and status gives the same owner's step as the loop
-- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refusal does not outrank a block or a spent budget"`
+#### Scenario: A refused change with a block standing
+- GIVEN a queued change with a current refusal and a standing block
+- WHEN `ivk loop` and `ivk status` are asked
+- THEN the loop exits `0` with `stop (blocked)`, and status gives the same owner's step, to read the block
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refused change with a block standing stops as blocked"`
+
+#### Scenario: A refused change with the budget spent
+- GIVEN a queued change with a current refusal, whose run still passes, and a spent budget
+- WHEN `ivk loop` and `ivk status` are asked
+- THEN the loop exits `0` with `stop (budget: <n> of <n> rounds used)` and `ivk approve <change>`, and status gives the same owner's step
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a refused change with the budget spent stops for the budget"`
+
+#### Scenario: A queued change with a block standing
+- GIVEN a queued change without a refusal and with a standing block
+- WHEN `ivk loop` and `ivk status` are asked
+- THEN the loop exits `0` with `stop (blocked)`, not `stop (queued)`, and status gives the same owner's step
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change with a block standing stops as blocked"`
+
+#### Scenario: A queued change with the budget spent
+- GIVEN a queued change without a refusal, whose run passes, and a spent budget
+- WHEN `ivk loop` is asked
+- THEN it exits `0` with `stop (queued)`: a passing change is never stopped for the budget
+- CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change with the budget spent stops as queued"`
 
 #### Scenario: A stale refusal
 - GIVEN a queued change whose refusal record names an earlier queuing commit

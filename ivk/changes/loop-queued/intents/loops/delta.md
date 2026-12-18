@@ -25,8 +25,9 @@ left because the archive job archives the change after the merge, `ivk loop <cha
 answers stop, says the same, counts no round and writes nothing, so the closing pull
 request stays as the agent committed it. When the archive job refused the queued change
 and the next step is the implementer's, the loop answers continue with the step `status`
-names: correct what the refusal names in a new pull request, verify, and queue again. A
-refusal never outranks the owner: while a block stands, the budget is spent, the loop
-made no progress or a gate waits for the owner, `status` and the loop give that owner's
-step and the loop stops, as for any change. It never names `ivk archive <change>` for a
-queued change.
+names: correct what the refusal names in a new pull request, verify, and queue again.
+Neither a queue nor a refusal outranks the owner: a standing block, a gate that waits for
+the owner, and a budget spent or no progress made with the fix still to do hand the
+change to the owner in `status` and the loop alike, and the loop stops, as for any
+change. A queued change with nothing left is not stopped for its budget, since its
+checks pass. It never names `ivk archive <change>` for a queued change.
