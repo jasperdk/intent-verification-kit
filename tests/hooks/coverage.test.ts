@@ -75,7 +75,9 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   const pending = new Set(list.map((entry) => entry.tool));
   const settingsTools = names(ours[0].matcher);
   expect(settingsTools).toEqual(new Set([...checked].filter((name) => !pending.has(name))));
-  expect(checkList(list, { checked: [...checked], settings: [...settingsTools], today: TODAY })).toEqual([]);
+  // The real list is judged on the day of the check, as CI's script does: the 14 days count from today.
+  const today = new Date().toISOString().slice(0, 10);
+  expect(checkList(list, { checked: [...checked], settings: [...settingsTools], today })).toEqual([]);
   // A checked tool the settings lack and the list does not name is not let through.
   const lacking = [...checked].filter((name) => name !== 'PowerShell');
   const gap: string[] = checkList([], { checked: [...checked], settings: lacking, today: TODAY });
