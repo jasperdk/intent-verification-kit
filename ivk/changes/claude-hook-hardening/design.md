@@ -98,7 +98,10 @@ knows the folder the command runs in, by the files it expands to there, and also
 (what the shell passes on when it matches nothing); a word at the project folder's level, or
 any word where the folder is not known, is also matched by name. Reading folders for this
 shares one budget per command check (names read and time, well inside the harness's
-timeout); past it the hook cannot tell and refuses. A folder outside the project folder is
+timeout); past it the hook cannot tell and refuses. Matching a pattern against a name is
+bounded too: the matcher reads the pattern once into single-character tokens and stars and
+keeps one way back to the last star, so its work is at most the pattern's length times the
+name's, whatever the pattern holds. A folder outside the project folder is
 never read for this (no hook file is there, and a read there could outlast the timeout); a
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any

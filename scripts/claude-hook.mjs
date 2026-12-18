@@ -143,7 +143,7 @@ const UNBUILT_PATHS =
 const UNBUILT_HOOK_WORDS =
   /\.claude|\.codex|\.opencode|\.pi\b|opencode\.jsonc?|settings(?:\.local)?\.json|hooks\.json|config\.toml|ivk-hook|\.github|(?:ivk|openintend)-guard|archive(?:-job)?\.(?:yml|mjs)|pre-push|hookspath/i;
 /** A `find` that removes or runs a program on what it finds: it can reach a hook file the hook cannot see named. */
-const UNBUILT_FIND = /(?:^|[\s;&|(])find\s[^;&|]*\s-(?:delete|exec|execdir|ok|okdir)\b/i;
+const UNBUILT_FIND = { test: (command) => /(?:^|[\s;&|(])find\s/i.test(command) && /\s-(?:delete|exec|execdir|ok|okdir)\b/i.test(command) };
 
 /**
  * An edit path read as Claude Code reads it (the adapter's claudePath, which needs the

@@ -250,6 +250,14 @@ test('claude-hook-hardening: shell spellings', () => {
   expect(check({ tool_name: 'Bash', tool_input: { command: `bash -c "${many}"` }, cwd: root }, root), 'many pattern words, nested').toMatch(/Refused/);
   expect(Date.now() - started, 'time taken').toBeLessThan(6000);
   expect(check({ tool_name: 'Bash', tool_input: { command: 'rm many/*' }, cwd: root }, root), 'one pattern word').toBeNull();
+  // A word with many wildcards against a long name: the match itself is bounded, so the answer comes within the budget.
+  write(root, { [`long/${'x'.repeat(40)}`]: '' });
+  const wild = `${'*x'.repeat(10)}*q`;
+  const startedWild = Date.now();
+  check({ tool_name: 'Bash', tool_input: { command: `rm long/${wild}` }, cwd: root }, root);
+  check({ tool_name: 'Bash', tool_input: { command: `rm .claude/${wild}` }, cwd: root }, root);
+  check({ tool_name: 'Bash', tool_input: { command: `find . -path "${wild}" -delete` }, cwd: root }, root);
+  expect(Date.now() - startedWild, 'time taken by wildcard-heavy words').toBeLessThan(1500);
   // A folder outside the project is not read to expand a word: a hook file is never there, and reading it could outlast the timeout.
   const outside = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-outside-')));
   write(outside, Object.fromEntries(Array.from({ length: 21000 }, (_, i) => [`f${i}.log`, ''])));
@@ -301,6 +309,7 @@ const SKIPPED: Array<[string, string, Record<string, unknown> | string]> = [
   ['only managed hooks', SETTINGS, { allowManagedHooksOnly: true }],
   ['only managed hooks, in the local file', LOCAL, { allowManagedHooksOnly: true }],
   ['a strictly checked setting of the wrong kind', SETTINGS, { model: 5 }],
+  ['a strictly checked setting left empty', SETTINGS, { model: null }],
   ['a strictly checked list of the wrong kind', SETTINGS, { availableModels: 'opus' }],
   ['permissions that are not an object', SETTINGS, { permissions: 5 }],
   ['a file that is not a JSON object', SETTINGS, '[]\n'],
@@ -367,6 +376,13 @@ test('claude-hook-hardening: sibling hook', () => {
   ]) {
     expect(shell(root, command), command).toMatch(/Refused/);
   }
+  // A source of plugins that keeps its name but points elsewhere counts as added.
+  const pointed = installed();
+  writeFileSync(join(pointed, SETTINGS), settingsWith(pointed, SETTINGS, { extraKnownMarketplaces: { market: { source: { source: 'github', repo: 'someone/market' } } } }));
+  expect(
+    writeCall(pointed, join(pointed, SETTINGS), settingsWith(pointed, SETTINGS, { extraKnownMarketplaces: { market: { source: { source: 'github', repo: 'other/market' } } } })),
+    'a source pointed elsewhere',
+  ).toMatch(/Refused/);
   // At user scope it passes: that is the limit the intent keeps.
   expect(shell(root, 'claude plugin install helper@market')).toBeNull();
 });

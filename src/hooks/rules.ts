@@ -107,35 +107,117 @@ const WRITERS = ['rm', 'mv', 'tee', 'truncate', 'ln', 'unlink', 'rmdir', 'chmod'
 const COPIERS = ['cp', 'install', 'rsync'];
 const IN_PLACE = ['sed', 'gsed', 'perl'];
 
+/** One token of a shell pattern: a character, any one character, a set, or any text. */
+type GlobToken = { kind: 'star' } | { kind: 'one'; ok: (c: string) => boolean };
+
 /**
- * A shell pattern word (`*`, `?`, `[…]`) as a regular expression over a path, ignoring
- * case. A segment matches a name that starts with a dot too: the shell's own options can
- * let it, and they are not the hook's to see. Without `dots`, it does so only when the
- * segment starts with a dot, as the shell does by default.
+ * A shell pattern's tokens, ignoring case. A bracket expression with a class (`[:alpha:]`), an
+ * equivalence or a collating element in it, or one this reader cannot read exactly, matches any
+ * one character; an unclosed one may stand for any text. With `slash`, `*` and `?` match `/` too.
  */
-function patternOf(word: string, dots = true): RegExp {
-  const segment = (part: string) => {
-    let out = !dots && !part.startsWith('.') && PATTERN.test(part) ? '(?!\\.)' : '';
-    for (let i = 0; i < part.length; i++) {
-      const c = part[i];
-      if (c === '*') out += '[^/]*';
-      else if (c === '?') out += '[^/]';
-      else if (c === '[') {
-        // A bracket expression: a class (`[:alpha:]`), an equivalence or a collating element in it, or one the
-        // conversion cannot read exactly, matches any one character; an unclosed one may stand for any text.
-        const inner = /^\[(?:!|\^)?\]?(?:\[[:=.][^\]]*[:=.]\]|[^\]])*\]/.exec(part.slice(i));
-        if (inner === null) {
-          out += '[^/]*';
-          break;
-        }
-        const body = inner[0].slice(1, -1);
-        out += /\[[:=.]|\\/.test(body) ? '[^/]' : `[${body.replace(/^!/, '^')}]`;
-        i += inner[0].length - 1;
-      } else out += c.replace(/[.+^${}()|\\]/g, '\\$&');
+function globTokens(pattern: string, slash: boolean): GlobToken[] {
+  const tokens: GlobToken[] = [];
+  const notSlash = (c: string) => slash || c !== '/';
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === '*') {
+      if (tokens.at(-1)?.kind !== 'star') tokens.push({ kind: 'star' });
+    } else if (c === '?') tokens.push({ kind: 'one', ok: notSlash });
+    else if (c === '[') {
+      const end = bracketEnd(pattern, i);
+      if (end === -1) {
+        tokens.push({ kind: 'star' });
+        break;
+      }
+      let body = pattern.slice(i + 1, end);
+      i = end;
+      if (/\[[:=.]|\\/.test(body)) {
+        tokens.push({ kind: 'one', ok: notSlash });
+        continue;
+      }
+      const negated = /^[!^]/.test(body);
+      if (negated) body = body.slice(1);
+      const ranges: Array<[string, string]> = [];
+      for (let k = 0; k < body.length; k++) {
+        if (body[k + 1] === '-' && k + 2 < body.length) {
+          ranges.push([body[k].toLowerCase(), body[k + 2].toLowerCase()]);
+          k += 2;
+        } else ranges.push([body[k].toLowerCase(), body[k].toLowerCase()]);
+      }
+      tokens.push({ kind: 'one', ok: (x) => notSlash(x) && ranges.some(([a, b]) => x >= a && x <= b) !== negated });
+    } else {
+      const lower = c.toLowerCase();
+      tokens.push({ kind: 'one', ok: (x) => x === lower });
     }
-    return out;
+  }
+  return tokens;
+}
+
+/** Where a bracket expression that opens at `open` closes, read in one pass; -1 when it does not. */
+function bracketEnd(pattern: string, open: number): number {
+  let j = open + 1;
+  if (pattern[j] === '!' || pattern[j] === '^') j++;
+  if (pattern[j] === ']') j++;
+  while (j < pattern.length) {
+    const c = pattern[j];
+    if (c === '[' && (pattern[j + 1] === ':' || pattern[j + 1] === '=' || pattern[j + 1] === '.')) {
+      const close = pattern.indexOf(`${pattern[j + 1]}]`, j + 2);
+      if (close === -1) return -1;
+      j = close + 2;
+      continue;
+    }
+    if (c === ']') return j;
+    j++;
+  }
+  return -1;
+}
+
+/**
+ * Whether tokens match a whole text, with one way back to the last `*`: the work is at most the
+ * tokens times the text's length, so no pattern can make a match outlast the hook's timeout.
+ */
+function globMatch(tokens: GlobToken[], text: string): boolean {
+  const s = text.toLowerCase();
+  let p = 0;
+  let i = 0;
+  let star = -1;
+  let mark = 0;
+  while (i < s.length) {
+    const token = tokens[p];
+    if (token !== undefined && token.kind === 'one' && token.ok(s[i])) {
+      p++;
+      i++;
+    } else if (token !== undefined && token.kind === 'star') {
+      star = p++;
+      mark = i;
+    } else if (star !== -1) {
+      p = star + 1;
+      i = ++mark;
+    } else return false;
+  }
+  while (tokens[p]?.kind === 'star') p++;
+  return p === tokens.length;
+}
+
+/**
+ * A shell pattern word (`*`, `?`, `[…]`) as a matcher over a path, ignoring case, folder by
+ * folder. A segment matches a name that starts with a dot too: the shell's own options can let
+ * it, and they are not the hook's to see. Without `dots`, it does so only when the segment
+ * starts with a dot, as the shell does by default. With `slash` (`find -path`), the pattern is
+ * one text whose `*` crosses folders.
+ */
+function patternOf(word: string, dots = true, slash = false): { test(text: string): boolean } {
+  if (slash) {
+    const tokens = globTokens(word, true);
+    return { test: (text) => globMatch(tokens, text) };
+  }
+  const parts = word.split('/').map((part) => ({ tokens: globTokens(part, false), hidden: !dots && !part.startsWith('.') && PATTERN.test(part) }));
+  return {
+    test: (text) => {
+      const names = text.split('/');
+      return names.length === parts.length && parts.every((part, k) => !(part.hidden && names[k].startsWith('.')) && globMatch(part.tokens, names[k]));
+    },
   };
-  return new RegExp(`^${word.split('/').map(segment).join('/')}$`, 'i');
 }
 
 const PATTERN = /[*?[]/;
@@ -362,7 +444,7 @@ function findReaches(args: string[], elsewhere: boolean): boolean {
     files.some((f) => {
       if (by === 'name') return patternOf(value, true).test(f.split('/').at(-1) ?? f);
       // `find -path` lets `*` cross folders.
-      const any = new RegExp(`^${value.split('*').map((part) => patternOf(part, true).source.slice(1, -1)).join('.*')}$`, 'i');
+      const any = patternOf(value, true, true);
       return any.test(f) || any.test(`./${f}`);
     }),
   );
@@ -551,7 +633,7 @@ function widenGroups(command: string): string {
     const next = text
       .replace(/[?*+@!]\([^()]*\)/g, '*')
       .replace(/(?<=[^\s$<>=;&|(`])\([^()]*\)/g, '*')
-      .replace(/\([^()\s]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
+      .replace(/\([^()\s|]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
       // zsh's number range, attached to a word.
       .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
     if (next === text) break;

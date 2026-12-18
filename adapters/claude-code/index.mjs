@@ -385,7 +385,8 @@ function skipped(text) {
   if (disabled(settings)) return true;
   for (const [kind, keys] of Object.entries(STRICT_KINDS)) {
     for (const key of keys) {
-      if (key in settings && settings[key] !== null && !ofKind(settings[key], /** @type {'boolean'} */ (kind))) return true;
+      // Claude Code takes a missing value, not `null`: an empty one is of the wrong kind too.
+      if (key in settings && !ofKind(settings[key], /** @type {'boolean'} */ (kind))) return true;
     }
   }
   if (STRICT_OBJECTS.some((key) => key in settings && !isObject(settings[key]))) return true;
@@ -455,7 +456,8 @@ function wideners(texts) {
       for (const [plugin, on] of Object.entries(settings.enabledPlugins)) if (on !== false) out.add(`the plugin ${plugin}`);
     }
     for (const key of ['extraKnownMarketplaces', 'additionalMarketplaces']) {
-      if (isObject(settings[key])) for (const source of Object.keys(settings[key])) out.add(`the source of plugins ${source}`);
+      // A source counts with where it points: the same name pointed elsewhere is a new source.
+      if (isObject(settings[key])) for (const [source, where] of Object.entries(settings[key])) out.add(`the source of plugins ${source} (${JSON.stringify(where)})`);
     }
   }
   return out;
