@@ -233,7 +233,17 @@ function braceWords(word: string, budget = { left: 64 }): string[] {
   const group = firstBraceGroup(word);
   if (group === null) return [word];
   const cuts = [group.open, ...group.commas, group.close];
-  if (cuts.length - 1 > budget.left) return [anyBraceGroup(word)];
+  if (cuts.length - 1 > budget.left) {
+    // Past the cap the group is read as any text; an alternative that holds a folder separator can climb or descend,
+    // so each such alternative is also judged as the path it makes.
+    const crossing: string[] = [];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const alternative = word.slice(cuts[k] + 1, cuts[k + 1]);
+      spend(alternative.length + 1);
+      if (alternative.includes('/')) crossing.push(anyBraceGroup(word.slice(0, group.open) + alternative + word.slice(group.close + 1)));
+    }
+    return [anyBraceGroup(word), ...crossing];
+  }
   const out: string[] = [];
   for (let k = 0; k + 1 < cuts.length; k++) {
     budget.left--;
@@ -543,10 +553,13 @@ function mayWorkElsewhere(command: string): boolean {
 function redirectTargets(words: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < words.length; i++) {
-    const m = /^\d*(?:>>?|>\||&>>?)(.*)$/.exec(words[i]);
+    // The forced overwrite (`>|`) before the plain forms, and read-write (`<>`), which writes too.
+    const m = /^\d*(?:>\||>>?|&>>?|<>)(.*)$/.exec(words[i]);
     if (!m) continue;
     const target = m[1] !== '' ? m[1] : (words[i + 1] ?? '');
+    // `>&word` is a duplication when the word is a descriptor or `-`, and a file otherwise.
     if (!target.startsWith('&')) out.push(target);
+    else if (!/^&(?:\d+|-)?$/.test(target)) out.push(target.slice(1));
   }
   return out;
 }
@@ -579,8 +592,15 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
     if (named) return `"${program}" would remove or change ${named}`;
   }
   if (COPIERS.includes(program)) {
-    const target = rest.filter((a) => !a.startsWith('-')).at(-1);
+    // A target folder given by option (`-t <dir>`, `--target-directory=<dir>`), else the last word.
+    const at = rest.findIndex((a) => a === '-t' || a === '--target-directory');
+    const option = rest.map((a) => /^--target-directory=(.+)$/.exec(a)?.[1] ?? /^-t(.+)$/.exec(a)?.[1]).find((d) => d !== undefined);
+    const target = at !== -1 ? rest[at + 1] : (option ?? rest.filter((a) => !a.startsWith('-')).at(-1));
     if (target && names(target)) return `"${program}" would overwrite ${target}`;
+  }
+  if (program === 'dd') {
+    const output = rest.map((a) => /^of=(.*)$/.exec(a)?.[1]).find((o) => o !== undefined);
+    if (output !== undefined && names(output)) return `"dd" would overwrite ${output}`;
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
     const named = inPlaceFiles(program, rest).find(names);
@@ -597,15 +617,13 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
   return null;
 }
 
-/** A program's words without its redirections: an operator, and the word a bare operator takes. */
+/**
+ * A program's words without the bare redirection operators. Every other word is judged, also one
+ * that starts with a redirection sign once its escape is gone (`\<a/…` is a path) and the word an
+ * operator takes: judging too much only refuses, judging too little would let a path through.
+ */
 function arguments_(words: string[]): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < words.length; i++) {
-    const operator = /^\d*(?:<<<|<<-?|<>|>>?\||&>>?|>>?|<)(.*)$/.exec(words[i]);
-    if (operator === null) out.push(words[i]);
-    else if (operator[1] === '') i++;
-  }
-  return out;
+  return words.filter((word) => !/^\d*(?:<<<|<<-?|<>|>\||>>?|&>>?|>&|<&|<)$/.test(word));
 }
 
 /**
@@ -621,6 +639,8 @@ function inPlaceFiles(program: string, rest: string[]): string[] {
       scripted = true;
       i++;
     } else if (/^--(?:expression|file)=/.test(a)) scripted = true;
+    // A script or script file given inside a short option (`-es/a/b/`, `-nes/a/b/`, `-fx.sed`): every other word is a file.
+    else if (/^-[A-Za-z]*[eEf].+/.test(a) && !a.startsWith('--')) scripted = true;
     else if (a !== '' && !a.startsWith('-')) files.push(a);
   }
   return !scripted && program !== 'perl' ? files.slice(1) : files;
@@ -741,7 +761,8 @@ function widenGroups(command: string): string {
     const next = text
       .replace(/[?*+@!]\([^()]*\)/g, '*')
       // A plain group attached to a word; one with an operator before it is taken whole by the form above. An escaped `\(` is no group.
-      .replace(/(?<=[^\s$<>=;&|(`?*+@!\\])\([^()]*\)/g, '*')
+      // A group right after another's opening is nested in it, so it is widened too, and the outer one on the next pass.
+      .replace(/(?<=[^\s$<>=;&|`?*+@!\\])\([^()]*\)/g, '*')
       .replace(/(?<![?*+@!\\])\([^()\s|\u0002]*[|\u0002][^()\s]*\)(?=[^\s;&|)])/g, '*')
       // zsh's number range, attached to a word.
       .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');

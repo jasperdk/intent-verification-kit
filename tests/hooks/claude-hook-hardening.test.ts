@@ -188,6 +188,29 @@ const HOOK_FILE_SPELLINGS = [
   'find . -name "settings*.json" -delete',
   'find . -name "settings*.json" -exec rm {} +',
   'find . -delete',
+  // An in-place script given inside its option: every other word is a file.
+  'sed -i -es/a/b/ .claude/settings.json',
+  "sed -i '' -es/a/b/ .claude/settings.json",
+  'sed -i -nes/a/b/ .claude/settings.json',
+  "sed -i '' -fx.sed .claude/settings.json",
+  // A path whose first character is an escaped redirection sign is a path.
+  'rm \\<a/../.claude/settings.json',
+  'rm -rf \\<a/../.claude',
+  'mv x \\<a/../.claude/settings.json',
+  'rm \\<\\<\\<a/../.claude/settings.json',
+  // Plain groups nested in a word.
+  'rm .clau((de))/settings.json',
+  'rm .clau(((de)))/settings.json',
+  `rm .clau${'('.repeat(17)}de${')'.repeat(17)}/settings.json`,
+  // Writes the parser reads as such: a forced overwrite, an attached duplication, read-write, dd's output, cp's target folder.
+  'echo X >| .claude/settings.json',
+  'echo X >&.claude/settings.json',
+  'echo X 1<>.claude/settings.json',
+  'dd if=/dev/null of=.claude/settings.json',
+  'cp -t .claude settings.json',
+  'cp --target-directory=.claude settings.json',
+  // Past the brace limit, an alternative that climbs folders is judged as the path it is.
+  `rm -rf x/{${Array.from({ length: 70 }, (_, i) => `a${i}`).join(',')},../.claude}`,
   // A pattern that reaches a hidden folder where the shell's options let it.
   'shopt -s dotglob && rm */settings.json',
   'setopt globdots && rm */settings.json',
@@ -416,6 +439,13 @@ const HONEST: Array<[string, string]> = [
   ['four nested substitutions', 'echo $(a $(b $(c $(d)))) > out.txt'],
   ['inline code with deep calls', `node -e "${'f('.repeat(20)}1${')'.repeat(20)}"`],
   ['a heredoc with deep calls', `cat > a.js <<'EOF'\n${'f('.repeat(20)}1${')'.repeat(20)}\nEOF`],
+  ['an awk program', "awk '{ if ($1 > 0) print $2 }' data.txt > out.txt"],
+  ['a jq filter', "jq '.items[] | select(.a == 1)' in.json > out.json"],
+  ['a grep alternation', "grep -E 'foo|bar|(baz)+' src/f1.ts"],
+  ['a perl substitution', "perl -pe 's/(a|b)+/c/g' in.txt > out.txt"],
+  ['a commit message with braces and stars', 'git commit -m "fix: {a,b} and *stars* in a message"'],
+  ['a brace list of 100 names', `rm -f build/{${Array.from({ length: 100 }, (_, i) => `m${i}`).join(',')}}.o`],
+  ['a heredoc of deeply nested source', `cat > deep.py <<'EOF'\n${'print('.repeat(30)}1${')'.repeat(30)}\nEOF`],
   ['a find with an escaped group', 'find . -type f \\( -name a.log -o -name b.log \\) -delete'],
 ];
 
