@@ -290,11 +290,27 @@ test('claude-hook-hardening: shell spellings', async () => {
   let calls = 0;
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => (calls++ === 0 ? now : now + 60_000));
   try {
-    expect(checkCommand('rm src/*.ts', { root }), 'past the deadline').toMatch(/cannot judge this command within its time/);
+    expect(checkCommand('rm src/*.ts', { root }), 'past the deadline').toMatch(/too large or too complex to check/);
   } finally {
     clock.mockRestore();
   }
   expect(checkCommand('rm src/*.ts', { root }), 'the same command in time').toBeNull();
+  // A generated family of shapes whose work could grow faster than the command, at 1, 4, 16 and 64 KB: each either
+  // finishes under the step limit or is refused, read from the step counter.
+  const family: Array<[string, (kb: number) => string]> = [
+    ['nested alternatives', (kb) => `rm ${'{a,'.repeat(kb * 100)}b${'}'.repeat(kb * 100)}`],
+    ['a long alternation in a group', (kb) => `rm .claude/@(${'x|'.repeat(kb * 500)}y).json`],
+    ['many wildcards', (kb) => `rm src/${'*?'.repeat(kb * 500)}x`],
+    ['a long list of paths', (kb) => `rm ${'src/f.ts '.repeat(kb * 110)}`],
+    ['many folders with alternatives', (kb) => `rm ${'a/'.repeat(kb * 500)}*${alternatives}`],
+  ];
+  for (const [name, make] of family) {
+    for (const kb of [1, 4, 16, 64]) {
+      const answer = checkCommand(make(kb), { root });
+      const steps = lastCheckSteps();
+      expect(answer === null ? steps < CHECK_STEPS : /Refused/.test(answer), `${name} at ${kb} KB: ${steps} steps`).toBe(true);
+    }
+  }
   // End to end through the built hook: the answer comes well inside the hook's 10 s timeout, and it is a refusal.
   const startedHook = Date.now();
   const hook = spawnSync('node', [join(REPO, 'bin', 'ivk.js'), 'hook', 'claude-code', 'pre-tool-use'], {
@@ -344,8 +360,28 @@ const ORDINARY = [
   "sed -i -e '/^*/d' -e 's/^#//' src/x.ts",
 ];
 
-test('claude-hook-hardening: ordinary commands', () => {
+test('claude-hook-hardening: ordinary commands', async () => {
   const root = installed();
+  // Honest long commands pass, well inside the step budget: the sizes the review timed.
+  const { checkCommand, lastCheckSteps, CHECK_STEPS } = await import('../../src/hooks/rules.js');
+  write(root, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`src/f${i}.ts`, ''])));
+  const files = (n: number) => Array.from({ length: n }, (_, i) => `src/f${i}.ts`).join(' ');
+  const honest: Array<[string, string]> = [
+    ['a long heredoc', `cat > notes.md <<'EOF'\n${'a*b?c[d] {x,y} '.repeat(3400)}\nEOF`],
+    ['a long commit message', `git commit -m "${'word {a,b} *x '.repeat(3200)}"`],
+    ['many files removed', `rm ${files(2500)}`],
+    ['many test files', `npx vitest run ${files(1500)}`],
+    ['many in-place scripts', `sed -i ${Array.from({ length: 1200 }, (_, i) => `-e 's/a${i}*/b/'`).join(' ')} src/f1.ts`],
+    ['patterns and files mixed', `rm src/*.ts src/f?.ts src/{a,b}.ts ${files(2000)}`],
+    ['interactive staging', 'git add -p'],
+    ['a sort by key', 'sort -k2 -o out.txt in.txt'],
+    ['an archive unpacked', 'tar -xzf release.tgz'],
+    ['a script made executable', 'chmod +x scripts/build.sh'],
+  ];
+  for (const [name, command] of honest) {
+    expect(checkCommand(command, { root }), name).toBeNull();
+    expect(lastCheckSteps(), `${name}: steps`).toBeLessThan(CHECK_STEPS / 4);
+  }
   for (const command of ORDINARY) expect(check({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root), command).toBeNull();
 });
 

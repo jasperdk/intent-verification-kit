@@ -341,8 +341,8 @@ function spend(steps: number): void {
 }
 
 const OVERRUN_REFUSAL =
-  "Refused: Intent Verification Kit's hook cannot judge this command within its time, so it cannot tell whether it " +
-  `removes or changes a hook file. Split it into shorter commands. ${STOP}`;
+  "Refused: the command is too large or too complex to check: Intent Verification Kit's hook cannot tell in time whether " +
+  `it removes or changes a hook file. Split it into shorter commands. ${STOP}`;
 
 /**
  * The paths a pattern word reaches in a folder, as the shell expands it there (hidden names
@@ -469,6 +469,7 @@ const FIND_ACTIONS = ['-delete', '-exec', '-execdir', '-ok', '-okdir'];
  */
 function findReaches(args: string[], elsewhere: boolean): boolean {
   if (!args.some((a) => FIND_ACTIONS.includes(a))) return false;
+  spend(args.length * 32);
   const first = args.findIndex((a) => a.startsWith('-') || a === '(' || a === '!');
   const starts = (first === -1 ? args : args.slice(0, first)).filter((a) => a !== '');
   if (starts.length === 0) starts.push('.');
@@ -701,13 +702,17 @@ function checkCommandIn(command: string, opts: RuleOptions, depth: number): stri
   const widened = widenGroups(command);
   if (widened !== command) {
     const wideElsewhere = opts.elsewhere === true || mayWorkElsewhere(widened);
+    spend(widened.length);
     for (const words of simpleCommands(widened)) {
+      spend(words.length);
       const wide = checkHookCommand(words, wideElsewhere, opts.root);
       if (wide !== null) return wide;
     }
   }
   const elsewhere = opts.elsewhere === true || mayWorkElsewhere(command);
+  spend(command.length);
   for (const words of simpleCommands(command)) {
+    spend(words.length);
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     if (depth < 3) {
