@@ -69,7 +69,7 @@ None yet.
 - [red-reasons](intents/red-reasons/intent.md): The `red-before-green` capability makes a new item's checks be seen failing before the code exists, and counts any check that ended `failed` as red.
 - [replay](intents/replay/intent.md): Since `red-before-green`, a new item counts as seen red when a red run in `verify.yaml` records its checks failing.
 - [review-check](intents/review-check/intent.md): The rule that a pull request merges only once the latest review verdict on it says approved at its head commit is written down, but nothing checks it.
-- [risk-policy](intents/risk-policy/intent.md): A change's risk class decides two things: which intent sections `validate` requires, and whether a person is asked to accept the result.
+- [risk-policy](intents/risk-policy/intent.md): A change's risk class decides which intent sections `validate` requires and whether a person accepts the result; both are settings.
 - [risk-zones](intents/risk-zones/intent.md): The risk class of a change is chosen when the change is started, and nothing checks it against what the change then touches.
 - [scenario-classes](intents/scenario-classes/intent.md): A spec holds scenarios and constraint checks, and `openintend verify` treats them all alike: each has a command, and the command has to exit `0`.
 - [spec-serves](intents/spec-serves/intent.md): A criterion of a spec names the outcomes and constraints it serves on its `Serves:` line, separated by commas.
@@ -84,6 +84,7 @@ None yet.
 
 - [A Codex config the reader cannot read counts as off](decisions/a-codex-config-the-reader-cannot-read-counts-as-off.md) (project): the reader tokenizes the TOML forms Codex accepts for keys, headers, strings and inline tables, and reads anything else as off, also a valid text that leaves hooks on.
 - [Coverage candidates are the paths git tracks](decisions/coverage-candidates-are-the-paths-git-tracks.md) (project): when the guard command passes git's tracked paths, the coverage rule judges only those; a direct call walks the folders.
+- [Gates read the policy from the default branch](decisions/gates-read-the-policy-from-the-default-branch.md) (project): the `intent` and `acceptance` rules a gate follows are read from `origin/HEAD`'s `ivk/config.yaml`, or from the project folders the guard names; the checkout's config only when neither exists.
 - [The Codex entry finds the project itself and fails closed](decisions/the-codex-entry-finds-the-project-itself-and-fails-closed.md) (project): each Codex entry walks up from the folder Codex runs it in to the nearest folder that holds `ivk/` and `.codex/hooks.json`, hands it to the hook in `IVK_PROJECT_DIR`, and runs the launcher (or the…
 - [The guard asks GitHub with gh](decisions/the-guard-asks-github-with-gh.md) (project): the guard command asks the GitHub API through the `gh` program, synchronously, and only when the label is on and the base branch names owners; `guard()` stays pure.
 - [The project README is derived, never a source](decisions/the-project-readme-is-derived-never-a-source.md) (project): `ivk/README.md` is rendered only from canonical files, and no command takes anything from it but its format line.
