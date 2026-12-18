@@ -10,8 +10,10 @@ change whose only difference is in `approvals:`, `reviews:` or acceptances, or
 `ivk/ledger.jsonl` with lines only appended; `draft` when every changed path is one of those
 or a `change.yaml`, `design.md`, `tasks.md`, `issues.yaml`, `progress.md` or a file under
 `intents/`, `specs/` or `contexts/` of a folder `ivk/changes/<id>/` other than the archive;
-and `code` otherwise. A push to `main` SHALL be decided the same way against its first
-parent.
+and `code` otherwise. It SHALL also be `code` when it removes any file of a change whose
+`change.yaml` on the base branch holds an approval, or alters that change's `intents/`,
+`contexts/` or `change.yaml` other than by added `approvals:`, `reviews:` or acceptance
+entries. A push to `main` SHALL be decided the same way against its first parent.
 
 #### Scenario: An approval is an owner record
 - GIVEN a pull request whose only change is an added approval in one open change's `change.yaml`
@@ -30,6 +32,18 @@ parent.
 - WHEN the class is decided
 - THEN each is code, named by that path
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "everything else is code"`
+
+#### Scenario: Editing an approved change's intent is code
+- GIVEN a change with an approval on the base branch, and a pull request whose only change is an edit of a file under that change's `intents/`
+- WHEN the class is decided
+- THEN it is code, named by that file, because the edit can close the gate that keeps its capabilities' failing checks pending
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "editing an approved change's intent is code"`
+
+#### Scenario: Removing a file of an approved change is code
+- GIVEN a change with an approval on the base branch, and a pull request that removes its folder, or only a spec delta under its `specs/`
+- WHEN the class is decided
+- THEN it is code
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "removing a file of an approved change is code"`
 
 #### Scenario: A rewritten ledger line is code
 - GIVEN a pull request that changes a line of the ledger that is on the base branch
