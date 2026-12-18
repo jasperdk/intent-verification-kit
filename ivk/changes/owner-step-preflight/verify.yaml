@@ -3442,3 +3442,284 @@ runs:
         exit_code: 0
         duration_ms: 1014
         tests: 1
+  - n: 5
+    kind: red
+    commit: c2b98e408eaf9baadda009fbad6c8bf312aba897
+    clean: true
+    at: 2026-12-18T07:12:45.904Z
+    by: verify
+    intent: 24c90ddd7707305e7a880442a6990fd09605de141911df0946b6b0b86742f7ee
+    spec: c690cad7d3c5b08e45ca7ccfca84a6b4c1f1b47148984e1cb18e1138198f4b45
+    checks: 20
+    passed: 19
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: outside a
+          git repository only the files are named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1213
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          without a remote or with --no-pr nothing is checked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1048
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          without a git identity no owner step asks or records"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1878
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          without a terminal the check does not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1433
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          a name without an email is not an identity"'
+        status: passed
+        exit_code: 0
+        duration_ms: 997
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          without gh or its login the step stops before it asks"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1235
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          every missing thing is named at once"'
+        status: passed
+        exit_code: 0
+        duration_ms: 982
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          approve --all asks nothing when it cannot publish"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1025
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          a refused push takes the record back"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1799
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          a failed fetch takes the record back"'
+        status: passed
+        exit_code: 0
+        duration_ms: 990
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          after the push the record is said to be only here"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          a record changed before the take-back is named, not denied"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1353
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          the documentation covers a sole code owner"'
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote or with
+          --no-pr"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1845
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1552
+        tests: 2
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1290
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          publish.via github checks before asking"'
+        status: passed
+        exit_code: 0
+        duration_ms: 997
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/commands/publish-preflight.test.ts -t "preflight:
+          publish.via none and command check nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1226
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Without git or a remote the commands are printed
+        name: Not a git repository
+        class: baseline
+        hash: ccf26c98dc202bf79139778bd8818ca2a9c1768808dbc028734d8bb3ad73e8b1
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Without git or a remote the commands are printed
+        name: No remote, or --no-pr
+        class: baseline
+        hash: 34390a45386aa37fcb0a7d6f20ec4766660d2c91f01e3b67686d2777064bee56
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Without git or a remote the commands are printed
+        name: The local route needs no identity
+        class: baseline
+        hash: 9b1cc4f99f1d2a793b997d0a5e7ea7b90a5e852b4c37bf8433475bdf39bc0522
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: No git identity
+        class: new
+        hash: 63dc46f25daf82596b48f9f52c41f976c1fdf7a7a78b31a1fc7654a65ac29d38
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: Without a terminal nothing is checked
+        class: baseline
+        hash: a9ef55b169816639098634bf834eb48c23e9fa10ff403a30db1897978ef155c8
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: Half an identity
+        class: new
+        hash: a5bbbdb1edb6de926bb8341e5ec22aa576c5f5bc6bdc8dc9923a1cdd90a3b149
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: No gh, or gh not logged in
+        class: new
+        hash: 10d8babd5c07e6c1d8dfe7557c4eeb907d4ab27a18f7b3680d672c1ea53b8749
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: Everything missing at once
+        class: new
+        hash: e4cced68b56dbbf7e31b0cec1da337290d1f004522d23ad488b93993247efd59
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A step that cannot publish stops before it asks
+        name: Approve all
+        class: new
+        hash: 0ba6db7b3d0ec20b0428da08d5e3a007d10574ccdf7608629b3195bf4629e984
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A publish that fails before the push takes the record back
+        name: The push is refused
+        class: new
+        hash: acc3ed3a2a9b13dead711fd94611a24379fdbabcc28068ef299af11df360b40d
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A publish that fails before the push takes the record back
+        name: The fetch fails
+        class: new
+        hash: d5087f7d3b7fd28cd7819e5b83c7326d40735eb27b58e08cea3e11712cc5916b
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A publish that fails before the push takes the record back
+        name: After the push
+        class: new
+        hash: a5ec8f04116cadc9b86ae3a5efe78c4c5aea60baa854b59e0e5f5319919e0535
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A take-back that cannot put a file back says the decision is still
+          there
+        name: The record changed before the take-back
+        class: new
+        hash: 2ada79757ce86d710fe436cc477b6c44b646e9454481c862fb53e49f127dfdd4
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The documentation covers a sole code owner
+        name: The page says it
+        class: new
+        hash: 82d4d95f9070a5667222eb725e8a1217178ca09274f79691a3ef175e794074d6
+        red: false
+      - capability: ivk
+        kind: constraint
+        criterion: null
+        name: Plain files only
+        class: baseline
+        hash: 998c81207077a1da7d13d5437268623efedb6d05d4607c27b307ada66f90856b
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: A project without the setting is unchanged
+        name: The github route and its fallbacks
+        class: baseline
+        hash: cf804bb4d2d8380430b809d83bdc303eed04baa158b9e0dbc79f3114d9259db2
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: A project without the setting is unchanged
+        name: Without gh
+        class: new
+        hash: 5b9c473e92faa6f9f86ce4288d509b5b020c326a21053b866ab07c0659f6cb66
+        red: false
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: Only the github route checks git and gh before asking
+        name: github named
+        class: new
+        hash: 2db102cc136803f833c768572fa9a1cb861c507cb0acd82a14dae200a3158f11
+        red: false
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: Only the github route checks git and gh before asking
+        name: none and command check nothing
+        class: baseline
+        hash: edaea62390bee3b4362817adb57ab29798b5ea60788ccd943f64218a934beb8b
+        red: true
