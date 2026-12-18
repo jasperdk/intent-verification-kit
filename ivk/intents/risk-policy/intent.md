@@ -2,20 +2,24 @@
 
 ## Intent
 
-A change's risk class decides two things: which intent sections `validate` requires, and whether a person is asked to accept the result. Both are fixed in the code today. A team cannot require a "Security" section at `high`, cannot stop asking for an acceptance it never needs, and cannot ask for one at `standard` where it would want one.
+A change's risk class decides which intent sections `validate` requires and whether a person accepts the result; both are settings. The intent approval is not: every change waits for a person before anything is built. The owner asked: "human gates should be configurable so ivk can support a lights off software factory".
 
-This capability makes those two rules settings in `openintend/config.yaml`, per risk class. A project that sets nothing gets exactly today's rules. Success is that a team can fit the checks and the human step to its own risk, and that an agent cannot quietly lower the policy it is held to.
+Success is that a project can hand each person step to its policy, per risk class, so a change goes from request to archive with nobody present; that the record never claims a person acted; that checks decide as before; and that no agent or pull request can switch its own gates off.
 
 ## Domain Context
 
 - **Risk class:** `low`, `standard` or `high`, set in a change's `change.yaml`.
-- **Risk policy:** the `risk:` map in `config.yaml`. For each class it can name the required sections and the acceptance rule. A class or a field it leaves out keeps today's rule.
+- **Risk policy:** the `risk:` map in `config.yaml`. For each class it can name the required sections, the acceptance rule and the intent rule. A class or a field it leaves out keeps today's rule.
 - **Required section:** an intent section that must be present and not empty at a class. Today: `Intent` at `low`; `Intent` and `Domain Context` at `standard`; all six sections at `high`.
 - **Outcome rule:** the number of items an intent needs at a class, apart from its sections. Today: at least one outcome or constraint at `low`, and at least one outcome at `standard` and `high`.
 - **Built-in section:** one of `Intent`, `Domain Context`, `Outcomes`, `Constraints`, `Out of Scope` and `Ethical Considerations`.
 - **Project section:** a section named in the risk policy that is not a built-in section, such as `Security`.
 - **Acceptance rule:** when a person is asked to accept a verified change before it is archived: `never`, `when-unchecked` or `always`. Today: `when-unchecked` at `high` (a row is unchecked, or the last acceptance answered `fix`), `never` at `low` and `standard`.
-- **Weaker policy:** a policy under which some class no longer requires a section it required before, or has an acceptance rule lower than before (`always` is above `when-unchecked`, which is above `never`).
+- **Intent rule:** who opens the `intent` gate at a class: `person` (today, by `ivk approve`) or `policy`.
+- **Person step:** a step that waits for a person today: the intent approval and the acceptance. The verdict waits for nobody and is not one.
+- **Policy-opened gate:** a gate the default rules leave to a person, opened instead because the policy on the default branch says none is needed.
+- **Lights-off project:** one whose policy hands every person step at every class to the policy.
+- **Weaker policy:** a policy under which some class no longer requires a section it required before, has a lower acceptance rule (`always` > `when-unchecked` > `never`), or an intent rule of `policy` where it had `person`.
 
 ## Outcomes
 
@@ -32,10 +36,37 @@ A project section is read from an intent like the built-in sections, required at
 `validate` reports a `risk:` value it cannot use as an error with its line: a class that is not one of the three, an acceptance rule that is not one of the three, or a section list that is not a list of names. *My call:* `risk` joins the keys that `strict-config` defines; whichever of the two changes is built second makes them agree.
 
 ### Outcome: A weaker policy needs the owner
-The guard reports a finding when a pull request makes the risk policy weaker, including by removing the `risk:` map, unless the pull request carries the owner's `owner-step` label. A stronger policy is not a finding. *My call:* the guard compares the policy in effect on the base and on the head, not the text, so rewriting the map without weakening it is not a finding.
+The guard reports a finding when a pull request makes the risk policy weaker, including by removing the `risk:` map, unless it carries the owner's `owner-step` label. *My call:* the hook also refuses an edit that weakens it. A stronger policy is not a finding. The guard compares the policy in effect, not the text.
 
 ### Outcome: The README documents the policy
 `README.md` describes the `risk:` map with its fields, defaults and an example, the new `validate` errors and the guard finding.
+
+### Outcome: The person steps are listed
+The README and `docs/` list every person step, the setting that hands it to the policy, and the steps no setting hands over.
+
+### Outcome: The intent approval is a setting per class
+`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk`, the stored risk of every capability it touches and any zone raise. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
+
+### Outcome: Lights off is possible
+In a lights-off project a change goes from `ivk new` to `ivk archive` with no command answered by a person.
+
+### Outcome: The record says a policy opened it
+A policy-opened gate is recorded in `change.yaml` and in the archive's ledger line as opened by the policy, with the key, its value and the commit of the default branch it was read from. *My call:* `verify` writes it under its own key, never under `approvals:` or `reviews:`, so no entry there lacks a person.
+
+### Outcome: The setting counts from the default branch
+Gates follow the risk policy on the default branch, and the guard judges a policy record against the base branch's policy, so a pull request's own config edit opens none of its gates.
+
+### Outcome: Open changes follow a new setting
+After a setting merges, a stronger rule closes the policy-opened gates of open changes, which then wait for a person; a weaker one opens gates still waiting. A person's records stay valid either way.
+
+### Outcome: What passed without a person stays visible
+`status` names open changes whose gates a policy opened. `ledger` marks such archives and counts them, and `ledger --evidence` gives their verdict figures apart, so they can be audited or given a verdict later.
+
+### Outcome: Nobody to hand to, still blocked
+When the loop contract says to block, the agent blocks, whatever the policy; `status` shows the change blocked until a person acts.
+
+### Outcome: An intent without a person
+At `policy`, the agent writes the intent from the request, quotes it, and marks each element it added as *My call*.
 
 ## Constraints
 
@@ -57,10 +88,22 @@ No option, environment variable or file an agent can set waives the weaker-polic
 ### Constraint: No new runtime dependency
 The runtime dependencies stay `commander` and `yaml`.
 
+### Constraint: Checks never switch off
+No setting skips `validate`, the red run, `verify`, the replay or the guard, or opens a gate a failing check keeps closed.
+
+### Constraint: Some steps are always a person's
+Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class. *My call:* how `gate` sees that a change weakens the policy or the zones is left to the design.
+
+### Constraint: The default is today
+Without an intent rule every command, record and guard result is as before; the one exception is the hook refusing an edit that weakens the policy. This repository keeps `person` at every class.
+
+### Constraint: A policy is never a person
+No record names a person, `human` or a name for a policy-opened gate.
+
 ## Out of Scope
 
-`force_high` and risk zones, built by `risk-zones` (#266). Saying in `status` and `approve` which rule raised a change's risk, which belongs with the zones because only the guard sees the diff. Custom steps or gates. A fourth risk class. Items (`### <Kind>:`) in a project section. Inherited intents. A hook rule for `config.yaml`: as for the zones, the guard is the check that binds. Changes without `flow: 2`.
+`force_high` and risk zones (`risk-zones`). Saying in `status` and `approve` which rule raised a change's risk, which belongs with the zones because only the guard sees the diff. Inherited intents. Custom steps or gates beyond the two person steps. A fourth risk class. Items in a project section. Changes without `flow: 2`. Choosing, claiming or dispatching work, merging pull requests, or a second agent inside the product: the factory around ivk does that. How a person is asked (`intent-elicitation`). *My call:* an eval: the ledger split measures the effect on real changes.
 
 ## Ethical Considerations
 
-The people affected are owners, who decide how much attention a change gets, and agents and contributors held to the policy. The harm this reduces is a one-size policy that either asks a person about changes that do not need it or misses a section a team's domain needs, such as security or privacy. The harm to avoid is an agent that lowers its own bar: that is why weakening the policy is a finding only the owner's label waives. A setting that asks for an acceptance at every class brings back the uniform review that risk classes exist to remove, so the README should say to raise the bar only where a mistake is costly.
+The people affected are owners, who decide how much attention a change gets, and anyone relying on archived work. The harm is work nobody looked at being taken as approved. Three things limit it: checks still decide; the record never claims a person; and the owner alone, on the default branch, can hand a step over. Agents cannot lower their own bar. A lights-off archive is judged only by its checks, so the documentation says to switch off `high` last and give policy-opened changes a verdict.
