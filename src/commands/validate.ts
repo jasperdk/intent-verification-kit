@@ -41,7 +41,7 @@ import { addedWords } from '../summary.js';
 import { policyRecordsProblem } from '../change/policy.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
 import { README_PATH, readmeState } from '../readme/render.js';
-import { ownersIn } from '../owners.js';
+import { ownersIn, ownersWithoutValue } from '../owners.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -179,11 +179,24 @@ export function intentRuleReports(root: string): FileReport[] {
   return found.length === 0 ? [] : [{ path: 'ivk/config.yaml', risk: null, issues: found }];
 }
 
-/** `owners` (owner-identities): an error for each value that is not a GitHub login. A config that does not read is reported elsewhere. */
+/**
+ * `owners` (owner-identities): an error for each value that is not a GitHub login, and a
+ * warning for a key with no value, which names no one as an absent key does. A config
+ * that does not read is reported elsewhere.
+ */
 function ownersReport(root: string): Issue[] {
   const owners = ownersIn(root);
   if (owners.set === null) return [];
-  return owners.issues.map((message): Issue => ({ level: 'error', code: 'owners-invalid', message }));
+  const invalid = owners.issues.map((message): Issue => ({ level: 'error', code: 'owners-invalid', message }));
+  if (!ownersWithoutValue(readConfig(root))) return invalid;
+  return [
+    ...invalid,
+    {
+      level: 'warning',
+      code: 'owners-no-value',
+      message: 'owners has no value, so it names no one: the guard counts the label owner-step without asking GitHub who made the owner step',
+    },
+  ];
 }
 
 /**

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { agentNext, ownerNext } from '../hints.js';
-import { loginKey, ownersIn } from '../owners.js';
+import { configAbsent, loginKey, ownersIn } from '../owners.js';
 import { CONFIG_PATH } from '../project.js';
 
 /**
@@ -44,7 +44,7 @@ function namesKey(root: string): string {
     config = parse(readFileSync(join(root, CONFIG_PATH), 'utf8'));
   } catch (cause) {
     // No config.yaml at all names no one; one that does not read is not known.
-    return (cause as NodeJS.ErrnoException)?.code === 'ENOENT' ? 'none' : 'a config.yaml that does not read';
+    return configAbsent(root) ? 'none' : 'a config.yaml that does not read';
   }
   const value = config !== null && typeof config === 'object' ? (config as Record<string, unknown>).owners : undefined;
   if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) return 'none';

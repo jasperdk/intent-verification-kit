@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { asText, CONFIG_PATH, readYaml } from './project.js';
 
@@ -38,10 +38,26 @@ export function ownersOf(config: Record<string, unknown>): { set: boolean; names
   return { set: value.length > 0, names, issues };
 }
 
+/**
+ * Whether `root` has no `ivk/config.yaml` at all. A link that points nowhere is there and
+ * does not read, so it is not a project without one: it is not known.
+ */
+export function configAbsent(root: string): boolean {
+  try {
+    lstatSync(join(root, CONFIG_PATH));
+    return false;
+  } catch (cause) {
+    return (cause as NodeJS.ErrnoException)?.code === 'ENOENT';
+  }
+}
+
+/** Whether `owners` is a key with no value (`owners:` or `owners: ~`): read as no setting, which `validate` warns about. */
+export const ownersWithoutValue = (config: Record<string, unknown>): boolean => 'owners' in config && config.owners === null;
+
 /** The owners of the project at `root`. A config that does not read is not known, and says why. */
 export function ownersIn(root: string): Owners {
   // A project without config.yaml names no one, as one without the key.
-  if (!existsSync(join(root, CONFIG_PATH))) return { set: false, names: [], issues: [] };
+  if (configAbsent(root)) return { set: false, names: [], issues: [] };
   try {
     return ownersOf(readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml'));
   } catch (cause) {

@@ -1,6 +1,6 @@
 // owner-identities: the guard counts the label owner-step only from a named owner. Every
 // repository is temporary and GitHub is a stand-in: nothing reaches a hosting service.
-import { chmodSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -91,6 +91,21 @@ test('owner-identities: reading the names', async () => {
   const { exitCode, issues } = configIssues(project({}, config(['alice', 'Bob-2'])));
   expect(exitCode).toBe(0);
   expect(issues.filter((i) => i.message.includes('owners'))).toEqual([]);
+});
+
+test('owner-identities: a key with no value is a warning', async () => {
+  const { ownersOf } = await import('../src/owners.js');
+  // Read as no setting, as an absent key: the guard does not check who made an owner step.
+  expect(ownersOf({ owners: null })).toEqual({ set: false, names: [], issues: [] });
+  for (const line of ['owners:\n', 'owners: ~\n']) {
+    const { exitCode, issues } = configIssues(project({}, `version: 1\ndefault_risk: standard\n${line}`));
+    expect(exitCode, line).toBe(0);
+    const issue = issues.find((i) => i.code === 'owners-no-value');
+    expect(issue?.level, line).toBe('warning');
+    expect(issue?.message).toContain('names no one');
+  }
+  // An empty list is a deliberate "no one" and stays silent, as the spec's reading says.
+  expect(configIssues(project({}, config([]))).issues.filter((i) => i.message.includes('owners'))).toEqual([]);
 });
 
 test.each([
@@ -375,6 +390,30 @@ test('owner-identities: names that do not read fail', () => {
     expect(judged.out).toContain(NOT_COUNTED);
     expect(judged.out).toMatch(/error: .*approvals changed/);
   }
+
+  // A config.yaml that is there but does not read (a link that points nowhere) is not a project without one.
+  const linked = repository(flow2Files(ID), config(), {
+    hooks: false,
+    prepare: (at) => {
+      rmSync(join(at, CONFIG));
+      symlinkSync('nowhere.yaml', join(at, CONFIG));
+    },
+  });
+  rmSync(join(linked, CONFIG));
+  writeFileSync(join(linked, CONFIG), config());
+  approveIntentAs(linked, ID);
+  commit(linked, 'approve');
+  const dangling = labelled(linked, facts());
+  expect(dangling.exitCode, dangling.out).toBe(1);
+  expect(dangling.out).toContain('could not read the names');
+  expect(dangling.out).toMatch(/error: .*approvals changed/);
+  // validate does not take that folder for a project, so it does not pass either.
+  const unread = project({}, config());
+  rmSync(join(unread, CONFIG));
+  symlinkSync('nowhere.yaml', join(unread, CONFIG));
+  const checked = validate({ cwd: unread, json: true });
+  expect(checked.exitCode, checked.stdout + checked.stderr).toBe(2);
+  expect(checked.stderr).toContain('ivk/config.yaml');
 });
 
 // --- The guard workflow gains read access only

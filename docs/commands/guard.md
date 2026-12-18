@@ -366,12 +366,14 @@ guard workflow hands it: the issue events of the pull request (who added the lab
 repository's activity for its branch (who pushed). Who opened it and the commit judged come
 from the event of the workflow run. When any of that cannot be had (no run event, GitHub
 refusing or not answering, no record of the label, a pull request from another repository,
-no recorded push of the commit judged), or the names on the base branch do not read, the
+no recorded push of the commit judged), or the names on the base branch do not read (also a
+`config.yaml` that is there but cannot be read, such as a link that points nowhere), the
 label does not count either
 (`the label "owner-step" does not count: the guard could not find out who opened the pull request, added the label and pushed to it (…). …`).
 `ivk hooks install` writes the workflow with the read access this needs where the project
 names owners (see [CI](../ci.md)).
 
-Without `owners` on the base branch, or with an empty list, nothing changes: GitHub is not
-asked and the label counts as before. This helps only where agents work under a GitHub
+Without `owners` on the base branch, or with an empty list or a key with no value, nothing
+changes: GitHub is not asked and the label counts as before. `validate` warns about a key with no
+value (`owners-no-value`), which more likely means a list was forgotten. This helps only where agents work under a GitHub
 identity of their own: under the owner's account, GitHub cannot tell them apart.
