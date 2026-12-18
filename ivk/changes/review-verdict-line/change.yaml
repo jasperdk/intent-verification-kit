@@ -7,4 +7,4 @@ red: required
 implementer: "agent:claude"
 created: "2026-12-16"
 corrects: [ "review-check" ]
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-18T17:13:03.564Z, digest: 971e685ad77a714aed3eb052558020f38302c4c0e356151c2c829d948edd6fbd, base: c7bb2b53e3a822a049c94410592bd3e7f9c3c0acd1b4f5b9675e95c25e0a4a25, bound: { 'review-check: Outcome "A verdict anywhere in the first line counts"': null, "review-check: Outcome \"The verdict's commit is read as before\"": null, 'review-check: Outcome "Changes requested never passes"': null, 'review-check: Outcome "The documented form follows the check"': null, 'review-check: Constraint "Nothing else changes"': null }, bound_ids: {} } ]
