@@ -73,8 +73,10 @@ nothing. Otherwise it:
    `ivk/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
    deltas, not the merged text), with `before.yaml` beside it: the canonical
    `intent.md`, `spec.md` and `capability.yaml` of each capability as they were before
-   (`null` for a file that was not there), and `verify.yaml` as it was before
-   `published:` was set, for `--undo`;
+   (`null` for a file that was not there), every path the archive wrote or removed
+   with what it held before (`paths:`: the canonical files, `items.yaml`, context files
+   and decision records), and `verify.yaml` as it was before `published:` was set, for
+   `--undo`;
 3. appends one `v` 3 archive line to `ivk/ledger.jsonl`, with that run as `run`
    and who made it as `run_by`, `removed`: how many criteria, scenarios and
    constraint checks of the canonical specs the change removed (a removal is shown,
@@ -184,8 +186,8 @@ context of each capability on the ledger line. It refuses a `place:` to a contex
 the project nor the change has, of a capability that is neither canonical nor in the
 change, a capability that lives in two places, and a context file of the change that
 [`validate`](validate.md) reports an error on (a folder name that is not a context name, or
-a file without its purpose, language or paths), naming the file. `before.yaml` then also keeps every
-path the archive wrote or removed (`paths:`), so that `--undo` puts each back. See
+a file without its purpose, language or paths), naming the file. The moved files and the
+context files are among the paths `before.yaml` keeps (`paths:`), so that `--undo` puts each back. See
 [contexts](../contexts.md).
 
 A change whose `design.md` holds [decisions](../decisions.md) publishes each as its own record,
@@ -297,8 +299,8 @@ is`). With `--json` the line is the key `readme`.
 
 `ivk archive <change> --undo` takes back an archive that is not on the
 default branch yet, so a pull request that archived can still take a review fix, or
-start over when it cannot [follow the default branch](#following-the-default-branch-after-an-archive). It puts back every canonical file from `before.yaml`
-(removing those that were not there), moves the archive folder back to
+start over when it cannot [follow the default branch](#following-the-default-branch-after-an-archive). It puts back every path from `before.yaml`
+(removing those that were not there, such as an `items.yaml` the archive created), moves the archive folder back to
 `ivk/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
 `published:` (a run `archive` made itself stays), and removes the change's ledger
 line. The canonical files and the ledger are then as they were before the archive.
