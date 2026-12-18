@@ -3,17 +3,16 @@
 ## ADDED Criteria
 
 ### Criterion: The changed paths decide the class
-Serves: A pull request that changes no code skips the suite
+Serves: A pull request that changes no code skips the suite, Doubt runs everything
 The class of a pull request SHALL be decided from the paths it changes against its merge
-base. It SHALL be `owner record` when every changed path is a `change.yaml` of an open
-change whose only difference is in `approvals:`, `reviews:` or acceptances, or
-`ivk/ledger.jsonl` with lines only appended; `draft` when every changed path is one of those
-or a `change.yaml`, `design.md`, `tasks.md`, `issues.yaml`, `progress.md` or a file under
-`intents/`, `specs/` or `contexts/` of a folder `ivk/changes/<id>/` other than the archive;
-and `code` otherwise. It SHALL also be `code` when it removes any file of a change whose
-`change.yaml` on the base branch holds an approval, or alters that change's `intents/`,
-`contexts/` or `change.yaml` other than by added `approvals:`, `reviews:` or acceptance
-entries. A push to `main` SHALL be decided the same way against its first parent.
+base. It SHALL be `owner record` when its only differences are added entries under
+`approvals:`, `reviews:` or acceptances of a `change.yaml` of an open change, and lines
+appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed path is in a folder
+`ivk/changes/<id>/` outside the archive whose `change.yaml` holds no approval on the base
+branch and none at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`,
+`fidelity.md` or `loop.yaml`. It SHALL be `code` otherwise. A push to `main` SHALL be
+decided against the commit `main` pointed at before the push, and SHALL be `code` when that
+commit is missing, all zeros, or not an ancestor of the pushed commit.
 
 #### Scenario: An approval is an owner record
 - GIVEN a pull request whose only change is an added approval in one open change's `change.yaml`
@@ -27,23 +26,23 @@ entries. A push to `main` SHALL be decided the same way against its first parent
 - THEN it is a draft
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a draft"`
 
+#### Scenario: Any edit of an approved change is code
+- GIVEN a change with an approval on the base branch, and pull requests that each only edit a file under its `intents/`, edit its spec delta, remove its spec delta, or remove its folder
+- WHEN the class is decided
+- THEN each is code, named by that path, because an approved change can keep its capabilities' failing checks pending
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of an approved change is code"`
+
+#### Scenario: An approval together with an edit is code
+- GIVEN a pull request that adds an approval to a change and edits that change's spec delta
+- WHEN the class is decided
+- THEN it is code
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an approval together with an edit is code"`
+
 #### Scenario: Everything else is code
-- GIVEN pull requests that each change one of: a workflow, a script, `package.json`, `package-lock.json`, a file under `src/`, `tests/`, `adapters/`, `schemas/` or `docs/`, the README, a canonical intent, the archive, `ivk/config.yaml`, `ivk/README.md`, or a change's `queued.yaml`, `verify.yaml`, `fidelity.md` or `loop.yaml`
+- GIVEN pull requests that each change one of: a workflow, a script, `package.json`, `package-lock.json`, a file under `src/`, `tests/`, `adapters/`, `schemas/` or `docs/`, the README, a canonical intent, a decision, a rule set, the archive, `ivk/config.yaml`, `ivk/README.md`, or a change's `queued.yaml`, `verify.yaml`, `fidelity.md` or `loop.yaml`
 - WHEN the class is decided
 - THEN each is code, named by that path
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "everything else is code"`
-
-#### Scenario: Editing an approved change's intent is code
-- GIVEN a change with an approval on the base branch, and a pull request whose only change is an edit of a file under that change's `intents/`
-- WHEN the class is decided
-- THEN it is code, named by that file, because the edit can close the gate that keeps its capabilities' failing checks pending
-- CHECK: `npx vitest run tests/ci-scope.test.ts -t "editing an approved change's intent is code"`
-
-#### Scenario: Removing a file of an approved change is code
-- GIVEN a change with an approval on the base branch, and a pull request that removes its folder, or only a spec delta under its `specs/`
-- WHEN the class is decided
-- THEN it is code
-- CHECK: `npx vitest run tests/ci-scope.test.ts -t "removing a file of an approved change is code"`
 
 #### Scenario: A rewritten ledger line is code
 - GIVEN a pull request that changes a line of the ledger that is on the base branch
@@ -51,11 +50,17 @@ entries. A push to `main` SHALL be decided the same way against its first parent
 - THEN it is code
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is code"`
 
-#### Scenario: A push to main
-- GIVEN a merge commit on `main` whose first parent differs from it only by an approval
+#### Scenario: A push to main is decided against main before the push
+- GIVEN a push to `main` of two commits, a change under `src/` and then an added approval
 - WHEN the class is decided for that push
-- THEN it is an owner record
-- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a push to main is decided against its first parent"`
+- THEN it is code, named by the file under `src/`; and a push of one merge commit that only adds an approval is an owner record
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a push to main is decided against main before the push"`
+
+#### Scenario: An unknown commit before the push is code
+- GIVEN pushes whose commit before the push is all zeros, is not in the checkout, or is not an ancestor of the pushed commit
+- WHEN the class is decided
+- THEN each is code, and the notice says the paths could not be read
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the push is code"`
 
 ### Criterion: A skipped run still checks what reads ivk/
 Serves: A pull request that changes no code skips the suite
@@ -165,3 +170,12 @@ ran `verify` in three rounds for 8 min 6 s, 6 min 10 s and 9 min 12 s (runs 5025
 ### Assumption: Replay and the review check stay as they are
 `replay` costs about 15 s and finds no red run in an owner record or a draft, which hold no
 `verify.yaml` or `loop.yaml`; `decide` reads no file. Neither changes.
+
+### Assumption: Only an approved change reaches a canonical result
+The canonical `verify` reads open change folders in two places only: a failing check is
+`pending` while an open change whose intent gate is open touches its capability or reverses
+its decision. An intent gate is open only with an approval, so a change approved on neither
+side changes no canonical answer, and an added approval can only turn a failing check
+pending, as a full run would. Decisions, rule sets, contexts and canonical files are outside
+the change folders and so are code. If a later change lets an unapproved change reach a
+canonical result, this rule must change with it.
