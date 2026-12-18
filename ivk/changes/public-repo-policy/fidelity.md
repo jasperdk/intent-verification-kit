@@ -1,6 +1,6 @@
 # Fidelity: public-repo-policy
 
-Verified: run 3 at 2026-12-17T06:43:29.227Z, 37 of 37 checks passed
+Verified: run 4 at 2026-12-18T06:17:34.809Z, 37 of 37 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -82,43 +82,43 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 1367 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 1724 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 1447 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 3533 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 2657 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 2042 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 1368 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 1473 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 1500 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 1289 ms | 1 |
-| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 1027 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 1559 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 1602 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 1515 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 1041 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 1107 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 1244 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 775 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 857 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 908 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 888 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 981 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 1022 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 1201 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 1188 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name the actions policy a public repository needs"` | passed | 0 | 2030 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "no guard workflow, no policy note"` | passed | 0 | 1147 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks page lists the actions policy"` | passed | 0 | 917 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 1427 ms | 1 |
-| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed | 0 | 19942 ms | 354 |
-| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 984 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1238 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1669 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 994 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1455 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 947 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 848 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 1117 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 1305 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 2298 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 760 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 824 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 889 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 1480 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 1199 ms | 1 |
+| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 798 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 1281 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 1405 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 1429 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 749 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 868 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 1003 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 726 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 749 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name the actions policy a public repository needs"` | passed | 0 | 976 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "no guard workflow, no policy note"` | passed | 0 | 898 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks page lists the actions policy"` | passed | 0 | 723 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 1079 ms | 1 |
+| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed | 0 | 59379 ms | 354 |
+| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 2137 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 2862 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 3702 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1984 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 2635 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 2187 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 2021 ms | 1 |
 
 ## Dropped checks
 
