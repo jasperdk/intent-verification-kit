@@ -414,6 +414,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   // Checked by the coverage-rule checks of `validate` (require-intent-invalid, intent-exempt-no-match).
   { path: 'require_intent', kind: 'read', default: 'false' },
   { path: 'intent_exempt', kind: 'read', default: 'none' },
+  // Checked by `ownersReport` in `validate` (owners-invalid); read by the CI guard (owner-identities).
+  { path: 'owners', kind: 'read', default: 'none' },
   // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
   { path: 'risk', kind: 'read', default: "today's rules" },
   ...EVENTS.map((event): ConfigKey => ({
