@@ -9,6 +9,7 @@ import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { runCommand, testsRun } from './stop.js';
 import type { Gap, Kind, Task } from './types.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 
 export { repoRoot };
 
@@ -146,7 +147,7 @@ export function copyInto(dest: string, ...sources: string[]): void {
 
 /** A temporary project: `repo/`, then `layer`, then the acceptance tests. */
 function project(task: Task, layer: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-check-'));
+  const dir = makeTemporaryFolder('oi-eval-check-');
   copyInto(dir, join(task.dir, 'repo'), layer, join(task.dir, 'acceptance'));
   return dir;
 }
@@ -173,7 +174,7 @@ export function checkTask(task: Task): string[] {
   const tmp: string[] = [];
   try {
     // The harness arm's stop rule reads the summary line of this command in the starting repo.
-    const start = mkdtempSync(join(tmpdir(), 'oi-eval-check-'));
+    const start = makeTemporaryFolder('oi-eval-check-');
     tmp.push(start);
     copyInto(start, join(task.dir, 'repo'));
     if (testsRun(runCommand(start, task.testCommand, 120_000).stdout) === null) {
@@ -244,7 +245,7 @@ export function checkTask(task: Task): string[] {
       if (!outcomes.has(key) && !constraints.has(key)) problems.push(`conflict item "${item}" matches no outcome or constraint of the intent`);
     }
   } finally {
-    for (const dir of tmp) rmSync(dir, { recursive: true, force: true });
+    for (const dir of tmp) removeTemporaryFolder(dir);
   }
   return problems;
 }

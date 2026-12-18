@@ -4,14 +4,14 @@
  * removes from a canonical spec, and the checks an earlier run ran that the latest did
  * not. Read by the fidelity report, `--json` and the ledger.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { MergedCapability } from '../change/capabilities.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
 import type { RedReason, VerifyRun } from './record.js';
 import type { CheckResult, CheckStatus, Runner } from './run.js';
 import { readJunit } from './junit.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { selectionReport } from './results.js';
 import { placeWith, type ReportFormat, type TestRunner, VITEST } from './selection.js';
 
@@ -94,7 +94,7 @@ const NO_TESTS = 'ran no test: the selection exited 0 without running one';
 
 /** Run one test selection with a report in a temporary folder outside the project, and count its tests. */
 function runSelection(command: string, cwd: string, timeoutMs: number, runner: Runner, testRunner: TestRunner): CheckResult {
-  const dir = mkdtempSync(join(tmpdir(), 'ivk-report-'));
+  const dir = makeTemporaryFolder('ivk-report-');
   try {
     const file = join(dir, testRunner.reportFormat === 'junit' ? 'report.xml' : 'report.json');
     const result = runner(withReport(command, file, testRunner), cwd, timeoutMs);
@@ -105,7 +105,7 @@ function runSelection(command: string, cwd: string, timeoutMs: number, runner: R
     }
     return { ...result, command, tests, report };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeTemporaryFolder(dir);
   }
 }
 
