@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-16"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-16T23:27:51.229Z, digest: 1d37a93f32c9c2620c08dd1fb281175cc099404a9b5985ffe3d477114fffa903, base: 4da665989153c17ccf9bf96348c4f9b095858f419e69b289e370df97cdaae631, bound: { 'approved-archive: Outcome "What the archive command refuses, the guard fails"': null, 'guard-coverage: Outcome "The ledger line matches the archive"': bbb646264e4ca014939b7eef49ea9de4ee1d67492a7b6e33af3f4b098adc0a0c, 'guard-coverage: Outcome "A queued archive is judged with the base ledger"': null }, bound_ids: { 'guard-coverage: Outcome "The ledger line matches the archive"': O4 } } ]
