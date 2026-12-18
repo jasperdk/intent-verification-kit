@@ -11,12 +11,14 @@ import { runBlock } from '../../src/commands/block.js';
 import { runLoop } from '../../src/commands/loop.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { guard } from '../../src/guard/guard.js';
+import { ARCHIVE_LINE_KEYS } from '../../src/ledger.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 import { changeWith, decision, design } from '../decisions/fixture.js';
 import { change as contextChange, contextFile, flat } from '../contexts/fixture.js';
 import { archiveOrQueue, correctsNothing, selectedChange, selectedDecision, verified } from './refused-archive.js';
+import * as carrying from '../carried-edits/setup.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -229,6 +231,91 @@ test('a fact taken out of a correction is named with both values', () => {
     expect(found, fact).toHaveLength(1);
     expect(found[0], fact).toContain(`${fact}: missing in the line, ${JSON.stringify(worked)} worked out`);
   }
+});
+
+/** A high-risk change whose gates the risk policy opened: its line holds `policy`. */
+function byPolicy(): { base: string; head: string } {
+  const policy = 'version: 1\ndefault_risk: low\nrisk:\n  high:\n    intent: policy\n    acceptance: never\n';
+  const head = project(flow2Files('ruled', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED, capability: 'c-ruled' }), policy);
+  expect(runVerify({ cwd: head, change: 'ruled', runner: passingRunner }).exitCode).toBe(0);
+  const base = copy(head);
+  archive(head, 'ruled');
+  return { base, head };
+}
+
+/** A change whose intent carried an edit of an archive on the base branch: its line holds `carried`. */
+function withCarried(): { base: string; head: string } {
+  const head = carrying.afterMainArchive();
+  carrying.writeH(head, carrying.H_LINE1, carrying.M_LINE2);
+  carrying.verify(head, 'h');
+  const base = copy(head);
+  if (carrying.archive(head, 'h').exitCode !== 0) {
+    decideAs(head, 'h', 'accept');
+    expect(carrying.archive(head, 'h').exitCode).toBe(0);
+  }
+  return { base, head };
+}
+
+// guard-line-facts, rule N: every key of an archive line this version knows is compared in
+// both directions. Each fixture's line is changed three ways: every fact taken out, every fact
+// given another value, and every fact the archive does not give added (in `content` too: a
+// capability and a file the archive does not publish). Together the fixtures hold every key.
+test('every fact a line can hold is compared both ways', () => {
+  const fixtures: Array<[string, () => { base: string; head: string }]> = [
+    ['an acceptance', accepted],
+    ['a correction with decisions, a move and a context', richCorrection],
+    ['a policy record', byPolicy],
+    ['a carried edit', withCarried],
+  ];
+  /** The line is found by these: changed, it is no line of the archive (other rules). */
+  const identity = ['type', 'id'];
+  const compared = ARCHIVE_LINE_KEYS.filter((key) => key !== 'prev' && !identity.includes(key));
+  const takenOut = new Set<string>();
+  const added = new Set<string>();
+  const names = (finding: string, key: string) => new RegExp(`(: |; )${key.replaceAll('.', '\\.')}[.:]`).test(finding);
+  for (const [what, make] of fixtures) {
+    const { base, head } = make();
+    const honest = guard({ base, head, allowOwnerStep: true });
+    expect(honest.violations, `${what}, honest:\n${honest.violations.join('\n')}`).toEqual([]);
+    const line = lastOf(head);
+    const held = compared.filter((key) => line[key] !== undefined);
+    const absent = compared.filter((key) => line[key] === undefined);
+    const capabilities = Object.keys(line.content as object);
+    expect(capabilities.length, what).toBeGreaterThan(0);
+    const cases: Array<[string, (l: Record<string, unknown>) => void, string[]]> = [
+      ['taken out', (l) => held.forEach((key) => delete l[key]), held],
+      ['altered', (l) => held.forEach((key) => (l[key] = { altered: true })), held],
+      [
+        'added',
+        (l) => {
+          for (const key of absent) l[key] = { added: true };
+          const content = l.content as Record<string, Record<string, unknown>>;
+          content['c-unpublished'] = { spec: 'e'.repeat(64) };
+          for (const capability of capabilities) content[capability].extra = 'e'.repeat(64);
+        },
+        [...absent, 'content.c-unpublished', ...capabilities.map((capability) => `content.${capability}.extra`)],
+      ],
+    ];
+    for (const [how, edit, keys] of cases) {
+      const changed = copy(head);
+      editLast(changed, edit);
+      const r = guard({ base, head: changed, allowOwnerStep: true });
+      const found = factFindings(r);
+      expect(found, `${what}, ${how}:\n${r.violations.join('\n')}`).toHaveLength(1);
+      for (const key of keys) expect(names(found[0], key), `${what}, ${how}: ${key} is not named in\n${found[0]}`).toBe(true);
+    }
+    for (const key of held) takenOut.add(key);
+    for (const key of absent) added.add(key);
+    // The keys that find the line: changed, the guard still fails.
+    for (const key of identity) {
+      const changed = copy(head);
+      editLast(changed, (l) => (l[key] = `${String(l[key])}-other`));
+      expect(guard({ base, head: changed, allowOwnerStep: true }).violations.length, `${what}: ${key}`).toBeGreaterThan(0);
+    }
+  }
+  // No key is left out: each was held by a line and taken out, and each a line may lack was added.
+  expect(compared.filter((key) => !takenOut.has(key))).toEqual([]);
+  expect(['carried', 'policy', 'contexts', 'moves', 'decisions'].filter((key) => !added.has(key))).toEqual([]);
 });
 
 test('a correction of an archive in the same pull request is worked out', () => {
