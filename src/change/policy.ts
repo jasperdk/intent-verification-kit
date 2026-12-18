@@ -187,6 +187,9 @@ export function policyNote(record: PolicyRecord): string {
 const RECORD_FIELDS = ['step', 'key', 'value', 'commit'];
 const RECORD_KEY = /^risk\.(low|standard|high)\.(intent|acceptance)$/;
 const RECORD_VALUES = ['policy', 'never', 'when-unchecked'];
+/** A full commit hash (SHA-1 or SHA-256), never one of zeros: the commit a policy record names. */
+export const COMMIT_HASH = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const isCommitHash = (text: string) => COMMIT_HASH.test(text) && !/^0+$/.test(text);
 
 /**
  * What is wrong with the `policy:` value of a change.yaml, or null when it is the shape verify
@@ -208,7 +211,7 @@ export function policyRecordsProblem(value: unknown): string | null {
     if (e.step !== 'intent' && e.step !== 'accept') return `${at} has a step other than intent or accept`;
     if (typeof e.key !== 'string' || !RECORD_KEY.test(e.key)) return `${at} has a key other than risk.<class>.intent or risk.<class>.acceptance`;
     if (typeof e.value !== 'string' || !RECORD_VALUES.includes(e.value)) return `${at} has a value other than ${RECORD_VALUES.join(', ')}`;
-    if (e.commit !== null && typeof e.commit !== 'string') return `${at} has a commit that is neither text nor null`;
+    if (e.commit !== null && (typeof e.commit !== 'string' || !isCommitHash(e.commit))) return `${at} has a commit that is neither a full commit hash nor null`;
   }
   return null;
 }

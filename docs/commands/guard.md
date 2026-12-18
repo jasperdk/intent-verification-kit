@@ -67,7 +67,10 @@ project exits `2`. The findings:
 - **S.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
   risk policy does not open: the guard asks the change's gates with the base's policy (and the
   tip's, the stricter winning) and compares step, key and value; a `policy:` that is not a
-  list of records with exactly `step`, `key`, `value` and `commit` is a finding too. Only `ivk verify` writes
+  list of records with exactly `step`, `key`, `value` and `commit` (a full commit hash or
+  `null`) is a finding too, and so is a commit that is not on the base branch. The records of
+  a change the pull request archives are judged the same way, against the `policy` fact of
+  the ledger line it adds. Only `ivk verify` writes
   `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a
   covering change's gate with the base's policy too, so a pull request's own `config.yaml`
   opens none of its gates (see [Person steps](../workflow.md#person-steps-and-a-lights-off-project));
