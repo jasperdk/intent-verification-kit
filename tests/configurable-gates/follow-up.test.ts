@@ -6,10 +6,12 @@ import { runArchive } from '../../src/commands/archive.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { runVerify } from '../../src/commands/verify.js';
+import { runGuard } from '../../src/commands/guard.js';
 import { guard } from '../../src/guard/guard.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { repo } from '../helpers/remote.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
 /**
@@ -102,4 +104,57 @@ test('configurable-gates follow-up: a policy record has one shape', () => {
   write(head, { 'ivk/changes/c1/change.yaml': `${changeText(base, 'c1')}policy:\n${RECORD}` });
   expect(guard({ base, head }).violations).toEqual([]);
   expect(runValidate({ cwd: head }).exitCode).toBe(0);
+});
+
+test("configurable-gates follow-up: a policy record's commit is the default branch's", () => {
+  // Only a full commit hash, or null where no default branch was read.
+  for (const commit of ['human', '"not a commit"', '""', 'deadbeef', `"${'0'.repeat(40)}"`]) {
+    const base = project(flow2Files('c1'), STANDARD_ONLY);
+    const head = copyOf(base);
+    write(head, { 'ivk/changes/c1/change.yaml': `${changeText(base, 'c1')}policy:\n${RECORD.replace('commit: null', `commit: ${commit}`)}` });
+    expect(guard({ base, head, allowOwnerStep: true }).violations.some((v) => v.startsWith('ivk/changes/c1/change.yaml: policy:')), commit).toBe(true);
+    expect(runValidate({ cwd: head }).stdout, commit).toContain('policy-record-invalid');
+  }
+
+  // Under git, the guard holds the commit to one of the base branch's.
+  const r = repo({ ...flow2Files('c1'), [CONFIG]: STANDARD_ONLY });
+  const onMain = r.git(r.clone, 'rev-parse', 'HEAD');
+  r.git(r.clone, 'switch', '--quiet', '-c', 'work');
+  const withCommit = (commit: string) =>
+    write(r.root, { 'ivk/changes/c1/change.yaml': `${changeText(r.root, 'c1').replace(/policy:[\s\S]*$/, '')}policy:\n${RECORD.replace('commit: null', `commit: ${commit}`)}` });
+  withCommit(onMain);
+  r.git(r.clone, 'commit', '-qam', 'record');
+  expect(runGuard({ cwd: r.root, base: 'origin/main', env: {} }).exitCode).toBe(0);
+  const onBranch = r.git(r.clone, 'rev-parse', 'HEAD');
+  withCommit(onBranch);
+  r.git(r.clone, 'commit', '-qam', 'record again');
+  const branch = runGuard({ cwd: r.root, base: 'origin/main', env: {} });
+  expect(branch.exitCode).toBe(1);
+  expect(branch.stdout).toContain('ivk/changes/c1/change.yaml: policy:');
+});
+
+test('configurable-gates follow-up: a change archived in the pull request has its policy records judged', () => {
+  const base = project(flow2Files('c1'), STANDARD_ONLY);
+  const archivedWith = (edit: ((text: string) => string) | null) => {
+    const head = copyOf(base);
+    expect(runVerify({ cwd: head, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
+    if (edit !== null) write(head, { 'ivk/changes/c1/change.yaml': edit(changeText(head, 'c1')) });
+    expect(runArchive({ cwd: head, change: 'c1', now: NOW, runner: passingRunner }).exitCode).toBe(0);
+    return head;
+  };
+  const policyFindings = (head: string, allowOwnerStep = false) =>
+    guard({ base, head, allowOwnerStep }).violations.filter((v) => /^ivk\/changes\/archive\/[^/]+-c1\/change\.yaml: policy:/.test(v));
+  // What verify wrote passes.
+  expect(policyFindings(archivedWith(null))).toEqual([]);
+  const forged: Array<(text: string) => string> = [
+    (text) => text.replace(/policy:[\s\S]*$/, 'policy:\n  step: intent\n'),
+    (text) => `${text.trimEnd()}\n    by: human\n`,
+    (text) => text.replace('key: risk.standard.intent', 'key: risk.high.intent'),
+    (text) => `${text.trimEnd()}\n${RECORD.replace('intent\n', 'accept\n').replace('risk.standard.intent', 'risk.standard.acceptance').replace('value: policy', 'value: never')}`,
+  ];
+  for (const edit of forged) {
+    const head = archivedWith(edit);
+    expect(policyFindings(head).length, edit.toString()).toBeGreaterThan(0);
+    expect(policyFindings(head, true).length, edit.toString()).toBeGreaterThan(0);
+  }
 });
