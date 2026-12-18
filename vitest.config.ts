@@ -21,7 +21,9 @@ const git = {
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    globalSetup: ['tests/helpers/build.ts'],
+    // temp-root first: every temporary folder of the run, also of the processes tests
+    // start, is made in one folder that is removed when the run ends (tests/helpers/temp-root.ts).
+    globalSetup: ['tests/helpers/temp-root.ts', 'tests/helpers/build.ts'],
     env: git,
     // Most tests start processes: on a busy machine they take longer than the default 5 s.
     // A test that hangs still fails, only later.

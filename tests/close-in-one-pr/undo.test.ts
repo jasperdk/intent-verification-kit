@@ -44,7 +44,7 @@ function published(withHead = true): string {
   // A current project README (project-readme): archive rewrites it, and undo puts it back as it was.
   withCurrentReadme(root);
   commitAll(root, 'two approved changes');
-  const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'openintend-origin-'))), 'origin.git');
+  const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-origin-'))), 'origin.git');
   git(root, 'clone', '-q', '--bare', root, bare);
   git(root, 'remote', 'add', 'origin', bare);
   git(root, 'fetch', '-q', 'origin');

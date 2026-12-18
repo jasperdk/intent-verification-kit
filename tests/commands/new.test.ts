@@ -437,7 +437,7 @@ describe('the built binary', () => {
   }, 30_000);
 
   test('outside a project exits 2', () => {
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-none-')));
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-none-')));
     mkdirSync(join(dir, 'sub'));
     const r = cli(join(dir, 'sub'), ['new', 'x']);
     expect(r.exitCode).toBe(2);

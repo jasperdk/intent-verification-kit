@@ -14,7 +14,7 @@ import {
 } from '../src/project.js';
 
 function project(config: string): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-config-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-config-')));
   mkdirSync(join(root, 'ivk'), { recursive: true });
   writeFileSync(join(root, 'ivk', 'config.yaml'), config);
   return root;

@@ -16,6 +16,16 @@ seed and prints it; a failure gives the command that replays it, which sets
 `node tests/invariants/support/budget.mjs` runs them once and exits `1` when the run
 fails or takes longer than 120 seconds.
 
+Every test run keeps its temporary folders in one folder, `ivk-test-run-<random>` in the
+system's temporary folder, which the vitest global setup
+[`tests/helpers/temp-root.ts`](../tests/helpers/temp-root.ts) makes and removes when the
+run ends, also when a test fails or the run is interrupted. It points `TMPDIR`, `TMP` and
+`TEMP` at that folder, so a test that makes a folder with `mkdtemp(tmpdir())`, and the
+CLI, git and the scripts a test starts, need not remove what they make. A test that
+starts a process with an environment of its own passes `temporaryFolder()` from that file
+along. A run that is killed leaves its folder; the next run removes it once it is six
+hours old and its process has ended. Nothing else in the temporary folder is touched.
+
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `hooks install` writes (see [Hooks](hooks.md)), run through
 `scripts/claude-hook.mjs`, a thin wrapper over `ivk hook claude-code`. The

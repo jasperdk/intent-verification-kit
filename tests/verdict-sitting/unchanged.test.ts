@@ -29,7 +29,7 @@ test('the hook refuses a sitting to an agent', () => {
 
 test('the guard reports each verdict line of a sitting', () => {
   const head = project(archivedFiles([['a', 30], ['b', 20]]));
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true });
   appendFileSync(join(head, 'ivk/ledger.jsonl'), `${verdictLine('a')}${verdictLine('b', 'partly')}`);
   const plain = guard({ base, head });

@@ -21,7 +21,7 @@ function linked(more: string, links: Record<string, string>): string {
 }
 
 function baseOf(head: string): string {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   cpSync(head, base, { recursive: true, verbatimSymlinks: true });
   return base;
 }
@@ -47,7 +47,7 @@ test.each<[string, string, Record<string, string>, string]>([
 });
 
 test('a link that leads to what is not in the project is compared by where it points', () => {
-  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-outside-')));
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-outside-')));
   write(outside, { 'real.sh': 'echo a\n' });
   const head = linked(ZONE, {
     'tools/outside.sh': join(outside, 'real.sh'),

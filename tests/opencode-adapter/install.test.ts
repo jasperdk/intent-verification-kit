@@ -124,7 +124,7 @@ describe('install and status', () => {
 test('the guard reports a weakened opencode plugin', () => {
   const head = fresh();
   expect(cli(head, ['hooks', 'install']).exitCode).toBe(0);
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   keep(base);
   cpSync(head, base, { recursive: true });
   expect(guard({ base, head }).violations).toEqual([]);
@@ -143,7 +143,7 @@ test('the guard reports a weakened opencode plugin', () => {
 test('the guard reports a subfolder config or plugin that turns the plugin off', () => {
   const head = fresh();
   expect(cli(head, ['hooks', 'install']).exitCode).toBe(0);
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
   keep(base);
   cpSync(head, base, { recursive: true });
   expect(guard({ base, head }).violations).toEqual([]);

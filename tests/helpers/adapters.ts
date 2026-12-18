@@ -55,7 +55,7 @@ export function adapterSource(name: string, opts: FakeAdapter | string = {}): st
 
 /** The CLI of a copy of the package whose `adapters/` holds only these (name to module source). */
 export function packageWith(adapters: Record<string, string>, temp?: string[]) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-package-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-package-')));
   temp?.push(dir);
   for (const path of ['bin', 'dist', 'package.json']) cpSync(join(REPO, path), join(dir, path), { recursive: true });
   symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'dir');
