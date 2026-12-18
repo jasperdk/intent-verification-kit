@@ -69,6 +69,11 @@ function unselected(change: Change): string[] {
   return changeCommands(change).filter((command) => placeWith(command, runners).placement.kind !== 'selection');
 }
 
+/** What `archive --queue` refuses beyond `archive`: a check the archive job could not answer. */
+function unselectedRefusals(change: Change): string[] {
+  return unselected(change).map((command) => `${command}: is no test selection; the archive job answers only test selections, from the test reports, and runs no command`);
+}
+
 /** The `accept:` refusal of a change when its reason is one that may only wait for the owner, without asking the runs. */
 function waitingReason(change: Change, checked: Checked): string | null {
   if (checked.risk === null) return null;
@@ -109,6 +114,10 @@ interface Checked {
   fingerprint: string;
   /** What archive writes and removes (`plan.ts`); null while a refusal stands. */
   plan: PublishPlan | null;
+  /** The refusals that are gates (`intent`, `accept`): the guard asks them on its own (guard-line-facts). */
+  gates: string[];
+  /** The refusals only the agent's machine can judge: its archive folder, the date, a replay of its working tree. */
+  machine: string[];
 }
 
 /**
@@ -118,6 +127,8 @@ interface Checked {
 function check(change: Change, now: Date): Checked {
   const { root, id } = change;
   const refusals: string[] = [];
+  const gateRefusals: string[] = [];
+  const machine: string[] = [];
   const capabilities = touchedCapabilities(change);
   if (capabilities.length === 0 && (change.riskStatements ?? []).length === 0) refusals.push('the change touches no capability');
   for (const issue of riskStatementIssues(root, change.riskStatementsValue)) {
@@ -179,23 +190,30 @@ function check(change: Change, now: Date): Checked {
   const risk = riskUnreadable.length === 0 ? effectiveRisk(change) : known === 'high' ? 'high' : null;
 
   // 2. The destination.
-  refusals.push(...destinationRefusals(root, id, now));
+  const destination = destinationRefusals(root, id, now);
+  refusals.push(...destination);
+  machine.push(...destination);
 
   // 3. The gates, at the risk from 1a.
   const hashes = changeHashes(change);
   const gates = flowGates(change, hashes, readRuns(change.dir), risk ?? known);
-  if (!gates.intent.open) refusals.push(`intent: ${gates.intent.reason}`);
+  if (!gates.intent.open) gateRefusals.push(`intent: ${gates.intent.reason}`);
   if (risk === null) {
     for (const capability of riskUnreadable) {
-      refusals.push(`accept not checked: the risk stored for ${capability} cannot be read`);
+      gateRefusals.push(`accept not checked: the risk stored for ${capability} cannot be read`);
     }
   } else if (!gates.accept.open) {
-    refusals.push(`accept: ${gates.accept.reason}`);
+    gateRefusals.push(`accept: ${gates.accept.reason}`);
   }
+  refusals.push(...gateRefusals);
 
   // A replay of these files, when the project asks for one.
   const owed = replayOwed(change, hashes);
-  if (owed !== null) refusals.push(`${owed}: run "ivk verify ${id} --replay" (verify.replay_required in ivk/config.yaml)`);
+  if (owed !== null) {
+    const refusal = `${owed}: run "ivk verify ${id} --replay" (verify.replay_required in ivk/config.yaml)`;
+    refusals.push(refusal);
+    machine.push(refusal);
+  }
 
   // 4. Performers.
   if (!isPerformer(change.implementer)) {
@@ -239,7 +257,7 @@ function check(change: Change, now: Date): Checked {
       ]),
     )
     .digest('hex');
-  return { refusals, merged, intents, stored, archived, risk, performers, hashes, fingerprint, plan };
+  return { refusals, merged, intents, stored, archived, risk, performers, hashes, fingerprint, plan, gates: gateRefusals, machine };
 }
 
 /**
@@ -258,7 +276,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   // --queue: a missing acceptance may be all that is left; whether it only waits is asked after the run.
   const deferred = mode.queue ? waitingReason(change, before) : null;
   const refusals = before.refusals.filter((r) => r !== deferred);
-  if (mode.queue) refusals.push(...unselected(change).map((command) => `${command}: is no test selection; the archive job answers only test selections, from the test reports, and runs no command`));
+  if (mode.queue) refusals.push(...unselectedRefusals(change));
   if (refusals.length > 0) return { refusals, capabilities, ...(onlyWaiting(change, before, refusals) ? { waiting: true } : {}) };
 
   const reusable = fresh ? undefined : reusableRun(change, before.hashes);
@@ -429,9 +447,22 @@ function carriedFacts(change: Change): { carried?: CarriedFrom[] } {
 export function factsOnBench(change: Change, date: string, published: number | null): { facts: ArchiveEvent3 } | { reason: string } {
   const after = check(change, new Date(`${date}T12:00:00.000Z`));
   if (after.risk === null) return { reason: 'the risk of a capability it touches cannot be read' };
+  // Without a plan the archive's facts are not all known: none is compared (guard-line-facts).
+  if (after.plan === null) return { reason: `ivk archive would refuse it: ${after.refusals.join('; ')}` };
   const run = readRuns(change.dir).find((r) => r.n === published);
   if (run === undefined) return { reason: 'its verify.yaml names no run it was published on' };
   return { facts: lineFacts(change, after, run, new Date(`${date}T12:00:00.000Z`)).event };
+}
+
+/**
+ * What `archive` (or `archive --queue`) would refuse of a change on the bench, for the guard's
+ * rule K: every refusal but the gates, which the guard asks on its own, and those only the
+ * agent's machine can judge. No check is run (guard-line-facts).
+ */
+export function benchRefusals(change: Change, date: string, queued = false): string[] {
+  const checked = check(change, new Date(`${date}T12:00:00.000Z`));
+  const left = new Set([...checked.gates, ...checked.machine]);
+  return [...checked.refusals.filter((r) => !left.has(r)), ...(queued ? unselectedRefusals(change) : [])];
 }
 
 /** The content hashes of each capability's canonical files as they stand now. */

@@ -1,0 +1,946 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 15ef58f411357ec2d6e56885393e1f0cdc2a4582
+    clean: true
+    at: 2026-12-18T07:52:00.071Z
+    by: verify
+    intent: d5a9735691253fab8a2239a76e1a09224497408a88e9dd34313d5ee0a20fd365
+    spec: 05a2855519b94d24da1e563349249db6e63d686faf44500ef5367e256194fabb
+    checks: 10
+    passed: 6
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a refusal of
+          archive that is no gate is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 4389
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "refusals of the
+          agent's machine are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 4100
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a queued change
+          that waits for the acceptance passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3426
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-line-facts"
+        status: failed
+        exit_code: 1
+        duration_ms: 2306
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+          named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 7321
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of
+          a correction is named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 6084
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction of an
+          archive in the same pull request is worked out"
+        status: failed
+        exit_code: 1
+        duration_ms: 3608
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot
+          be worked out is a finding either way"
+        status: failed
+        exit_code: 1
+        duration_ms: 3712
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a missing base
+          ledger is empty and an unreadable one is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 3691
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a queued correction
+          is judged with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 3877
+        tests: 1
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archive the archive command refuses is a finding
+        name: A refusal that is no gate
+        class: new
+        hash: 7dc196b161e8f2e265ceb3a3838b9fde254c4c2bc724d9da4dee2ce1f1e40534
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archive the archive command refuses is a finding
+        name: What only the agent's machine knows
+        class: baseline
+        hash: 0160a5cdbf81df0609c67f73bccbbce88f3f87004b823cfb2f04acf9468a8bc8
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archive the archive command refuses is a finding
+        name: A queued change that waits for the acceptance
+        class: baseline
+        hash: 9da14d156541534ac550d8602d2414b12923c080006e1ef2eee542968e15a9ea
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archive the archive command refuses is a finding
+        name: The guard page
+        class: new
+        hash: d7666fb9f80c395f0c869cb716d915424f337a5c222373547396a6f9bbb82705
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: An archive's ledger line is worked out again
+        name: One fact altered at a time
+        class: baseline
+        hash: eecf96f5f737414dbb5ccf544374333a8113e2c6d2c1847cf959d17a5a160ca4
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: An archive's ledger line is worked out again
+        name: A correction of an archive in the same pull request
+        class: new
+        hash: 2d21c1037347d226600ff5151f19175f7b2f9805df4a8997097495f7ea660e32
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: An archive's ledger line is worked out again
+        name: Facts that cannot be worked out
+        class: new
+        hash: acb35a119177f9b0805df06713d8ffcf63b124304eeeaa21f826b1fb9e2c1f67
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: An archive's ledger line is worked out again
+        name: The base ledger
+        class: baseline
+        hash: 74314f13b78f0eba7e2fc8f86551aacc81d33e5c872a7b9c72d59217f9765f73
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A queued archive is judged with the base ledger
+        name: A queued correction
+        class: baseline
+        hash: 4139307c28904f683cffe19aa222355875aa2861478e8afbf332d2661b189fa5
+        red: true
+  - n: 2
+    at: 2026-12-18T07:59:15.127Z
+    by: verify
+    intent: d5a9735691253fab8a2239a76e1a09224497408a88e9dd34313d5ee0a20fd365
+    spec: 05a2855519b94d24da1e563349249db6e63d686faf44500ef5367e256194fabb
+    state: 8b205c08d76cb7fe12b22466dcd4c25934b09b79db5edd74f9f6096f16083edb
+    decisions: b1f44f96227a2d394240c3b28fbb349f2415e0f67d5d2fd5f465e0c16a7278c8
+    checks: 66
+    passed: 66
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 5527
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 3578
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 3026
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 3968
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 4379
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 6668
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 5997
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 7547
+        tests: 4
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 4484
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 3950
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 4564
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 3723
+        tests: 10
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 2686
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 4033
+        tests: 3
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a refusal of
+          archive that is no gate is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 7468
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "refusals of the
+          agent's machine are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 5109
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a queued change
+          that waits for the acceptance passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3875
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-line-facts"
+        status: passed
+        exit_code: 0
+        duration_ms: 2292
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 12929
+        tests: 8
+      - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+          pull request asks for a fork's files"
+        status: passed
+        exit_code: 0
+        duration_ms: 2714
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+          workflow is the one install writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3432
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+          branch of the project is judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 5860
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+          out of date and updated in place"
+        status: passed
+        exit_code: 0
+        duration_ms: 2535
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+          fetches, and gives the pull request nothing to run with"
+        status: passed
+        exit_code: 0
+        duration_ms: 2878
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+          own guard, CLI and workflow is judged by the base build"
+        status: passed
+        exit_code: 0
+        duration_ms: 3894
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+          change that is deleted is a finding the label covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 2500
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+          went stale still makes the deletion visible"
+        status: passed
+        exit_code: 0
+        duration_ms: 2975
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+          another name is reported as dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 3029
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+          change can be deleted, and an archived one is not dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 3805
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+          beside each protected place"
+        status: passed
+        exit_code: 0
+        duration_ms: 2754
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+          another Unicode form"
+        status: passed
+        exit_code: 0
+        duration_ms: 2851
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+          protected by its pattern"
+        status: passed
+        exit_code: 0
+        duration_ms: 4330
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+          protected path"
+        status: passed
+        exit_code: 0
+        duration_ms: 3869
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+          named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 9647
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of
+          a correction is named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 7993
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+          worked out in their order"
+        status: passed
+        exit_code: 0
+        duration_ms: 5872
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+          agent's machine and unknown keys are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 3817
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+          archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 19103
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction with
+          decisions is worked out with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 3565
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction of an
+          archive in the same pull request is worked out"
+        status: passed
+        exit_code: 0
+        duration_ms: 4337
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot
+          be worked out is a finding either way"
+        status: passed
+        exit_code: 0
+        duration_ms: 3718
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a missing base
+          ledger is empty and an unreadable one is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2417
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+          gone or altered in the archive fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 3087
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+          grew, or never was, passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2790
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          through a package address is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1248
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+          owner-only command after it is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1118
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+          the runner's word hide nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1241
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+          is read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1240
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+          is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1196
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1059
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          after a renamed program is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1101
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the
+          package is an address"
+        status: passed
+        exit_code: 0
+        duration_ms: 1240
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "no filter of the machine
+          runs on the pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 2317
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+          the command"
+        status: passed
+        exit_code: 0
+        duration_ms: 1182
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+          like a runner's word"
+        status: passed
+        exit_code: 0
+        duration_ms: 1162
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+          stays refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1108
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a queued correction
+          is judged with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 2204
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts
+          tests/guard/archived-approvals.test.ts tests/lasting-decisions
+        status: passed
+        exit_code: 0
+        duration_ms: 62308
+        tests: 117
+      - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+          tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+          tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+          tests/guard/linked-files.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6289
+        tests: 309
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1500
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1852
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1276
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1796
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1231
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2608
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 960
+        tests: 1
+  - n: 3
+    at: 2026-12-18T08:33:00.989Z
+    by: verify
+    intent: d5a9735691253fab8a2239a76e1a09224497408a88e9dd34313d5ee0a20fd365
+    spec: 05a2855519b94d24da1e563349249db6e63d686faf44500ef5367e256194fabb
+    state: 16b7ad4aa8228b36af54db963b364e8616744800471ab2c03eac388f47efe20e
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 67
+    passed: 67
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1625
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 1030
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 857
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1027
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 1125
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 1465
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 1049
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1713
+        tests: 4
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 978
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 1249
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 842
+        tests: 10
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1368
+        tests: 3
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a refusal of
+          archive that is no gate is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2621
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "refusals of the
+          agent's machine are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1253
+        tests: 1
+      - command: npx vitest run tests/guard/archive-refusals.test.ts -t "a queued change
+          that waits for the acceptance passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1146
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-line-facts"
+        status: passed
+        exit_code: 0
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 6348
+        tests: 8
+      - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+          pull request asks for a fork's files"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+          workflow is the one install writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+          branch of the project is judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1920
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+          out of date and updated in place"
+        status: passed
+        exit_code: 0
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+          fetches, and gives the pull request nothing to run with"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+          own guard, CLI and workflow is judged by the base build"
+        status: passed
+        exit_code: 0
+        duration_ms: 1209
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+          change that is deleted is a finding the label covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+          went stale still makes the deletion visible"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+          another name is reported as dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 842
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+          change can be deleted, and an archived one is not dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 1041
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+          beside each protected place"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+          another Unicode form"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+          protected by its pattern"
+        status: passed
+        exit_code: 0
+        duration_ms: 890
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+          protected path"
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+          named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 2642
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of
+          a correction is named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 2066
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+          worked out in their order"
+        status: passed
+        exit_code: 0
+        duration_ms: 1591
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+          agent's machine and unknown keys are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1056
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+          archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 7759
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction with
+          decisions is worked out with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 1250
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction of an
+          archive in the same pull request is worked out"
+        status: passed
+        exit_code: 0
+        duration_ms: 1680
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot
+          be worked out is a finding either way"
+        status: passed
+        exit_code: 0
+        duration_ms: 1616
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a missing base
+          ledger is empty and an unreadable one is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 1388
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+          gone or altered in the archive fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1745
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+          grew, or never was, passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1589
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          through a package address is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+          owner-only command after it is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+          the runner's word hide nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+          is read"
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+          is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          after a renamed program is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the
+          package is an address"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "no filter of the machine
+          runs on the pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1356
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+          the command"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+          like a runner's word"
+        status: passed
+        exit_code: 0
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+          stays refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a queued correction
+          is judged with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 1282
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts
+          tests/guard/archived-approvals.test.ts tests/lasting-decisions
+        status: passed
+        exit_code: 0
+        duration_ms: 41761
+        tests: 117
+      - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+          tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+          tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+          tests/guard/linked-files.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5015
+        tests: 309
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1048
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1468
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1132
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 957
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1301
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2138
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 781
+        tests: 1

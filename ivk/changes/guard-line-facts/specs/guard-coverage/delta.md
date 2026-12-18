@@ -10,7 +10,9 @@ For every change a pull request archives, the guard SHALL work out the facts of 
 - GIVEN an approved change that was archived, and an approved change with decisions, moves and contexts that corrects an archived change
 - WHEN its risk, its implementer, a count, its acceptance, what it corrects, its date or a content hash is altered in the new line, or a fact is taken out, its decisions, moves or contexts included
 - THEN the guard fails each time and names the fact, the value in the line and the value it worked out
+- BASELINE: a fact taken out of a correction's line is found since `guard-base-ledger`, when the corrected change is on the base branch; the second check keeps it so
 - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is named with both values"`
+- CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of a correction is named with both values"`
 
 #### Scenario: Several archives in one pull request
 - GIVEN two changes to one capability, archived one after the other, and the same with a count altered in the second line
@@ -54,6 +56,7 @@ For every change a pull request archives, the guard SHALL work out the facts of 
 - GIVEN an archive on a base branch without a ledger, and an archive on a base branch whose ledger has a line that cannot be read
 - WHEN the guard judges them
 - THEN the first passes when its line holds what its archive gives, and the second fails and says the base ledger cannot be read
+- BASELINE: the guard behaves so since `guard-base-ledger`; the check keeps it so
 - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "a missing base ledger is empty and an unreadable one is a finding"`
 
 ## ADDED Criteria
@@ -66,4 +69,5 @@ When a pull request adds or changes a change's `queued.yaml`, the guard SHALL ju
 - GIVEN an approved change that corrects a change archived on the base branch and records decisions, queued as `archive --queue` queues it
 - WHEN the guard judges the pull request
 - THEN it reports nothing
+- BASELINE: passes today, as the queued bench works out no line and asks no refusal beyond the gates; the check keeps it passing once it does
 - CHECK: `npx vitest run tests/guard/archive-line.test.ts -t "a queued correction is judged with the base ledger"`
