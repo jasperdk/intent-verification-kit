@@ -66,3 +66,16 @@ test('guard-gaps: the pages of the guard, the hook, the hooks and CI say what is
   expect(ci).toMatch(/fork/);
   expect(ci).toMatch(/never run/);
 });
+
+// guard-line-facts: rule K names archive's refusals beyond the gates and those left out; rule N
+// compares the facts both ways and says when they cannot be worked out.
+test('guard-line-facts: the guard page says what rules K and N judge', () => {
+  const guard = words('docs/commands/guard.md');
+  expect(guard).toMatch(/\*\*K\.\*\*[^*]*`ivk archive` would refuse/);
+  expect(guard).toMatch(/left out[^.]*running the checks[^.]*working tree[^.]*date/);
+  expect(guard).toMatch(/\*\*N\.\*\*[^*]*in both directions/);
+  expect(guard).toMatch(/\*\*N\.\*\*[^*]*cannot be worked out/);
+  expect(guard).toMatch(/earlier in the same pull request/);
+  expect(guard).toMatch(/A queued archive[^#]*ledger/);
+  expect(guard).toMatch(/an acceptance the archive job waits for/);
+});
