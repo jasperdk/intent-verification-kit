@@ -114,7 +114,7 @@ A delta SHALL add, modify and remove items of an intent or a spec and replace a 
 
 ### Criterion: One approval covers the intent
 Serves: One approval covers the intent, The approval is tied to the canonical intent, The spec is never approved
-The `intent` gate SHALL be open only while a person's approval matches `change.yaml` and every file under the change's `intents/`, and the canonical items the change names are as they were. Nobody SHALL be asked to approve a spec, a design or a task list.
+The `intent` gate SHALL be open only while a person's approval, or where `risk-policy` hands the step over the policy, matches `change.yaml` and every file under the change's `intents/`, and the canonical items the change names are as they were. Nobody SHALL be asked to approve a spec, a design or a task list.
 
 #### Scenario: The spec is edited after approval
 - GIVEN an approved change
@@ -157,6 +157,12 @@ The `intent` gate SHALL be open only while a person's approval matches `change.y
 - THEN it exits `2` and writes nothing
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "flow 2: approve x"`
 - BASELINE: the commands have worked this way since `intent-first`
+
+#### Scenario: The policy opens it
+- GIVEN a project whose risk policy hands the intent step over at the change's class
+- WHEN nobody approved the change
+- THEN the intent gate is open by the policy, and stays closed at a class the policy leaves to a person
+- CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the intent rule per class"`
 
 ### Criterion: The owner's commands need a person
 Serves: Approval is a person's act in every new command, The approval prompt says what follows, No person's act without a terminal

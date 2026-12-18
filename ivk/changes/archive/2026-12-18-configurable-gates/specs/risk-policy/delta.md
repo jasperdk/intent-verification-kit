@@ -82,12 +82,12 @@ After the default branch's rule moves, a policy-opened gate SHALL close under a 
 
 ### Criterion: Policy-opened changes are shown
 Serves: What passed without a person stays visible
-`status` SHALL name open changes with a policy-opened gate; `ledger` SHALL mark and count archives with one, and `ledger --evidence` SHALL give their verdict figures apart from those a person opened.
+`status` SHALL name open changes with a policy-opened gate; `ledger` SHALL mark and count archives with one and give their verdict figures apart from those a person opened, in a section shown only when there is such an archive.
 
 #### Scenario: Status and ledger
 - GIVEN one change archived through a policy and one through a person
-- WHEN `status`, `ledger` and `ledger --evidence` run
-- THEN the first is marked and counted apart in each
+- WHEN `status` and `ledger` run
+- THEN the open change a policy opened is named by `status`, and `ledger` marks the first archive, counts it and gives its verdict figures in their own section
 - CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: policy changes are shown"`
 
 ### Criterion: The agent still blocks and marks its calls

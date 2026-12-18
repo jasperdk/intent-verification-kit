@@ -30,7 +30,8 @@ export function environment(base: string, withGh = true): NodeJS.ProcessEnv {
         'case "$1 $2" in',
         '  "auth status") exit "${GH_AUTH_EXIT:-0}" ;;',
         '  "pr list") if [ -f "$GH_PRS" ]; then cat "$GH_PRS"; else echo "[]"; fi ;;',
-        '  "pr create") if [ -f "$GH_ON_CREATE" ]; then /bin/sh "$GH_ON_CREATE"; fi; echo "https://github.com/o/r/pull/7" ;;',
+        // GH_CREATE_EXIT makes "gh pr create" fail, after the push (owner-step-preflight).
+        '  "pr create") if [ -n "$GH_CREATE_EXIT" ]; then echo "refused by the stub" >&2; exit "$GH_CREATE_EXIT"; fi; if [ -f "$GH_ON_CREATE" ]; then /bin/sh "$GH_ON_CREATE"; fi; echo "https://github.com/o/r/pull/7" ;;',
         // The repository has the label owner-step unless a test gives it another list.
         '  "label list") if [ -f "$GH_LABELS" ]; then cat "$GH_LABELS"; else echo \'[{"name":"owner-step"}]\'; fi ;;',
         '  "label create") exit "${GH_LABEL_CREATE_EXIT:-0}" ;;',

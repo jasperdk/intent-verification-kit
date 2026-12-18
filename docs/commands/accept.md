@@ -17,9 +17,12 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
 6. at the rule `when-unchecked` (the default at `high`), a change in which nothing is
    left to decide: no row is `unchecked` and the latest acceptance did not answer `fix`
    (`<id>: no acceptance is asked: every row is checked`). At `always` this refusal does
-   not apply.
+   not apply;
+7. with a remote `origin` on the `github` route, a computer that cannot publish: git has no
+   identity, or `gh` is not installed or not logged in (`Cannot publish this step on GitHub
+   from here, ...`), before anything is shown or asked.
 
-Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows a summary
+Each of these exits `1`, and a broken `verify.yaml` exits `2`. A publish that fails before the push takes the acceptance back and exits `1`: see [An owner step opens its own pull request](../commands.md#an-owner-step-opens-its-own-pull-request). It then shows a summary
 you can decide on without opening a file: the latest run, whether the files are those
 that run was made on, the counts of what the
 change added or modified, every row no check shows with the reason the spec gives,

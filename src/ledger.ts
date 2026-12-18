@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeAtomic } from './atomic.js';
+import type { PolicyRecord } from './change/policy.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
 import { fileHint } from './hints.js';
@@ -110,6 +111,12 @@ export interface ArchiveEvent3 {
    * carried, and on lines written before edits could be carried.
    */
   carried?: CarriedFrom[];
+  /**
+   * Configurable gates (`configurable-gates`): each gate the risk policy opened instead of a
+   * person, with the setting and the default branch's commit it was read from. Written only
+   * when the policy opened one; absent is none.
+   */
+  policy?: PolicyRecord[];
   /**
    * Contexts (`contexts`): the SHA-256 of each context file the archive wrote, by context.
    * Written only when it wrote one; absent is none.
@@ -272,6 +279,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.red === undefined ? {} : { red: event.red }),
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
     ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
+    ...(event.policy === undefined ? {} : { policy: event.policy.map(({ step, key, value, commit }) => ({ step, key, value, commit })) }),
     ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
     ...(event.moves === undefined ? {} : { moves: event.moves }),
     ...(event.decisions === undefined ? {} : { decisions: event.decisions }),
@@ -365,6 +373,8 @@ export interface LedgerRow {
   verdictNote: string | null;
   /** The archived changes whose `corrects` names this one, in ledger order. */
   correctedBy: string[];
+  /** The risk policy opened a gate of the change instead of a person (configurable-gates); absent when it opened none. */
+  policy?: true;
 }
 
 export interface LedgerTotals {
@@ -439,6 +449,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       verdict: null,
       verdictNote: null,
       correctedBy: [],
+      ...(v3 && Array.isArray(data.policy) && data.policy.length > 0 ? { policy: true as const } : {}),
     };
     rows.push(row);
     byId.set(row.id, row);

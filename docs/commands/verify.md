@@ -34,6 +34,12 @@ The CLI checks the files before it runs any commands.
    `verify.timeout_seconds` in `config.yaml` (default 600); a value that is not a
    positive number is exit `2`, before anything runs.
 
+After the run, `verify <change>` writes the gates the
+[risk policy](../workflow.md#person-steps-and-a-lights-off-project) opened instead of a person
+under `policy:` in the change's `change.yaml` (`{ step, key, value, commit }` each), replacing
+the list, and takes the key out when there are none. It writes nothing there when no gate was
+opened that way, and never touches `approvals:` or `reviews:`.
+
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
 that Intent Verification Kit reads as a **test selection** (`npx vitest run [filter…] [-t

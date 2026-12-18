@@ -45,8 +45,8 @@ project exits `2`. The findings:
   (`ivk/config.yaml: the names of the owners changed (owners: none -> owner). …`). See
   [Owners](#owners-who-may-make-an-owner-step);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
-  longer requires a section it required, or asks for an acceptance less often, including
-  by removing `risk:`. The policies in effect are compared, not the text; the finding
+  longer requires a section it required, asks for an acceptance less often, or has
+  `intent: policy` where it had `person`, including by removing `risk:`. The policies in effect are compared, not the text; the finding
   names each class and field
   (`ivk/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`);
 - **I.** a command under an owner event (`on.approved`, `on.accepted` in `config.yaml`)
@@ -62,8 +62,15 @@ project exits `2`. The findings:
   names each setting with both values
   (`ivk/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
-- **K.** a change was archived that the owner's decisions do not cover, or a canonical file
-  is not what the archive gives: see [below](#what-is-archived-is-what-was-approved);
+- **S.** an open change's `policy:` records, in its `change.yaml`, a gate the base branch's
+  risk policy does not open: the guard asks the change's gates with the base's policy (and the
+  tip's, the stricter winning) and compares step, key and value. Only `ivk verify` writes
+  `policy:`; the label does not waive this. Rules A, F and K, and the coverage rule, read a
+  covering change's gate with the base's policy too, so a pull request's own `config.yaml`
+  opens none of its gates (see [Person steps](../workflow.md#person-steps-and-a-lights-off-project));
+- **K.** a change was archived that the owner's decisions do not cover, that `ivk archive` would
+  refuse on the base branch, or a canonical file is not what the archive gives: see
+  [below](#what-is-archived-is-what-was-approved);
 - **L.** an open change that holds the owner's approval or acceptance on the base, current
   or gone stale, is dropped: the pull request neither keeps it open nor archives it (deleting
   its folder or its `change.yaml`, or moving it to another name). Dropping such a change is the
@@ -76,10 +83,13 @@ project exits `2`. The findings:
   a double of that folder even when the base has neither. The finding names both paths, and
   the label does not cover it;
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
-  from the archive and the base, its ledger included, with the code `ivk archive` uses, or is
-  missing. The finding
-  names each fact with the value in the line and the value worked out, and the label does
-  not cover it. Left alone are whether files changed after an acceptance and which (they are
+  from the archive and the base, its ledger included, with the code `ivk archive` uses. Every
+  fact is compared in both directions: one the line holds that the archive does not give, and
+  one the archive gives that the line lacks, decisions, moves and contexts included. The
+  finding names each fact with the value in the line and the value worked out, and the label
+  does not cover it. When the facts cannot be worked out, because `ivk archive` would refuse
+  the change, the finding says the line cannot be worked out and why, and no fact of it is
+  compared. Left alone are whether files changed after an acceptance and which (they are
   read on the agent's machine), the link to the line before (`ledger --check` follows the
   chain) and keys this version does not know.
 - **O.** `ivk/README.md`, the [project README](../file-formats.md#the-project-readme), was
@@ -153,20 +163,28 @@ without running any check:
 
 1. It starts from the base branch's canonical files, `config.yaml` and ledger (what a change
    corrects is looked up there), and takes the archived changes in the order of their ledger
-   lines.
+   lines. After each, the pull request's line for it is added to that ledger, so a change that
+   corrects one archived earlier in the same pull request is judged as `ivk archive` judged it.
+   A ledger the base branch does not have counts as empty; one that cannot be read makes the
+   change a finding that cannot be judged, naming the line.
 2. The `intent` gate has to be open for the files and facts in the archive folder, and so
    does the `accept` gate. Whether an acceptance is asked follows from the risk policy, the
    default risk and the stored risk of the capabilities **on the base branch**, so a pull
    request cannot lower them to avoid the question. A change of the
    [earlier workflow](../earlier-workflow.md) has no gate any more: an archive of one is always
    a finding.
-3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
+3. Every other refusal `ivk archive` would make on the base branch is a finding too, naming
+   it: what the change corrects, its decision records, its items and the other rules `archive`
+   applies before it publishes. Left out are the refusals only the agent's machine can judge:
+   running the checks, the state of its working tree and archive folder, and the date.
+4. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
    exactly what the archives give, as plain files. For `capability.yaml` that is the risk an
    approved [risk statement](../workflow.md#lowering-a-stored-risk) states, where there is one. Every other file under
    `ivk/intents/` has to be as it is on the base.
 
 ```text
 error: ivk/changes/archive/2026-12-11-shift-handover: archived, but the owner's approval does not cover it (stale). Only what the owner decided on is archived. …
+error: ivk/changes/archive/2026-12-11-shift-handover: archived, but ivk archive refuses it on the base branch: corrects: "intake" is not an archived change. …
 error: ivk/intents/handover/intent.md: differs from what the archive of shift-handover gives on the base branch's text. …
 ```
 
@@ -182,8 +200,10 @@ A pull request that adds or changes a change's `queued.yaml`
 ([`archive --queue`](archive.md#queueing-the-archive---queue)) is judged as if it archived
 the change, on a copy of the base branch of its own: the `intent` gate has to be open, and the
 `accept` gate too, unless only the owner's acceptance is missing and the owner could record it
-now (the archive job waits for it). What `archive` would write is written on that copy; a
-change that cannot be judged is a finding with the reason. The pull request itself holds no
+now (the archive job waits for it). The copy holds the base branch's ledger, and every other
+refusal of `archive --queue` is a finding as in step 3 above, a check that is no test selection
+included; an acceptance the archive job waits for is no finding. What `archive` would write is
+written on that copy; a change that cannot be judged is a finding with the reason. The pull request itself holds no
 canonical file, ledger line or archive for the change: those stay findings as before.
 
 ```text

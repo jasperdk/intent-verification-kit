@@ -10,8 +10,9 @@ import { ledgerFile } from '../archive/publish.js';
 import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
-import { acceptanceAsked, carriedLines, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
-import { acceptanceRule, riskPolicy } from '../risk-policy.js';
+import { acceptanceAsked, carriedLines, FLOW2_STEPS, flowGates, type Gate2, latestRun, policyRecords, reviewNeeded, reviewRows } from '../change/gates.js';
+import { acceptanceRule } from '../risk-policy.js';
+import { gatePolicy } from '../change/policy.js';
 import { changeHashes } from '../change/hashes.js';
 import {
   answerOf,
@@ -108,7 +109,7 @@ function queueLines(queue: QueueState | null, id: string): string[] {
  */
 function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null {
   if (!acceptanceAsked(change, risk)) return null;
-  const always = acceptanceRule(riskPolicy(change.root), risk) === 'always';
+  const always = acceptanceRule(gatePolicy(change).policy, risk) === 'always';
   const byPolicy = `asked: the risk policy asks at risk "${risk}"`;
   if (!hasSpec) return always ? byPolicy : 'asked only if the spec leaves a row unchecked';
   if (!reviewNeeded(change, risk)) return 'not asked: every row is checked';
@@ -295,12 +296,13 @@ export function runLine(input: VerifiedInput): string {
  * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
  * spent budget and a loop without progress are named.
  */
-function loopLine({ loop, noProgress: stalled }: VerifiedInput): string {
+function loopLine({ loop, noProgress: stalled, gates }: VerifiedInput): string {
   const { round, maxRounds, blocked, budgetSpent } = loop;
   const progress = stalled ? `; no progress at ${roundsText(stalled)}: ${stalled.checks.join(', ')}` : '';
   return (
     `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
-    (blocked ? '; blocked' : '') +
+    // A block waits for a person whatever the risk policy (configurable-gates): said where the policy opened the gate.
+    (blocked ? (gates.intent.open && gates.intent.policy !== undefined ? '; blocked, waiting for a person' : '; blocked') : '') +
     (budgetSpent ? '; budget spent' : '') +
     progress
   );
@@ -371,6 +373,15 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
 }
 
 /** One line of the list for a change whose change.yaml cannot be used: the owner's step, with why. */
+/** The gates of an open change the risk policy opened, as `intent (risk.standard.intent: policy)`; `[]` when none or unreadable. */
+function opened(change: Change): string[] {
+  try {
+    return policyRecords(change).map((r) => `${r.step} (${r.key}: ${r.value})`);
+  } catch {
+    return [];
+  }
+}
+
 function unreadable(id: string, error: UsageError) {
   const earlier = error instanceof EarlierChangeError;
   // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
@@ -379,7 +390,7 @@ function unreadable(id: string, error: UsageError) {
     who: 'owner',
     note: error.reason,
   };
-  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next };
+  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next, policy: [] as string[] };
 }
 
 /**
@@ -407,7 +418,7 @@ export function runStatus(opts: StatusOptions): CommandResult {
           throw cause;
         }
         const s = statusOf(change);
-        return { id, risk: s.change.risk, state: s.change.risk, next: s.next };
+        return { id, risk: s.change.risk, state: s.change.risk, next: s.next, policy: opened(change) };
       });
       const open =
         all.length === 0
@@ -415,9 +426,12 @@ export function runStatus(opts: StatusOptions): CommandResult {
           : all.map((s) => `${s.id}  ${s.state}  ${s.next.who}: ${s.next.command}${s.risk === null ? ` (${s.next.note})` : ''}`);
       // The owner's list ends the human overview only: no next step and no JSON names it (verdict-sitting).
       const waiting = opts.json ? [] : waitingLines(waitingForVerdict(root, opts.now ?? new Date()));
+      // The open changes the risk policy opened a gate of, instead of a person (configurable-gates).
+      const byPolicy = all.flatMap((s) => (s.policy.length > 0 ? [`  ${s.id}  ${s.policy.join(', ')}`] : []));
+      const policyLines = byPolicy.length > 0 ? ['', 'Opened by policy, not by a person:', ...byPolicy] : [];
       return print(
         { changes: all.map((s) => ({ change: s.id, risk: s.risk, next: nextJson(s.next) })) },
-        [...open, ...(waiting.length > 0 ? ['', ...waiting] : [])].join('\n'),
+        [...open, ...policyLines, ...(waiting.length > 0 ? ['', ...waiting] : [])].join('\n'),
       );
     }
 

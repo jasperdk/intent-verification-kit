@@ -9,7 +9,9 @@ import { runArchive } from '../../src/commands/archive.js';
 import { runGuard } from '../../src/commands/guard.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
-import { snapshot, write } from '../helpers/project.js';
+import { project, snapshot, write } from '../helpers/project.js';
+import { canonical, change as itemsChange, REMOVE_FIRST } from '../items/fixture.js';
+import { runValidate } from '../../src/commands/validate.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { C1, C2, commitAll, deltaProject, git } from './fixture.js';
 import { withCurrentReadme } from '../helpers/readme.js';
@@ -41,9 +43,14 @@ function published(withHead = true): string {
   const root = deltaProject(C1, C2);
   makeVerified(root, 'c1');
   makeVerified(root, 'c2');
+  return onWork(root, withHead);
+}
+
+/** Commit the project on `main`, push it to a bare `origin` (HEAD naming `main` when `withHead`) and check out `work`. */
+function onWork(root: string, withHead = true): string {
   // A current project README (project-readme): archive rewrites it, and undo puts it back as it was.
   withCurrentReadme(root);
-  commitAll(root, 'two approved changes');
+  commitAll(root, 'approved changes');
   const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-origin-'))), 'origin.git');
   git(root, 'clone', '-q', '--bare', root, bare);
   git(root, 'remote', 'add', 'origin', bare);
@@ -80,6 +87,22 @@ test('an archive not yet committed can be taken back too', () => {
   expect(archive(root).exitCode).toBe(0);
   expect(undo(root).exitCode).toBe(0);
   expect(restored(root)).toEqual(withoutRuns(was));
+});
+
+// #567: undo takes back every path the archive's plan wrote, items.yaml (item-states) included.
+test('an archive that writes items.yaml is taken back without it', () => {
+  const root = project({ ...canonical(), ...itemsChange('c1', REMOVE_FIRST) });
+  makeVerified(root, 'c1');
+  onWork(root);
+  const was = tree(root);
+  expect(existsSync(join(root, 'ivk/intents/cap/items.yaml'))).toBe(false);
+  expect(archive(root).exitCode).toBe(0);
+  expect(existsSync(join(root, 'ivk/intents/cap/items.yaml'))).toBe(true);
+  commitAll(root, 'archive c1');
+  const result = undo(root);
+  expect(result.exitCode, result.stderr).toBe(0);
+  expect(restored(root)).toEqual(withoutRuns(was));
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
 });
 
 test('a merged archive is never taken back', () => {

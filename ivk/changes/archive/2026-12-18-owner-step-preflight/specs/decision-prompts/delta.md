@@ -47,6 +47,7 @@ On the `github` route in a git repository with a remote `origin` and without `--
 - WHEN `approve`, `approve --all`, `accept` and `verdict` are run with piped input
 - THEN each exits `2` for the missing terminal, `gh` is never called, and nothing is recorded
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: without a terminal the check does not run"`
+- BASELINE: the terminal check comes first today; the check guards that the new check keeps that order
 
 #### Scenario: Half an identity
 - GIVEN a clone where git has a name and no email
@@ -94,6 +95,16 @@ When a git command of the `github` route fails after the person answered and bef
 - THEN the approval stays in `change.yaml`, the output says it is recorded only in this checkout until the pull request is merged and prints `gh pr create`, and it exits `0`
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: after the push the record is said to be only here"`
 
+### Criterion: A take-back that cannot put a file back says the decision is still there
+Serves: A failed publish records nothing, The checkout is left as it was once the pull request is open
+When publishing fails before the push and a file the step wrote changed after the step wrote it, the step SHALL leave that file as it is, SHALL NOT say that nothing was recorded, SHALL say that the decision is still in the named file or files and is not published, SHALL print the command that takes it back, and SHALL exit `1`.
+
+#### Scenario: The record changed before the take-back
+- GIVEN a remote that refuses the push and, while it refuses it, edits the change's `change.yaml` in the clone
+- WHEN the person approves
+- THEN `change.yaml` keeps the approval and the edit, the output names it, says the decision is still in it and is not published, prints the `cp` command that takes it back, does not say that nothing was recorded, and it exits `1`
+- CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: a record changed before the take-back is named, not denied"`
+
 ### Criterion: The documentation covers a sole code owner
 Serves: A sole code owner merges their own step
 The documentation page on owner steps SHALL say that where the default branch requires a code owner's review and the owner is the only code owner, GitHub does not let the owner approve their own `owner-step` pull request, that this is expected, and that the owner merges it as an administrator (`gh pr merge --admin`, or the bypass in the merge box) or lets the owner's role bypass the rule.
@@ -105,6 +116,9 @@ The documentation page on owner steps SHALL say that where the default branch re
 - CHECK: `npx vitest run tests/commands/publish-preflight.test.ts -t "preflight: the documentation covers a sole code owner"`
 
 ## ADDED Assumptions
+
+### Assumption: Nothing was recorded only when every file was put back
+"A publish that fails before the push takes the record back" asks both that a file changed since is left and named and that the step says nothing was recorded. When the file left is the one that holds the record, both cannot hold. The intent's outcome "A failed publish records nothing" does not say what happens to such a file, and its *My call* rules out a record nobody else sees that reads as a decision that counts. So "says nothing was recorded" holds when every file was put back; otherwise the criterion "A take-back that cannot put a file back says the decision is still there" decides what is said.
 
 ### Assumption: An identity is what git would commit with
 The identity counts as there when `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` both succeed in the repository, so the environment variables, the repository's and the global config all count, and git's guess from the host name counts only where git itself would accept it.
