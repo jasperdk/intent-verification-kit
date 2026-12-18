@@ -49,6 +49,39 @@ harness waits for the owner.
 - THEN `loop.yaml` holds one stop event, and a stop, a different stop and the first again are three events
 - CHECK: `npx vitest run tests/commands/loop.test.ts`
 
+### Criterion: A passing change is never stopped for the budget
+Serves: A passing loop asks the owner nothing new
+When the latest verify run passed on the files as they are, the next step SHALL be the
+review or the archive whatever the round count, and `approve` SHALL answer that there
+is nothing to approve, unless the change is queued and the archive job's refusal names
+its current queuing commit. Then the refusal's fix is work left: a spent budget SHALL
+make the next step the owner's `ivk approve <change>`, and `approve` SHALL accept
+approving again, which grants the rounds anew.
+
+#### Scenario: The checks pass on the last round of the budget
+- GIVEN a budget of 1 round, one round used, and then a passing current run
+- WHEN the loop is asked
+- THEN it exits `1` with `openintend archive <change>` as the implementer's next step
+- CHECK: `npx vitest run tests/commands/loop.test.ts`
+
+#### Scenario: A spent budget on a passing change
+- GIVEN a spent budget and a last run that passed and is current
+- WHEN the next step is computed
+- THEN it is the archive at standard risk, and the owner's review with no budget stop when a review is asked
+- CHECK: `npx vitest run tests/status.test.ts -t "a spent budget stops work|a spent budget never stops a passing change|a standing block is the owner step|a block does not outrank a closed intent gate"`
+
+#### Scenario: Not a reason to approve
+- GIVEN a spent budget and a last run that passed and is current
+- WHEN the owner runs approve
+- THEN it answers that there is nothing to approve
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget|approving again grants rounds|nothing to approve while the loop runs|a stopped loop is not approved without a confirmation|a stopped loop still needs an interactive terminal|a spent budget on a passing change is not a reason to approve|approving again answers a block"`
+
+#### Scenario: A refused change is the exception
+- GIVEN a queued change whose run passed and is current, whose budget is spent, and whose archive the job refused for the current queuing commit
+- WHEN the next step is computed and the owner runs approve and confirms
+- THEN the next step is the owner's `ivk approve <change>` marked as a budget stop, the prompt says the loop stopped for its budget, a new approval is recorded, and the loop then continues with the fix at round 1
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "a refused queued change with a spent budget can be approved again"`
+
 ## ADDED Criteria
 
 ### Criterion: A queued change stops the loop, a refused one continues with the fix
@@ -65,7 +98,8 @@ waits for the owner, and a spent budget or no progress with that fix left SHALL 
 owner's step in `status` and the loop alike, and the loop SHALL stop with its reason. A
 standing block on a queued change SHALL be the owner's step, not a finished change; a
 spent budget SHALL not stop a queued change whose run passes and that holds no current
-refusal. When a gate or a run moved after the queuing, the loop SHALL
+refusal. A current refusal is the one exception to "A passing change is never stopped
+for the budget", as that criterion states. When a gate or a run moved after the queuing, the loop SHALL
 answer as for any change with that step. For a queued change the next step SHALL never
 be `ivk archive <change>`.
 

@@ -31,3 +31,12 @@ the owner, and a budget spent or no progress made with the fix still to do hand 
 change to the owner in `status` and the loop alike, and the loop stops, as for any
 change. A queued change with nothing left is not stopped for its budget, since its
 checks pass. It never names `ivk archive <change>` for a queued change.
+
+## MODIFIED Constraints
+
+### Constraint: A passing loop asks the owner nothing new
+A change whose latest verify run passed on the files as they are goes on to the review
+or the archive whatever the round count. A loop that goes well asks the owner for
+nothing the intent-driven workflow does not already ask. The one exception is a queued
+change the archive job refused: its run may still pass, but the fix is work left, so a
+spent budget hands it to the owner, who grants rounds by approving again.

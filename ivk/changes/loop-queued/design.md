@@ -29,6 +29,17 @@ The build moves the queue into the step computation:
 4. `loopAnswer` maps `stop: 'queued'` to the answer stop with reason `queued`; `runLoop`
    writes no event for it, as for `archived`.
 
+The queue facts (queued, and the refusal that names the current queuing commit) enter
+`VerifiedInput` in `verifiedInputOf`, so every caller of `nextStepVerified` sees them.
+That makes the refused change the one exception to the canonical rule that a passing
+current run is never stopped for the budget (the spec delta modifies that criterion),
+and the doc comment of `nextStepVerified` says so. `approve` decides from
+`nextStepVerified(verifiedInputOf(change))` (`loopStopped`, the stop lines of the
+prompt), so it accepts approving again for that budget stop without a change to
+`src/commands/approve.ts`; only `tests/commands/approve.test.ts` gains a test. If the
+build finds `approve.ts` must change after all, that file is a `force_high` zone; the
+change is `high` already.
+
 `queued` is a reason of the loop answer and of `--json` only. It does not join the stop
 reasons `loop.yaml` accepts (`STOP_REASONS` in `src/loop/record.ts` is unchanged), and
 the ledger's counts do not move.
@@ -38,5 +49,5 @@ the ledger's counts do not move.
 `src/status.ts`, `src/loop/state.ts`, `src/commands/loop.ts`, `src/commands/status.ts`,
 `src/commands/instructions.ts` (the loop contract), `docs/commands/loop.md`,
 `docs/commands/status.md` where it shows the queued line, the README's loop notes, and
-`tests/commands/loop.test.ts`, `tests/commands/instructions.test.ts`. None is in a
+`tests/commands/loop.test.ts`, `tests/commands/instructions.test.ts`, `tests/commands/approve.test.ts`. None is in a
 `force_high` zone.
