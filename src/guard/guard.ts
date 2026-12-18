@@ -20,6 +20,7 @@ import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
+import { policyRecordsProblem } from '../change/policy.js';
 import { readRiskStatements } from '../change/risk-statements.js';
 import { canonicalPathOf } from '../context/layout.js';
 import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
@@ -143,8 +144,17 @@ function gate(
   step: string,
   archives: string | undefined,
   policyFrom: string[],
+  checkoutConfigFrom?: string,
 ): { open: boolean; reason: string; carriedFrom: string[]; policy: Record<string, unknown> | null } {
-  const r = runGate({ cwd: root, change: id, step, json: true, policyFrom, ...(archives === undefined ? {} : { archives }) });
+  const r = runGate({
+    cwd: root,
+    change: id,
+    step,
+    json: true,
+    policyFrom,
+    ...(archives === undefined ? {} : { archives }),
+    ...(checkoutConfigFrom === undefined ? {} : { checkoutConfigFrom }),
+  });
   try {
     const out = JSON.parse(r.stdout) as { open?: unknown; reason?: unknown; carried?: unknown; policy?: unknown };
     const carriedFrom = Array.isArray(out.carried)
@@ -185,6 +195,15 @@ function loopEvents(root: string, path: string): string[] | null {
     return Array.isArray(events) ? events.map((event: unknown) => JSON.stringify(event)) : null;
   } catch {
     return null;
+  }
+}
+
+/** The `policy:` value of a change.yaml as written, `[]` without one or when the file does not read. */
+function policyValue(root: string, id: string): unknown {
+  try {
+    return parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}')?.policy ?? [];
+  } catch {
+    return [];
   }
 }
 
@@ -444,7 +463,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       );
       continue;
     }
-    (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
+    // A gate the head's config alone closed, by weakening the base's policy, zones or default risk:
+    // that is the owner's policy step (rule H), which only the owner's label waives (configurable-gates).
+    const byConfig = gate(head, id, 'intent', base, policyFrom, base).open;
+    (ownerStepEdit(base, head, id) || byConfig ? byOwner : (f: string) => found.push(f))(
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
@@ -466,8 +488,19 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // S. A policy record says a gate the risk policy opened (configurable-gates). Only verify writes it, from the
   // default branch's policy, so each entry a pull request adds or changes must be one the base's policy gives.
   for (const id of headOpen) {
-    const now = list(head, id, 'policy') ?? [];
-    if (JSON.stringify(now) === JSON.stringify(list(base, id, 'policy') ?? [])) continue;
+    const value = policyValue(head, id);
+    if (JSON.stringify(value) === JSON.stringify(policyValue(base, id))) continue;
+    // A record of another shape is never what verify writes (configurable-gates).
+    const shape = policyRecordsProblem(value);
+    if (shape !== null) {
+      found.push(
+        `${CHANGES}/${id}/change.yaml: policy: is not what ivk verify writes (${shape}). ` +
+          'A policy record holds exactly step, key, value and commit, and only ivk verify writes policy:. ' +
+          putBack(`${CHANGES}/${id}/change.yaml`, `then run ivk verify ${id}`),
+      );
+      continue;
+    }
+    const now = Array.isArray(value) ? value : [];
     const given = new Set(
       ['intent', 'accept'].flatMap((step) => {
         const g = gate(head, id, step, base, policyFrom);

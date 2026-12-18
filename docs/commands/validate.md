@@ -140,6 +140,7 @@ gives the fix of each code.
 | `risk-statement-raises` | error | A risk statement's `to` is above its `from`: a statement only lowers a stored risk or keeps it | set to no higher than from, or take the statement out |
 | `risk-statement-moved` | warning | A risk statement's `from` is no longer the capability's stored risk: another archive moved it. The intent gate stays closed until the owner approves again | nothing for the agent: the owner approves the change again, or the statement is corrected before an approval |
 | `risk-statement-unknown` | warning | A risk statement names a capability with no canonical intent; `archive` refuses it | name a capability that has a canonical intent, or take the statement out |
+| `policy-record-invalid` | error | `policy:` in a `change.yaml` is not what `ivk verify` writes: a list of records with exactly `step` (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`), `value` and `commit` (reported against `change.yaml`) | run ivk verify on the change again; never write policy: by hand |
 | `red-unknown` | error | `red:` in a `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in); only the hooks of the harnesses chosen in `harnesses` count | run `ivk hooks install` |
 | `hook-out-of-date` | warning | An installed Intent Verification Kit hook is out of date | run `ivk hooks install` |

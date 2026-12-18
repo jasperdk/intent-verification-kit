@@ -38,6 +38,7 @@ import {
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
+import { policyRecordsProblem } from '../change/policy.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
 import { README_PATH, readmeState } from '../readme/render.js';
 import { ownersIn } from '../owners.js';
@@ -276,6 +277,26 @@ function placeOf(
   return null;
 }
 
+/** The `policy:` records of a change.yaml must be the shape verify writes (configurable-gates). */
+function policyRecordIssues(change: Change): Issue[] {
+  let value: unknown;
+  try {
+    value = (change.doc.toJS() as Record<string, unknown> | null)?.policy;
+  } catch {
+    return [];
+  }
+  const problem = policyRecordsProblem(value);
+  return problem === null
+    ? []
+    : [
+        {
+          level: 'error',
+          code: 'policy-record-invalid',
+          message: `policy: is not what ivk verify writes (${problem}): only ivk verify writes policy:, a list of records with exactly step, key, value and commit. Run ivk verify ${change.id} again.`,
+        },
+      ];
+}
+
 const wrongFormat = (message: string): Issue => ({ level: 'error', code: 'wrong-format-for-flow', message, line: 1 });
 
 /** An error for a capability path with a segment that is a reserved file name. */
@@ -478,6 +499,7 @@ export function validateFiles(
       // A change that changes nothing would otherwise look ready for approval (first-run).
       ...(isEmptyChange(change) ? [{ level: 'error' as const, code: 'change-empty', message: emptyReason(id), line: 1 }] : []),
       ...riskStatementIssues(root, change.riskStatementsValue),
+      ...policyRecordIssues(change),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [
             {
