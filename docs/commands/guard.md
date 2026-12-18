@@ -91,7 +91,9 @@ project exits `2`. The findings:
 - **N.** a fact of a new archive line in the ledger differs from what is worked out again
   from the archive and the base, its ledger included, with the code `ivk archive` uses. Every
   fact is compared in both directions: one the line holds that the archive does not give, and
-  one the archive gives that the line lacks, decisions, moves and contexts included. The
+  one the archive gives that the line lacks. That is every key of an archive line this version
+  knows, decisions, moves, contexts, carried edits and policy records included, and the content
+  hashes by capability and file. The
   finding names each fact with the value in the line and the value worked out, and the label
   does not cover it. When the facts cannot be worked out, because `ivk archive` would refuse
   the change, the finding says the line cannot be worked out and why, and no fact of it is
