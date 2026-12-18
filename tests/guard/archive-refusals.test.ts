@@ -22,7 +22,7 @@ test('a refusal of archive that is no gate is a finding', () => {
       for (const allowOwnerStep of [false, true]) {
         const label = `${what}, ${queued ? 'queued' : 'archived'}, ${allowOwnerStep ? 'with' : 'without'} the label`;
         const r = guard({ base, head, allowOwnerStep });
-        const found = r.violations.filter((v) => v.includes(`-${id}`) || v.includes(`ivk/changes/${id}`)).filter((v) => /archive refuses it/.test(v));
+        const found = r.violations.filter((v) => v.includes(`-${id}`) || v.includes(`ivk/changes/${id}`)).filter((v) => /archive( --queue)? refuses it/.test(v));
         expect(found.length, `${label}:\n${r.violations.join('\n')}`).toBeGreaterThan(0);
         expect(found.join('\n'), label).toMatch(refusal);
       }

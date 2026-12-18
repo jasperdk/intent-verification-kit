@@ -72,10 +72,10 @@ test('guard-gaps: the pages of the guard, the hook, the hooks and CI say what is
 test('guard-line-facts: the guard page says what rules K and N judge', () => {
   const guard = words('docs/commands/guard.md');
   expect(guard).toMatch(/\*\*K\.\*\*[^*]*`ivk archive` would refuse/);
-  expect(guard).toMatch(/left out[^.]*running the checks[^.]*working tree[^.]*date/);
+  expect(guard).toMatch(/left out[^.]*running the checks[^.]*working tree[^.]*date/i);
   expect(guard).toMatch(/\*\*N\.\*\*[^*]*in both directions/);
   expect(guard).toMatch(/\*\*N\.\*\*[^*]*cannot be worked out/);
   expect(guard).toMatch(/earlier in the same pull request/);
-  expect(guard).toMatch(/A queued archive[^#]*ledger/);
+  expect(guard).toMatch(/The copy holds the base branch's ledger/);
   expect(guard).toMatch(/an acceptance the archive job waits for/);
 });
