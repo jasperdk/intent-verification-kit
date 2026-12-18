@@ -95,7 +95,7 @@ When the change's own files or a named item changed after the acceptance, or a r
 - CHECK: `npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record of what an acceptance was made on that cannot be read"`
 
 ### Criterion: The guard lets an archive close the gate of another change
-Serves: An archive may close the gate of another change, A person approves every intent
+Serves: An archive may close the gate of another change, A person or the owner's policy opens every intent gate
 When a pull request archives a change and that closes the intent gate of another open change, the guard SHALL pass with a notice that names the other change, what was archived and the moved items, when no file of the other change differs from the base and the canonical text is what the archive gives. In any other case the closed gate SHALL be a finding.
 
 #### Scenario: An archive closes a gate
@@ -141,7 +141,7 @@ When a pull request archives a change and that closes the intent gate of another
 - CHECK: `npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound to a whole canonical intent is reported"`
 
 ### Criterion: The agent may correct a moved intent
-Serves: A moved intent is corrected before the owner is asked, A person approves every intent
+Serves: A moved intent is corrected before the owner is asked, A person or the owner's policy opens every intent gate
 While an item the latest approval was bound to has another canonical text than it was approved on, the hook SHALL let an agent edit the files under that change's `intents/`, and SHALL keep refusing edits of its `change.yaml`. What was approved SHALL decide it, never the files as the agent left them, and the gate SHALL stay closed until a person approves.
 
 #### Scenario: A moved item
