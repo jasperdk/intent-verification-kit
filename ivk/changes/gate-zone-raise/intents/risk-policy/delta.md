@@ -3,7 +3,7 @@
 ## MODIFIED Outcomes
 
 ### Outcome: The intent approval is a setting per class
-`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk` and the stored risk of every capability it touches. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. A zone raise is the guard's: `gate` cannot know which paths a change will touch, so a pull request that touches a `force_high` zone needs a covering change of risk `high`, and the guard reports one without it. *My call:* where the policy opens the gate below `high` in a project with zones, `gate` says that a zone path needs a change of risk `high`. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
+`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk` and the stored risk of every capability it touches. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. A zone raise is the guard's: `gate` cannot know which paths a change will touch, so a pull request that touches a `force_high` zone needs a covering change of risk `high`, and the guard reports one without it. *My call:* where the policy opens the gate of a change whose own `risk` is below `high` in a project with zones, whatever its governing class, `gate` says that a zone path needs a change of risk `high`. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
 
 ## MODIFIED Constraints
 
