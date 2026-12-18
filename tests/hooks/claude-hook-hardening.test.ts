@@ -221,9 +221,20 @@ const HOOK_FILE_SPELLINGS = [
  * Pattern syntax of the shells an agent may run (sh, bash, zsh) beyond what the matcher reads
  * exactly: wherever it sits in a word, the word is judged as the widest it could be.
  */
-const SHELL_SYNTAX = ['(', ')', '|', '<', '>', '!', '^', '{', '}', '#', '@', '+', '='];
-const SYNTAX_SPELLINGS = SHELL_SYNTAX.flatMap((c) => [`rm '.clau${c}de/settings.json'`, `rm '.claude/settings${c}json'`]);
+const SHELL_SYNTAX = ['(de)', '@(de)', '+(de)', '*(de)', '?(de)', '!(x)', '(de|x)'];
+const SYNTAX_SPELLINGS = [
+  ...SHELL_SYNTAX.flatMap((group) => [`rm '.clau${group}/settings.json'`, `rm '.claude/settings.js${group.replace('de', 'on')}'`]),
+  "rm '.claude/^x.json'",
+  "rm '.clauu#de/settings.json'",
+  "rm '.claude/settings.json~x'",
+];
 const SYNTAX_ORDINARY = [
+  'chmod +x scripts/build.sh',
+  'chmod u+x,g-w tools/run.sh',
+  'chmod 755 bin/tool',
+  "rm 'a@b.txt'",
+  "rm 'x+y.md'",
+  "rm 'i=1.log'",
   "rm '[draft] notes.txt'",
   'rm src/[[:alpha:]]*.ts',
   'rm "build/"@(old).log',"rm 'notes (old).txt'", "rm 'a|b.txt'", "rm 'v<2>.log'", "rm 'release!.md'", "rm 'c#.txt'"];
@@ -271,6 +282,19 @@ test('claude-hook-hardening: shell spellings', async () => {
     expect(lastCheckSteps(), `${name}: steps`).toBeLessThanOrEqual(CHECK_STEPS);
     expect(Date.now() - started, `${name}: time`).toBeLessThan(5000);
   }
+  // A pattern word longer than any path can still expand to a short one: it is judged by name, never as reaching nothing.
+  write(root, { 'sub/opencode.json': '{}' });
+  expect(checkCommand(`rm sub/${'*'.repeat(5000)}.json`, { root }), 'a long pattern word').toMatch(/Refused/);
+  // A check whose clock has passed its deadline stops and refuses, even for an ordinary command.
+  const now = Date.now();
+  let calls = 0;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => (calls++ === 0 ? now : now + 60_000));
+  try {
+    expect(checkCommand('rm src/*.ts', { root }), 'past the deadline').toMatch(/cannot judge this command within its time/);
+  } finally {
+    clock.mockRestore();
+  }
+  expect(checkCommand('rm src/*.ts', { root }), 'the same command in time').toBeNull();
   // End to end through the built hook: the answer comes well inside the hook's 10 s timeout, and it is a refusal.
   const startedHook = Date.now();
   const hook = spawnSync('node', [join(REPO, 'bin', 'ivk.js'), 'hook', 'claude-code', 'pre-tool-use'], {

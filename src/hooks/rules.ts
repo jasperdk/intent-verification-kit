@@ -286,8 +286,15 @@ function namesConfig(word: string, elsewhere = false, root?: string): boolean {
           ? '*'
           : part
               .replace(/(.)~.*$/, '$1')
-              .replace(/\([^()]*\)/g, '*')
-              .replace(/[()|<>!^{}#@+=]+/g, '*'),
+              // A group, with the operator before it that makes it one (`@(`, `+(`, `!(`, `*(`, `?(`), and zsh's
+              // number range and repetition: the shells' pattern forms beyond `*`, `?` and `[…]`. Outside these forms
+              // the characters are literal, as in `chmod +x`.
+              .replace(/[?*+@!]?\([^()]*\)/g, '*')
+              .replace(/<\d*-\d*>/g, '*')
+              // `x#` is zero or more of `x`, so the character before it may be gone too.
+              .replace(/.?#+/g, '*')
+              // A group the reader could not close stands for any text from where it opens.
+              .replace(/[?*+@!]?\(.*$/, '*'),
       )
       .join('/'),
   );
@@ -345,7 +352,8 @@ const OVERRUN_REFUSAL =
 function expansions(root: string, word: string): { paths: string[]; outside: boolean } | null {
   const budget = scan ?? { names: 0, steps: 0, until: Date.now() + SCAN_MS, folders: new Map<string, string[] | null>() };
   // No path is longer than this: a longer word reaches nothing, and is judged as written.
-  if (word.length > 4096) return { paths: [], outside: false };
+  // A pattern this long is not expanded, but what it expands to may be short: it is judged by name, as for a folder not read.
+  if (word.length > 4096) return { paths: [], outside: true };
   const parts = word.split('/');
   let paths = [word.startsWith('/') ? '/' : root];
   let outside = false;
@@ -677,8 +685,9 @@ function widenGroups(command: string): string {
     spend(text.length);
     const next = text
       .replace(/[?*+@!]\([^()]*\)/g, '*')
-      .replace(/(?<=[^\s$<>=;&|(`])\([^()]*\)/g, '*')
-      .replace(/\([^()\s|]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
+      // A plain group attached to a word; one with an operator before it is taken whole by the form above.
+      .replace(/(?<=[^\s$<>=;&|(`?*+@!])\([^()]*\)/g, '*')
+      .replace(/(?<![?*+@!])\([^()\s|]*\|[^()\s]*\)(?=[^\s;&|)])/g, '*')
       // zsh's number range, attached to a word.
       .replace(/(?<=[^\s<>])<\d*-\d*>/g, '*');
     if (next === text) break;

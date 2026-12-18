@@ -105,7 +105,11 @@ name's, whatever the pattern holds. Every other piece of the rules' own work who
 with the command (brace alternatives, folder parts, names read, comparisons, widening) spends
 from one budget of steps per check, with the deadline looked at on every spend; past either,
 the check stops and the hook refuses. Brace groups are found in one pass, and expanded paths are
-built by appending, never by re-joining the whole prefix. A folder outside the project folder is
+built by appending, never by re-joining the whole prefix. A pattern word longer than any path
+is not expanded but judged by name, since what it expands to may be short. Outside the
+shells' pattern forms (groups with or without an operator before them, a leading `^`, `#`
+repetition, `~` exclusion, number ranges), the characters of a word are literal: a mode word
+such as `+x` is no pattern. A folder outside the project folder is
 never read for this (no hook file is there, and a read there could outlast the timeout); a
 word that needs one is judged by name. Glob groups and operators that a shell option, or a
 shell's own syntax, turns into patterns are read as the widest pattern they can be; any
