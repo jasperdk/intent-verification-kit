@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { check, MATCHER, preToolUseEntry, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { checkList, judgePull } from '../../scripts/pending-reinstall.mjs';
 import { REPO } from '../helpers/build.js';
@@ -75,15 +75,33 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   const pending = new Set(list.map((entry) => entry.tool));
   const settingsTools = names(ours[0].matcher);
   expect(settingsTools).toEqual(new Set([...checked].filter((name) => !pending.has(name))));
-  // The real list is judged on the day of the check, as CI's script does: the 14 days count from today.
-  const today = new Date().toISOString().slice(0, 10);
-  expect(checkList(list, { checked: [...checked], settings: [...settingsTools], today })).toEqual([]);
+  expect(realListProblems(list, [...checked], [...settingsTools])).toEqual([]);
   // A checked tool the settings lack and the list does not name is not let through.
   const lacking = [...checked].filter((name) => name !== 'PowerShell');
   const gap: string[] = checkList([], { checked: [...checked], settings: lacking, today: TODAY });
   expect(gap).toHaveLength(1);
   expect(gap[0]).toMatch(/PowerShell/);
   expect(checkList([{ tool: 'PowerShell', until: TODAY }], { checked: [...checked], settings: lacking, today: TODAY })).toEqual([]);
+});
+
+/**
+ * The rule as the matcher test applies it to this repository's own list: judged on the
+ * day of the run, as CI's script is, so the 14 days count from the clock, not a fixed date.
+ */
+function realListProblems(list: unknown[], checked: string[], settings: string[]): string[] {
+  return checkList(list, { checked, settings, today: new Date().toISOString().slice(0, 10) });
+}
+
+test('matcher: the real list is judged on the day of the run, also a year from now', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2027-12-18T12:00:00Z'));
+    const lacking = CHECKED.filter((name) => name !== 'Monitor');
+    expect(realListProblems([{ tool: 'Monitor', until: '2027-12-30' }], CHECKED, lacking)).toEqual([]);
+    expect(realListProblems([{ tool: 'Monitor', until: '2028-01-02' }], CHECKED, lacking).join('\n')).toMatch(/more than 14 days ahead \(latest 2028-01-01\)/);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 const PENDING = 'tests/hooks/pending-reinstall.json';
@@ -136,6 +154,16 @@ test('hook-reinstall-lag: warning: an overdue entry prints a warning annotation 
   const r = run(repo([OVERDUE]));
   expect(r.exitCode).toBe(0);
   expect(r.out).toMatch(/^::warning[^:]*::.*Monitor.*2026-01-01/m);
+  // Run through a linked path, the script still runs.
+  const link = join(mkdtempSync(join(tmpdir(), 'ivk-pending-link-')), 'pending-reinstall.mjs');
+  symlinkSync(SCRIPT, link);
+  const linked = spawnSync('node', [link], { cwd: repo([OVERDUE]), encoding: 'utf8' });
+  expect(linked.status).toBe(0);
+  expect(linked.stdout).toMatch(/^::warning[^:]*::.*Monitor.*2026-01-01/m);
+  // An entry without a date is reported too.
+  const undated = run(repo([{ tool: 'Monitor', until: 'soon' }]));
+  expect(undated.exitCode).toBe(0);
+  expect(undated.out).toMatch(/^::warning[^:]*::.*Monitor.*not a date/m);
   const due = run(repo([{ tool: 'Monitor', until: '2999-01-01' }]));
   expect(due.exitCode).toBe(0);
   expect(due.out).not.toMatch(/::warning/);
@@ -171,6 +199,17 @@ test('hook-reinstall-lag: overdue: a base with an overdue entry stops only a pul
   expect(judgePull({ baseList: [OVERDUE], headList: [OVERDUE], changed: ['README.md'], today: TODAY })).toEqual([]);
   expect(judgePull({ baseList: [], headList: [OVERDUE], changed: ['.claude/settings.json'], today: TODAY })).toEqual([]);
   expect(judgePull({ baseList: [OVERDUE], headList: [OVERDUE], changed: [PENDING], today: TODAY })).toHaveLength(1);
+  // A base entry whose date is not a date is reported, not skipped.
+  const undated = judgePull({ baseList: [{ tool: 'Monitor', until: 'soon' }], headList: [OVERDUE], changed: [PENDING], today: TODAY });
+  expect(undated).toHaveLength(1);
+  expect(undated[0]).toMatch(/Monitor.*not a date/);
+  const fresh = repo([{ tool: 'Monitor', until: 'soon' }]);
+  execFileSync('git', ['checkout', '-q', '-b', 'adapter'], { cwd: fresh });
+  write(fresh, { 'adapters/claude-code/index.mjs': 'export const MATCHER = "Bash|Edit";\n' });
+  execFileSync('git', ['commit', '-qam', 'adapter'], { cwd: fresh });
+  const r = run(fresh, '--base', 'main');
+  expect(r.exitCode, r.out).toBe(1);
+  expect(r.out).toMatch(/Monitor.*not a date/);
 });
 
 test('hook-reinstall-lag: status: settings that lack a checked tool are out of date until the reinstall', () => {

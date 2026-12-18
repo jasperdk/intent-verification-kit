@@ -48,11 +48,13 @@ which is empty except between an adapter change and its reinstall.
 
 - **The test.** `tests/hooks/coverage.test.ts` (the matcher test) takes the listed tools
   out of the settings comparison, and fails when a listed tool is one the settings already
-  name or the adapter does not check, when its date is more than 14 days ahead, or when a
-  checked tool the settings lack is not listed. A date that has passed fails no test.
+  name or the adapter does not check, when its date is more than 14 days ahead of the day the
+  test runs, or when a checked tool the settings lack is not listed. A date that has passed
+  fails no test.
 - **The warning.** After the build, CI runs `node scripts/pending-reinstall.mjs`. For each
   entry whose date has passed it prints a `::warning::` annotation naming the tool and the
-  date, and exits `0`. `ivk hooks status` meanwhile reports the tool-call hook as out of date.
+  date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
+  meanwhile reports the tool-call hook as out of date.
 - **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
   It exits `1` when the base's list has an entry whose date has passed and the pull request
   changes a hook file (the files `ivk hooks install` writes), `adapters/claude-code/index.mjs`

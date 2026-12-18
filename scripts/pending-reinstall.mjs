@@ -9,8 +9,7 @@
 //
 // Exit 2 when the list cannot be read or git fails.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hookConfigFiles } from '../dist/hooks/installed.js';
 
@@ -23,8 +22,11 @@ const isDate = (text) => typeof text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(
 const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** The entries of a list whose date has passed. */
-export const overdue = (list, now) => list.filter((entry) => isDate(entry?.until) && entry.until < now);
+/** The entries of a list whose date has passed, or whose date is not a date (it cannot be known to be due later). */
+export const overdue = (list, now) => list.filter((entry) => !isDate(entry?.until) || entry.until < now);
+
+/** How an overdue entry's date reads in a message. */
+const due = (entry) => (isDate(entry?.until) ? `by ${entry.until}` : `by ${JSON.stringify(entry?.until)}, which is not a date`);
 
 /**
  * The soundness rule: each listed tool is one the adapter checks and the settings lack,
@@ -71,7 +73,7 @@ export function judgePull({ baseList, headList, changed, today: now }) {
   if (work.length === 0 || headList.length === 0) return [];
   return late.map(
     (entry) =>
-      `${entry.tool} was to be reinstalled by ${entry.until}: this pull request changes ${work.join(', ')} ` +
+      `${entry?.tool} was to be reinstalled ${due(entry)}: this pull request changes ${work.join(', ')} ` +
       `but leaves ${LIST} non-empty. Reinstall the settings (ivk hooks install) and empty the list, or leave those files alone.`,
   );
 }
@@ -99,7 +101,7 @@ function main(argv) {
   }
   for (const entry of overdue(headList, now)) {
     console.log(
-      `::warning title=Hook reinstall overdue::${entry.tool} was to be added to .claude/settings.json by ${entry.until}: ` +
+      `::warning title=Hook reinstall overdue::${entry?.tool} was to be added to .claude/settings.json ${due(entry)}: ` +
         `run ivk hooks install and empty ${LIST} in a pull request of its own.`,
     );
   }
@@ -121,6 +123,16 @@ function main(argv) {
   return problems.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** Whether this file is the script node was started with, also through a linked path. */
+function isMain() {
+  if (process.argv[1] === undefined) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   process.exitCode = main(process.argv.slice(2));
 }
