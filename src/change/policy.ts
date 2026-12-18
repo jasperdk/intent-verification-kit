@@ -104,9 +104,9 @@ export function governingClass(change: Change, risk: Risk = effectiveRisk(change
 }
 
 /** How the checkout's config weakens the policy source's: its risk policy, its zones or its default risk; `[]` when it does not. */
-export function checkoutWeakens(change: Pick<Change, 'root'>, source: GatePolicy): string[] {
+export function checkoutWeakens(change: Pick<Change, 'root' | 'checkoutConfigFrom'>, source: GatePolicy): string[] {
   if (source.configs.length === 0) return [];
-  const mine = readText(join(change.root, CONFIG_PATH));
+  const mine = readText(join(change.checkoutConfigFrom ?? change.root, CONFIG_PATH));
   const found = new Set<string>();
   for (const text of source.configs) {
     if (text === mine) continue;
@@ -182,4 +182,36 @@ export function policyIntent(change: Change, risk?: Risk): PolicyIntent {
 /** The words a gate opened by a record shows: `by policy risk.high.intent: policy at <commit>`. */
 export function policyNote(record: PolicyRecord): string {
   return `by policy ${record.key}: ${record.value}${record.commit === null ? '' : ` at ${record.commit.slice(0, 12)}`}`;
+}
+
+const RECORD_FIELDS = ['step', 'key', 'value', 'commit'];
+const RECORD_KEY = /^risk\.(low|standard|high)\.(intent|acceptance)$/;
+const RECORD_VALUES = ['policy', 'never', 'when-unchecked'];
+/** A full commit hash (SHA-1 or SHA-256), never one of zeros: the commit a policy record names. */
+export const COMMIT_HASH = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const isCommitHash = (text: string) => COMMIT_HASH.test(text) && !/^0+$/.test(text);
+
+/**
+ * What is wrong with the `policy:` value of a change.yaml, or null when it is the shape verify
+ * writes (`schemas/change.schema.json`): a list whose entries hold exactly `step`, `key`,
+ * `value` and `commit`. No key, or null, is no record.
+ */
+export function policyRecordsProblem(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value)) return 'it is not a list of records';
+  for (const [i, entry] of value.entries()) {
+    const at = `entry ${i + 1}`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return `${at} is not a record`;
+    const e = entry as Record<string, unknown>;
+    const keys = Object.keys(e);
+    const extra = keys.filter((k) => !RECORD_FIELDS.includes(k));
+    if (extra.length > 0) return `${at} holds ${extra.map((k) => `"${k}"`).join(', ')}, which a policy record never holds`;
+    const missing = RECORD_FIELDS.filter((k) => !keys.includes(k));
+    if (missing.length > 0) return `${at} has no ${missing.map((k) => `"${k}"`).join(', ')}`;
+    if (e.step !== 'intent' && e.step !== 'accept') return `${at} has a step other than intent or accept`;
+    if (typeof e.key !== 'string' || !RECORD_KEY.test(e.key)) return `${at} has a key other than risk.<class>.intent or risk.<class>.acceptance`;
+    if (typeof e.value !== 'string' || !RECORD_VALUES.includes(e.value)) return `${at} has a value other than ${RECORD_VALUES.join(', ')}`;
+    if (e.commit !== null && (typeof e.commit !== 'string' || !isCommitHash(e.commit))) return `${at} has a commit that is neither a full commit hash nor null`;
+  }
+  return null;
 }

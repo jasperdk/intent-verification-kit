@@ -143,6 +143,12 @@ export interface Change {
    * and the stricter wins. Not read from `change.yaml`.
    */
   policyFrom?: string[];
+  /**
+   * The project whose `ivk/config.yaml` counts as the checkout's when it is compared with the
+   * policy source (configurable-gates), instead of `root`: the guard names the base branch's
+   * checkout to tell a gate the head's config alone closed. Not read from `change.yaml`.
+   */
+  checkoutConfigFrom?: string;
   doc: Document;
 }
 

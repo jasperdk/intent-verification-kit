@@ -149,7 +149,23 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         env.GUARD_ALLOW_OWNER_STEP === '1' ? judgeLabel(base, tip, opts.github ?? (() => askGitHub(env, opts.cwd))) : null;
       let result: ReturnType<typeof guard>;
       try {
-        result = guard({ base, head: judged, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' && (label === null || label.accepted), tip, tracked });
+        // A policy record names a commit of the base branch (configurable-gates); its shape, a hash, is judged first.
+        const onBaseBranch = (commit: string) => {
+          try {
+            git('merge-base', '--is-ancestor', commit, `${opts.base}^{commit}`);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+        result = guard({
+          base,
+          head: judged,
+          allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' && (label === null || label.accepted),
+          tip,
+          tracked,
+          onBaseBranch,
+        });
       } finally {
         if (copy !== null) rmSync(copy, { recursive: true, force: true });
       }
