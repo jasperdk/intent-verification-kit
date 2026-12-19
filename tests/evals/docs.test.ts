@@ -167,13 +167,21 @@ describe('what the owner must know before a model run', () => {
 
 // A check narrowed with `-t "a|b"` passes when only some alternatives match, so a renamed test would
 // silently drop out of `ivk verify`. Every alternative must be found in the file it names.
-test('every narrowed check of the evals spec still names a test of its file', () => {
-  const spec = ['ivk/intents/evals/spec.md', 'ivk/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
-  expect(spec).toBeDefined();
-  const checks = [...read(spec!).matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)];
-  expect(checks.length).toBe(32);
+const EVALS_SPEC = ['ivk/intents/evals/spec.md', 'ivk/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
+
+/** The checks of an evals spec: the test file each runs and its `-t` pattern, if any. */
+function evalsChecks(spec: string): Array<[file: string, pattern: string | undefined]> {
+  return [...spec.matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)].map((m) => [m[1], m[2]]);
+}
+
+/** Every file a check of the spec runs that is not there, and every title that is not a test of its file. */
+function missingChecks(spec: string): string[] {
   const missing: string[] = [];
-  for (const [, file, pattern] of checks) {
+  for (const [file, pattern] of evalsChecks(spec)) {
+    if (!existsSync(join(root, file))) {
+      missing.push(`${file} does not exist`);
+      continue;
+    }
     const source = read(file);
     for (const part of (pattern ?? '').split('|').filter((p) => p !== '')) {
       // A title made by test.each starts with a placeholder: `$id is sound` runs as `handover is sound`.
@@ -182,7 +190,25 @@ test('every narrowed check of the evals spec still names a test of its file', ()
       if (!found) missing.push(`${file}: ${part}`);
     }
   }
-  expect(missing).toEqual([]);
+  return missing;
+}
+
+test('every narrowed check of the evals spec still names a test of its file', () => {
+  expect(EVALS_SPEC).toBeDefined();
+  const spec = read(EVALS_SPEC!);
+  // A floor, not a count: every archive into evals adds checks to the canonical spec.
+  expect(evalsChecks(spec).length).toBeGreaterThan(0);
+  expect(evalsChecks(spec).filter(([, pattern]) => pattern !== undefined).length).toBeGreaterThan(0);
+  expect(missingChecks(spec)).toEqual([]);
+});
+
+test('a check of the evals spec that names a missing file or a missing test title is caught', () => {
+  const broken = [
+    read(EVALS_SPEC!),
+    '- CHECK: `npx vitest run tests/evals/no-such-file.test.ts`',
+    '- CHECK: `npx vitest run tests/evals/workspace.test.ts -t "no test has this title"`',
+  ].join('\n');
+  expect(missingChecks(broken)).toEqual(['tests/evals/no-such-file.test.ts does not exist', 'tests/evals/workspace.test.ts: no test has this title']);
 });
 
 describe('the red rule in evals/README.md', () => {
