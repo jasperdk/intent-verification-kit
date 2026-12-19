@@ -35,7 +35,7 @@ export interface NewOptions {
   capabilities?: string[];
   /** Archived changes this change corrects. */
   corrects?: string[];
-  /** `--max-rounds`: the round budget, as typed. Without it the project's `loop.max_rounds`, or 20. */
+  /** `--max-rounds`: the round budget, as typed. Without it the project's `loop.max_rounds`, or 3. */
   maxRounds?: string;
   now?: Date;
 }

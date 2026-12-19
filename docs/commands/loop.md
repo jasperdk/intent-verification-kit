@@ -12,12 +12,12 @@ code.
 
 ```text
 $ ivk loop shift-handover
-shift-handover: continue (round 4 of 20). Next (implementer): ivk verify shift-handover
+shift-handover: continue (round 2 of 3). Next (implementer): ivk verify shift-handover
 $ echo $?
 1
 
 $ ivk loop shift-handover
-shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): ivk approve shift-handover
+shift-handover: stop (budget: 3 of 3 rounds used). Next (owner): ivk approve shift-handover
 $ echo $?
 0
 ```
@@ -56,7 +56,11 @@ other edit of `change.yaml`: an agent that raises its own budget gets `stop (own
 **No progress.** A round also records which checks the latest verify run failed and
 the spec it ran on. When the latest run at each of the last `loop.no_progress_rounds`
 rounds (in `config.yaml`, `3` when omitted) failed the same checks on the same spec,
-and the latest run still does, the answer is `stop (no progress)`:
+and the latest run still does, the answer is `stop (no progress)`. The budget wins
+when both hold: at the default budget of 3 and the default of 3 rounds without progress,
+the budget stop comes first and this answer is not given (`status` still shows the rounds
+without progress). It needs `loop.no_progress_rounds` below the change's budget. The
+example is of a change with a budget of 20:
 
 ```text
 $ ivk loop shift-handover
@@ -82,8 +86,8 @@ the archive whatever the rounds before.
   "change": "shift-handover",
   "answer": "continue",
   "reason": null,
-  "round": 4,
-  "max_rounds": 20,
+  "round": 2,
+  "max_rounds": 3,
   "next": { "command": "ivk verify shift-handover", "who": "implementer" }
 }
 ```

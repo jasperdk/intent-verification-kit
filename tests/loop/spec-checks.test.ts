@@ -74,10 +74,23 @@ test('the loops spec is there, in the change or canonical', () => {
 test('every check of the loops spec runs a file or folder that exists, and every title it names is a test there', () => {
   const spec = readFileSync(join(REPO, SPEC!), 'utf8').replace(/\r\n/g, '\n');
   const { read } = checks(spec);
-  // One command per test file: eighteen, of which twelve name their tests.
-  expect(read).toHaveLength(18);
-  expect(read.filter((check) => check.titles.length > 0)).toHaveLength(12);
+  // A floor, not a count: every archive into loops adds checks to the canonical spec.
+  expect(read.length).toBeGreaterThan(0);
+  expect(read.filter((check) => check.titles.length > 0).length).toBeGreaterThan(0);
   expect(missing(spec, REPO)).toEqual([]);
+});
+
+test('a check of the loops spec that names a missing file or a missing test title is caught', () => {
+  const spec = readFileSync(join(REPO, SPEC!), 'utf8').replace(/\r\n/g, '\n');
+  const broken = [
+    spec,
+    '- CHECK: `npx vitest run tests/loop/no-such-file.test.ts`',
+    '- CHECK: `npx vitest run tests/loop/spec-checks.test.ts -t "no test has this title"`',
+  ].join('\n');
+  expect(missing(broken, REPO)).toEqual([
+    'tests/loop/no-such-file.test.ts does not exist',
+    'tests/loop/spec-checks.test.ts: no test has this title',
+  ]);
 });
 
 test('a title that is only part of a test title, or in a comment, is named as missing', () => {
