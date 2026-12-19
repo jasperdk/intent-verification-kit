@@ -48,17 +48,20 @@ which is empty except between an adapter change and its reinstall.
 
 - **The test.** `tests/hooks/coverage.test.ts` (the matcher test) takes the listed tools
   out of the settings comparison, and fails when a listed tool is one the settings already
-  name or the adapter does not check, when its date is more than 14 days ahead of the day the
-  test runs, or when a checked tool the settings lack is not listed. A date that has passed
-  fails no test.
+  name or the adapter does not check, when a tool is listed more than once, when its `until`
+  is not a calendar date (a day its month lacks, such as `2026-02-31`, is none) or is more than
+  14 days ahead of the day the test runs, or when a checked tool the settings lack is not
+  listed. A date that has passed fails no test.
 - **The warning.** After the build, CI runs `node scripts/pending-reinstall.mjs`. For each
   entry whose date has passed it prints a `::warning::` annotation naming the tool and the
   date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
   meanwhile reports the tool-call hook as out of date.
 - **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
   It exits `1` when the base's list has an entry whose date has passed and the pull request
-  changes a hook file (the files `ivk hooks install` writes), `adapters/claude-code/index.mjs`
-  or the list, without leaving the list empty. Other pull requests pass, and so does the
+  changes a hook file, `adapters/claude-code/index.mjs` or the list, without leaving the list
+  empty. A hook file is one the guard protects as a hook: the files `ivk hooks install`
+  writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`) and the
+  archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). Other pull requests pass, and so does the
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
 

@@ -1,13 +1,13 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { type Dir, lstatSync, mkdirSync, mkdtempSync, opendirSync, readdirSync, realpathSync, rmdirSync, rmSync, unlinkSync, utimesSync } from 'node:fs';
+import { type Dir, lstatSync, mkdtempSync, opendirSync, readdirSync, realpathSync, rmdirSync, rmSync, unlinkSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
  * The temporary folders the CLI makes for itself. They are made in one folder per process
- * and temporary folder, its root (`ivk-run-<random>`). The root's folder is removed as soon
- * as nothing in it is held and made again at the same path when it is needed; one watcher
+ * and temporary folder, its root (`ivk-run-<random>`). The root's folder stays, empty or
+ * not, until the process ends, so no other process can make a folder at its path; one watcher
  * process (`verify/cleanup.ts`) per root, started once, removes it when the process ends
  * without doing so (a signal, also SIGKILL), and the process removes it at its exit. The CLI adds no
  * signal listener: a signal ends it as before, also while it waits for a check.
@@ -184,22 +184,19 @@ function ownFolder(path: string): boolean {
 }
 
 /**
- * The root in `parent`: one path and one watcher for the life of the process. A root that
- * emptied was removed; it is made again at the same path, which its watcher still watches.
- * A synchronous command never lets a pipe close before it returns, so a watcher per root
- * made again would leave one idle process per folder until the command ends.
+ * The root in `parent`: one path and one watcher for the life of the process. Its folder is
+ * kept while the process runs, also when it is empty: a folder freed and made again at the
+ * same path could meanwhile be another process's, which this process would remove at exit.
+ * A synchronous command never lets a pipe close before it returns, so a watcher per folder
+ * would leave one idle process per folder until the command ends.
  */
 function rootIn(parent: string): string {
   const known = roots.get(parent);
   if (known !== undefined) {
-    try {
-      mkdirSync(known.path, { mode: 0o700 });
-      return known.path;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST' && ownFolder(known.path)) return known.path;
-      // Something else took the path: start a root of its own. The old watcher stays until
-      // exit, and removes only a folder (cleanup.ts), never a file or a link.
-    }
+    if (ownFolder(known.path)) return known.path;
+    // Something removed the root's folder or put something else at its path: start a root of
+    // its own. The old watcher stays until exit, and removes only a folder (cleanup.ts),
+    // never a file or a link.
   }
   sweepBeforeCreating(parent);
   const path = realpathSync(mkdtempSync(join(parent, ROOT_PREFIX)));
@@ -214,29 +211,12 @@ export function makeTemporaryFolder(prefix: string): string {
   return realpathSync(mkdtempSync(join(rootIn(tmpdir()), prefix)));
 }
 
-/** Remove a temporary folder `makeTemporaryFolder` made, and its root's folder when nothing else is in it. */
+/** Remove a temporary folder `makeTemporaryFolder` made; its root's folder stays until the process exits. */
 export function removeTemporaryFolder(path: string): void {
   try {
     rmSync(path, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
   } catch {
     // left to the end of the root
-  }
-  for (const root of roots.values()) {
-    if (!path.startsWith(`${root.path}/`) && !path.startsWith(`${root.path}\\`)) continue;
-    let left: string[] = [];
-    try {
-      left = readdirSync(root.path);
-    } catch {
-      // gone already
-    }
-    // The folder goes; its path and watcher stay for the next folder (`rootIn`).
-    if (left.length === 0) {
-      try {
-        rmdirSync(root.path);
-      } catch {
-        // removed at exit
-      }
-    }
   }
 }
 
