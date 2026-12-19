@@ -32,6 +32,7 @@ import { flow2Files, project, write } from './helpers/project.js';
 import { repo as publishRepo } from './helpers/remote.js';
 import { move, repository as movedRepository, commit as movedCommit } from './full-rename/fixture.js';
 import { commit, git, repository } from './untrusted/fixture.js';
+import { cleanRepo } from './evals/helpers.js';
 import { emptyTemp, left, leftAfter, RUNNER_CONFIG, specWith, withTemp, writeRunner } from './temp-folders/fixture.js';
 
 vi.setConfig({ testTimeout: 180_000 });
@@ -391,6 +392,8 @@ describe('a run leaves the temp folder as it found it', () => {
 
     // run (scored), posthoc and narrow with the fake adapter, and the claude-code adapter against a stub.
     const out = emptyTemp();
+    // A narrow run records the commits of a repository: one of its own, so the test also runs outside a git checkout (a replay's tree).
+    const repo = cleanRepo();
     const stub = join(emptyTemp(), 'claude.js');
     writeFileSync(stub, "if (process.argv[2] === '--version') { console.log('9.9.9 (Claude Code)'); process.exit(0); }\nprocess.exit(1);\n");
     const url = (file: string) => JSON.stringify(pathToFileURL(join(EVALS, file)).href);
@@ -407,7 +410,7 @@ describe('a run leaves the temp folder as it found it', () => {
       `const scored = await runOne(task, 'bare', 1, fakeAdapter(() => {}), o(fakeAdapter(() => {}), ${JSON.stringify(join(out, 'run'))}));`,
       `if (scored.scores === undefined) process.exit(5);`,
       `posthoc(${JSON.stringify(join(out, 'run'))}, [task], sharedTools());`,
-      `await runNarrow({ ...o(fakeAdapter(() => {}), ${JSON.stringify(join(out, 'narrow'))}), tasks: [task], only: ['N3'], runs: 1 });`,
+      `await runNarrow({ ...o(fakeAdapter(() => {}), ${JSON.stringify(join(out, 'narrow'))}), tasks: [task], only: ['N3'], runs: 1, repo: ${JSON.stringify(repo)} });`,
       "process.env.ANTHROPIC_API_KEY = 'sk-not-real';",
       `const claude = claudeCodeAdapter({ executable: ${JSON.stringify(stub)} });`,
       `await runOne(task, 'bare', 1, claude, o(claude, ${JSON.stringify(join(out, 'claude'))}));`,
