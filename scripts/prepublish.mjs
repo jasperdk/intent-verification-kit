@@ -32,8 +32,12 @@ function refuse(reason) {
   process.exit(1);
 }
 
+// npm (11.20 and later) turns on Node's compile cache, which writes node-compile-cache in the
+// temporary folder: a program this check starts for its own work leaves nothing there.
+const CHILD_ENV = { ...process.env, NODE_DISABLE_COMPILE_CACHE: '1' };
+
 function run(command, args, cwd, shell = false) {
-  const r = spawnSync(command, args, { cwd, encoding: 'utf8', shell });
+  const r = spawnSync(command, args, { cwd, encoding: 'utf8', shell, env: CHILD_ENV });
   if (r.error) refuse(`"${command} ${args.join(' ')}" could not start: ${r.error.message}`);
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }

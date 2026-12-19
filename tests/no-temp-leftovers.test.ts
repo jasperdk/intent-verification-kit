@@ -342,6 +342,21 @@ describe('a run leaves the temp folder as it found it', () => {
     const job = (repo: ReturnType<typeof mainRepo>, temp: string) =>
       run('node', [JOB, '--results', repo.results, '--tools', emptyTemp(), '--build', 'true', '--branch', 'main'], repo.dir, temp, { IVK_TOOL_LOG: repo.log });
 
+    // prepublish stopped by a failing step after its folder was made: the package would lack a file.
+    // Nothing of its own, nor of the npm and git it starts (npm's compile cache included).
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-prepublish-')));
+    for (const entry of ['package.json', 'tsconfig.json', 'README.md', 'LICENSE', 'src', 'bin', 'adapters', 'scripts']) cpSync(join(REPO, entry), join(dir, entry), { recursive: true });
+    writeFileSync(join(dir, '.gitignore'), 'node_modules\ndist\n');
+    symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'junction');
+    gitIn(dir, 'init', '-q');
+    gitIn(dir, 'add', '-A');
+    gitIn(dir, 'commit', '-q', '-m', 'release');
+    const t3 = emptyTemp();
+    const r3 = run('node', ['scripts/prepublish.mjs'], dir, t3);
+    expect(r3.exitCode, r3.out).toBe(1);
+    expect(r3.out).toContain('schemas/change.schema.json');
+    expect(left(t3)).toEqual([]);
+
     // A queued change the job archives.
     const archived = mainRepo(changeFiles('a'), ['cap-a']);
     approveAndVerify(archived.dir, 'a');
@@ -365,20 +380,6 @@ describe('a run leaves the temp folder as it found it', () => {
     const r2 = job(refused, t2);
     expect(r2.exitCode, r2.out).toBe(1);
     expect(left(t2)).toEqual([]);
-
-    // prepublish stopped by a failing step after its folder was made: the package would lack a file.
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-prepublish-')));
-    for (const entry of ['package.json', 'tsconfig.json', 'README.md', 'LICENSE', 'src', 'bin', 'adapters', 'scripts']) cpSync(join(REPO, entry), join(dir, entry), { recursive: true });
-    writeFileSync(join(dir, '.gitignore'), 'node_modules\ndist\n');
-    symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'junction');
-    gitIn(dir, 'init', '-q');
-    gitIn(dir, 'add', '-A');
-    gitIn(dir, 'commit', '-q', '-m', 'release');
-    const t3 = emptyTemp();
-    const r3 = run('node', ['scripts/prepublish.mjs'], dir, t3);
-    expect(r3.exitCode, r3.out).toBe(1);
-    expect(r3.out).toContain('schemas/change.schema.json');
-    expect(left(t3)).toEqual([]);
   });
 
   test('temp: every eval runner entry point leaves nothing', () => {
