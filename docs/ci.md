@@ -228,7 +228,8 @@ on which `ivk validate` reports an error or a canonical check fails
 top of it, so they are not pushed either. The push starts the workflow again (a push with a
 deploy key starts workflows), and that run archives the later changes again on what was pushed,
 with their own pins, and tests them again: one change never holds up the others. A change
-refused for a failing check is not archived or tested again until it is queued again.
+whose archive commit was left out (a failing check, a `validate` error, or a guard, ledger or
+tool finding on it) is not archived or tested again until it is queued again.
 
 **A red default branch.** When a canonical check fails, or `validate` reports an error, on the
 pushed commit before any archive, the job archives nothing, records no refusal and fails naming

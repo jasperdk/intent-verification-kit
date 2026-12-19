@@ -23,7 +23,7 @@ import {
   testsOf,
   writeFile,
 } from '../archive-after-merge/fixture.js';
-import { changeYaml, runFlow, runner, runUntilSettled, WAITING, waitingFiles } from './main-green.js';
+import { changeYaml, runFlow, runner, runUntilSettled, validateFailsShim, WAITING, waitingFiles } from './main-green.js';
 
 vi.setConfig({ testTimeout: 240_000 });
 
@@ -91,6 +91,31 @@ test('a breaking archive is left out and the later ones are archived again', () 
   expect(JSON.parse(validate.stdout).errors, validate.stdout).toBe(0);
   const last = runFlow(repo);
   expect(last.jobs.results).not.toMatch(/fail/i);
+});
+
+test('a change left out for a validate error does not hold up the later ones', () => {
+  const repo = ready(
+    { ...CANONICAL_CAP, ...changeFiles('a'), ...changeFiles('b'), 'bin/ivk.js': validateFailsShim('ivk/intents/cap-a/intent.md') },
+    ['a', 'b'],
+    runner([...CANONICAL_TESTS, ...testsOf('cap-a'), ...testsOf('cap-b')]),
+  );
+  land(repo, 'queue-a', [queuing('a')]);
+  land(repo, 'queue-b', [queuing('b')]);
+
+  const runs = runUntilSettled(repo);
+  const output = runs.map((r) => r.output).join('\n');
+  const pushed = originSubjects(repo);
+  expect(pushed, output).not.toContain('archive: a');
+  expect(pushed, output).toContain('archive: refused a');
+  expect(pushed, output).toContain('archive: b');
+  git(repo.dir, 'fetch', '-q', 'origin', 'main');
+  git(repo.dir, 'reset', '-q', '--hard', 'origin/main');
+  expect(isQueued(repo, 'a')).toBe(true);
+  expect(refusal(repo, 'a')?.reason).toContain('test-invalid');
+  // a is not archived again until it is queued again: the next run pushes nothing.
+  const before = git(repo.origin, 'rev-parse', 'main');
+  runFlow(repo, { push: true });
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
 });
 
 test('a red default branch refuses no change', () => {

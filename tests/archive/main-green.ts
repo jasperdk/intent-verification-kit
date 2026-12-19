@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CANONICAL_CAP, CHANGES, git, JOB, type MainRepo, sel, TEST_FILE } from '../archive-after-merge/fixture.js';
+import { BIN } from '../helpers/build.js';
 
 /** The command the test projects' `retest` runs: their own test runner, `tests/run.mjs`. */
 export const TEST_COMMAND = 'node tests/run.mjs';
@@ -31,6 +32,21 @@ export function runner(names: string[], fails: Array<{ test: string; whenExists:
     'mkdirSync(dir, { recursive: true });\n' +
     `writeFileSync(join(dir, 'report.json'), JSON.stringify({ numTotalTests: names.length, success: !bad, testResults: [{ name: join(process.cwd(), ${JSON.stringify(TEST_FILE)}), status: bad ? 'failed' : 'passed', message: '', assertionResults, startTime: 0, endTime: 0 }] }));\n` +
     'process.exit(bad ? 1 : 0);\n'
+  );
+}
+
+/**
+ * A tool shim for `bin/ivk.js` whose `validate` reports an error at `path` once that file
+ * exists, as an archive that leaves the project invalid would; it logs and runs the built CLI
+ * otherwise.
+ */
+export function validateFailsShim(path: string): string {
+  const report = { errors: 1, files: [{ path, issues: [{ level: 'error', line: 1, code: 'test-invalid', message: 'made invalid by the archive' }] }] };
+  return (
+    "import { appendFileSync, existsSync } from 'node:fs';\n" +
+    "appendFileSync(process.env.IVK_TOOL_LOG, 'trusted ' + process.argv.slice(2).join(' ') + '\\n');\n" +
+    `if (process.argv[2] === 'validate' && existsSync(${JSON.stringify(path)})) { console.log(${JSON.stringify(JSON.stringify(report))}); process.exit(1); }\n` +
+    `await import(${JSON.stringify(BIN)});\n`
   );
 }
 

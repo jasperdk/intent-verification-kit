@@ -78,10 +78,13 @@ run: the push by the deploy key starts the workflow again (a push with a deploy 
 with `GITHUB_TOKEN`, starts workflows), on the new tip, where `prepare` archives them with their
 own pins and `retest` tests the new commits. In the job tests, "the job runs" is the job run
 until a run pushes nothing new. A run that leaves `ck` out always pushes (a new or changed
-`refused.yaml`), so the next run always comes. `prepare` skips a change whose `refused.yaml`
-has `check:` (a failing check) at the same `queued_at`: the implementer corrects it and queues again,
-which moves the pin; re-testing it on every run would cost a full test run each time and
-change nothing.
+`refused.yaml`), so the next run always comes. Every refusal `push` writes for a left-out
+commit (a failing check, a `validate` error, or a guard, ledger or tool finding on the archive
+commit) has `left_out: true`, and `prepare` skips a change whose `refused.yaml` has `check:` or
+`left_out: true` at the same `queued_at`: the implementer corrects it and queues again, which
+moves the pin. Archived again, it would be left out again and its record would not change, so
+nothing would be pushed, no next run would come, and the changes queued after it would never be
+archived; re-testing it would also cost a full test run each time.
 
 The refusal commit itself is tested by the next run's `results` job, after the push; it adds
 only `ivk/changes/<id>/refused.yaml` on a sound commit.
