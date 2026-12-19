@@ -114,7 +114,9 @@ export function askedNext(change: Change): string {
 function loopLines(change: Change, regrant: boolean): string[] {
   const lines: string[] = [];
   const { maxRounds, round, blocked } = loopState(change, readEvents(change.dir));
-  if (maxRounds !== null) lines.push(`The agent may loop for up to ${maxRounds} round${maxRounds === 1 ? '' : 's'}.`);
+  if (maxRounds !== null) {
+    lines.push(`The agent may loop for up to ${maxRounds} round${maxRounds === 1 ? '' : 's'} (loop.max_rounds in ${changeYaml(change.id)}).`);
+  }
   const block = blocked
     ? ['The loop stopped: blocked.', `  Reason: ${blocked.reason}`, ...(blocked.item === undefined ? [] : [`  About: ${blocked.item}`])]
     : [];

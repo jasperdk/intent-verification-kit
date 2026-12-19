@@ -276,7 +276,7 @@ export function runLine(input: VerifiedInput): string {
 }
 
 /**
- * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
+ * `Loop: round 2 of 3`, without `of` for a change with no budget; a standing block, a
  * spent budget and a loop without progress are named.
  */
 function loopLine({ loop, noProgress: stalled, gates }: VerifiedInput): string {

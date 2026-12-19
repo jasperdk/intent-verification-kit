@@ -1,0 +1,186 @@
+- id: O1
+  kind: outcome
+  name: One command says whether the agent may stop
+  state: active
+- id: O2
+  kind: outcome
+  name: A loop ends in one of four ways and each is recorded
+  state: active
+- id: O3
+  kind: outcome
+  name: The owner sets how many rounds a loop gets
+  state: active
+- id: O4
+  kind: outcome
+  name: An agent that is stuck can hand back to the owner
+  state: active
+- id: O5
+  kind: outcome
+  name: status and loop agree
+  state: active
+- id: O6
+  kind: outcome
+  name: The ledger shows what the loop cost
+  state: active
+- id: O7
+  kind: outcome
+  name: The agent is told the contract
+  state: active
+- id: O8
+  kind: outcome
+  name: Recipes that were run
+  state: active
+- id: O9
+  kind: outcome
+  name: A loop gets three rounds unless someone sets another number
+  state: active
+  since: loop-rounds-default
+- id: O10
+  kind: outcome
+  name: The budget is shown with where it is set
+  state: active
+  since: loop-rounds-default
+- id: C1
+  kind: constraint
+  name: No harness code in the product
+  state: active
+- id: C2
+  kind: constraint
+  name: Existing approvals hold
+  state: active
+- id: C3
+  kind: constraint
+  name: A passing loop asks the owner nothing new
+  state: active
+- id: C4
+  kind: constraint
+  name: An agent cannot give itself rounds
+  state: active
+- id: C5
+  kind: constraint
+  name: A loop never ends only by passing
+  state: active
+- id: C6
+  kind: constraint
+  name: Blocks and budgets are not gates
+  state: active
+- id: C7
+  kind: constraint
+  name: Earlier ledger lines stay readable
+  state: active
+- id: C8
+  kind: constraint
+  name: The project's conventions
+  state: active
+- id: C9
+  kind: constraint
+  name: Budgets already set stay as they are
+  state: active
+  since: loop-rounds-default
+- id: R1
+  kind: criterion
+  name: The loop command answers with an exit code
+  state: active
+- id: R2
+  kind: criterion
+  name: The answer follows from the state of the change
+  state: active
+- id: R3
+  kind: criterion
+  name: Rounds and stops are recorded by the CLI
+  state: active
+- id: R4
+  kind: criterion
+  name: A broken loop file is never an answer
+  state: active
+- id: R5
+  kind: criterion
+  name: The budget is read from the change and written by new
+  state: superseded
+  ended_by: loop-rounds-default
+  successor: R19
+  text: |-
+    Serves: The owner sets how many rounds a loop gets
+    `change.yaml` SHALL take an optional `loop.max_rounds`, a positive integer; any other
+    value SHALL be a broken project file naming the key. `openintend new` SHALL write it
+    from `loop.max_rounds` in `config.yaml`, default `20`, or from `--max-rounds <n>`, and
+    SHALL exit `2` and create nothing for a value that is not a positive integer.
+
+    #### Scenario: Reading the key
+    - GIVEN a `change.yaml` with `loop.max_rounds` 7, one without the key, and ones holding `0`, `-1`, `2.5`, a word or `loop: 5`
+    - WHEN the change is loaded
+    - THEN the first has 7 rounds, the second has no budget, and the rest fail naming `loop.max_rounds` and the file
+    - CHECK: `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml|a loop max_rounds that is not a positive integer is a usage error"`
+
+    #### Scenario: A new change gets a budget
+    - GIVEN a project with and without `loop.max_rounds` in `config.yaml`
+    - WHEN `new` runs with and without `--max-rounds`
+    - THEN `change.yaml` holds the default `20`, the configured value or the option's value, and a value that is not a positive integer exits `2` and creates nothing
+    - CHECK: `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default|new --max-rounds sets the budget|a budget that is not a positive integer creates nothing"`
+- id: R6
+  kind: criterion
+  name: The owner approves the budget and grants rounds by approving again
+  state: active
+- id: R7
+  kind: criterion
+  name: The budget is covered by the approval
+  state: active
+- id: R8
+  kind: criterion
+  name: A passing change is never stopped for the budget
+  state: active
+- id: R9
+  kind: criterion
+  name: A block hands the change to the owner until it is answered
+  state: active
+- id: R10
+  kind: criterion
+  name: status shows the loop and writes nothing
+  state: active
+- id: R11
+  kind: criterion
+  name: status and loop read one decision
+  state: active
+- id: R12
+  kind: criterion
+  name: The archive line records what the loop cost
+  state: active
+- id: R13
+  kind: criterion
+  name: Lines without the loop keys read as unknown
+  state: active
+- id: R14
+  kind: criterion
+  name: Blocks and the budget change no gate
+  state: active
+- id: R15
+  kind: criterion
+  name: instructions loop prints the contract
+  state: active
+- id: R16
+  kind: criterion
+  name: The loop file is written only by the CLI
+  state: active
+- id: R17
+  kind: criterion
+  name: The README holds recipes that were run and the limits
+  state: active
+- id: R18
+  kind: criterion
+  name: The narrowed checks of this spec name tests that exist
+  state: active
+- id: R19
+  kind: criterion
+  name: The budget is read from the change and written by new
+  state: active
+  since: loop-rounds-default
+- id: R20
+  kind: criterion
+  name: init writes the round budget
+  state: active
+  since: loop-rounds-default
+- id: R21
+  kind: criterion
+  name: The budget is shown with where it is set
+  state: active
+  since: loop-rounds-default

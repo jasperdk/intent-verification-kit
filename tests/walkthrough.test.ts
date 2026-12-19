@@ -191,7 +191,7 @@ test('the README loops: a red run, a failing verify, a round, a block, a blocked
     .filter(({ line }) => new RegExp(`^ivk (verify|loop) ${ID}\\b`).test(line))
     .map(({ line, exit }) => `${line.split(' ')[1]} ${exit}`);
   expect(exits).toEqual(['verify 0', 'verify 1', 'loop 1', 'loop 0', 'loop 1', 'verify 0', 'loop 0']);
-  for (const shown of ['continue (round 1 of 20)', 'stop (blocked)', 'stop (archived)', 'Loop: round 1 of 20; blocked']) {
+  for (const shown of ['continue (round 1 of 3)', 'stop (blocked)', 'stop (archived)', 'Loop: round 1 of 3; blocked']) {
     expect(README).toContain(shown);
   }
 });
