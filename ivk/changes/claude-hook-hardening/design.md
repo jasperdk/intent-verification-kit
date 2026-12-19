@@ -22,7 +22,7 @@ appear only in the code and the tests, which land in the same pull request as th
 | File | What changes |
 |---|---|
 | `adapters/claude-code/index.mjs` | The edit-path reader; the added shell tool; the settings reader; `widens()` |
-| `src/hooks/rules.ts` | Path comparison on a case-blind file system; the hook-file word matcher; `checkHookWrite()` asks the adapters' `widens()` |
+| `src/hooks/rules.ts` | Path comparison on a case-blind file system; `checkHookWrite()` asks the adapters' `widens()`. The shell-word functions are `main`'s |
 | `src/hooks/case.ts` (new) | `caseBlind(dir)`: whether the file system at `dir` tells letter case apart |
 | `src/hooks/harness.ts` | The optional adapter function `widens` in the adapter description |
 | `scripts/claude-hook.mjs` | The unbuilt path: the same shell tools, path reading and hook-file matching, stricter where it cannot be exact |
@@ -76,62 +76,16 @@ the hook refuses it as unreadable, as it does for `Bash`. `MATCHER` follows from
 matcher as `out of date` (it compares the entry with what install writes), and
 `weakened()` does not report the reinstall (same prefix, current afterwards).
 
-## Hook-file spellings (outcome 4)
+## Hook-file spellings in shell commands: split off
 
-The word matcher in `src/hooks/rules.ts` judges each word in a removing, moving or
-overwriting position:
-
-1. it normalizes the word as a path before comparing it with the hook files;
-2. a word the shell would expand into several paths counts when any path it could
-   expand to is a hook file;
-3. a word equal to the end of a hook file's path (its name, or its name with the
-   folders above it) counts, **unless** the hook can show that the command works in the
-   project folder. The hook shows that only for a command it reads whole, with no
-   part that could run in another folder. Anything else (a form it does not know, a
-   nested command, a working folder in the call's input other than the project folder) counts. The default is
-   "counts", so a form the matcher does not list fails toward refusal.
-
-A word is judged in each of its brace alternatives, and also as the shell decodes its
-quoting where it holds such quoting. A pattern may stand for a hidden name too, since the
-shell's own options can let it. A pattern word is judged by what it reaches: where the hook
-knows the folder the command runs in, by the files it expands to there, and also as written
-(what the shell passes on when it matches nothing); a word at the project folder's level, or
-any word where the folder is not known, is also matched by name. Reading folders for this
-shares one budget per command check (names read and time, well inside the harness's
-timeout); past it the hook cannot tell and refuses. Matching a pattern against a name is
-bounded too: the matcher reads the pattern once into single-character tokens and stars and
-keeps one way back to the last star, so its work is at most the pattern's length times the
-name's, whatever the pattern holds. Every other piece of the rules' own work whose cost grows
-with the command (brace alternatives, folder parts, names read, comparisons, widening) spends
-from one budget of steps per check, with the deadline looked at on every spend; past either,
-the check stops and the hook refuses. Brace groups are found in one pass, and expanded paths are
-built by appending, never by re-joining the whole prefix. A pattern word longer than any path
-is not expanded but judged by name, since what it expands to may be short. Outside the
-shells' pattern forms (groups with or without an operator before them, a leading `^`, `#`
-repetition, `~` exclusion, number ranges), the characters of a word are literal: a mode word
-such as `+x` is no pattern. (Superseded: every pattern character the matcher does not read
-exactly stands for any text again, zsh's negation anywhere in a segment reads as any text from
-there on, and the one exception is a `+` that opens a word, an option sign. Past any cap (brace
-alternatives, widening passes, nesting depth) the hook never drops the rest: alternatives past
-the brace limit and groups past the widening passes are read as any text, and text nested past
-the depth is refused when it could reach a hook file or run an owner step. A plain mode word
-opening with `+` is an option, unless a pattern character follows the sign. Quotes are taken off
-without splitting what they held, and an in-place editor's script is no file it edits.) A folder outside the project folder is
-never read for this (no hook file is there, and a read there could outlast the timeout); a
-word that needs one is judged by name. Glob groups and operators that a shell option, or a
-shell's own syntax, turns into patterns are read as the widest pattern they can be; any
-other pattern character of the shells an agent may run (sh, bash, zsh) that the matcher does
-not read exactly stands for any text, so syntax it does not understand errs toward refusal.
-That holds whatever quoting surrounds it and however groups nest, and a bracket expression
-the conversion cannot read exactly (a class, for one) matches any one character. The widest
-reading serves the hook-file check only; a group attached to a word is a pattern, not a
-subshell, so it does not by itself make the command one that may work elsewhere. A program that removes what it
-finds, or runs another program on it, is refused when where it starts or what it looks for
-could reach a hook file. The adapters pass the project folder to the shell rules; a call
-whose input names no working folder counts as one that may work elsewhere.
-
-A word the shell builds from a variable is judged as written, as today; that is the
-documented limit of a program the agent runs, not this change's.
+The owner split this change: the spelling of hook files in shell commands (the shell-word
+layer of the shared rules and the tokenizer) moves to its own change, with issue #605, and
+its outcome left this change's intent by the owner's override. Ten review rounds each found
+something in that layer, so it gets its own design there. In this change, shell commands are
+judged exactly as on `main`: `src/hooks/shell.ts` and the shell-word functions of
+`src/hooks/rules.ts` are `main`'s text, and the adapters call the shell rules as on `main`.
+What this change adds to shell commands only refuses more: the added shell tool is checked,
+and Claude Code's own plugin command at project or local scope is refused.
 
 ## Settings Claude Code would skip (outcome 5)
 

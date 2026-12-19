@@ -193,10 +193,7 @@ export function check(input, root) {
       if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
       return unreadable(`the ${tool} call has no command`);
     }
-    // A call that works in another folder, or names none, so the hook cannot tell: a bare hook file name in it counts (claude-hook-hardening).
-    const cwd = typeof input.cwd === 'string' && input.cwd !== '' ? resolve(input.cwd) : null;
-    const elsewhere = cwd === null || cwd.toLowerCase() !== resolve(root).toLowerCase();
-    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rulesOf(root), root, elsewhere });
+    return pluginCommand(args.command) ?? checkCommand(args.command, rulesOf(root));
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);

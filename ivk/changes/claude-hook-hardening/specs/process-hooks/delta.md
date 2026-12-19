@@ -45,23 +45,6 @@ The installed Claude Code hook entry SHALL name every built-in Claude Code tool 
 - THEN it reports the tool-call hook as out of date, and after `ivk hooks install` as current
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: stale matcher"`
 
-### Criterion: Hook files are found in any spelling of a shell word
-Serves: A hook file is named in any spelling
-The shell rules SHALL refuse a command that removes, moves or overwrites a hook file however its words spell the path, SHALL refuse where a word could match a hook file as a pattern, SHALL count a bare hook file name as naming the hook file where the command may work in another folder, and SHALL allow commands that touch no hook file as before.
-
-#### Scenario: Other spellings of a hook file
-- GIVEN the installed hooks
-- WHEN the rules judge commands that remove, move or overwrite each hook file through spellings other than the plain path
-- THEN each is refused with the rule for hook files
-- CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: shell spellings"`
-
-#### Scenario: Ordinary commands still pass
-- GIVEN the installed hooks
-- WHEN the rules judge commands that write, move or remove files that are not hook files
-- THEN each is allowed
-- CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: ordinary commands"`
-- BASELINE: these commands pass today; this change must keep them passing
-
 ### Criterion: Settings Claude Code would not load read as off
 Serves: Claude Code settings it would skip read as turned off
 `ivk hooks status`, the tool-call hook and `ivk guard` SHALL count the installed Claude Code hooks as turned off when the settings file that holds them is not a JSON object, when it holds a setting whose wrong kind makes Claude Code skip the file, a hooks setting or hook entry of a shape Claude Code would not run, or a setting that turns hooks off or keeps only managed hooks with any value other than `false`, and when the local settings file turns hooks off or keeps only managed hooks. A setting they do not know SHALL leave the state they read unchanged.
@@ -98,7 +81,7 @@ The Claude Code hook SHALL exit `2` for an edit or a shell command that, in `.cl
 
 ### Criterion: The unbuilt wrapper reads paths as the hook does
 Serves: Before a build, the same paths are protected
-`scripts/claude-hook.mjs`, with no built code beside it, SHALL exit `2` for an edit of every path it protects (the project folder and the hook files) in every spelling of the criterion "An edit path is read as Claude Code reads it" and in another letter case on any file system. It SHALL judge every tool the installed matcher names that runs a shell command as it judges `Bash`, and SHALL exit `2` for a shell command that names a hook file in a spelling the criterion "Hook files are found in any spelling of a shell word" refuses.
+`scripts/claude-hook.mjs`, with no built code beside it, SHALL exit `2` for an edit of every path it protects (the project folder and the hook files) in every spelling of the criterion "An edit path is read as Claude Code reads it" and in another letter case on any file system. It SHALL judge every tool the installed matcher names that runs a shell command as it judges `Bash`, and SHALL exit `2` for a shell command that names a hook file in a spelling the built hook refuses.
 
 #### Scenario: Spellings before a build
 - GIVEN a copy of the hook script with no `dist/` beside it

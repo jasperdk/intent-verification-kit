@@ -107,12 +107,8 @@ hook also refuses an agent's edit or command that adds another hook that could c
 after ours (under any hook event but a few that cannot), turns on a plugin, or adds a source
 of plugins, in either project settings file; the owner adds those by hand.
 
-**Paths and spellings, for every harness.** On a file system that ignores letter case, as
-macOS and Windows do by default, a protected file named in another case is that file. A shell
-command that removes, moves or overwrites a hook file is refused however it spells the path,
-also as a pattern that could reach one, through alternatives or quoting the shell decodes, by a
-program that removes what it finds, or by its name alone where the command may work in
-another folder.
+**Letter case, for every harness.** On a file system that ignores letter case, as macOS and
+Windows do by default, a protected file named in another case is that file.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a

@@ -148,13 +148,6 @@ export function simpleCommands(command: string): Words[] {
       i = at - 1;
     } else if (/\s/.test(c) && c !== '\n') {
       endWord();
-    } else if ((c === '|' || c === '&') && word !== null && /^\d*>$/.test(word)) {
-      // A forced overwrite (`>|`) or a duplication (`>&`) is part of its redirection, not a pipe or a background mark.
-      word += c;
-    } else if (c === '&' && command[i + 1] === '>') {
-      // `&>`: both outputs to a file, a redirection that starts a word.
-      endWord();
-      word = c;
     } else if (';&|\n()`'.includes(c)) {
       endCommand();
     } else {
