@@ -1,0 +1,179 @@
+runs:
+  - n: 1
+    kind: red
+    commit: e42bb652934a32119275151de3b38cda114c3310
+    clean: true
+    at: 2026-12-19T11:59:36.516Z
+    by: verify
+    intent: 2f5e5593d8e9b183856255f18400acfe59a67a0537fa7af1b81b54036684c425
+    spec: 6abdae5625ee8e471d02b338ba822bc4f5dd46978267ded22f635f8d15846fbd
+    checks: 12
+    passed: 2
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: failed
+        exit_code: 1
+        duration_ms: 1736
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: failed
+        exit_code: 1
+        duration_ms: 1196
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: failed
+        exit_code: 1
+        duration_ms: 1558
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1155
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: failed
+        exit_code: 1
+        duration_ms: 1193
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: failed
+        exit_code: 1
+        duration_ms: 1325
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 1666
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: failed
+        exit_code: 1
+        duration_ms: 1549
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: failed
+        exit_code: 1
+        duration_ms: 1500
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1360
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: failed
+        exit_code: 1
+        duration_ms: 1552
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: failed
+        exit_code: 1
+        duration_ms: 1010
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused archive stays queued with its reason
+        name: A refused change whose loop is blocked
+        class: new
+        hash: 24edda2f0e373c6a8b91ca976afdd65ff8beb2434d3881ec5a0ec2c6009982d7
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A broken loop file is never an answer
+        name: A refusal record that does not read
+        class: new
+        hash: 8b36748355ee0f7aa3b8bd14ced89600ccbdffba95a02e2cec76629199e23014
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A passing change is never stopped for the budget
+        name: A refused change is the exception
+        class: new
+        hash: befaac060a4562344311c42cc8cdad052486cc9dd188cb68bbe06b4c623de593
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Queued, nothing left
+        class: new
+        hash: a4ee1bbbc00e2148f9799972fa1261bb4a62898cd598fb5db2e4cb5c19f1d01d
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Refused by the archive job
+        class: new
+        hash: b6f217886c6232b733f9719cf393a6e4cdb6be71dc704c27bc5d2e1adfba492f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with a block standing
+        class: new
+        hash: 3af127431598644c9146d36320dedc7dd080f844cfae2f90bb927640d2eb926f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with the budget spent
+        class: new
+        hash: 7e1697c80206cb5306bc25da56b5e76a827c27ecfd8bc895822569bbd87b632c
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with a block standing
+        class: baseline
+        hash: 54f11bdf11139ed2ae1c059ca26831b78b5583d707aed59b738eaac9c621add4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with the budget spent
+        class: new
+        hash: aa865a1cc57afed014dcde321048a67f16fa0cfc7ffd09062d5c8bc2c3f16fa4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A stale refusal
+        class: new
+        hash: 4ce7b5358cfa86d800708ae7904ffdb13a752a0ec8b07bec63dfd99fb48dad17
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Work left after the queuing
+        class: baseline
+        hash: 8b822bc2637e555adab2220414fd638451c907b28a352cc5beea339b34a43e0f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Through the built binary in a git repository
+        class: new
+        hash: 540bde1e63e3ed8d470bf1611c1a783c57747e1ccda4855a7cda630906ec4088
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: The loop instructions
+        class: new
+        hash: 49998bd36cf7400d0c2fa22f90b3370cf37afec0e65aced2e57f7e984190240a
+        red: true
