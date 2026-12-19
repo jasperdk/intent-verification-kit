@@ -17,12 +17,14 @@ Before it judges a call, the tool-call hook of each harness SHALL compare the pr
 - WHEN each harness's hook is asked about the restoring commands and a read-only command, and about an ordinary call once the file is restored
 - THEN each passes
 - CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"`
+- BASELINE: the hooks have let these commands and an ordinary call through since process-hooks; this scenario keeps the new check from refusing them
 
 #### Scenario: Honest changes of hook files
 - GIVEN a project whose hook files were rewritten by `ivk hooks install`, gained a setting the owner added beside the installed entries, or come from checking out another branch
 - WHEN each harness's hook is asked about an ordinary call
 - THEN it passes
 - CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"`
+- BASELINE: the hooks have no hook-file check today, so an ordinary call passes; this scenario keeps the new check from refusing honest changes
 
 #### Scenario: Stopping while weakened
 - GIVEN a project with a weakened hook file, with and without a change named for the loop
@@ -53,6 +55,7 @@ A corpus SHALL be generated in the tests from each category of shell syntax the 
 - WHEN the corpus is judged by it
 - THEN its answers equal the recording
 - CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"`
+- BASELINE: the base's answers equal its own recording by construction; the test keeps the recording from drifting from the commit it names
 
 ### Criterion: Everyday commands pass
 Serves: Everyday commands keep passing
