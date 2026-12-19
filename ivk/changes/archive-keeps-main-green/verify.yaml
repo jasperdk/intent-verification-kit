@@ -1,0 +1,370 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 1c935d28e554a387c1c7086a389a836d7ce7ef43
+    clean: true
+    at: 2026-12-19T12:13:12.171Z
+    by: verify
+    intent: 317b8a12c6c5fb1d83ea8b2684b07400a809f0589f4993626138e00317522b1d
+    spec: c1ea68f93e2c5a78c2bba53c9519d0cd676f2013e40810dd52275d0002bd0276
+    checks: 13
+    passed: 3
+    failed: 10
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/archive/job.test.ts -t "a canonical check that
+          fails after the archive is found"
+        status: failed
+        exit_code: 1
+        duration_ms: 2514
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "the archive commits
+          are tested without the credential"
+        status: failed
+        exit_code: 1
+        duration_ms: 1145
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a breaking archive is left
+          out and the later ones are archived again"
+        status: failed
+        exit_code: 1
+        duration_ms: 3726
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a red default branch
+          refuses no change"
+        status: failed
+        exit_code: 1
+        duration_ms: 2349
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a failing check is refused
+          with the implementer's step"
+        status: failed
+        exit_code: 1
+        duration_ms: 2305
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an archive that moves a
+          draft's named item goes ahead"
+        status: failed
+        exit_code: 1
+        duration_ms: 2369
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an item an archive
+          added after the draft is a warning"
+        status: failed
+        exit_code: 1
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an item moved before
+          the draft was created stays an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 1617
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an archive waits for the
+          draft it breaks"
+        status: failed
+        exit_code: 1
+        duration_ms: 2665
+        tests: 1
+      - command: npx vitest run tests/commands/status.test.ts -t "both changes say who
+          corrects the draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 1742
+        tests: 1
+      - command: npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive
+          that breaks a draft is a notice"
+        status: failed
+        exit_code: 1
+        duration_ms: 2254
+        tests: 1
+      - command: npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive
+          that breaks nothing gives no notice"
+        status: passed
+        exit_code: 0
+        duration_ms: 2109
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/archive-job.test.ts -t "a pull request that
+          changes the job fails the guard"
+        status: passed
+        exit_code: 0
+        duration_ms: 1179
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job checks each archive commit as a whole
+        name: A test reads what the archive made canonical
+        class: new
+        hash: 6caf685c8103715af75f065b83d6db892791e314e950fc82bd339e6bac37ab53
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job checks each archive commit as a whole
+        name: The reports come from a job without the credential
+        class: new
+        hash: 80d839e374f6ad19745bf6d6551a4f5c0e8b190b28521840047a625bece1127e
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: Only sound archive commits are pushed
+        name: The breaking archive is left out, the others go
+        class: new
+        hash: a57ea62966cc234f5639e858bf35cf21ef10d9f518ed7879f3ba53e9479e2f1b
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: Only sound archive commits are pushed
+        name: The default branch is already red
+        class: new
+        hash: c2534f0491ecd41f0480b90c6edf6e5646bb2c1dfc1debc77e08114ce5b5f7fb
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused check names the test and the implementer's step
+        name: Status after a failing check
+        class: new
+        hash: 61f2bfce29501a39adb68b7f106ce6424d7bde1ab158e78b4bb3edf68c24fc7f
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: The archive removes an outcome a draft modifies
+        class: new
+        hash: fcf9c0f00ff63c36fc5e14fd48b5109698a8b966010a2b0103ec06f89191a553
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: Both add the same name
+        class: new
+        hash: 52750aaa5356adb26141134c812cfb12e8d9c611b4a9454f2d095f5731acc2ca
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: A name that was gone before the draft
+        class: baseline
+        hash: a7ece7a4ad349b77c8982e4e2812f45d267020e169a686f78b5fe6ef398f91a1
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive waits for any other error it causes
+        name: Waiting, then archived after the draft is corrected
+        class: new
+        hash: bfd181f753cba9cc5283e8834fe761afeac9f086ebcac7bd430704ed2b69d536
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive waits for any other error it causes
+        name: Both statuses say it
+        class: new
+        hash: d9d1037620e008afa06435487872ec301adc13b9df311e79ebbd6c04c5c08074
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The guard reports a draft the queued archive would break
+        name: Queued, breaking a draft
+        class: new
+        hash: d6a6323e30d00f3c02a5b0bfc8819691cb54d199ab0ad0295af613750baeb5c5
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The guard reports a draft the queued archive would break
+        name: Queued, breaking nothing
+        class: new
+        hash: 7b2c24b0b99b7d5fc660bad2aec42a13842e201f772420eed076e9fc83dca746
+        red: false
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the job
+        class: baseline
+        hash: 7a4b0785c48b8498cc629d31f1c617c455a94138f2413235598805a3650c4fb5
+        red: true
+  - n: 2
+    kind: red
+    commit: b8d30c98d3345e73c8501a556e49364014a640b7
+    clean: true
+    at: 2026-12-19T12:13:47.835Z
+    by: verify
+    intent: 317b8a12c6c5fb1d83ea8b2684b07400a809f0589f4993626138e00317522b1d
+    spec: 36ca4df3016938544737651610916fc061d2a2875ea921e1cd53b2193b5e3110
+    checks: 13
+    passed: 3
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/archive/job.test.ts -t "a canonical check that
+          fails after the archive is found"
+        status: failed
+        exit_code: 1
+        duration_ms: 2772
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "the archive commits
+          are tested without the credential"
+        status: failed
+        exit_code: 1
+        duration_ms: 1367
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a breaking archive is left
+          out and the later ones are archived again"
+        status: failed
+        exit_code: 1
+        duration_ms: 3643
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a red default branch
+          refuses no change"
+        status: failed
+        exit_code: 1
+        duration_ms: 3127
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a failing check is refused
+          with the implementer's step"
+        status: failed
+        exit_code: 1
+        duration_ms: 3452
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an archive that moves a
+          draft's named item goes ahead"
+        status: failed
+        exit_code: 1
+        duration_ms: 4368
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an item an archive
+          added after the draft is a warning"
+        status: failed
+        exit_code: 1
+        duration_ms: 2259
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an item moved before
+          the draft was created stays an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 1991
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an archive waits for the
+          draft it breaks"
+        status: failed
+        exit_code: 1
+        duration_ms: 2282
+        tests: 1
+      - command: npx vitest run tests/commands/status.test.ts -t "both changes say who
+          corrects the draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 1365
+        tests: 1
+      - command: npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive
+          that breaks a draft is a notice"
+        status: failed
+        exit_code: 1
+        duration_ms: 2283
+        tests: 1
+      - command: npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive
+          that breaks nothing gives no notice"
+        status: passed
+        exit_code: 0
+        duration_ms: 2361
+        tests: 1
+      - command: npx vitest run tests/guard/archive-job.test.ts -t "a pull request that
+          changes the job fails the guard"
+        status: passed
+        exit_code: 0
+        duration_ms: 1331
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job checks each archive commit as a whole
+        name: A test reads what the archive made canonical
+        class: new
+        hash: 6caf685c8103715af75f065b83d6db892791e314e950fc82bd339e6bac37ab53
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job checks each archive commit as a whole
+        name: The reports come from a job without the credential
+        class: new
+        hash: 80d839e374f6ad19745bf6d6551a4f5c0e8b190b28521840047a625bece1127e
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: Only sound archive commits are pushed
+        name: The breaking archive is left out, the others go
+        class: new
+        hash: a57ea62966cc234f5639e858bf35cf21ef10d9f518ed7879f3ba53e9479e2f1b
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: Only sound archive commits are pushed
+        name: The default branch is already red
+        class: new
+        hash: c2534f0491ecd41f0480b90c6edf6e5646bb2c1dfc1debc77e08114ce5b5f7fb
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused check names the test and the implementer's step
+        name: Status after a failing check
+        class: new
+        hash: 61f2bfce29501a39adb68b7f106ce6424d7bde1ab158e78b4bb3edf68c24fc7f
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: The archive removes an outcome a draft modifies
+        class: new
+        hash: fcf9c0f00ff63c36fc5e14fd48b5109698a8b966010a2b0103ec06f89191a553
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: Both add the same name
+        class: new
+        hash: 52750aaa5356adb26141134c812cfb12e8d9c611b4a9454f2d095f5731acc2ca
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive goes ahead past a moved named item
+        name: A name that was gone before the draft
+        class: baseline
+        hash: a7ece7a4ad349b77c8982e4e2812f45d267020e169a686f78b5fe6ef398f91a1
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive waits for any other error it causes
+        name: Waiting, then archived after the draft is corrected
+        class: new
+        hash: bfd181f753cba9cc5283e8834fe761afeac9f086ebcac7bd430704ed2b69d536
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: An archive waits for any other error it causes
+        name: Both statuses say it
+        class: new
+        hash: d9d1037620e008afa06435487872ec301adc13b9df311e79ebbd6c04c5c08074
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The guard reports a draft the queued archive would break
+        name: Queued, breaking a draft
+        class: new
+        hash: d6a6323e30d00f3c02a5b0bfc8819691cb54d199ab0ad0295af613750baeb5c5
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The guard reports a draft the queued archive would break
+        name: Queued, breaking nothing
+        class: baseline
+        hash: 7b2c24b0b99b7d5fc660bad2aec42a13842e201f772420eed076e9fc83dca746
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the job
+        class: baseline
+        hash: 7a4b0785c48b8498cc629d31f1c617c455a94138f2413235598805a3650c4fb5
+        red: true
