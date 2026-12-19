@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { checkTask, loadTask } from '../../evals/src/task.js';
 import { REPO } from '../helpers/build.js';
-import { emptyTemp, killedWhileHolding, left, leftAfter, withTemp } from './fixture.js';
+import { emptyTemp, killedWhileHolding, left, leftAfter, leftInProcess, withTemp } from './fixture.js';
 import { spawnSync } from 'node:child_process';
 
 vi.setConfig({ testTimeout: 180_000 });
@@ -41,7 +41,7 @@ test('a task with problems is checked and leaves no temporary folder', () => {
   const temp = emptyTemp();
   const problems = inTemp(temp, () => checkTask(loadTask(task)));
   expect(problems.length).toBeGreaterThan(0);
-  expect(left(temp)).toEqual([]);
+  expect(leftInProcess(temp)).toEqual([]);
 });
 
 for (const signal of ['SIGTERM', 'SIGKILL'] as const) {

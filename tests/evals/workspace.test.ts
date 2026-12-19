@@ -9,6 +9,7 @@ import { verifierAgents } from '../../evals/src/settings.js';
 import type { Arm, Task, Workspace } from '../../evals/src/types.js';
 import { changeIdFor, prepareWorkspace, seedIdFor } from '../../evals/src/workspace.js';
 import { snapshot } from '../helpers/project.js';
+import { leftInProcess } from '../temp-folders/fixture.js';
 
 const SLOW = 60_000;
 const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
@@ -258,7 +259,7 @@ test('prepareWorkspace refuses to build inside the repository', () => {
   try {
     for (const n of names) process.env[n] = inside;
     expect(() => prepareWorkspace(task, 'bare', tools)).toThrow(/inside the repository/);
-    expect(readdirSync(inside)).toEqual([]);
+    expect(leftInProcess(inside)).toEqual([]);
   } finally {
     names.forEach((n, i) => (saved[i] === undefined ? delete process.env[n] : (process.env[n] = saved[i])));
     rmSync(inside, { recursive: true, force: true });

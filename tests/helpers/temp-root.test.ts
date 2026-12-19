@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -122,6 +122,32 @@ test('the sweep removes only stale roots of runs that ended, and nothing else', 
     expect(existsSync(kept), kept).toBe(true);
   }
   expect(existsSync(join(target, 'ivk-x'))).toBe(true);
+});
+
+test('the sweep keeps a stale root whose pid file cannot be read or names no process, and removes one without a pid file', () => {
+  const parent = fresh('ivk-sweep');
+  const stale = STALE_MS + 60_000;
+  // A folder in the pid file's place: reading it fails (EISDIR), not with "no such file".
+  const folderInPlace = root(parent, `${RUN_PREFIX}pid-folder`, stale, null);
+  mkdirSync(join(folderInPlace, PID_FILE));
+  const noPid = root(parent, `${RUN_PREFIX}nopid`, stale, null);
+  // A pid file that names no process: the run may still be writing it.
+  const garbled = root(parent, `${RUN_PREFIX}pid-garbled`, stale, null);
+  writeFileSync(join(garbled, PID_FILE), '');
+  const unreadable: string[] = [garbled];
+  // Mode 000 stops only a user who is not root.
+  if (process.getuid?.() !== 0) {
+    const locked = root(parent, `${RUN_PREFIX}pid-locked`, stale, 2 ** 22 + 12_345);
+    chmodSync(join(locked, PID_FILE), 0o000);
+    unreadable.push(locked);
+  }
+  // Writing into a root touches it: make them stale again.
+  const when = (Date.now() - stale) / 1000;
+  for (const path of [folderInPlace, ...unreadable]) utimesSync(path, when, when);
+
+  expect(sweep(parent)).toEqual([noPid]);
+  for (const kept of [folderInPlace, ...unreadable]) expect(existsSync(join(kept, 'ivk-x')), kept).toBe(true);
+  expect(existsSync(noPid)).toBe(false);
 });
 
 test('the sweep of a folder that is not there removes nothing', () => {
