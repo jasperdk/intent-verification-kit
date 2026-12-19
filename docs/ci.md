@@ -231,6 +231,11 @@ with their own pins, and tests them again: one change never holds up the others.
 whose archive commit was left out (a failing check, a `validate` error, or a guard, ledger or
 tool finding on it) is not archived or tested again until it is queued again.
 
+**A failing test that is no canonical check** stops no archive: the job pushes no commit on
+which `validate` reports an error or a canonical check fails, and judges the archive commits on
+those two alone. A test that no canonical check selects can still fail on `main` after an
+archive; `main`'s CI shows it.
+
 **A red default branch.** When a canonical check fails, or `validate` reports an error, on the
 pushed commit before any archive, the job archives nothing, records no refusal and fails naming
 the check as one that fails on `main` before any archive. The changes stay queued; the first run

@@ -246,3 +246,9 @@ baseline) and three pull requests (the job items never seen red).
   could replace an uploaded tool, so `archive` builds its own.
 - Archiving the later changes again within the same run: that needs a test run of new commits,
   which only a job without the credential may do, and a run cannot wait for another job twice.
+- A failing test that is no canonical check. The intent defines a red archive commit as one on
+  which `validate` reports an error or a canonical check fails, and the verdict is judged on
+  those two alone: `verdict.json` records the exit code of the test run (`tests`), but a test
+  that no canonical check selects does not stop a push, so `main`'s `npm test` step could
+  still be red after an archive. Counting it would refuse a change for a test its spec does not
+  name and would widen what the intent calls red, which is the owner's to decide.
