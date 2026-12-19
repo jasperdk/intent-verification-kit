@@ -11,9 +11,6 @@ On a file system that does not tell letter case apart, as on macOS and Windows b
 ### Outcome: Every Claude Code tool that runs a shell command is checked
 Each built-in Claude Code tool that runs a shell command is judged by the same shell rules as `Bash`. The installed hook entry names it, and `hooks status` reports an entry installed without it as out of date until `hooks install` is run again.
 
-### Outcome: A hook file is named in any spelling
-A shell command that removes, moves or overwrites a hook file is refused however the command spells the path, also when a word only could match a hook file as a pattern, or names it relative to a folder the command moves into. Where the hook cannot tell which folder the command works in, a bare hook file name counts as naming the hook file. Commands that touch no hook file pass as today.
-
 ### Outcome: Claude Code settings it would skip read as turned off
 `hooks status`, the tool-call hook and the guard read the Claude Code project settings the way Claude Code would load them: a settings file Claude Code would skip as invalid, a hooks setting it would not run, or a setting that turns hooks off or keeps only managed hooks, counts as the installed hooks being turned off, so the hook refuses writing it and the guard reports it. Invalid means a file that is not a settings object, or a setting whose wrong kind makes Claude Code skip the file; a wrong kind that drops only that value does not. A setting they do not know leaves the hooks as read, so a later Claude Code setting does not turn them off.
 
