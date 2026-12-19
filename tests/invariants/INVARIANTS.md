@@ -117,7 +117,7 @@ gates and written the same way. Its rules:
 
 | Rule in the model | The README sentence |
 |---|---|
-| The agent may stop when the change is archived, when the intent gate is closed, when a block stands, when work is left and the budget is spent, and when a passing run at high risk waits for its review; otherwise it goes on. | "The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time." |
+| The agent may stop when the change is archived, when the intent gate is closed, when a block stands, when work is left and the budget is spent, and when a passing run at high risk waits for its review; otherwise it goes on. | "The agent may stop when the change is archived ... when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time." |
 | Work is left while the latest run did not pass on the files as they are, or an acceptance that answered `fix` has no newer run. With no work left the budget stops nothing. | "A change whose latest run passed on the files as they are is never stopped this way" |
 | A round is counted when the loop answers continue, and only rounds later than the owner's latest approval or review decision count. | "Rounds are counted since the owner's latest record." |
 | A block stands from when it is recorded until a lift or a later approval or review decision. | "A block ends with a lift or with any later record of the owner, an approval or an acceptance." |
