@@ -361,7 +361,7 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         return fail(error instanceof Error ? error.message : String(error));
       }
 
-      const base = makeTemporaryFolder('oi-eval-claude-');
+      const base = makeTemporaryFolder('ivk-eval-claude-');
       const home = join(base, 'home');
       const configDir = join(home, '.claude');
       mkdirSync(configDir, { recursive: true });

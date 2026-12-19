@@ -84,6 +84,7 @@ SHALL close as "A named item is still bound" says.
 - WHEN `ivk validate` runs
 - THEN it reports the error as before
 - CHECK: `npx vitest run tests/commands/validate.test.ts -t "an item moved before the draft was created stays an error"`
+- BASELINE: validate already reports `delta-item-missing` as an error for such a delta; this change keeps that for an item moved before the draft's `created`
 
 ### Criterion: An archive waits for any other error it causes
 Serves: An archive waits only for a correction that can come first
@@ -126,6 +127,7 @@ fail the guard.
 - WHEN the guard runs
 - THEN it passes without a notice
 - CHECK: `npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive that breaks nothing gives no notice"`
+- BASELINE: the guard gives no notice for a covered queued archive today; this change keeps that when the archive breaks no other change
 
 ## ADDED Constraint Checks
 

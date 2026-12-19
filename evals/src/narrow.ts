@@ -238,7 +238,7 @@ const latestRunOk = (ws: Workspace): boolean => latestRun(readOrNull(join(change
 
 /** A check of the change fails now (true), passes (false), or cannot be told (null: a timeout, or no ordinary answer). Run in a copy so the workspace stays as it is. */
 function aCheckFails(ws: Workspace, timeoutMs = 180_000): boolean | null {
-  const dir = makeTemporaryFolder('oi-eval-narrow-');
+  const dir = makeTemporaryFolder('ivk-eval-narrow-');
   try {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     const open = existsSync(changeDir(ws));
@@ -431,7 +431,7 @@ function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task
  * exists but lacks the behaviour), or the task's reference. Null when `verify` gave no answer.
  */
 function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference'): Set<string> | null {
-  const dir = makeTemporaryFolder('oi-eval-n8-');
+  const dir = makeTemporaryFolder('ivk-eval-n8-');
   try {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     if (layer === 'reference') copyInto(dir, join(task.dir, 'reference'));

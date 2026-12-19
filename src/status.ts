@@ -37,6 +37,11 @@ const withNote = (next: Next, note: string | undefined): Next =>
 export interface VerifiedInput {
   id: string;
   validationErrors: number;
+  /**
+   * The `delta-item-moved` warnings of the change (archive-keeps-main-green): items its delta
+   * names that an archive moved since it was created. Absent reads as none.
+   */
+  movedItems?: string[];
   /** The change changes nothing: no intent, spec, named capability or risk statement (first-run). */
   empty?: boolean;
   gates: Record<Step2, Gate2>;
@@ -112,6 +117,17 @@ function stepOf(input: VerifiedInput): Next {
   // A change that changes nothing needs its intent, not an approval (first-run).
   if (input.empty) return { command: `${EMPTY_STEP}, then ivk validate`, who: 'implementer' };
   if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
+  // Its delta no longer applies: corrected to fit after the archive that moved the item, and approved again.
+  if ((input.movedItems ?? []).length > 0) {
+    return withNote(
+      {
+        command: `correct ivk/changes/${id}/intents/ to fit the canonical text an archive changed`,
+        who: 'implementer',
+        then: { command: `ivk approve ${id}`, who: 'owner' },
+      },
+      input.movedItems!.join('; '),
+    );
+  }
 
   if (decision && answerOf(decision.decision) === 'revise-intent' && !gates.intent.open) {
     return withNote(
@@ -190,6 +206,15 @@ function stepOf(input: VerifiedInput): Next {
 
 /** What `status` and `loop` name for a queued change where the archive would be next. */
 function queuedStep(id: string, queue: QueueState): Next {
+  // The archive waits for another open change (archive-keeps-main-green): that change's owner corrects it, nothing is left here.
+  const waitsFor = queue.refusal?.waits_for;
+  if (waitsFor !== undefined) {
+    return {
+      command: `nothing: the archive waits until ${waitsFor} is corrected (its owner's step); the next run of the archive job after that archives ${id} without its being queued again`,
+      who: 'implementer',
+      finished: 'queued',
+    };
+  }
   if (queue.refusal !== null) {
     return {
       command:

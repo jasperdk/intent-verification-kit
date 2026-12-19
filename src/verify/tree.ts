@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inZone } from '../guard/zones.js';
+import { sweepBeforeCreating } from '../temp.js';
 import type { ReplaySettings } from './replay-config.js';
 
 /** What git prints for `args` run in `cwd`, or `null` when it fails or there is no git. */
@@ -129,6 +130,7 @@ export function checkoutAt(root: string, commit: string, patterns: readonly stri
   const top = git(root, ['rev-parse', '--show-toplevel'])?.trim();
   const prefix = git(root, ['rev-parse', '--show-prefix'])?.trim();
   if (!top || prefix === undefined) throw new Error('the project is not in a git repository');
+  sweepBeforeCreating(tmpdir());
   const base = realpathSync(mkdtempSync(join(tmpdir(), PREFIX)));
   const watcher = spawn(process.execPath, [CLEANUP, base], { cwd: tmpdir(), detached: true, stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
   watcher.on('error', () => {});
