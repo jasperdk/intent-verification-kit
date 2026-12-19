@@ -1,9 +1,9 @@
-import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { mergedCapabilities } from '../change/capabilities.js';
 import { flowGates, waitsForAcceptance } from '../change/gates.js';
 import { readRuns } from '../verify/record.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { changeHashes } from '../change/hashes.js';
 import { capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
 import { archivedRisk } from '../change/merged.js';
@@ -55,7 +55,7 @@ export interface ArchivedChanges {
 export function notApproved({ base, head, archived, foreign, config, lines }: ArchivedChanges): string[] {
   if (archived.length === 0) return [];
   const found: string[] = [];
-  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
+  const bench = makeTemporaryFolder('ivk-bench-');
   try {
     // The base's ledger too: `archive` checks what a change corrects against it.
     for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS], [base, LEDGER]] as const) {
@@ -99,7 +99,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
       found.push(...writtenByNone(bench, base, head, touched, planned, foreign));
     }
   } finally {
-    rmSync(bench, { recursive: true, force: true });
+    removeTemporaryFolder(bench);
   }
   return found;
 }
@@ -124,7 +124,7 @@ export interface QueuedChanges {
 export function notQueuable({ base, head, queued, config }: QueuedChanges): string[] {
   if (queued.length === 0) return [];
   const found: string[] = [];
-  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
+  const bench = makeTemporaryFolder('ivk-bench-');
   try {
     // The base's ledger too, as for an archive in the pull request (guard-line-facts).
     for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, RULES], [base, DECISIONS], [base, LEDGER]] as const) {
@@ -150,7 +150,7 @@ export function notQueuable({ base, head, queued, config }: QueuedChanges): stri
       }
     }
   } finally {
-    rmSync(bench, { recursive: true, force: true });
+    removeTemporaryFolder(bench);
   }
   return found;
 }
