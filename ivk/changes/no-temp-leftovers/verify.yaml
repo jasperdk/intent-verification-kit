@@ -269,3 +269,381 @@ runs:
         class: decision
         hash: 535e9819f633944eaf43a5981719ce29a1cf321a7861b045d47ab9837cba4639
         red: true
+  - n: 2
+    at: 2026-12-19T12:29:58.449Z
+    by: verify
+    intent: 4d50edfd97e5c316dce6ea6428b7ea8aa7a2afe8a87b8539a573873636f2433d
+    spec: b9b3e7016f3788d448213677f8a79cc517ce8135ff564f1234ddcd38546c1473
+    state: 71717badf62105e76612010403972faa347358692a32d1fced3ad800fdcc84e1
+    decisions: b6f76b8032268b3b7bd58cd0e24ee0f60fd95845b3b1e5d07f0ebe06a6ab4b57
+    checks: 58
+    passed: 57
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+          canonical intent and its spec are validated at the stored risk|a
+          new-format capability: outcomes, constraints|own repository
+          validates"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1524
+        tests: 3
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify"'
+        status: passed
+        exit_code: 0
+        duration_ms: 13721
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1697
+        tests: 1
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical"
+        status: passed
+        exit_code: 0
+        duration_ms: 1411
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "intent: no approval|without an
+          approval is refused before anything runs"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1289
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1249
+        tests: 1
+      - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+          unchecked row and no decision is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1492
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+          shell command that records an approval is refused|a shell command that
+          records an acceptance is refused|a shell command that records a
+          verdict is refused|recording the intent approval of a flow 2 change is
+          refused|recording an acceptance on a flow 2 change is refused|a
+          verdict line is refused, and allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1970
+        tests: 110
+      - command: npx vitest run tests/invariants/gate-sequences.test.ts
+          tests/invariants/gate-order.test.ts
+          tests/invariants/archive-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 43842
+        tests: 3
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+          archive time: exit 1|a high change whose checks fail is not archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1707
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 2416
+        tests: 8
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+          no-op|a later verdict is appended and wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 1696
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+          refuses|a performer named as a person is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1738
+        tests: 11
+      - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 3794
+        tests: 2
+      - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+          process killed while writing leaves|every record writer in src writes
+          through writeAtomic"
+        status: passed
+        exit_code: 0
+        duration_ms: 1160
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|standard without Domain Context is missing-element|high requires
+          all six"
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 3
+      - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+          high risk|accept: not asked at high risk when every row is
+          checked|accept: no acceptance, when a row is unchecked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 3
+      - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+          validates|ledger and canonical files pass ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1436
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+          canonical capability"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1054
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+          instructions ask for a list"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1055
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop
+          typo exits 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1290
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser
+          errors exit 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2032
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json
+          help version"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1623
+        tests: 1
+      - command: 'npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage
+          exit documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 957
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: guard passes,
+          fails, moves an item and is misused, and leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3156
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: verify
+          passes, fails, reads reports, replays and is misused, and leaves
+          nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 18560
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a thrown
+          error after the folder was made leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1149
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3444
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a verify
+          killed with SIGKILL is cleaned up by its watcher"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2159
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: owner steps
+          leave nothing but the copy they print"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3123
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive
+          job and prepublish leave nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2765
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every eval
+          runner entry point leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 34217
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval run
+          stopped by SIGINT or SIGTERM leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2344
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval
+          workspace that cannot be removed is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5630
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every file
+          that creates under the temp folder is covered and names it ivk-"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1240
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the
+          documentation states the promise and its limit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1175
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: an old ivk
+          folder is removed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2240
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a fresh
+          folder and the folder of a long run are kept"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5518
+        tests: 1
+      - command: "npx vitest run tests/no-temp-leftovers.test.ts -t \"sweep: another
+          user's entry and another prefix are kept\""
+        status: passed
+        exit_code: 0
+        duration_ms: 972
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a link is
+          not followed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 982
+        tests: 1
+      - command: "npx vitest run tests/no-temp-leftovers.test.ts -t \"sweep: the owner
+          step's copy is never swept\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1757
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a failure to
+          remove and a full temp folder do not change the command"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4874
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: hooks and
+          commands that create no temp folder do not sweep"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2388
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+          dependency"'
+        status: passed
+        exit_code: 0
+        duration_ms: 876
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+          Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 830
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|package: an ES module for Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1438
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote or with
+          --no-pr"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3807
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3175
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 11378
+        tests: 2
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1448
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1956
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1496
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1525
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 2342
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1229
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2947
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1292
+        tests: 1
