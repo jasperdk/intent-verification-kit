@@ -152,10 +152,10 @@ describe('the rule and the canonical intents name the documentation', () => {
     for (const name of named) expect(helpers, name).toMatch(new RegExp(`export (function|const) ${name}\\b`));
   });
 
-  // An item names the README when it says README outside the other READMEs: the walkthrough's,
-  // the evals' and ivk/README.md, the project overview ivk writes, not the user-facing README.
-  const namesTheReadme = (body: string): boolean =>
-    /README/.test(body.replace(/examples\/handover\/README\.md|evals\/README\.md|ivk\/README\.md/g, ''));
+  // The README is the README.md at the repository root. An item names it when it says README
+  // outside a path with a folder before README.md: such a path (ivk/README.md, the project
+  // overview ivk writes, examples/handover/README.md, evals/README.md or any other) is another file.
+  const namesTheReadme = (body: string): boolean => /README/.test(body.replace(/[\w.-]+\/(?:[\w.-]+\/)*README\.md/g, ''));
 
   test('an item that names README.md still names the README; one that names only ivk/README.md or another README does not', () => {
     expect(namesTheReadme('The README says how to start.')).toBe(true);
