@@ -66,10 +66,13 @@ The output is the three gates, the last verify run, the accept line, the loop, t
 statement) the next step is the implementer's: write its intent, then `ivk validate`; it
 is never an approval. A change queued with [`archive --queue`](archive.md#queueing-the-archive---queue)
 shows `Queued: ivk/changes/<change>/queued.yaml; …`, and its next step is the archive job's
-unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
+(`nothing: the archive job archives <change> after the merge that queued it`, on which
+[`loop`](loop.md) answers `stop (queued)`) unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
 refusal for the commit that queued it now, status shows `Refused after the merge (queued by
 <commit>); the change stays queued:` with the reason, and the implementer's next step is a new
-pull request that corrects the change and runs `--queue` again. The `Tasks done:` line is shown only when the change has a
+pull request that corrects the change and runs `--queue` again, unless a standing block, a gate
+that waits for the owner, or a spent budget or no progress makes it the owner's, as for any
+change. A `refused.yaml` that does not read as a refusal exits `2` naming the file. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](loop.md) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one

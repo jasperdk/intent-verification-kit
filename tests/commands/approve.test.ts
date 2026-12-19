@@ -17,6 +17,7 @@ import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, write } from '.
 import { repo } from '../helpers/remote.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+import { FIX, gitChange, queueAndCommit, refuse } from '../helpers/queued.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -435,6 +436,30 @@ test('approving again grants rounds', async () => {
   expect(next.exitCode).toBe(1);
   expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): ivk verify c1');
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
+});
+
+// loop-queued: the one exception to "a passing change is never stopped for the budget".
+test('a refused queued change with a spent budget can be approved again', async () => {
+  const root = gitChange('c1', LOOP_T(0), 1);
+  expect(askLoop(root, 1).exitCode).toBe(1);
+  refuse(root, 'c1', queueAndCommit(root, 'c1'));
+  expect(JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).next).toEqual({
+    command: 'ivk approve c1',
+    who: 'owner',
+    stop: 'budget',
+  });
+
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
+  expect(r.shown).toContain('The loop stopped: budget (1 of 1 rounds used).\n');
+  expect(r.shown).toMatch(/Run 1: passed at /);
+  expect(r.shown).toContain('Approving again grants the rounds anew.\n');
+  expect(approvals(root)).toHaveLength(2);
+
+  const next = askLoop(root);
+  expect(next.exitCode).toBe(1);
+  expect(next.stderr).toBe(`c1: continue (round 1 of 1). Next (implementer): ${FIX('c1')}`);
 });
 
 test('approving again answers a block', async () => {

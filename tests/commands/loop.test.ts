@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { loadChange } from '../../src/change/load.js';
 import { runArchive } from '../../src/commands/archive.js';
+import { runBlock } from '../../src/commands/block.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runLoop } from '../../src/commands/loop.js';
 import { runStatus } from '../../src/commands/status.js';
@@ -13,6 +14,8 @@ import { approveIntentAs, cli } from '../helpers/cli.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+import { git } from '../archive-after-merge/fixture.js';
+import { FIX, gitChange, QUEUED, queueAndCommit, refuse } from '../helpers/queued.js';
 
 const DIR = 'ivk/changes/x';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -266,4 +269,164 @@ test('a budget written before the new default is kept', () => {
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
   expect(readFileSync(file, 'utf8')).toBe(before);
+});
+
+// loop-queued: a change queued with `ivk archive <change> --queue` stops the loop; a refused one continues with the fix.
+describe('a queued change', () => {
+  const Q = 'q';
+  const QDIR = `ivk/changes/${Q}`;
+  const ask = (root: string, minute: number, json = false) => runLoop({ cwd: root, change: Q, json, now: T(minute) });
+  const statusNext = (root: string) => JSON.parse(runStatus({ cwd: root, change: Q, json: true }).stdout).next;
+  const loopFile = (root: string) => join(root, QDIR, 'loop.yaml');
+
+  test('a queued change stops and writes nothing', () => {
+    const root = gitChange(Q, T(0), 5);
+    queueAndCommit(root, Q);
+    const before = snapshot(root);
+    for (const minute of [1, 2]) {
+      const text = ask(root, minute);
+      expect(text.exitCode).toBe(0);
+      expect(text.stderr).toBe('');
+      expect(text.stdout).toBe(`${Q}: stop (queued). Next (implementer): ${QUEUED(Q)}`);
+      const json = ask(root, minute, true);
+      expect(json.exitCode).toBe(0);
+      const value = JSON.parse(json.stdout);
+      expect(value).toMatchObject({ change: Q, answer: 'stop', reason: 'queued', round: 0, max_rounds: 5 });
+      expect(value.next).toEqual(statusNext(root));
+      expect(value.next.command).toBe(QUEUED(Q));
+    }
+    expect(existsSync(loopFile(root))).toBe(false);
+    expect(snapshot(root)).toEqual(before);
+
+    // With a loop.yaml already there it stays byte for byte as it was.
+    const other = gitChange(Q, T(0), 5);
+    expect(ask(other, 1).exitCode).toBe(1);
+    queueAndCommit(other, Q);
+    const file = readFileSync(loopFile(other), 'utf8');
+    expect(ask(other, 2).stdout).toContain('stop (queued)');
+    expect(ask(other, 3, true).exitCode).toBe(0);
+    expect(readFileSync(loopFile(other), 'utf8')).toBe(file);
+  });
+
+  test('a refused queued change continues with the fix', () => {
+    const root = gitChange(Q, T(0), 5);
+    refuse(root, Q, queueAndCommit(root, Q));
+    const r = ask(root, 1);
+    expect(r.exitCode).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toBe(`${Q}: continue (round 1 of 5). Next (implementer): ${FIX(Q)}`);
+    expect(readEvents(join(root, QDIR))).toEqual([expect.objectContaining({ n: 1, type: 'round', run: 1 })]);
+    const json = JSON.parse(ask(root, 2, true).stdout);
+    expect(json).toMatchObject({ answer: 'continue', reason: null, round: 2 });
+    expect(json.next).toEqual(statusNext(root));
+    expect(json.next.command).not.toBe(`ivk archive ${Q}`);
+  });
+
+  test('a refused change with a block standing stops as blocked', () => {
+    const root = gitChange(Q, T(0), 5);
+    refuse(root, Q, queueAndCommit(root, Q), 'canonical changed: Outcome "O"');
+    expect(runBlock({ cwd: root, change: Q, reason: 'O and A cannot both hold', now: T(1) }).exitCode).toBe(0);
+    const r = ask(root, 2, true);
+    expect(r.exitCode).toBe(0);
+    const value = JSON.parse(r.stdout);
+    expect(value).toMatchObject({ answer: 'stop', reason: 'blocked' });
+    expect(value.next).toEqual(statusNext(root));
+    expect(value.next).toMatchObject({ who: 'owner', command: `read the block, then ivk approve ${Q} or ivk block ${Q} --lift` });
+    expect(ask(root, 3).stdout).toMatch(new RegExp(`^${Q}: stop \\(blocked\\)\\. Next \\(owner\\): read the block`));
+    // status shows the refusal and the owner's step, to read the block.
+    const status = runStatus({ cwd: root, change: Q }).stdout;
+    expect(status).toContain('Refused after the merge');
+    expect(status).toContain('canonical changed: Outcome "O"');
+    expect(status).toContain(`Next (owner): read the block, then ivk approve ${Q}`);
+  });
+
+  test('a refused change with the budget spent stops for the budget', () => {
+    const root = gitChange(Q, T(0), 1);
+    expect(ask(root, 1).exitCode).toBe(1);
+    refuse(root, Q, queueAndCommit(root, Q));
+    const r = ask(root, 2);
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toBe(`${Q}: stop (budget: 1 of 1 rounds used). Next (owner): ivk approve ${Q}`);
+    const value = JSON.parse(ask(root, 3, true).stdout);
+    expect(value).toMatchObject({ answer: 'stop', reason: 'budget' });
+    expect(value.next).toEqual(statusNext(root));
+    expect(value.next).toEqual({ command: `ivk approve ${Q}`, who: 'owner', stop: 'budget' });
+  });
+
+  test('a queued change with a block standing stops as blocked', () => {
+    const root = gitChange(Q, T(0), 5);
+    queueAndCommit(root, Q);
+    expect(runBlock({ cwd: root, change: Q, reason: 'O and A cannot both hold', now: T(1) }).exitCode).toBe(0);
+    const r = ask(root, 2);
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toContain(`${Q}: stop (blocked). Next (owner): read the block`);
+    expect(r.stdout).not.toContain('stop (queued)');
+    const value = JSON.parse(ask(root, 3, true).stdout);
+    expect(value.reason).toBe('blocked');
+    expect(value.next).toEqual(statusNext(root));
+    expect(value.next.who).toBe('owner');
+  });
+
+  test('a queued change with the budget spent stops as queued', () => {
+    const root = gitChange(Q, T(0), 1);
+    expect(ask(root, 1).exitCode).toBe(1);
+    queueAndCommit(root, Q);
+    const file = readFileSync(loopFile(root), 'utf8');
+    const r = ask(root, 2);
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toBe(`${Q}: stop (queued). Next (implementer): ${QUEUED(Q)}`);
+    expect(JSON.parse(ask(root, 3, true).stdout).next).toEqual(statusNext(root));
+    expect(readFileSync(loopFile(root), 'utf8')).toBe(file);
+  });
+
+  test('a refusal for an earlier queuing does not hold the loop', () => {
+    const root = gitChange(Q, T(0), 5);
+    const start = git(root, 'rev-list', '--max-parents=0', 'HEAD');
+    queueAndCommit(root, Q);
+    refuse(root, Q, start);
+    const r = ask(root, 1);
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toBe(`${Q}: stop (queued). Next (implementer): ${QUEUED(Q)}`);
+  });
+
+  test('a queued change with work left continues', () => {
+    const root = gitChange(Q, T(0), 5);
+    queueAndCommit(root, Q);
+    const spec = join(root, QDIR, 'specs/cap-q/spec.md');
+    writeFileSync(spec, readFileSync(spec, 'utf8').replace('It SHALL work.', 'It SHALL work, and keep working.'));
+    const r = ask(root, 1);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe(`${Q}: continue (round 1 of 5). Next (implementer): ivk verify ${Q}`);
+    expect(JSON.parse(ask(root, 2, true).stdout).next).toEqual(statusNext(root));
+  });
+
+  test('the built binary stops after archive --queue and leaves the worktree clean', () => {
+    const root = gitChange(Q, T(0), 5);
+    queueAndCommit(root, Q);
+    expect(git(root, 'status', '--porcelain')).toBe('');
+    const r = cli(root, ['loop', Q]);
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.trim()).toBe(`${Q}: stop (queued). Next (implementer): ${QUEUED(Q)}`);
+    expect(git(root, 'status', '--porcelain')).toBe('');
+  }, 30_000);
+
+  test('a refusal record that does not read is never an answer', () => {
+    for (const record of ['queued_at: [nope\n', 'reason: only a reason\n', 'queued_at: abc\n']) {
+      const root = gitChange(Q, T(0), 5);
+      queueAndCommit(root, Q);
+      writeFileSync(join(root, QDIR, 'refused.yaml'), record);
+      const before = snapshot(root);
+      for (const json of [false, true]) {
+        const r = ask(root, 1, json);
+        expect(r.exitCode).toBe(2);
+        expect(r.stdout).not.toContain('stop (queued)');
+        expect(r.stdout).toBe('');
+        expect(r.stderr).toContain(`${QDIR}/refused.yaml`);
+        const status = runStatus({ cwd: root, change: Q, json });
+        expect(status.exitCode).toBe(2);
+        expect(status.stderr).toContain(`${QDIR}/refused.yaml`);
+      }
+      expect(snapshot(root)).toEqual(before);
+    }
+  });
 });

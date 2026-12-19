@@ -209,7 +209,10 @@ test('a refused queued archive stays queued and status names why', () => {
   const status = ivk(repo.dir, 'status', 'a');
   expect(status.stdout).toContain('Refused after the merge');
   expect(status.stdout).toContain('canonical changed');
-  expect(status.stdout).toMatch(/Next \(implementer\): .*--queue/);
+  // The moved item closed the intent gate: the owner's step comes before the fix (loop-queued).
+  expect(status.stdout).toContain('intent: closed (canonical changed');
+  expect(status.stdout).toContain('Next (owner): ivk approve a');
+  expect(status.stdout).not.toMatch(/Next \(implementer\): .*--queue/);
 });
 
 test('a refusal is recorded and the other archives are pushed', () => {

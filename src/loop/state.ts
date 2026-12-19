@@ -51,15 +51,20 @@ export function loopState(change: Change, events: LoopEvent[]): LoopState {
   return { round, maxRounds, blocked, budgetSpent: maxRounds !== null && round >= maxRounds };
 }
 
-/** Whether the agent may stop, and why. An archived change is answered before a next step exists. */
-export type LoopAnswer = { answer: 'continue' } | { answer: 'stop'; reason: Exclude<StopReason, 'archived'> };
+/**
+ * Whether the agent may stop, and why. An archived change is answered before a next step exists.
+ * `queued` is a reason of the answer only: like `archived` it is never written to `loop.yaml`.
+ */
+export type LoopAnswer = { answer: 'continue' } | { answer: 'stop'; reason: Exclude<StopReason, 'archived'> | 'queued' };
 
 /**
  * The answer for a next step: stop when the step, or the step after it, is the
- * owner's, and when the step says the loop is blocked or out of budget.
+ * owner's, when the step says the loop is blocked or out of budget, and when the
+ * change is queued for the archive job with nothing left (finished).
  */
 export function loopAnswer(next: Next): LoopAnswer {
   if (next.stop !== undefined) return { answer: 'stop', reason: next.stop };
+  if (next.finished === 'queued') return { answer: 'stop', reason: 'queued' };
   if (next.who === 'owner' || next.then?.who === 'owner') return { answer: 'stop', reason: 'owner' };
   return { answer: 'continue' };
 }

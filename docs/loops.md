@@ -11,7 +11,7 @@ ivk loop <change>
 
 | Exit from `loop` | What the harness does |
 |---|---|
-| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
+| `0` | The agent may stop when the change is archived or queued for the archive job with nothing left (`stop (queued)`), when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
 | `1` | Continue. Give the agent the next step printed on stderr. |
 | `2` | Surface the error. The CLI could not determine whether the agent may stop. |
 

@@ -110,7 +110,7 @@ sequenceDiagram
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
   runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
   important to guess, the agent records it with `ivk block` and hands it back to you. A harness uses `ivk loop`
-  to decide whether to start another round: 3 rounds unless [set otherwise](docs/loops.md), and you approve the number.
+  to decide whether to start another round: 3 rounds unless [set otherwise](docs/loops.md), and you approve the number. After `ivk archive <change> --queue` it answers `stop (queued)` and writes nothing.
 - **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
   `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
   policy](docs/workflow.md#the-risk-policy). A capability's stored risk only rises, unless an approved change lowers it with a
