@@ -1,0 +1,2039 @@
+runs:
+  - n: 1
+    kind: red
+    commit: e42bb652934a32119275151de3b38cda114c3310
+    clean: true
+    at: 2026-12-19T11:59:36.516Z
+    by: verify
+    intent: 2f5e5593d8e9b183856255f18400acfe59a67a0537fa7af1b81b54036684c425
+    spec: 6abdae5625ee8e471d02b338ba822bc4f5dd46978267ded22f635f8d15846fbd
+    checks: 12
+    passed: 2
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: failed
+        exit_code: 1
+        duration_ms: 1736
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: failed
+        exit_code: 1
+        duration_ms: 1196
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: failed
+        exit_code: 1
+        duration_ms: 1558
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1155
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: failed
+        exit_code: 1
+        duration_ms: 1193
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: failed
+        exit_code: 1
+        duration_ms: 1325
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 1666
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: failed
+        exit_code: 1
+        duration_ms: 1549
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: failed
+        exit_code: 1
+        duration_ms: 1500
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1360
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: failed
+        exit_code: 1
+        duration_ms: 1552
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: failed
+        exit_code: 1
+        duration_ms: 1010
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused archive stays queued with its reason
+        name: A refused change whose loop is blocked
+        class: new
+        hash: 24edda2f0e373c6a8b91ca976afdd65ff8beb2434d3881ec5a0ec2c6009982d7
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A broken loop file is never an answer
+        name: A refusal record that does not read
+        class: new
+        hash: 8b36748355ee0f7aa3b8bd14ced89600ccbdffba95a02e2cec76629199e23014
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A passing change is never stopped for the budget
+        name: A refused change is the exception
+        class: new
+        hash: befaac060a4562344311c42cc8cdad052486cc9dd188cb68bbe06b4c623de593
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Queued, nothing left
+        class: new
+        hash: a4ee1bbbc00e2148f9799972fa1261bb4a62898cd598fb5db2e4cb5c19f1d01d
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Refused by the archive job
+        class: new
+        hash: b6f217886c6232b733f9719cf393a6e4cdb6be71dc704c27bc5d2e1adfba492f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with a block standing
+        class: new
+        hash: 3af127431598644c9146d36320dedc7dd080f844cfae2f90bb927640d2eb926f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with the budget spent
+        class: new
+        hash: 7e1697c80206cb5306bc25da56b5e76a827c27ecfd8bc895822569bbd87b632c
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with a block standing
+        class: baseline
+        hash: 54f11bdf11139ed2ae1c059ca26831b78b5583d707aed59b738eaac9c621add4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with the budget spent
+        class: new
+        hash: aa865a1cc57afed014dcde321048a67f16fa0cfc7ffd09062d5c8bc2c3f16fa4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A stale refusal
+        class: new
+        hash: 4ce7b5358cfa86d800708ae7904ffdb13a752a0ec8b07bec63dfd99fb48dad17
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Work left after the queuing
+        class: baseline
+        hash: 8b822bc2637e555adab2220414fd638451c907b28a352cc5beea339b34a43e0f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Through the built binary in a git repository
+        class: new
+        hash: 540bde1e63e3ed8d470bf1611c1a783c57747e1ccda4855a7cda630906ec4088
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: The loop instructions
+        class: new
+        hash: 49998bd36cf7400d0c2fa22f90b3370cf37afec0e65aced2e57f7e984190240a
+        red: true
+  - n: 2
+    kind: red
+    commit: c84a5c94dcf2803e0cfaa942a71d2fc75f595117
+    clean: true
+    at: 2026-12-19T12:02:29.990Z
+    by: verify
+    intent: 2f5e5593d8e9b183856255f18400acfe59a67a0537fa7af1b81b54036684c425
+    spec: 8b033a65885f0d918b408acc8b6f44cfd5eb4d0b617540f53759f03a3ab09cd0
+    checks: 13
+    passed: 2
+    failed: 11
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+          queued archive stays queued and status names why"
+        status: failed
+        exit_code: 1
+        duration_ms: 11359
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: failed
+        exit_code: 1
+        duration_ms: 4271
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: failed
+        exit_code: 1
+        duration_ms: 3864
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: failed
+        exit_code: 1
+        duration_ms: 3708
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3583
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: failed
+        exit_code: 1
+        duration_ms: 4125
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: failed
+        exit_code: 1
+        duration_ms: 3994
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 3987
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: failed
+        exit_code: 1
+        duration_ms: 3927
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: failed
+        exit_code: 1
+        duration_ms: 4495
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 5069
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: failed
+        exit_code: 1
+        duration_ms: 6741
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: failed
+        exit_code: 1
+        duration_ms: 3879
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused archive stays queued with its reason
+        name: Main moved a named item
+        class: new
+        hash: 142c062a36753b0ab9a1fc1514d23b4b77613961aa8cd16ecb718c4ee6a7a1b4
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A refused archive stays queued with its reason
+        name: A refused change whose loop is blocked
+        class: new
+        hash: 24edda2f0e373c6a8b91ca976afdd65ff8beb2434d3881ec5a0ec2c6009982d7
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A broken loop file is never an answer
+        name: A refusal record that does not read
+        class: new
+        hash: 8b36748355ee0f7aa3b8bd14ced89600ccbdffba95a02e2cec76629199e23014
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A passing change is never stopped for the budget
+        name: A refused change is the exception
+        class: new
+        hash: befaac060a4562344311c42cc8cdad052486cc9dd188cb68bbe06b4c623de593
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Queued, nothing left
+        class: new
+        hash: a4ee1bbbc00e2148f9799972fa1261bb4a62898cd598fb5db2e4cb5c19f1d01d
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Refused by the archive job
+        class: new
+        hash: b6f217886c6232b733f9719cf393a6e4cdb6be71dc704c27bc5d2e1adfba492f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with a block standing
+        class: new
+        hash: 3af127431598644c9146d36320dedc7dd080f844cfae2f90bb927640d2eb926f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A refused change with the budget spent
+        class: new
+        hash: 7e1697c80206cb5306bc25da56b5e76a827c27ecfd8bc895822569bbd87b632c
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with a block standing
+        class: baseline
+        hash: 54f11bdf11139ed2ae1c059ca26831b78b5583d707aed59b738eaac9c621add4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A queued change with the budget spent
+        class: new
+        hash: aa865a1cc57afed014dcde321048a67f16fa0cfc7ffd09062d5c8bc2c3f16fa4
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: A stale refusal
+        class: new
+        hash: 4ce7b5358cfa86d800708ae7904ffdb13a752a0ec8b07bec63dfd99fb48dad17
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Work left after the queuing
+        class: baseline
+        hash: 8b822bc2637e555adab2220414fd638451c907b28a352cc5beea339b34a43e0f
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: Through the built binary in a git repository
+        class: new
+        hash: 540bde1e63e3ed8d470bf1611c1a783c57747e1ccda4855a7cda630906ec4088
+        red: true
+      - capability: loops
+        kind: scenario
+        criterion: A queued change stops the loop, a refused one continues with the fix
+        name: The loop instructions
+        class: new
+        hash: 49998bd36cf7400d0c2fa22f90b3370cf37afec0e65aced2e57f7e984190240a
+        red: true
+  - n: 3
+    at: 2026-12-19T12:10:51.409Z
+    by: verify
+    intent: 2f5e5593d8e9b183856255f18400acfe59a67a0537fa7af1b81b54036684c425
+    spec: 8b033a65885f0d918b408acc8b6f44cfd5eb4d0b617540f53759f03a3ab09cd0
+    state: 0d7aaa6c1906d1ec5f1762f1e319bed6ba433317eac13504df60df0180e93a4d
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 85
+    passed: 85
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive leaves the intent gate of a delta open"
+        status: passed
+        exit_code: 0
+        duration_ms: 4714
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive made by the CLI leaves the gate open"
+        status: passed
+        exit_code: 0
+        duration_ms: 6104
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a
+          section the delta replaces is an unrelated archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 4736
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change survives an unrelated archive found in git
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 3799
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of
+          a delta records the binding of its named items"
+        status: passed
+        exit_code: 0
+        duration_ms: 3513
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          altered by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 5960
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          removed by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 3218
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added
+          under a name the change adds closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 3408
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+          that closes the gate of another change passes|an edit of a canonical
+          file outside the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 7327
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change still closes on a named item"
+        status: passed
+        exit_code: 0
+        duration_ms: 3063
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged
+          archive is taken back to exactly what was there before"
+        status: passed
+        exit_code: 0
+        duration_ms: 5608
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not
+          yet committed can be taken back too"
+        status: passed
+        exit_code: 0
+        duration_ms: 5606
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps
+          what it replaced in before.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 4881
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last
+          line of the ledger is taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 7786
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is
+          not archived|--undo with --fresh is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 7810
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 5853
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a
+          readable default branch nothing is taken back|outside git nothing is
+          taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 5504
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that
+          archived follows main with the CLI alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 8449
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions
+          intent and elicit say an outcome must be checkable"
+        status: passed
+        exit_code: 0
+        duration_ms: 2040
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+          only the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 3794
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses a check that is no test selection"
+        status: passed
+        exit_code: 0
+        duration_ms: 2609
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+          not wait for the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 3109
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses an acceptance reason that is no waiting"
+        status: passed
+        exit_code: 0
+        duration_ms: 3047
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses what archive refuses"
+        status: passed
+        exit_code: 0
+        duration_ms: 2961
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+          pull request queues the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1308
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+          archive the owner did not approve fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1907
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+          queued archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2223
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+          branches merge without a conflict"
+        status: passed
+        exit_code: 0
+        duration_ms: 4146
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+          are archived in merge order"
+        status: passed
+        exit_code: 0
+        duration_ms: 6715
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+          run pins the tool per queued change"
+        status: passed
+        exit_code: 0
+        duration_ms: 8686
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change waits for its acceptance without failing"
+        status: passed
+        exit_code: 0
+        duration_ms: 4999
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+          answer the fix queues and is archived once accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 5933
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+          reports do not answer is refused, never run"
+        status: passed
+        exit_code: 0
+        duration_ms: 3013
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+          commit that is no merge commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 2756
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change without a queuing commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 4922
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+          guard fails is not pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 3559
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+          queued archive stays queued and status names why"
+        status: passed
+        exit_code: 0
+        duration_ms: 3560
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+          after a refusal changes the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 2784
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+          recorded and the other archives are pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 8318
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+          already recorded pushes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 6155
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 3153
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5415
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          current by its base is current|stays closed when its base is in no
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 1877
+        tests: 2
+      - command: npx vitest run tests/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1744
+        tests: 3
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back|a canonical file that is as it is on the default
+          branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 4198
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the
+          agent stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 1824
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with
+          a complete intent is bound to the whole canonical intent as today"
+        status: passed
+        exit_code: 0
+        duration_ms: 1282
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: canonical
+          changed after editing the canonical intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1335
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+          that pushes runs only the tool from before the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1304
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 10895
+        tests: 24
+      - command: npx vitest run tests/loop
+        status: passed
+        exit_code: 0
+        duration_ms: 3185
+        tests: 69
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 2372
+        tests: 1
+      - command: npx vitest run tests/change/load.test.ts -t "loop max_rounds is read
+          from change.yaml|a loop max_rounds that is not a positive integer is a
+          usage error"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 9
+      - command: npx vitest run tests/commands/new.test.ts -t "new writes the budget
+          from the config or the default|new --max-rounds sets the budget|a
+          budget that is not a positive integer creates nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1140
+        tests: 3
+      - command: npx vitest run tests/status.test.ts -t "a spent budget stops work|a
+          spent budget never stops a passing change|a standing block is the
+          owner step|a block does not outrank a closed intent gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 4
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt states the
+          budget|approving again grants rounds|nothing to approve while the loop
+          runs|a stopped loop is not approved without a confirmation|a stopped
+          loop still needs an interactive terminal|a spent budget on a passing
+          change is not a reason to approve|approving again answers a block"
+        status: passed
+        exit_code: 0
+        duration_ms: 3017
+        tests: 7
+      - command: npx vitest run tests/change/hashes.test.ts -t "a change without a
+          budget hashes as before|the budget is part of the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1703
+        tests: 1
+      - command: npx vitest run tests/commands/block.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2624
+        tests: 9
+      - command: npx vitest run tests/commands/status.test.ts -t "status shows the loop
+          line|status --json has the loop state|a change without flow 2 has no
+          loop line|the list shows a blocked change as the owner step|status
+          writes nothing while a block stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 3608
+        tests: 5
+      - command: npx vitest run tests/invariants/loop-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 100258
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "the archive line
+          records what the loop cost|a change that never asked the loop has zero
+          rounds and blocks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1540
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds
+          column|ledger --json rows carry rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 967
+        tests: 2
+      - command: npx vitest run tests/ledger.test.ts -t "an archive line without the
+          loop keys still reads|a line with the loop keys and a line without
+          round-trip"
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 2
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop prints the contract|instructions spec says not to weaken a check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1148
+        tests: 2
+      - command: npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by
+          hand|the loop and block commands are allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1848
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop
+          event is a finding|appending loop events is not a finding|an archived
+          loop.yaml is not a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2905
+        tests: 3
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 11930
+        tests: 4
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2532
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: passed
+        exit_code: 0
+        duration_ms: 1541
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1763
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 1385
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: passed
+        exit_code: 0
+        duration_ms: 1361
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1392
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1614
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: passed
+        exit_code: 0
+        duration_ms: 1545
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1012
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1182
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1564
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1388
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1095
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1827
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1642
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3768
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1439
+        tests: 1
+  - n: 4
+    at: 2026-12-19T13:08:54.988Z
+    by: verify
+    intent: ff1307b0eac890e5c8bbaf314598f32f4dea0c79dcc621f71648b0f7263804e1
+    spec: b9622500fa2c0521747eae9a4489f33b366aaf4ddf4f66ac006902b6b0626754
+    state: 6a7826e336487df58c75ba2af1de6115576453e371dbd75f5d9c19d3b388e7d9
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 91
+    passed: 91
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive leaves the intent gate of a delta open"
+        status: passed
+        exit_code: 0
+        duration_ms: 1570
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive made by the CLI leaves the gate open"
+        status: passed
+        exit_code: 0
+        duration_ms: 2032
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a
+          section the delta replaces is an unrelated archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1835
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change survives an unrelated archive found in git
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 1911
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of
+          a delta records the binding of its named items"
+        status: passed
+        exit_code: 0
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          altered by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1625
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          removed by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1353
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added
+          under a name the change adds closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1381
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+          that closes the gate of another change passes|an edit of a canonical
+          file outside the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 4104
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change still closes on a named item"
+        status: passed
+        exit_code: 0
+        duration_ms: 2227
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged
+          archive is taken back to exactly what was there before"
+        status: passed
+        exit_code: 0
+        duration_ms: 3817
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not
+          yet committed can be taken back too"
+        status: passed
+        exit_code: 0
+        duration_ms: 3206
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps
+          what it replaced in before.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 2567
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last
+          line of the ledger is taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 3802
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is
+          not archived|--undo with --fresh is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 2525
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 3212
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a
+          readable default branch nothing is taken back|outside git nothing is
+          taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 2648
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that
+          archived follows main with the CLI alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 4435
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions
+          intent and elicit say an outcome must be checkable"
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+          only the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 1861
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses a check that is no test selection"
+        status: passed
+        exit_code: 0
+        duration_ms: 2103
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+          not wait for the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 2456
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses an acceptance reason that is no waiting"
+        status: passed
+        exit_code: 0
+        duration_ms: 2716
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses what archive refuses"
+        status: passed
+        exit_code: 0
+        duration_ms: 2655
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+          pull request queues the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1080
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+          archive the owner did not approve fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1532
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+          queued archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2238
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+          branches merge without a conflict"
+        status: passed
+        exit_code: 0
+        duration_ms: 3151
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+          are archived in merge order"
+        status: passed
+        exit_code: 0
+        duration_ms: 5218
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+          run pins the tool per queued change"
+        status: passed
+        exit_code: 0
+        duration_ms: 4538
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change waits for its acceptance without failing"
+        status: passed
+        exit_code: 0
+        duration_ms: 3709
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+          answer the fix queues and is archived once accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 4457
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+          reports do not answer is refused, never run"
+        status: passed
+        exit_code: 0
+        duration_ms: 2972
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+          commit that is no merge commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 2279
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change without a queuing commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 4126
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+          guard fails is not pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 2785
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+          queued archive stays queued and status names why"
+        status: passed
+        exit_code: 0
+        duration_ms: 3585
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+          after a refusal changes the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 2326
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+          recorded and the other archives are pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 5257
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+          already recorded pushes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 4174
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 1682
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2059
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          current by its base is current|stays closed when its base is in no
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 1245
+        tests: 2
+      - command: npx vitest run tests/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1176
+        tests: 3
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back|a canonical file that is as it is on the default
+          branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 3390
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the
+          agent stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 1534
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with
+          a complete intent is bound to the whole canonical intent as today"
+        status: passed
+        exit_code: 0
+        duration_ms: 973
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: canonical
+          changed after editing the canonical intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+          that pushes runs only the tool from before the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 966
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 10982
+        tests: 25
+      - command: npx vitest run tests/loop
+        status: passed
+        exit_code: 0
+        duration_ms: 4144
+        tests: 70
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 3053
+        tests: 1
+      - command: npx vitest run tests/change/load.test.ts -t "loop max_rounds is read
+          from change.yaml|a loop max_rounds that is not a positive integer is a
+          usage error"
+        status: passed
+        exit_code: 0
+        duration_ms: 1103
+        tests: 9
+      - command: npx vitest run tests/commands/new.test.ts -t "new writes the budget
+          from the config or the default|new --max-rounds sets the budget|a
+          budget that is not a positive integer creates nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2101
+        tests: 3
+      - command: npx vitest run tests/commands/loop.test.ts -t "a budget written before
+          the new default is kept"
+        status: passed
+        exit_code: 0
+        duration_ms: 3431
+        tests: 1
+      - command: npx vitest run tests/status.test.ts -t "a spent budget stops work|a
+          spent budget never stops a passing change|a standing block is the
+          owner step|a block does not outrank a closed intent gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2716
+        tests: 4
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt states the
+          budget|approving again grants rounds|nothing to approve while the loop
+          runs|a stopped loop is not approved without a confirmation|a stopped
+          loop still needs an interactive terminal|a spent budget on a passing
+          change is not a reason to approve|approving again answers a block"
+        status: passed
+        exit_code: 0
+        duration_ms: 10832
+        tests: 7
+      - command: npx vitest run tests/change/hashes.test.ts -t "a change without a
+          budget hashes as before|the budget is part of the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 3061
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 5620
+        tests: 1
+      - command: npx vitest run tests/commands/block.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 8410
+        tests: 9
+      - command: npx vitest run tests/commands/status.test.ts -t "status shows the loop
+          line|status --json has the loop state|a change without flow 2 has no
+          loop line|the list shows a blocked change as the owner step|status
+          writes nothing while a block stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 9332
+        tests: 5
+      - command: npx vitest run tests/invariants/loop-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 134557
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "the archive line
+          records what the loop cost|a change that never asked the loop has zero
+          rounds and blocks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1620
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds
+          column|ledger --json rows carry rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 948
+        tests: 2
+      - command: npx vitest run tests/ledger.test.ts -t "an archive line without the
+          loop keys still reads|a line with the loop keys and a line without
+          round-trip"
+        status: passed
+        exit_code: 0
+        duration_ms: 885
+        tests: 2
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop prints the contract|instructions spec says not to weaken a check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1180
+        tests: 2
+      - command: npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by
+          hand|the loop and block commands are allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1745
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop
+          event is a finding|appending loop events is not a finding|an archived
+          loop.yaml is not a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2814
+        tests: 3
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 10765
+        tests: 4
+      - command: npx vitest run tests/commands/init.test.ts -t "init writes the round
+          budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1708
+        tests: 1
+      - command: npx vitest run tests/commands/init.test.ts -t "init adds no round
+          budget to an existing config"
+        status: passed
+        exit_code: 0
+        duration_ms: 1659
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt names the
+          change's own budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1099
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives
+          the default 3"
+        status: passed
+        exit_code: 0
+        duration_ms: 1220
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the round budget default is 3 and
+          where to set it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1006
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1843
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: passed
+        exit_code: 0
+        duration_ms: 1331
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1678
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 1328
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: passed
+        exit_code: 0
+        duration_ms: 1328
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1265
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 1489
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: passed
+        exit_code: 0
+        duration_ms: 1512
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1190
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1702
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1391
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1333
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1732
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1376
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2542
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1001
+        tests: 1
+  - n: 5
+    at: 2026-12-19T13:45:45.047Z
+    by: archive
+    intent: ff1307b0eac890e5c8bbaf314598f32f4dea0c79dcc621f71648b0f7263804e1
+    spec: b9622500fa2c0521747eae9a4489f33b366aaf4ddf4f66ac006902b6b0626754
+    state: a0758a973246b53f7a28b6d5b86fd0b58bd61f2a1a32b312825cec360c73e52b
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 91
+    passed: 91
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive leaves the intent gate of a delta open"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive made by the CLI leaves the gate open"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a
+          section the delta replaces is an unrelated archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change survives an unrelated archive found in git
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of
+          a delta records the binding of its named items"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          altered by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item
+          removed by another archive closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added
+          under a name the change adds closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+          that closes the gate of another change passes|an edit of a canonical
+          file outside the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          recorded before this change still closes on a named item"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged
+          archive is taken back to exactly what was there before"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not
+          yet committed can be taken back too"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps
+          what it replaced in before.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last
+          line of the ledger is taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is
+          not archived|--undo with --fresh is wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a
+          readable default branch nothing is taken back|outside git nothing is
+          taken back"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that
+          archived follows main with the CLI alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions
+          intent and elicit say an outcome must be checkable"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes
+          only the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses a check that is no test selection"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does
+          not wait for the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses an acceptance reason that is no waiting"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "queue
+          refuses what archive refuses"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing
+          pull request queues the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued
+          archive the owner did not approve fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered
+          queued archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued
+          branches merge without a conflict"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes
+          are archived in merge order"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced
+          run pins the tool per queued change"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change waits for its acceptance without failing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix
+          answer the fix queues and is archived once accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a check the
+          reports do not answer is refused, never run"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing
+          commit that is no merge commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a queued
+          change without a queuing commit fails closed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the
+          guard fails is not pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refused
+          queued archive stays queued and status names why"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue
+          after a refusal changes the queue record"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is
+          recorded and the other archives are pushed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal
+          already recorded pushes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval
+          current by its base is current|stays closed when its base is in no
+          history"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive
+          is never taken back|a canonical file that is as it is on the default
+          branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the
+          agent stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with
+          a complete intent is bound to the whole canonical intent as today"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: canonical
+          changed after editing the canonical intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job
+          that pushes runs only the tool from before the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 25
+      - command: npx vitest run tests/loop
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 70
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal record that
+          does not read is never an answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/change/load.test.ts -t "loop max_rounds is read
+          from change.yaml|a loop max_rounds that is not a positive integer is a
+          usage error"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 9
+      - command: npx vitest run tests/commands/new.test.ts -t "new writes the budget
+          from the config or the default|new --max-rounds sets the budget|a
+          budget that is not a positive integer creates nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/commands/loop.test.ts -t "a budget written before
+          the new default is kept"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/status.test.ts -t "a spent budget stops work|a
+          spent budget never stops a passing change|a standing block is the
+          owner step|a block does not outrank a closed intent gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt states the
+          budget|approving again grants rounds|nothing to approve while the loop
+          runs|a stopped loop is not approved without a confirmation|a stopped
+          loop still needs an interactive terminal|a spent budget on a passing
+          change is not a reason to approve|approving again answers a block"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 7
+      - command: npx vitest run tests/change/hashes.test.ts -t "a change without a
+          budget hashes as before|the budget is part of the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "a refused queued
+          change with a spent budget can be approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/block.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 9
+      - command: npx vitest run tests/commands/status.test.ts -t "status shows the loop
+          line|status --json has the loop state|a change without flow 2 has no
+          loop line|the list shows a blocked change as the owner step|status
+          writes nothing while a block stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 5
+      - command: npx vitest run tests/invariants/loop-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "the archive line
+          records what the loop cost|a change that never asked the loop has zero
+          rounds and blocks"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds
+          column|ledger --json rows carry rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/ledger.test.ts -t "an archive line without the
+          loop keys still reads|a line with the loop keys and a line without
+          round-trip"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop prints the contract|instructions spec says not to weaken a check"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by
+          hand|the loop and block commands are allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop
+          event is a finding|appending loop events is not a finding|an archived
+          loop.yaml is not a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/commands/init.test.ts -t "init writes the round
+          budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/init.test.ts -t "init adds no round
+          budget to an existing config"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt names the
+          change's own budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives
+          the default 3"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the round budget default is 3 and
+          where to set it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change stops
+          and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused queued change
+          continues with the fix"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refused change with
+          the budget spent stops for the budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with a
+          block standing stops as blocked"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with the
+          budget spent stops as queued"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier
+          queuing does not hold the loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "a queued change with
+          work left continues"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/loop.test.ts -t "the built binary stops
+          after archive --queue and leaves the worktree clean"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop names the queued stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+published: 5

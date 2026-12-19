@@ -191,12 +191,13 @@ itself; it asks:
    ```
 
    ```
-   shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
+   shift-handover: continue (round 1 of 3). Next (implementer): ivk verify shift-handover
    ```
 
    Exit `1` means there is work left. A harness that runs the agent in a loop uses
    this exit code to send it back to work. The round is recorded in the change's
-   `loop.yaml`, and `20` is the round budget `ivk new` wrote into `change.yaml`,
+   `loop.yaml`, and `3` is the round budget `ivk new` wrote into `change.yaml` (the
+   default; `loop.max_rounds` in `config.yaml` or `ivk new --max-rounds` sets another),
    which you approved with the intent.
 
 8. **Agent** gets stuck. Fixing the note, it sees a cancelled task and cannot tell from
@@ -222,7 +223,7 @@ itself; it asks:
    ```
 
    ```
-   Loop: round 1 of 20; blocked
+   Loop: round 1 of 3; blocked
    Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift
    Note: The intent does not say whether a cancelled task belongs on the note
    ```
@@ -244,7 +245,7 @@ itself; it asks:
     ```
 
     ```
-    shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
+    shift-handover: continue (round 1 of 3). Next (implementer): ivk verify shift-handover
     ```
 
     The count starts again with your approval. Told to go on with the intent as it is,

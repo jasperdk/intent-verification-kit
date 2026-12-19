@@ -150,7 +150,7 @@ export function buildProgram(): Command {
       (value: string, previous: string[]) => [...previous, value],
       [] as string[],
     )
-    .option('--max-rounds <n>', 'how many rounds the loop of the change gets; defaults to loop.max_rounds in config.yaml, or 20')
+    .option('--max-rounds <n>', 'how many rounds the loop of the change gets; defaults to loop.max_rounds in config.yaml, or 3; the owner approves it in the change\'s change.yaml')
     .option('--no-guide', 'write the intent template without asking questions, even at a terminal')
     .action(
       async (

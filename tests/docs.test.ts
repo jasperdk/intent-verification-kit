@@ -306,3 +306,28 @@ describe('checks follow the text', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('the round budget (loop-rounds-default)', () => {
+  test('the round budget default is 3 and where to set it', () => {
+    // docs/loops.md: one paragraph gives the default and the three places to set another number.
+    const paragraphs = repoFile('docs/loops.md').split(/\n\s*\n/);
+    const budget = paragraphs.find((p) => p.includes('loop.max_rounds') && /default/i.test(p));
+    expect(budget, 'a paragraph of docs/loops.md that gives the default of loop.max_rounds').toBeDefined();
+    expect(budget).toMatch(/\b3\b/);
+    for (const place of ['config.yaml', 'ivk new --max-rounds', 'change.yaml']) expect(budget).toContain(place);
+    // No page gives 20 as the default, or shows it as the budget a change gets.
+    const twenty = [
+      /default[^.\n]*\b20\b/i,
+      /\b20\b[^.\n]*(by default|when omitted)/i,
+      /\bor 20\b/i,
+      /round \d+ of 20\b/,
+      /\b20 of 20\b/,
+      /up to 20 rounds/,
+      /max_rounds"?:\s*20\b/,
+    ];
+    for (const page of [...docPages(), 'README.md', 'examples/handover/README.md']) {
+      const text = repoFile(page);
+      for (const pattern of twenty) expect(text, `${page} matches ${pattern}`).not.toMatch(pattern);
+    }
+  });
+});
