@@ -449,13 +449,11 @@ describe('a run leaves the temp folder as it found it', () => {
   });
 
   test('temp: an eval workspace that cannot be removed is named', async () => {
-    const { runOne } = await import('../evals/src/run.js');
     const { fakeAdapter } = await import('../evals/src/adapters/fake.js');
     const { loadTask, repoRoot } = await import('../evals/src/task.js');
     const { prepareTools, removeTools } = await import('../evals/src/tools.js');
     const { prepareWorkspace } = await import('../evals/src/workspace.js');
     const { runIn } = await import('../evals/src/run.js');
-    void runOne;
     const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
     const temp = emptyTemp();
     const out = emptyTemp();
@@ -538,7 +536,9 @@ describe('a run leaves the temp folder as it found it', () => {
     const NAMED = /\b(?:mkdtemp(?:Sync)?\(\s*join\([^,()]+(?:\(\))?,\s*|(?:makeTemporaryFolder|withTemporaryFolder)\(\s*)(?:'([^']*)'|([A-Z_]+))/g;
     for (const file of creators) {
       const text = readFileSync(join(REPO, file), 'utf8');
-      const calls = (text.match(CREATES) ?? []).length;
+      // `makeTemporaryFolder` itself makes the caller's folder with the caller's prefix, checked at each caller.
+      const delegated = (text.match(/mkdtempSync\(join\(rootIn\(tmpdir\(\)\), prefix\)\)/g) ?? []).length;
+      const calls = (text.match(CREATES) ?? []).length - delegated;
       const names = [...text.matchAll(NAMED)].map(([, literal, constant]) => {
         if (literal !== undefined) return literal;
         const value = new RegExp(`const ${constant} = '([^']*)'`).exec(text)?.[1];
@@ -639,6 +639,7 @@ describe('ivk sweeps its own old leftovers', () => {
     const other = (process.getuid?.() ?? 0) + 1;
     sweepTemporaryFolder(temp, { uid: other });
     expect(existsSync(theirs)).toBe(true);
+    rmSync(theirs, { recursive: true });
 
     const kept = ['openintend-base-x', 'ivk-head-x', 'my-tool-x', 'ivk-test-run-x', 'ivk-tempdir-x'].map((name) => leftover(temp, name, 2 * DAY));
     const mine = leftover(temp, 'ivk-bench-mine', 2 * DAY);
@@ -708,11 +709,12 @@ describe('ivk sweeps its own old leftovers', () => {
       // Within its count and its time.
       const many = emptyTemp();
       for (let i = 0; i < 1_500; i++) leftover(many, `ivk-bench-${i}`, 2 * DAY);
+      const timed = sweepTemporaryFolder(many, { maxMs: 20 });
+      expect(timed.ms).toBeLessThan(20 + 100);
+      expect(timed.removed.length).toBeLessThan(1_500);
       const swept = sweepTemporaryFolder(many);
       expect(swept.looked).toBeLessThanOrEqual(1_000);
-      expect(swept.ms).toBeLessThan(1_000);
-      const timed = sweepTemporaryFolder(many, { maxMs: 0 });
-      expect(timed.removed.length).toBeLessThanOrEqual(1);
+      expect(swept.ms).toBeLessThan(500 + 100);
     } finally {
       if (!asRoot) chmodSync(join(stuck, 'locked'), 0o700);
     }

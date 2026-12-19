@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync } from 'node:fs';
+import { type Dir, lstatSync, mkdirSync, mkdtempSync, opendirSync, readdirSync, realpathSync, rmdirSync, rmSync, unlinkSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,124 @@ import { fileURLToPath } from 'node:url';
  * signal listener: a signal ends it as before, also while it waits for a check.
  */
 const ROOT_PREFIX = 'ivk-run-';
+
+/**
+ * ivk's own prefixes: every name it chooses in the system's temporary folder, at any depth,
+ * begins with one, and the sweep takes only entries that do. Each is `ivk-` and a word. The
+ * owner step's copy (`ivk-before-`) begins with none of them, so it is never swept; nor do
+ * the test suite's folders (`ivk-test-run-`). Earlier versions made `ivk-guard-`, `ivk-bench-`
+ * and `ivk-moved-` directly in the temporary folder: they stay here so their leftovers go.
+ */
+export const TEMP_PREFIXES = [
+  ROOT_PREFIX,
+  'ivk-replay-',
+  'ivk-guard-',
+  'ivk-bench-',
+  'ivk-moved-',
+  'ivk-owner-',
+  'ivk-report-',
+  'ivk-release-',
+  'ivk-archive-',
+  'ivk-eval-',
+] as const;
+
+/** An entry older than this is a leftover: a run that holds a folder touches it more often (`verify/cleanup.ts`). */
+const SWEEP_AGE_MS = 24 * 60 * 60 * 1000;
+/** A sweep looks at no more entries than this, and stops after this long: the rest is the next run's. */
+const SWEEP_ENTRIES = 1_000;
+const SWEEP_MS = 500;
+
+export interface SweepOptions {
+  /** The current user (default: `process.getuid()`; where the system has none, every entry counts as the user's). */
+  uid?: number;
+  /** The time to measure age from (default: now). */
+  now?: number;
+  maxEntries?: number;
+  maxMs?: number;
+}
+
+export interface Swept {
+  /** Entries of the temporary folder looked at. */
+  looked: number;
+  removed: string[];
+  ms: number;
+}
+
+const OUT_OF_TIME = new Error('the sweep is out of time');
+
+/** Remove `path` and everything in it, never following a link; throws when it cannot or the time is up. */
+function removeEntry(path: string, deadline: number): void {
+  if (Date.now() > deadline) throw OUT_OF_TIME;
+  if (lstatSync(path).isDirectory()) {
+    for (const name of readdirSync(path)) removeEntry(join(path, name), deadline);
+    rmdirSync(path);
+  } else unlinkSync(path);
+}
+
+/**
+ * Remove ivk's own leftovers directly in `parent`: entries whose name begins with a prefix of
+ * `TEMP_PREFIXES`, that are no link, are the current user's and were last modified (their own
+ * time) more than a day ago. It looks at no more than 1,000 entries and stops after 500 ms;
+ * what it cannot remove it leaves, with its time set back, so that a later sweep tries again.
+ * It never throws and prints nothing.
+ */
+export function sweepTemporaryFolder(parent: string = tmpdir(), options: SweepOptions = {}): Swept {
+  const start = Date.now();
+  const deadline = start + (options.maxMs ?? SWEEP_MS);
+  const maxEntries = options.maxEntries ?? SWEEP_ENTRIES;
+  const now = options.now ?? start;
+  const uid = options.uid ?? process.getuid?.();
+  const removed: string[] = [];
+  let looked = 0;
+  let dir: Dir | undefined;
+  try {
+    dir = opendirSync(parent);
+    while (looked < maxEntries && Date.now() <= deadline) {
+      const entry = dir.readSync();
+      if (entry === null) break;
+      looked++;
+      if (!TEMP_PREFIXES.some((prefix) => entry.name.startsWith(prefix))) continue;
+      const path = join(parent, entry.name);
+      let stat;
+      try {
+        stat = lstatSync(path);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink() || (uid !== undefined && stat.uid !== uid) || now - stat.mtimeMs <= SWEEP_AGE_MS) continue;
+      try {
+        removeEntry(path, deadline);
+        removed.push(path);
+      } catch {
+        // What is left keeps its age, for a later sweep.
+        try {
+          utimesSync(path, stat.atime, stat.mtime);
+        } catch {
+          // gone after all, or not ours to touch
+        }
+      }
+    }
+  } catch {
+    // a temporary folder that cannot be read is left as it is
+  } finally {
+    try {
+      dir?.closeSync();
+    } catch {
+      // already closed
+    }
+  }
+  return { looked, removed, ms: Date.now() - start };
+}
+
+/** The temporary folders this process swept: each once, before it first makes a folder there. */
+const swept = new Set<string>();
+
+/** Sweep `parent` unless this process did already. Called just before a temporary folder is first made there. */
+export function sweepBeforeCreating(parent: string = tmpdir()): void {
+  if (swept.has(parent)) return;
+  swept.add(parent);
+  sweepTemporaryFolder(parent);
+}
 /** `verify/cleanup.js`; `cleanup.ts` when the tests run the sources. */
 const CLEANUP = fileURLToPath(new URL(`./verify/cleanup${extname(import.meta.url)}`, import.meta.url));
 
@@ -83,6 +201,7 @@ function rootIn(parent: string): string {
       // exit, and removes only a folder (cleanup.ts), never a file or a link.
     }
   }
+  sweepBeforeCreating(parent);
   const path = realpathSync(mkdtempSync(join(parent, ROOT_PREFIX)));
   if (roots.size === 0) process.on('exit', endAll);
   started++;

@@ -5,9 +5,9 @@
 // package and runs the packed CLI in a new project, away from this repository.
 // Exit 0: ready to publish. Exit 1: npm publish stops; the message says why.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const WINDOWS = process.platform === 'win32';
@@ -52,10 +52,12 @@ rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
 const build = run('npm', ['run', 'build'], ROOT, WINDOWS);
 if (build.status !== 0) refuse(`npm run build failed:\n${build.stdout}${build.stderr}`);
 
-// 3. What npm would publish.
-const work = mkdtempSync(join(tmpdir(), 'ivk-release-'));
+// 3. What npm would publish. The folder is made as ivk makes its own (dist/temp.js, just built):
+// after a sweep of ivk's old leftovers, in a root a watcher removes if this script is killed.
+const { makeTemporaryFolder, removeTemporaryFolder } = await import(pathToFileURL(join(ROOT, 'dist', 'temp.js')).href);
+const work = makeTemporaryFolder('ivk-release-');
 // Removed however the check ends: passed, refused, an error, or stopped by a signal.
-const removeWork = () => rmSync(work, { recursive: true, force: true });
+const removeWork = () => removeTemporaryFolder(work);
 process.on('exit', removeWork);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.once(signal, () => {
