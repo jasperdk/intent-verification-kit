@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { loadChange } from '../../src/change/load.js';
 import { runArchive } from '../../src/commands/archive.js';
+import { runGate } from '../../src/commands/gate.js';
 import { runLoop } from '../../src/commands/loop.js';
 import { runStatus } from '../../src/commands/status.js';
 import { runVerify } from '../../src/commands/verify.js';
@@ -251,3 +253,17 @@ test('through the built binary: 1 while there is work, 0 after the archive', () 
   expect(done.exitCode).toBe(0);
   expect(done.stdout.trim()).toBe('x: stop (archived)');
 }, 30_000);
+
+test('a budget written before the new default is kept', () => {
+  // A project whose config.yaml has no loop key: the default is 3 now, the change says 20.
+  const root = project(flow2Files('x', budget(20)), 'version: 1\ndefault_risk: standard\n');
+  approve(root, 0);
+  const file = join(root, DIR, 'change.yaml');
+  const before = readFileSync(file, 'utf8');
+  expect(loadChange(root, 'x').maxRounds).toBe(20);
+  expect(runGate({ cwd: root, change: 'x', step: 'intent' }).exitCode).toBe(0);
+  const r = loop(root, 1);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
+  expect(readFileSync(file, 'utf8')).toBe(before);
+});

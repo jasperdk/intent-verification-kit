@@ -390,6 +390,19 @@ test('the prompt states the budget', async () => {
   expect(none.shown).not.toContain('The agent may loop');
 });
 
+test("the prompt names the change's own budget", async () => {
+  for (const rounds of [3, 12]) {
+    const r = await approve(project(flow2Files('c1', { extra: `loop:\n  max_rounds: ${rounds}\n` })), undefined, ['', '1']);
+    expect(r.exitCode).toBe(0);
+    const line = r.shown.split('\n').find((l) => l.startsWith('The agent may loop'));
+    expect(line).toBe(`The agent may loop for up to ${rounds} rounds (loop.max_rounds in ivk/changes/c1/change.yaml).`);
+  }
+  const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
+  expect(none.exitCode).toBe(0);
+  expect(none.shown).not.toContain('The agent may loop');
+  expect(none.shown).not.toContain('loop.max_rounds');
+});
+
 test('nothing to approve while the loop runs', async () => {
   const root = loopChange(2);
   expect(askLoop(root, 1).exitCode).toBe(1);
