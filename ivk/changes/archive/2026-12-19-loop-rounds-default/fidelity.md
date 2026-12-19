@@ -1,6 +1,6 @@
 # Fidelity: loop-rounds-default
 
-Verified: run 4 at 2026-12-19T12:30:20.779Z, 32 of 32 checks passed
+Verified: run 5 at 2026-12-19T12:48:42.924Z, 32 of 32 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -140,38 +140,38 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 5671 ms | 15 |
-| `npx vitest run tests/loop` | passed | 0 | 5491 ms | 69 |
-| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 1125 ms | 9 |
-| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 1497 ms | 3 |
-| `npx vitest run tests/commands/loop.test.ts -t "a budget written before the new default is kept"` | passed | 0 | 1383 ms | 1 |
-| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 1162 ms | 4 |
-| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 6994 ms | 7 |
-| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 1188 ms | 2 |
-| `npx vitest run tests/self.test.ts` | passed | 0 | 1690 ms | 3 |
-| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 3615 ms | 9 |
-| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 4435 ms | 5 |
-| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 75443 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 1515 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 881 ms | 2 |
-| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 1108 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 1539 ms | 2 |
-| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 1688 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 2777 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 12523 ms | 4 |
-| `npx vitest run tests/commands/init.test.ts -t "init writes the round budget"` | passed | 0 | 1556 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "init adds no round budget to an existing config"` | passed | 0 | 1802 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "the prompt names the change's own budget"` | passed | 0 | 1369 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives the default 3"` | passed | 0 | 1275 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the round budget default is 3 and where to set it"` | passed | 0 | 1323 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1633 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 2448 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1268 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1207 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1887 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1264 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2800 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1208 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 0 ms | 15 |
+| `npx vitest run tests/loop` | passed | 0 | 0 ms | 69 |
+| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 0 ms | 9 |
+| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/commands/loop.test.ts -t "a budget written before the new default is kept"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 0 ms | 7 |
+| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/self.test.ts` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 0 ms | 9 |
+| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 0 ms | 5 |
+| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/commands/init.test.ts -t "init writes the round budget"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "init adds no round budget to an existing config"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt names the change's own budget"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives the default 3"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the round budget default is 3 and where to set it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 
