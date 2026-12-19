@@ -130,7 +130,7 @@ shift-handover: run 2, 1 of 2 checks passed; wrote ivk/changes/shift-handover/fi
 <em>…</em>
 
 <i>$</i> ivk loop shift-handover
-shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
+shift-handover: continue (round 1 of 3). Next (implementer): ivk verify shift-handover
 <em>exit code 1</em></pre>
       <p>Then the agent meets the cancelled task, and the intent does not say what to do with it. It asks.</p>
       <pre class="term" role="group" aria-label="Terminal, where the agent hands a question back"><i>$</i> ivk block shift-handover --reason "The intent does not say whether a cancelled task belongs on the note" --item "The next shift knows what is left"
@@ -154,7 +154,7 @@ shift-handover: stop (archived)
       <div class="ex"><pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verdict shift-handover partly
 shift-handover: verdict partly recorded
 Written: ivk/ledger.jsonl</pre>
-      <pre class="file" role="group" aria-label="The line added to the ledger">{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-15","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"a902dc3ea78e5f246068523703d8f457725459d61a4ac27cd93c3aca1bba244b"}</pre></div>
+      <pre class="file" role="group" aria-label="The line added to the ledger">{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-19","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"a2783f8582726fa3c820ee343727778d688eff7ad7d424efe8606132a783b160"}</pre></div>
     </li>
   </ol>
 </section>

@@ -379,15 +379,29 @@ test('the prompt states the budget', async () => {
   const root = project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 20\n' }));
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('The agent may loop for up to 20 rounds.\n');
+  expect(words(r.shown)).toContain(words('The agent may loop for up to 20 rounds (loop.max_rounds in ivk/changes/c1/change.yaml).'));
   expect(r.shown).not.toContain('The loop stopped');
 
   const one = await approve(project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 1\n' })), undefined, ['', '1']);
-  expect(one.shown).toContain('The agent may loop for up to 1 round.\n');
+  expect(words(one.shown)).toContain(words('The agent may loop for up to 1 round (loop.max_rounds in ivk/changes/c1/change.yaml).'));
 
   const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
   expect(none.exitCode).toBe(0);
   expect(none.shown).not.toContain('The agent may loop');
+});
+
+test("the prompt names the change's own budget", async () => {
+  for (const rounds of [3, 12]) {
+    const r = await approve(project(flow2Files('c1', { extra: `loop:\n  max_rounds: ${rounds}\n` })), undefined, ['', '1']);
+    expect(r.exitCode).toBe(0);
+    expect(words(r.shown)).toContain(
+      words(`The agent may loop for up to ${rounds} rounds (loop.max_rounds in ivk/changes/c1/change.yaml).`),
+    );
+  }
+  const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
+  expect(none.exitCode).toBe(0);
+  expect(none.shown).not.toContain('The agent may loop');
+  expect(none.shown).not.toContain('loop.max_rounds');
 });
 
 test('nothing to approve while the loop runs', async () => {
@@ -404,7 +418,7 @@ test('approving again grants rounds', async () => {
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
-  expect(r.shown).toContain('The agent may loop for up to 2 rounds.\n');
+  expect(words(r.shown)).toContain(words('The agent may loop for up to 2 rounds (loop.max_rounds in ivk/changes/c1/change.yaml).'));
   expect(r.shown).toContain('The loop stopped: budget (2 of 2 rounds used).\n');
   // The latest run, as status prints it.
   const runLine = runStatus({ cwd: root, change: 'c1' }).stdout.split('\n').find((line) => line.startsWith('Run '));

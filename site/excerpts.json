@@ -12,7 +12,7 @@
   },
   "continue": {
     "command": "ivk loop shift-handover",
-    "output": "shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover",
+    "output": "shift-handover: continue (round 1 of 3). Next (implementer): ivk verify shift-handover",
     "exit": 1
   },
   "block": {
@@ -47,7 +47,7 @@
   },
   "ledger": {
     "command": "",
-    "output": "{\"v\":3,\"type\":\"verdict\",\"id\":\"shift-handover\",\"date\":\"2026-12-15\",\"verdict\":\"partly\",\"note\":\"Cancelled tasks should have been listed.\",\"prev\":\"a902dc3ea78e5f246068523703d8f457725459d61a4ac27cd93c3aca1bba244b\"}",
+    "output": "{\"v\":3,\"type\":\"verdict\",\"id\":\"shift-handover\",\"date\":\"2026-12-19\",\"verdict\":\"partly\",\"note\":\"Cancelled tasks should have been listed.\",\"prev\":\"a2783f8582726fa3c820ee343727778d688eff7ad7d424efe8606132a783b160\"}",
     "exit": 0
   }
 }
