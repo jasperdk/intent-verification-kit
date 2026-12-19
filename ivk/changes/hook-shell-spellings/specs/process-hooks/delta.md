@@ -92,7 +92,7 @@ Serves: The documentation says what is not promised
 - GIVEN `docs/hooks.md` and `README.md`
 - WHEN they are read
 - THEN each says how a hook file is protected and names the five limits
-- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: documented limits"`
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"`
 
 ### Criterion: Install writes what it wrote before
 Serves: The installed hooks stay as they are

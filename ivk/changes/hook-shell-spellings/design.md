@@ -26,8 +26,8 @@ titles) names categories and outcomes only. Exact inputs stay out of it.
 Hook files are of two kinds, and weakening them bites at different times:
 
 - **Wiring:** the files that tell a harness to run the hooks (the harness's project
-  settings, hook lists, plugin and extension files), the guard workflow and the archive
-  job. Claude Code's documentation says it reads its hook settings once, at session
+  settings, hook lists, plugin and extension files) and the guard workflow. (The archive
+  job is guarded by its own rule in the guard and is outside this change.) Claude Code's documentation says it reads its hook settings once, at session
   start; opencode and Pi load their plugin or extension when they start. So weakened
   wiring mostly bites the *next* session, and in a pull request, where the guard reports
   it. (The build's trial confirms the start-up reading for each harness, Codex included.)
@@ -160,7 +160,9 @@ weaker than the baseline":
   - *Not "what install would write":* that would refuse every agent in a project whose
     hooks are out of date or not yet installed, which is honest and common.
 - **Judgement:** `weakened(baseline, disk)` from `installed.ts`, the guard's function,
-  for the chosen harnesses' hooks, the guard workflow and the archive job. The pre-push
+  for what it judges: the chosen harnesses' hooks and the guard workflow. The archive
+  job is not among them; the guard's own rule for it reports a change in a pull request,
+  and this check does not extend `weakened()` to it. The pre-push
   hook is not compared: it is not committed. A hook file that is not tracked (a local
   settings file) is compared with its absence, which `weakened()` reads as an addition
   unless it turns the hooks off.
@@ -222,7 +224,9 @@ Under `tests/hooks/corpus/`:
   the minimum). It only grows unless the owner approves otherwise.
 - **The budget** is asserted with a faked clock at each site that checks it, and the
   corpora are run through the built hook with wall time as a sanity bound well under the
-  installed timeout.
+  installed timeout. "Every call within the budget" fails at red only if the base is
+  slow on the largest generated inputs; if the red run shows it passing, the build
+  declares it a baseline with that reason instead of fitting the inputs to the base.
 
 Each harness is driven through its adapter with that harness's own input shape, from
 the project folder, a subfolder and no working folder.
