@@ -163,6 +163,7 @@ describe('the rule and the canonical intents name the documentation', () => {
     expect(namesTheReadme('Read the capabilities in `ivk/README.md` and the README.')).toBe(true);
     expect(namesTheReadme('Read the capabilities in `ivk/README.md`.')).toBe(false);
     expect(namesTheReadme('See `examples/handover/README.md` and `evals/README.md`.')).toBe(false);
+    expect(namesTheReadme('The page has its own `site/README.md`.')).toBe(false);
   });
 
   test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
@@ -188,9 +189,15 @@ describe('the rule and the canonical intents name the documentation', () => {
         .filter((d) => existsSync(join(REPO, archive, d, 'intents', capability)) || existsSync(join(REPO, archive, d, 'specs', capability)))
         .map((d) => d.slice(0, 10))
         .at(-1) ?? '';
-    const unmet: string[] = [];
     const root = join(REPO, 'ivk/intents');
-    for (const file of readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'))) {
+    const intentFiles = readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'));
+    // Not counting a path to another file named README: every such path the canonical intents
+    // mention, whatever its folder, is not the README.
+    const otherReadmes = new Set(intentFiles.flatMap((f) => [...repoFile(`ivk/intents/${f}`).matchAll(/[\w.-]+\/(?:[\w.-]+\/)*README\.md/g)].map((m) => m[0])));
+    expect(otherReadmes.size).toBeGreaterThan(0);
+    expect([...otherReadmes].filter((path) => namesTheReadme(`See \`${path}\`.`))).toEqual([]);
+    const unmet: string[] = [];
+    for (const file of intentFiles) {
       const capability = file.replace(/[\\/]intent\.md$/, '').split('\\').join('/');
       const text = repoFile(`ivk/intents/${file}`);
       if (!/^## Outcomes$/m.test(text)) continue; // the old format cannot take a delta
