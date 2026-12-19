@@ -28,7 +28,11 @@ change can still proceed to archive when it reaches the budget. A loop whose lat
 run fails the same checks round after round stops early for no progress (three rounds
 unless `loop.no_progress_rounds` says otherwise), names the checks, and is handed to
 the owner; it goes on by itself when a later run passes or fails other checks, or the
-owner approves again.
+owner approves again. The budget wins when both hold, so with both defaults at 3 the
+budget stop comes first: the fourth ask says `stop (budget: 3 of 3 rounds used)`, not
+`stop (no progress)`, and does not name the failing checks (`status` still shows the
+rounds without progress). The no-progress stop needs `loop.no_progress_rounds` below the
+change's budget, for example `2` with the default budget, or a budget above 3.
 
 The approved intent stays fixed by hash. If the agent cannot meet it, the
 agent records why with `ivk block`. Weakening a check to make it pass

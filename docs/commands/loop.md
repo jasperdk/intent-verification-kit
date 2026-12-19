@@ -56,7 +56,11 @@ other edit of `change.yaml`: an agent that raises its own budget gets `stop (own
 **No progress.** A round also records which checks the latest verify run failed and
 the spec it ran on. When the latest run at each of the last `loop.no_progress_rounds`
 rounds (in `config.yaml`, `3` when omitted) failed the same checks on the same spec,
-and the latest run still does, the answer is `stop (no progress)`:
+and the latest run still does, the answer is `stop (no progress)`. The budget wins
+when both hold: at the default budget of 3 and the default of 3 rounds without progress,
+the budget stop comes first and this answer is not given (`status` still shows the rounds
+without progress). It needs `loop.no_progress_rounds` below the change's budget. The
+example is of a change with a budget of 20:
 
 ```text
 $ ivk loop shift-handover
