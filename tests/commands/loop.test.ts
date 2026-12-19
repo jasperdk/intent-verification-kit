@@ -269,6 +269,7 @@ test('a budget written before the new default is kept', () => {
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
   expect(readFileSync(file, 'utf8')).toBe(before);
+});
 
 // loop-queued: a change queued with `ivk archive <change> --queue` stops the loop; a refused one continues with the fix.
 describe('a queued change', () => {
