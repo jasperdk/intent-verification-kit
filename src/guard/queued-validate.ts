@@ -1,11 +1,11 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { changesDir, loadChange } from '../change/load.js';
 import { MOVED_CODE } from '../change/moved-items.js';
 import { projectIntentFiles, validateFiles } from '../commands/validate.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { publishOnBench } from './approved.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 
 /**
  * The notices of archive-keeps-main-green for a pull request that queues archives: each queued
@@ -19,7 +19,7 @@ export function queuedBreakNotices(head: string, queued: string[]): string[] {
   if (queued.length === 0 || !existsSync(join(head, PROJECT_FOLDER))) return [];
   const notices: string[] = [];
   for (const id of queued) {
-    const copy = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-queued-')));
+    const copy = makeTemporaryFolder('ivk-guard-');
     try {
       cpSync(join(head, PROJECT_FOLDER), join(copy, PROJECT_FOLDER), { recursive: true });
       const before = issuesOf(copy, id);
@@ -38,7 +38,7 @@ export function queuedBreakNotices(head: string, queued: string[]): string[] {
     } catch {
       // The notice is advice: what cannot be worked out here is the job's to find.
     } finally {
-      rmSync(copy, { recursive: true, force: true });
+      removeTemporaryFolder(copy);
     }
   }
   return notices;

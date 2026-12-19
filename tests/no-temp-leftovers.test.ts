@@ -25,9 +25,10 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
 import { runApprove } from '../src/commands/approve.js';
 import { sweepTemporaryFolder, TEMP_PREFIXES, temporaryRoots } from '../src/temp.js';
-import { approveAndVerify, changeFiles, commitAll, git as jobGit, JOB, land, mainRepo, queue, specOf, writeFile } from './archive-after-merge/fixture.js';
+import { approveAndVerify, changeFiles, commitAll, git as jobGit, land, runJob, mainRepo, queue, specOf, writeFile } from './archive-after-merge/fixture.js';
 import { BIN, REPO } from './helpers/build.js';
 import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
+import { WAITING } from './archive/main-green.js';
 import { flow2Files, project, write } from './helpers/project.js';
 import { repo as publishRepo } from './helpers/remote.js';
 import { move, repository as movedRepository, commit as movedCommit } from './full-rename/fixture.js';
@@ -111,6 +112,18 @@ function guardFails(): string {
   write(root, { 'ivk/ledger.jsonl': '{"forged":true}\n' });
   commit(root, 'forged');
   return root;
+}
+
+/** A pull request that queues a change whose archive breaks a draft: the guard archives it on a copy and gives a notice. */
+function guardQueues(): string {
+  const repo = mainRepo(WAITING, []);
+  approveAndVerify(repo.dir, 'q');
+  commitAll(repo.dir, 'verified');
+  git(repo.dir, 'switch', '-q', '-c', 'work');
+  const r = spawnSync(process.execPath, [BIN, 'archive', 'q', '--queue'], { cwd: repo.dir, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`queue q: ${r.stdout}${r.stderr}`);
+  commitAll(repo.dir, 'queue q');
+  return repo.dir;
 }
 
 /** A pull request that moves the project folder: the guard judges a copy of the head. */
@@ -204,6 +217,7 @@ describe('a run leaves the temp folder as it found it', () => {
       ['passes', guardPasses, ['guard', 'main'], 0],
       ['fails', guardFails, ['guard', 'main'], 1],
       ['moves', guardMoves, ['guard', 'main'], 0],
+      ['queues', guardQueues, ['guard', 'main'], 0],
       ['misused', guardPasses, ['guard', 'no-such-ref'], 2],
     ];
     for (const [name, make, args, code] of cases) {
@@ -211,6 +225,8 @@ describe('a run leaves the temp folder as it found it', () => {
       const temp = emptyTemp();
       const r = ivk(root, temp, ...args);
       expect(r.exitCode, `${name}: ${r.out}`).toBe(code);
+      // The guard archived the queued change on a copy: its notice names the draft the archive breaks.
+      if (name === 'queues') expect(r.out).toContain('queued q:');
       expect(left(temp), name).toEqual([]);
       // Nor a worktree git still lists.
       expect(git(root, 'worktree', 'list').split('\n'), name).toHaveLength(1);
@@ -339,8 +355,11 @@ describe('a run leaves the temp folder as it found it', () => {
   });
 
   test('temp: the archive job and prepublish leave nothing', () => {
-    const job = (repo: ReturnType<typeof mainRepo>, temp: string) =>
-      run('node', [JOB, '--results', repo.results, '--tools', emptyTemp(), '--build', 'true', '--branch', 'main'], repo.dir, temp, { IVK_TOOL_LOG: repo.log });
+    // The job as the workflow runs it: in one step, or in its parts (archive-keeps-main-green).
+    const job = (repo: ReturnType<typeof mainRepo>, temp: string) => {
+      const r = runJob(repo, { env: { TMPDIR: temp, TMP: temp, TEMP: temp } });
+      return { exitCode: r.exitCode, out: r.output };
+    };
 
     // prepublish stopped by a failing step after its folder was made: the package would lack a file.
     // Nothing of its own, nor of the npm and git it starts (npm's compile cache included).
@@ -510,6 +529,7 @@ describe('a run leaves the temp folder as it found it', () => {
       'src/commands/guard.ts': 'the guard, every way out',
       'src/guard/approved.ts': 'the guard, every way out',
       'src/guard/move.ts': 'the guard, every way out (moves an item)',
+      'src/guard/queued-validate.ts': 'the guard, every way out (a queued change)',
       'src/owner-step.ts': 'owner steps',
       'scripts/prepublish.mjs': 'the scripts',
       'scripts/archive-job.mjs': 'the scripts',

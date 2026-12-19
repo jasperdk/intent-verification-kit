@@ -233,20 +233,20 @@ const jobHasSubcommands = () => readFileSync(JOB, 'utf8').includes("prepare: {")
  * with the reports in `repo.results` and a verdict for each commit under which everything passes:
  * these tests are about what is archived and in which order, not about the tests of the commits.
  */
-export function runJob(repo: MainRepo, options: { push?: boolean } = {}) {
+export function runJob(repo: MainRepo, options: { push?: boolean; env?: NodeJS.ProcessEnv } = {}) {
   if (jobHasSubcommands()) return runJobInParts(repo, options);
   const tools = tmp('ivk-tools-');
   const r = spawnSync(
     'node',
     [JOB, '--results', repo.results, '--tools', tools, '--build', 'true', '--branch', 'main', ...(options.push ? ['--push'] : [])],
-    { cwd: repo.dir, encoding: 'utf8', env: { ...process.env, IVK_TOOL_LOG: repo.log } },
+    { cwd: repo.dir, encoding: 'utf8', env: { ...process.env, ...options.env, IVK_TOOL_LOG: repo.log } },
   );
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr, output: `${r.stdout}${r.stderr}` };
 }
 
-function runJobInParts(repo: MainRepo, options: { push?: boolean }) {
+function runJobInParts(repo: MainRepo, options: { push?: boolean; env?: NodeJS.ProcessEnv }) {
   const tools = tmp('ivk-tools-');
-  const env = { ...process.env, IVK_TOOL_LOG: repo.log };
+  const env = { ...process.env, ...options.env, IVK_TOOL_LOG: repo.log };
   const sha = git(repo.dir, 'rev-parse', 'HEAD');
   const results = tmp('ivk-results-');
   cpSync(repo.results, join(results, 'reports'), { recursive: true });

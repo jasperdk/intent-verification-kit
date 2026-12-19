@@ -45,6 +45,11 @@ it yourself once the files are back.
 
 Each of these stays until the next sweep that reaches it.
 
+`npm publish` itself can still leave a `node-compile-cache` folder in the temp folder. It is
+written by the user's own npm, which turns on Node's compile cache, not by ivk:
+`scripts/prepublish.mjs` starts its own children without that cache. The sweep does not
+remove it, because its name has no `ivk-` prefix.
+
 ## The sweep
 
 Every command, script and eval runner entry that creates a temporary folder sweeps
