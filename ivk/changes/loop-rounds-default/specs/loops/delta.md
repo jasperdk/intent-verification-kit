@@ -28,6 +28,7 @@ default.
 - WHEN the change is loaded, its `intent` gate is asked and the loop is asked
 - THEN it has 20 rounds, the gate is open, the loop continues with `of 20`, and `change.yaml` is unchanged
 - CHECK: `npx vitest run tests/commands/loop.test.ts -t "a budget written before the new default is kept"`
+- BASELINE: a change has always read its own `loop.max_rounds` as written; the check keeps it so once the default is 3
 
 ## ADDED Criteria
 
