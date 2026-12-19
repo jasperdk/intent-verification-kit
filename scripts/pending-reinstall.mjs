@@ -18,7 +18,12 @@ const ADAPTER = 'adapters/claude-code/index.mjs';
 const MAX_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
 
-const isDate = (text) => typeof text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`));
+/** A calendar date as YYYY-MM-DD; a day its month lacks (2026-02-31, which Date.parse rolls over) is none. */
+const isDate = (text) => {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const time = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === text;
+};
 const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -29,8 +34,8 @@ export const overdue = (list, now) => list.filter((entry) => !isDate(entry?.unti
 const due = (entry) => (isDate(entry?.until) ? `by ${entry.until}` : `by ${JSON.stringify(entry?.until)}, which is not a date`);
 
 /**
- * The soundness rule: each listed tool is one the adapter checks and the settings lack,
- * with a date at most 14 days after `today` (a date that has passed is sound), and every
+ * The soundness rule: each listed tool is listed once, is one the adapter checks and the
+ * settings lack, with a date at most 14 days after `today` (a date that has passed is sound), and every
  * checked tool the settings lack is listed. One line per problem; empty when sound.
  */
 export function checkList(list, { checked, settings, today: now }) {
@@ -39,11 +44,14 @@ export function checkList(list, { checked, settings, today: now }) {
   const checkedSet = new Set(checked);
   const settingsSet = new Set(settings);
   const latest = addDays(now, MAX_DAYS);
+  const seen = new Set();
   for (const entry of list) {
     const tool = typeof entry?.tool === 'string' ? entry.tool : JSON.stringify(entry);
     if (typeof entry?.tool !== 'string') problems.push(`${tool}: an entry names no tool`);
+    else if (seen.has(tool)) problems.push(`${tool}: listed more than once; keep one entry`);
     else if (!checkedSet.has(tool)) problems.push(`${tool}: not a tool the adapter checks`);
     else if (settingsSet.has(tool)) problems.push(`${tool}: the settings already name it; take it off the list`);
+    if (typeof entry?.tool === 'string') seen.add(tool);
     if (!isDate(entry?.until)) problems.push(`${tool}: until ${JSON.stringify(entry?.until)} is not a date (YYYY-MM-DD)`);
     else if (entry.until > latest) problems.push(`${tool}: until ${entry.until} is more than ${MAX_DAYS} days ahead (latest ${latest})`);
   }
