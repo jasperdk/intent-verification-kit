@@ -122,6 +122,17 @@ test('hook-reinstall-lag: pending: a listed tool is one the adapter checks and t
   expect(judge('Monitor', '2026-12-01')).toEqual([]); // a date that has passed fails no test
   expect(judge('Monitor', '2027-01-01')).toEqual([]); // exactly 14 days ahead
   expect(judge('Monitor', 'soon').join('\n')).toMatch(/Monitor: .*not a date/);
+  // A day that does not exist in its month is not a date, also where Date.parse rolls it over.
+  expect(judge('Monitor', '2026-12-32').join('\n')).toMatch(/Monitor: .*not a date/);
+  expect(judge('Monitor', '2027-02-29').join('\n')).toMatch(/Monitor: .*2027-02-29.* not a date/);
+  expect(judge('Monitor', '2026-11-31').join('\n')).toMatch(/Monitor: .*2026-11-31.* not a date/);
+  expect(checkList([{ tool: 'Monitor', until: '2028-02-29' }], { checked: CHECKED, settings: SETTINGS_TOOLS, today: '2028-02-20' })).toEqual([]);
+  // A tool is listed once: a second entry, with another date or the same, is refused.
+  const twice = (entries: unknown[]) => checkList(entries, { checked: CHECKED, settings: SETTINGS_TOOLS, today: TODAY });
+  const moved = twice([{ tool: 'Monitor', until: '2026-12-01' }, { tool: 'Monitor', until: '2026-12-30' }]);
+  expect(moved).toHaveLength(1);
+  expect(moved[0]).toMatch(/Monitor: .*listed more than once/);
+  expect(twice([{ tool: 'Monitor', until: '2026-12-20' }, { tool: 'Monitor', until: '2026-12-20' }]).join('\n')).toMatch(/Monitor: .*listed more than once/);
 });
 
 /** A git repository whose list holds `list`, with the files the overdue rule looks at. */
