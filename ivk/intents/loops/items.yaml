@@ -40,6 +40,11 @@
   name: The budget is shown with where it is set
   state: active
   since: loop-rounds-default
+- id: O11
+  kind: outcome
+  name: A queued change stops the loop, a refused one names the fix
+  state: active
+  since: loop-queued
 - id: C1
   kind: constraint
   name: No harness code in the product
@@ -184,3 +189,8 @@
   name: The budget is shown with where it is set
   state: active
   since: loop-rounds-default
+- id: R22
+  kind: criterion
+  name: A queued change stops the loop, a refused one continues with the fix
+  state: active
+  since: loop-queued
