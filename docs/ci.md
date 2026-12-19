@@ -129,19 +129,26 @@ approved at its head commit. The commit status `review` checks that. It is set b
 repository only: `ivk hooks install` does not write them.
 
 **What counts as a verdict.** A review verdict is a review or a comment on the pull request
-whose first line starts with `Verdict: approved` or `Verdict: changes requested`. Case does
-not matter, and bold and code marks are ignored. Nothing else is a verdict. It counts only
-from an account that GitHub says has write, maintain or admin permission. A review names the
-commit GitHub records for it. If the first full commit hash in its text is another commit, it
-names no commit. A comment names the first full commit hash in its text. For example, a review posted at
-`34e2e32dc7f622aca48be340668381e13693c126` that begins
+whose first non-empty line holds exactly one verdict phrase, `Verdict: approved` or
+`Verdict: changes requested`, anywhere in the first line. Case does not matter, and bold,
+italic and code marks are ignored. A first line with two verdict phrases, the same or
+different, is no verdict, and so is one that holds `Verdict: approved` and also says "changes
+requested" anywhere. A first line that starts with `Verdict: changes requested` is always a
+request for changes. A verdict phrase only on a later line is none, and nothing else is a
+verdict. It counts only from an account that GitHub says has write, maintain or admin
+permission. A review names the commit GitHub records for it. If the first full commit hash in
+its text is another commit, it names no commit. A comment names the first full commit hash in
+its text. A short hash names no commit and contradicts none. Start the first line with the
+verdict, as in this review posted at `34e2e32dc7f622aca48be340668381e13693c126`, an approval
+of that commit:
 
 ```text
 **Verdict: approved.** Reviewed commit 34e2e32dc7f622aca48be340668381e13693c126 against base 88faefb8.
 ```
 
-is an approval of that commit, while one that begins
-`Re-review at 1c67f66f (base 88faefb8). **Verdict: approved.**` is no verdict at all.
+A review at the head that begins `Re-review at 1c67f66f. **Verdict: approved.**` is an approval
+too, while `Verdict: approved, no changes requested` is no verdict. Reading a verdict
+anywhere in the first line can turn a missed approval into a pass, never a request for changes.
 
 **When it passes.** `review` passes when the latest verdict says approved and names the head
 commit. It fails in these cases, and its description names the head and the latest verdict:
