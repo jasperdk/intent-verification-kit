@@ -1,0 +1,271 @@
+runs:
+  - n: 1
+    kind: red
+    commit: f8195dd9035090777534268c7fd7f43b69638bb4
+    clean: true
+    at: 2026-12-19T12:13:53.704Z
+    by: verify
+    intent: 4d50edfd97e5c316dce6ea6428b7ea8aa7a2afe8a87b8539a573873636f2433d
+    spec: b9b3e7016f3788d448213677f8a79cc517ce8135ff564f1234ddcd38546c1473
+    checks: 19
+    passed: 6
+    failed: 13
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: guard passes,
+          fails, moves an item and is misused, and leaves nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2122
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: verify
+          passes, fails, reads reports, replays and is misused, and leaves
+          nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 26490
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a thrown
+          error after the folder was made leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1179
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 42536
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a verify
+          killed with SIGKILL is cleaned up by its watcher"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3402
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: owner steps
+          leave nothing but the copy they print"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4835
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive
+          job and prepublish leave nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3485
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every eval
+          runner entry point leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 38951
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval run
+          stopped by SIGINT or SIGTERM leaves nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2024
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval
+          workspace that cannot be removed is named"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1870
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every file
+          that creates under the temp folder is covered and names it ivk-"'
+        status: failed
+        exit_code: 1
+        duration_ms: 959
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the
+          documentation states the promise and its limit"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1320
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: an old ivk
+          folder is removed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5624
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a fresh
+          folder and the folder of a long run are kept"'
+        status: failed
+        exit_code: 1
+        duration_ms: 27156
+        tests: 1
+      - command: "npx vitest run tests/no-temp-leftovers.test.ts -t \"sweep: another
+          user's entry and another prefix are kept\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1123
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a link is
+          not followed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1122
+        tests: 1
+      - command: "npx vitest run tests/no-temp-leftovers.test.ts -t \"sweep: the owner
+          step's copy is never swept\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1134
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a failure to
+          remove and a full temp folder do not change the command"'
+        status: failed
+        exit_code: 1
+        duration_ms: 6206
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: hooks and
+          commands that create no temp folder do not sweep"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2705
+        tests: 1
+    items:
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: The guard, every way out
+        class: new
+        hash: 587cd4f8cb8540341ef42de067ccc9c87d208090468800eb61fa7f9a7f101e6c
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: Verify, every way out
+        class: baseline
+        hash: 59a9ddded3699e369e1b96f723c571ba68fd267d33a973b8abd41ad242c3eb7e
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: A thrown error
+        class: baseline
+        hash: 676925207d49166f1fa54c2b006383dcdde4220ac7de4d8e54938bfb4ae1c048
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: Interrupted
+        class: new
+        hash: bd212bf8cc118c99de7f11b2a48e55fa9bab500b9ba034f93d2fb896e9fcc4cb
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: Killed
+        class: baseline
+        hash: ae1c23ddb7273da54ff9d1af7ad23e8a72a6bc2a039dc9ea9c43f48c561f0795
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: Owner steps
+        class: baseline
+        hash: f5d7187afa4e23506bb4eb6424317edf0aa5447591fefe5e612e68d74248beef
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: The scripts
+        class: new
+        hash: 9972e131a821cdcb0184f507d52f720350a62d2664f1a4e7dd35e5afdbb3d11b
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: The eval runner, every entry point
+        class: baseline
+        hash: 416f6ed6db267c19ae54c4cb924475801ec416622b2a8fd6342610344c012a95
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: An eval run interrupted
+        class: baseline
+        hash: 74d361d7806f93874c04d074e4f07b5a0e507ec145b6213bd37663170d738c4d
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: An eval workspace that cannot be removed
+        class: new
+        hash: 10f00f17ffcfcde30c32605e10ba0733ffbc0b6f48c3caf32c788a44db5e45b1
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: Every creator is covered and named ivk-
+        class: new
+        hash: 96a4a19b6d53f0361d931cda8e15492d65d6612c0da222e47d75946e8f18284b
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: A run leaves the temp folder as it found it
+        name: The documentation states the promise and its limit
+        class: new
+        hash: 2031fc54972cbf61e27aed92a98c03753cce86b9d2ffb75dfbb814205357466f
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: An old leftover is removed
+        class: new
+        hash: 380e4a24a910d0f529c45eda545637376eb6793eaaf3fbb6b1a535fcc030b061
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: A fresh folder and a long run are kept
+        class: new
+        hash: 427585d1b007977b0b18f2d1a161ecb5c494db694cb7a073198627f38f431e50
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: Another user's or another name is kept
+        class: new
+        hash: 3551ed46f7adc8d5e17807bcd764660c270cefbaa4ca092af464ff12ecfc3781
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: A link is not followed
+        class: new
+        hash: 7598d1167ef52fdc80688f3856f711356fdc346e1deb5c896ed5ce68a2ee1b7b
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: The owner's copy is kept
+        class: new
+        hash: 934e5e2e3274a36a19bcb25a884e3bc87b56ea7dec31b38fa9f9ab9342cbd732
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: A sweep that cannot remove something
+        class: new
+        hash: 488e645284527d209a6aca60697e182acbfdba8d34fde68a82c3664fae88bf0e
+        red: true
+      - capability: ivk
+        kind: scenario
+        criterion: ivk sweeps its own old leftovers
+        name: Hooks and read commands do not sweep
+        class: new
+        hash: 3f0b67bd9e2f15b2bac6a80e6fe0521c4373cfe23f9e771f9ad3fc6497f46df7
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Signals are the watcher's
+        class: decision
+        hash: 535e9819f633944eaf43a5981719ce29a1cf321a7861b045d47ab9837cba4639
+        red: true
