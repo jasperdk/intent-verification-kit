@@ -20,14 +20,16 @@ prefix. The build has two parts:
 | Job | Credential | Runs code of | Does |
 |---|---|---|---|
 | `queued` | none | nothing (shell) | lists the queued changes, as today |
-| `results` | none | `github.sha` (the merged pull request) | `npm test` with reports, as today; adds `node bin/ivk.js verify --results <reports> --json` and `validate --json` of `github.sha`, saved beside the reports (the **base verdict**) |
+| `results` | none | `github.sha` (the merged pull request) | `node scripts/archive-job.mjs retest` on `github.sha`: `npm test` with reports, then that commit's own `validate --json` and `verify --results <reports> --json`, saved beside the reports (the **base verdict**) |
 | `prepare` (new) | none | the pinned tools only | the archive commits, chained on `github.sha`, and the plan |
-| `retest` (new, a matrix, one entry per archive commit) | none | the archive commit (the merged code plus `ivk/` files) | `npm ci`, `npm run build`, `npm test` with reports, then `validate --json` and `verify --results <reports> --json` of that commit's own build: the **commit verdict** |
-| `archive` | deploy key | `scripts/archive-job.mjs` only | checks the plan is `prepare`'s, reads the verdicts, pushes the sound prefix and the refusal records |
+| `retest` (new, a matrix, one entry per archive commit) | none | the archive commit (the merged code plus `ivk/` files) | `npm ci`, `npm run build`, then `node scripts/archive-job.mjs retest --plan … --commit …`: the same as `results`, on that commit: the **commit verdict** |
+| `archive` | deploy key | `scripts/archive-job.mjs` and the pinned tools, as today | checks the plan is `prepare`'s, runs the pins' guard and `ledger --check` on each archive commit again, reads the verdicts, pushes the sound prefix and the refusal records |
 
-`prepare` replaces the archiving half of today's `archive` job; `archive` keeps only judging
-and pushing. The credential job no longer builds any tool (today it runs `npm ci` of each pin
-with the key on the runner), which narrows what can read the key.
+`prepare` replaces the archiving half of today's `archive` job; `archive` keeps judging and
+pushing. It still builds each pin and runs its guard and `ledger --check` on the commits it
+pushes, as today, so it does not rely on `prepare` for those, and the canonical constraint's
+existing check (the pushing job runs only the tool from before the merge, with `--tools`) holds
+unchanged.
 
 ### How the commits and the reports pass between the jobs
 
@@ -39,11 +41,11 @@ with the key on the runner), which narrows what can read the key.
   `[{ id, commit, parent, queuedBy, pin, waits?: { change, error } }]`, uploads both as the
   artifact `archive-plan`, and sets the job outputs `tip`, `commits` (a JSON list, the matrix of
   `retest`) and `plan_sha256`.
-- `retest` checks out `github.sha` without credentials, fetches its commit from the bundle,
-  checks that `HEAD` is `matrix.commit`, runs the tests and the two commands, and uploads the
-  artifact `verdict-<commit>` (reports, `validate.json`, `verify.json`).
+- `retest` checks out `github.sha` without credentials, builds it, fetches its commit from the
+  bundle, checks that `HEAD` is `matrix.commit`, runs the tests and the two commands, and uploads
+  the artifact `verdict-<commit>` (the reports and `verdict.json`).
 - `archive` downloads `archive-plan` and every `verdict-*`, and runs
-  `node scripts/archive-job.mjs push --plan <dir> --verdicts <dir> --plan-sha256 <x> --tip <x> --branch main`.
+  `node scripts/archive-job.mjs push --plan <dir> --plan-sha256 <x> --tip <x> --verdicts <dir> --tools <dir> --branch main --push`.
 
 **How the pushing job knows the commits are the ones the job made.** A `retest` entry runs the
 merged pull request's code, which could upload an artifact named `archive-plan` too. The
@@ -77,7 +79,7 @@ with `GITHUB_TOKEN`, starts workflows), on the new tip, where `prepare` archives
 own pins and `retest` tests the new commits. In the job tests, "the job runs" is the job run
 until a run pushes nothing new. A run that leaves `ck` out always pushes (a new or changed
 `refused.yaml`), so the next run always comes. `prepare` skips a change whose `refused.yaml`
-names a failing check at the same `queued_at`: the implementer corrects it and queues again,
+has `check:` (a failing check) at the same `queued_at`: the implementer corrects it and queues again,
 which moves the pin; re-testing it on every run would cost a full test run each time and
 change nothing.
 
@@ -131,7 +133,7 @@ archive is made fresh on the commit it is pushed on.
 Today: `results` (one full test run, about 8 minutes) and `archive`. Now: `results`, `prepare`
 (pin builds and two `validate` runs per change, 1 to 2 minutes), `retest` (one full test run per
 archive commit, in parallel, about 8 minutes of wall time whatever the number of archives, n
-runs of compute), `archive` (seconds, no build). So about 10 more minutes per run. A left-out
+runs of compute), `archive` (the pin builds and the guard again, 1 to 2 minutes). So about 10 more minutes per run. A left-out
 archive costs one more run (about 20 minutes) for the changes after it. A change that only
 waits for a draft costs no test run.
 
@@ -197,12 +199,12 @@ pasted in the pull request description with the exact steps for the owner.
 | Scenario (check) | Before the owner's step | After it |
 |---|---|---|
 | Both add the same name (validate) | yes | yes |
-| A name that was gone before the draft (validate) | yes | yes |
+| A name that was gone before the draft (validate, baseline) | yes | yes |
 | Both statuses say it (status) | yes | yes |
 | Queued, breaking a draft (guard) | yes | yes |
-| Queued, breaking nothing (guard) | yes | yes |
+| Queued, breaking nothing (guard, baseline) | yes | yes |
 | Only the owner changes the job (constraint, baseline) | yes | yes |
-| The archive removes an outcome a draft modifies (job) | yes: today's job pushes it anyway, and part 1 turns the error into a warning | yes |
+| The archive removes an outcome a draft modifies (job) | no | yes |
 | A test reads what the archive made canonical (job) | no | yes |
 | The reports come from a job without the credential (workflow) | no | yes |
 | The breaking archive is left out, the others go (job) | no | yes |
@@ -210,36 +212,34 @@ pasted in the pull request description with the exact steps for the owner.
 | Status after a failing check (job) | no | yes |
 | Waiting, then archived after the draft is corrected (job) | no | yes |
 
-The job tests run the real `scripts/archive-job.mjs` (`tests/archive-after-merge/fixture.ts`)
-and the workflow test reads the real `archive.yml`. Six checks fail until the owner's patch is
-in, so the change cannot be verified, and so not queued, before that.
+The job tests run the real `scripts/archive-job.mjs` as the workflow runs it, job by job
+(`tests/archive/main-green.ts`), and the workflow test reads the real `archive.yml`. Seven checks
+fail until the owner's patch is in, so the change is verified and queued only after it.
+`tests/archive-after-merge/fixture.ts` runs the job in its parts once the script has them, with a
+verdict under which everything passes, so the existing job tests hold before and after the patch.
+
+Two scenarios are baselines: "A name that was gone before the draft" (validate already reports
+that error; the change keeps it for an item moved before the draft) and "Queued, breaking
+nothing" (the guard gives no notice today; the change keeps that).
 
 ## How the change closes
 
-`ivk verify` must pass before `ivk archive --queue`, and six checks pass only once the job
-files are changed, which only the owner does. So the change cannot close in a pull request
-that leaves the job files alone. Options, for the owner to choose:
+`ivk verify` must pass before `ivk archive --queue`, and seven checks pass only once the job
+files are changed, which only the owner does. The owner chose one pull request: the agent
+pushes the red run, then part 1; the owner applies the patch as a commit on the same branch;
+the agent then verifies, queues and pushes. The guard keeps failing on rule E only, and the
+merge goes past that check after the reviews. The red run saw all items red, and the pull
+request closes #618. The new job first runs on this merge, with a pin from before part 1: that
+pin reports a moved named item as an error, so such an archive waits until it is queued again
+with a newer pin (only while such pins are queued).
 
-- **A. One pull request; the owner adds the patch to it (recommended).** The agent pushes the
-  red run, then part 1. The owner applies the patch as a commit on the same branch. The agent
-  then verifies, queues and pushes. The guard keeps failing on rule E only, and the owner merges
-  past that check after the reviews. The red run sees all twelve items red; the pull request
-  closes #618. The new job runs first on this merge, with a pin from before part 1, which it
-  handles (see "An archive that breaks another open change").
-- **B. The owner's pull request first.** The owner merges the patch past the guard first; the
-  agent's pull request then has only part 1 and closes #618 without touching the job files.
-  Costs: the patch is written before part 1 is reviewed, so a review change to part 1's
-  interfaces needs a second owner patch; and the workflow scenario passes before the red run,
-  so its check must become a `BASELINE` in the spec, and the red rule no longer sees it red.
-- **C. Split, with a third closing pull request.** The agent's pull request has part 1 and the
-  checks that pass before the owner's step and closes nothing; the owner's patch follows; a
-  third pull request adds the job tests, verifies and queues. The job items are never seen red
-  (the code is on `main` before their tests), which `red: required` refuses unless they become
-  baselines. Not recommended.
+The alternatives were the owner's patch first (the workflow check would have become a
+baseline) and three pull requests (the job items never seen red).
 
 ## Out of scope
 
 - A bisection of the archive commits: the matrix tests each commit in parallel instead.
-- Caching the pinned tools between `prepare` and `archive`: `archive` builds none.
+- Caching the pinned tools between `prepare` and `archive`: a job that runs the merged code
+  could replace an uploaded tool, so `archive` builds its own.
 - Archiving the later changes again within the same run: that needs a test run of new commits,
   which only a job without the credential may do, and a run cannot wait for another job twice.

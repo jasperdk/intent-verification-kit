@@ -275,7 +275,7 @@ function closedGates(change: Change, queued = false): Array<{ what: string; owne
 }
 
 /** Write what `archive` writes for the change into the bench (`plan.ts`), and give the capabilities it touches and the paths it wrote or removed. */
-function publishOnBench(change: Change, date: string): { capabilities: string[]; paths: string[] } {
+export function publishOnBench(change: Change, date: string): { capabilities: string[]; paths: string[] } {
   // Everything is worked out before anything is written, as `archive` does.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
   const merged = mergedCapabilities(change);

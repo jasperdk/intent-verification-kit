@@ -181,9 +181,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         ...[...closedGates, ...notices, ...(label?.accepted === true ? [label.notice] : [])].map((f) => line('notice', f)),
         ...violations.map((f) => (ownerStep.includes(f) ? `${f}${covered}` : f)).map((f) => line('error', f)),
       ];
-      if (notices.length > 0) {
+      const covers = notices.filter((n) => ownerStep.includes(n));
+      if (covers.length > 0) {
         lines.push(
-          `The label "owner-step" covered ${notices.length} finding(s) an owner step causes (an added approval, acceptance ` +
+          `The label "owner-step" covered ${covers.length} finding(s) an owner step causes (an added approval, acceptance ` +
             'or review, a verdict line, or a gate the step closed); it covers no other finding.',
         );
       }

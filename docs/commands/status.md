@@ -69,7 +69,16 @@ shows `Queued: ivk/changes/<change>/queued.yaml; …`, and its next step is the 
 unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
 refusal for the commit that queued it now, status shows `Refused after the merge (queued by
 <commit>); the change stays queued:` with the reason, and the implementer's next step is a new
-pull request that corrects the change and runs `--queue` again. The `Tasks done:` line is shown only when the change has a
+pull request that corrects the change and runs `--queue` again. When the refusal says the archive
+waits for another open change (`waits_for`), status shows `Waits for <other> (queued by
+<commit>); the change stays queued:` with the reason, and the next step is nothing of the
+implementer's: the other change's owner corrects it, and the next run archives the change. The
+status of that other change shows `Holds back the archive of <change>: <error>; its owner
+corrects it here`, and its next step is that correction (`status --json`: `holds_back`). A change
+whose delta names an item an archive moved since it was created (the `validate` warning
+`delta-item-moved`) has `correct ivk/changes/<change>/intents/ to fit the canonical text an
+archive changed` as its next step, then the owner's `ivk approve`, with the moved item in the
+note; [`verify`](verify.md) refuses it until then. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](loop.md) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one

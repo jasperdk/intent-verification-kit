@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -523,12 +524,18 @@ test('baselines add no owner step', () => {
 // archive-keeps-main-green (#618): a queued change waits for an open draft its archive breaks.
 test('both changes say who corrects the draft', () => {
   const error = 'ivk/changes/d/specs/cap/delta.md:12 baseline-on-regression Scenario "S" is unchanged from the canonical spec';
-  const root = project({
-    ...flow2Files('q'),
-    ...flow2Files('d', { capability: 'other' }),
-    'ivk/changes/q/queued.yaml': 'run: 1\nintent: x\nspec: y\nqueued_on: z\n',
+  const root = project({ ...flow2Files('q'), ...flow2Files('d', { capability: 'other' }) });
+  // The refusal counts for the commit that queued q now, as the archive job records it.
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'main');
+  write(root, { 'ivk/changes/q/queued.yaml': 'run: 1\nintent: x\nspec: y\nqueued_on: z\n' });
+  git('add', '-A');
+  git('commit', '-q', '-m', 'queue q');
+  const queuedAt = git('rev-parse', 'HEAD');
+  write(root, {
     'ivk/changes/q/refused.yaml':
-      `queued_at: "${'a'.repeat(40)}"\n` +
+      `queued_at: "${queuedAt}"\n` +
       `reason: ${JSON.stringify(`waits for d: ${error}; the owner of d corrects it, then the next run archives q`)}\n` +
       'waits_for: "d"\n' +
       `error: ${JSON.stringify(error)}\n`,

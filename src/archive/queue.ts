@@ -27,6 +27,14 @@ export interface RefusalRecord {
   queued_at: string;
   /** The refusal, as `archive`, the guard or the job gave it. */
   reason: string;
+  /**
+   * The open change the archive waits for (archive-keeps-main-green): the archive would make
+   * it report `error`, which its owner can correct first. The next run after the correction
+   * archives the change without its being queued again.
+   */
+  waits_for?: string;
+  /** With `waits_for`: the validate error the archive would cause in that change. */
+  error?: string;
 }
 
 export function writeQueueRecord(dir: string, record: QueueRecord): void {
@@ -40,7 +48,13 @@ export const isQueued = (dir: string): boolean => existsSync(join(dir, QUEUE_FIL
 export function readRefusal(dir: string): RefusalRecord | null {
   try {
     const data = parse(readFileSync(join(dir, REFUSAL_FILE), 'utf8')) as Partial<RefusalRecord> | null;
-    return typeof data?.queued_at === 'string' && typeof data.reason === 'string' ? { queued_at: data.queued_at, reason: data.reason } : null;
+    if (typeof data?.queued_at !== 'string' || typeof data.reason !== 'string') return null;
+    return {
+      queued_at: data.queued_at,
+      reason: data.reason,
+      ...(typeof data.waits_for === 'string' ? { waits_for: data.waits_for } : {}),
+      ...(typeof data.error === 'string' ? { error: data.error } : {}),
+    };
   } catch {
     return null;
   }

@@ -20,6 +20,10 @@ export function issueHint(root: string, path: string, code: string): string {
     );
   }
   const inChange = /^ivk\/changes\/([^/]+)\/(.+)$/.exec(path);
+  // An archive moved a named item of the change: corrected after the archive, and approved again (archive-keeps-main-green).
+  if (code === 'delta-item-moved' && inChange && inChange[1] !== 'archive') {
+    return ownerNext(`have ivk/changes/${inChange[1]}/intents/ corrected to fit the canonical text (${path}), then ivk approve ${inChange[1]}`);
+  }
   if (inChange && inChange[1] !== 'archive' && protectedFiles(root, inChange[1])?.test(inChange[2])) {
     return ownerNext(`in the approved ${path}, ${fix}, then ivk approve ${inChange[1]}`);
   }

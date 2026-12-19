@@ -79,7 +79,7 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
   const tools = tmp('ivk-tools-');
 
   const base = tmp('ivk-results-');
-  const results = node(['retest', '--commit', sha, '--test', TEST_COMMAND, '--out', base], checkoutOf(repo, sha));
+  const results = node(['retest', '--commit', sha, '--test', TEST_COMMAND, '--out', base], checkoutOf(repo, sha), { IVK_TOOL_LOG: repo.log });
   jobs.results = results.output;
   if (results.exitCode !== 0) return { exitCode: results.exitCode, output: results.output, jobs };
 
@@ -98,7 +98,7 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
   const commits = JSON.parse(outputs.commits ?? '[]') as string[];
   for (const commit of commits) {
     const dir = checkoutOf(repo, sha);
-    const r = node(['retest', '--plan', out, '--commit', commit, '--test', TEST_COMMAND, '--out', join(verdicts, commit)], dir);
+    const r = node(['retest', '--plan', out, '--commit', commit, '--test', TEST_COMMAND, '--out', join(verdicts, commit)], dir, { IVK_TOOL_LOG: repo.log });
     jobs[`retest ${commit.slice(0, 12)}`] = r.output;
   }
 
@@ -108,7 +108,6 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
       '--plan', out,
       '--plan-sha256', outputs.plan_sha256 ?? '',
       '--tip', outputs.tip ?? '',
-      '--base', base,
       '--verdicts', verdicts,
       '--tools', tools,
       '--build', 'true',

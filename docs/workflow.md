@@ -455,7 +455,10 @@ queue record, and the [archive job](ci.md#the-archive-job) on the default branch
 change after the merge. The pull request holds no ledger line, canonical file or archive, so
 two closing pull requests do not conflict. When only the owner's acceptance is missing it
 queues all the same: the job leaves the change queued until `ivk accept` is on the default
-branch, then archives it. A pull request that queues is merged with a merge commit.
+branch, then archives it. A pull request that queues is merged with a merge commit. The job
+tests each archive commit as the default branch's CI would and pushes none on which `validate`
+reports an error or a canonical check fails; `ivk status <change>` names what held it back and
+whose step is next.
 
 A project without the archive job, and a change whose checks are not all test selections,
 archive in the closing pull request with `ivk archive <change>`. There are two exceptions,
