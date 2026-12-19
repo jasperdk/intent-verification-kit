@@ -12,12 +12,12 @@ code.
 
 ```text
 $ ivk loop shift-handover
-shift-handover: continue (round 4 of 20). Next (implementer): ivk verify shift-handover
+shift-handover: continue (round 2 of 3). Next (implementer): ivk verify shift-handover
 $ echo $?
 1
 
 $ ivk loop shift-handover
-shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): ivk approve shift-handover
+shift-handover: stop (budget: 3 of 3 rounds used). Next (owner): ivk approve shift-handover
 $ echo $?
 0
 ```
@@ -82,8 +82,8 @@ the archive whatever the rounds before.
   "change": "shift-handover",
   "answer": "continue",
   "reason": null,
-  "round": 4,
-  "max_rounds": 20,
+  "round": 2,
+  "max_rounds": 3,
   "next": { "command": "ivk verify shift-handover", "who": "implementer" }
 }
 ```

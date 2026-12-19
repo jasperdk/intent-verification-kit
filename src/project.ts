@@ -247,14 +247,18 @@ function loopRounds(config: Record<string, unknown>, key: 'max_rounds' | 'no_pro
   );
 }
 
-/** `loop.max_rounds` of a parsed config; default 20. */
-export const loopMaxRoundsOf = (config: Record<string, unknown>): number => loopRounds(config, 'max_rounds', 20);
+/** The round budget `new` gives a change when neither config.yaml nor `--max-rounds` gives one. */
+export const DEFAULT_MAX_ROUNDS = 3;
+
+/** `loop.max_rounds` of a parsed config; default `DEFAULT_MAX_ROUNDS`. */
+export const loopMaxRoundsOf = (config: Record<string, unknown>): number =>
+  loopRounds(config, 'max_rounds', DEFAULT_MAX_ROUNDS);
 
 /** `loop.no_progress_rounds` of a parsed config; default 3. */
 export const loopNoProgressRoundsOf = (config: Record<string, unknown>): number =>
   loopRounds(config, 'no_progress_rounds', 3);
 
-/** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 20. */
+/** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 3. */
 export function loopMaxRounds(root: string): number {
   return loopMaxRoundsOf(readConfig(root));
 }
@@ -407,7 +411,7 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'verify.test_paths', kind: 'read', default: 'none', check: testPathsOf },
   { path: 'verify.replay_setup', kind: 'read', default: 'none', check: replaySetupOf },
   { path: 'verify.replay_required', kind: 'read', default: 'false', check: replayRequiredOf },
-  { path: 'loop.max_rounds', kind: 'read', default: '20', check: loopMaxRoundsOf },
+  { path: 'loop.max_rounds', kind: 'read', default: String(DEFAULT_MAX_ROUNDS), check: loopMaxRoundsOf },
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
   { path: 'force_high', kind: 'read', default: 'no zones' },

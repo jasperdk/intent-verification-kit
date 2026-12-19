@@ -15,6 +15,13 @@ ivk loop <change>
 | `1` | Continue. Give the agent the next step printed on stderr. |
 | `2` | Surface the error. The CLI could not determine whether the agent may stop. |
 
+A change's round budget is `loop.max_rounds` in its `change.yaml`. By default it is
+3: of the 93 changes archived in this repository by 18 December 2026, 91 used two
+rounds or fewer. Another number is set in three places: `loop.max_rounds` in the
+project's `config.yaml` (which `ivk init` writes with `3`), `ivk new --max-rounds <n>`
+for one change, or the change's `change.yaml` before the owner approves it. A budget
+already in a `change.yaml` is kept as it is; a change without the key has no budget.
+
 The owner approves `loop.max_rounds` with the intent. Rounds count from the
 latest approval or acceptance. Approving again renews the budget. A passing
 change can still proceed to archive when it reaches the budget. A loop whose latest

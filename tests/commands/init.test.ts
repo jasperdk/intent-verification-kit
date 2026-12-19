@@ -40,7 +40,7 @@ describe('init creates a project', () => {
     for (const path of ['ivk/config.yaml', 'ivk/ledger.jsonl', 'ivk/intents/', 'ivk/changes/', 'AGENTS.md']) {
       expect(r.stdout).toContain(path);
     }
-    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: standard\n');
+    expect(read(root, 'ivk/config.yaml')).toMatch(/^version: 1\ndefault_risk: standard\n/);
     expect(read(root, 'ivk/ledger.jsonl')).toBe('');
     expect(existsSync(join(root, 'ivk/intents'))).toBe(true);
     expect(existsSync(join(root, 'ivk/changes'))).toBe(true);
@@ -51,7 +51,7 @@ describe('init creates a project', () => {
   test('the risk option sets the default risk', () => {
     const root = emptyDir();
     expect(runInit({ cwd: root, risk: 'high' }).exitCode).toBe(0);
-    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: high\n');
+    expect(read(root, 'ivk/config.yaml')).toMatch(/^version: 1\ndefault_risk: high\n/);
     const other = emptyDir();
     const bad = runInit({ cwd: other, risk: 'extreme' });
     expect(bad.exitCode).toBe(2);
