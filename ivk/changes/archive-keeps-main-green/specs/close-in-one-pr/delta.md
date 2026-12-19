@@ -84,6 +84,7 @@ SHALL close as "A named item is still bound" says.
 - WHEN `ivk validate` runs
 - THEN it reports the error as before
 - CHECK: `npx vitest run tests/commands/validate.test.ts -t "an item moved before the draft was created stays an error"`
+- BASELINE: validate already reports `delta-item-missing` as an error for such a delta; this change keeps that for an item moved before the draft's `created`
 
 ### Criterion: An archive waits for any other error it causes
 Serves: An archive waits only for a correction that can come first

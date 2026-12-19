@@ -519,3 +519,28 @@ test('baselines add no owner step', () => {
     expect(JSON.parse(status(root, 'x', true).stdout).gates.accept.open).toBe(true);
   }
 });
+
+// archive-keeps-main-green (#618): a queued change waits for an open draft its archive breaks.
+test('both changes say who corrects the draft', () => {
+  const error = 'ivk/changes/d/specs/cap/delta.md:12 baseline-on-regression Scenario "S" is unchanged from the canonical spec';
+  const root = project({
+    ...flow2Files('q'),
+    ...flow2Files('d', { capability: 'other' }),
+    'ivk/changes/q/queued.yaml': 'run: 1\nintent: x\nspec: y\nqueued_on: z\n',
+    'ivk/changes/q/refused.yaml':
+      `queued_at: "${'a'.repeat(40)}"\n` +
+      `reason: ${JSON.stringify(`waits for d: ${error}; the owner of d corrects it, then the next run archives q`)}\n` +
+      'waits_for: "d"\n' +
+      `error: ${JSON.stringify(error)}\n`,
+  });
+
+  const queued = status(root, 'q');
+  expect(queued.stdout).toContain('Waits for d');
+  expect(queued.stdout).toContain('baseline-on-regression');
+  expect(queued.stdout).not.toMatch(/Next \(implementer\): .*--queue/);
+
+  const draft = status(root, 'd');
+  expect(draft.stdout).toContain('Holds back the archive of q');
+  expect(draft.stdout).toContain('baseline-on-regression');
+  expect(draft.stdout).toMatch(/Next \(implementer\): correct .*baseline-on-regression/);
+});
