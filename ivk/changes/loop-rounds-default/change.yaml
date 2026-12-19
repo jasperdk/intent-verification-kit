@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-19T11:58:39.838Z, digest: 470d65a40d077c23f858e3424586f85611a7565f6fa5d4b76df4f0b15268f570, base: 7d1b6ad8e194f708be906dcd5c2e4510fd8026882637f6c61a49483eb4557f4a, bound: { 'loops: Outcome "A loop gets three rounds unless someone sets another number"': null, 'loops: Outcome "The budget is shown with where it is set"': null, 'loops: Constraint "Budgets already set stay as they are"': null }, bound_ids: {} } ]
