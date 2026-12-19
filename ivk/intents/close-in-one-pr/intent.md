@@ -48,7 +48,7 @@ Two pull requests cut from the same commit that each queue the archive of a diff
 After a merge to the default branch, a CI job archives every queued change, one at a time in the order they were merged, with `ivk archive` built from the default branch as it was before that merge. Before it pushes, it runs the guard and `ivk ledger --check` on each archive commit, and pushes no archive that either fails.
 
 ### Outcome: A refused archive is reported, not lost
-When the job cannot archive a queued change, the change stays open and queued, the job records the reason on the default branch, still pushes the other archives, fails and names the reason, and `ivk status <change>` shows that reason and the agent's next step.
+When the job cannot archive a queued change, the change stays open and queued, the job records the reason on the default branch, still pushes the other archives, fails and names the reason, and `ivk status <change>` shows that reason and the next step: the agent's fix, unless a standing block, a spent budget, a loop without progress or a gate that waits for the owner makes it the owner's, as the capability `loops` decides for any change.
 
 ## Constraints
 

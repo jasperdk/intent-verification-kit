@@ -11,9 +11,16 @@ ivk loop <change>
 
 | Exit from `loop` | What the harness does |
 |---|---|
-| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
+| `0` | The agent may stop when the change is archived or queued for the archive job with nothing left (`stop (queued)`), when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
 | `1` | Continue. Give the agent the next step printed on stderr. |
 | `2` | Surface the error. The CLI could not determine whether the agent may stop. |
+
+A change's round budget is `loop.max_rounds` in its `change.yaml`. By default it is
+3: of the 93 changes archived in this repository by 18 December 2026, 91 used two
+rounds or fewer. Another number is set in three places: `loop.max_rounds` in the
+project's `config.yaml` (which `ivk init` writes with `3`), `ivk new --max-rounds <n>`
+for one change, or the change's `change.yaml` before the owner approves it. A budget
+already in a `change.yaml` is kept as it is; a change without the key has no budget.
 
 The owner approves `loop.max_rounds` with the intent. Rounds count from the
 latest approval or acceptance. Approving again renews the budget. A passing
@@ -21,7 +28,11 @@ change can still proceed to archive when it reaches the budget. A loop whose lat
 run fails the same checks round after round stops early for no progress (three rounds
 unless `loop.no_progress_rounds` says otherwise), names the checks, and is handed to
 the owner; it goes on by itself when a later run passes or fails other checks, or the
-owner approves again.
+owner approves again. The budget wins when both hold, so with both defaults at 3 the
+budget stop comes first: the fourth ask says `stop (budget: 3 of 3 rounds used)`, not
+`stop (no progress)`, and does not name the failing checks (`status` still shows the
+rounds without progress). The no-progress stop needs `loop.no_progress_rounds` below the
+change's budget, for example `2` with the default budget, or a budget above 3.
 
 The approved intent stays fixed by hash. If the agent cannot meet it, the
 agent records why with `ivk block`. Weakening a check to make it pass

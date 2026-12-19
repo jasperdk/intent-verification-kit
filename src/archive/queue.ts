@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parse, stringify } from 'yaml';
+import { fileHint } from '../hints.js';
+import { readYaml, UsageError } from '../project.js';
 
 /**
  * The records of archive-after-merge: `queued.yaml`, written by `ivk archive <change> --queue`
@@ -58,6 +60,29 @@ export function readRefusal(dir: string): RefusalRecord | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The refusal the job recorded for a change, as `status` and `loop` read it: null when there is
+ * no record, a `UsageError` naming the file when there is one that does not read as a map with
+ * a text `queued_at` and `reason`. A broken record is never read as no refusal, which would let
+ * the loop stop as queued. The job keeps `readRefusal`, which reads such a record as none.
+ */
+export function readRefusalRecord(dir: string): RefusalRecord | null {
+  const file = join(dir, REFUSAL_FILE);
+  if (!existsSync(file)) return null;
+  const label = `ivk/changes/${basename(dir)}/${REFUSAL_FILE}`;
+  const data = readYaml(file, label);
+  if (typeof data.queued_at === 'string' && typeof data.reason === 'string') {
+    return {
+      queued_at: data.queued_at,
+      reason: data.reason,
+      ...(typeof data.waits_for === 'string' ? { waits_for: data.waits_for } : {}),
+      ...(typeof data.error === 'string' ? { error: data.error } : {}),
+    };
+  }
+  const why = 'queued_at and reason must each be a text';
+  throw new UsageError(`Cannot read ${label}: ${why}`, fileHint(label, why));
 }
 
 /** The commit `HEAD` names in the project's repository, or null outside git. */

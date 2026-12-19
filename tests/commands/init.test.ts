@@ -40,7 +40,7 @@ describe('init creates a project', () => {
     for (const path of ['ivk/config.yaml', 'ivk/ledger.jsonl', 'ivk/intents/', 'ivk/changes/', 'AGENTS.md']) {
       expect(r.stdout).toContain(path);
     }
-    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: standard\n');
+    expect(read(root, 'ivk/config.yaml')).toMatch(/^version: 1\ndefault_risk: standard\n/);
     expect(read(root, 'ivk/ledger.jsonl')).toBe('');
     expect(existsSync(join(root, 'ivk/intents'))).toBe(true);
     expect(existsSync(join(root, 'ivk/changes'))).toBe(true);
@@ -51,7 +51,7 @@ describe('init creates a project', () => {
   test('the risk option sets the default risk', () => {
     const root = emptyDir();
     expect(runInit({ cwd: root, risk: 'high' }).exitCode).toBe(0);
-    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: high\n');
+    expect(read(root, 'ivk/config.yaml')).toMatch(/^version: 1\ndefault_risk: high\n/);
     const other = emptyDir();
     const bad = runInit({ cwd: other, risk: 'extreme' });
     expect(bad.exitCode).toBe(2);
@@ -419,4 +419,42 @@ test('readme documents init', () => {
   expect(body.startsWith('# `ivk init')).toBe(true);
   for (const word of ['--risk', '--dry-run', '--json', 'AGENTS.md', 'exit']) expect(body).toContain(word);
   expect(section('Commands')).toMatch(/\| \[`init`\]\(docs\/commands\/init\.md\)/);
+});
+
+describe('the round budget in a new config (loop-rounds-default)', () => {
+  const changeYamlOf = (root: string, id: string) => read(root, `ivk/changes/${id}/change.yaml`);
+
+  test('init writes the round budget', () => {
+    const root = emptyDir();
+    expect(cli(root, ['init']).exitCode).toBe(0);
+    const config = read(root, 'ivk/config.yaml');
+    const lines = config.split('\n');
+    const at = lines.indexOf('loop:');
+    expect(at).toBeGreaterThan(0);
+    expect(lines[at + 1]).toBe('  max_rounds: 3');
+    // The comment right above says what the key sets and where else it is set.
+    let start = at;
+    while (start > 0 && lines[start - 1].startsWith('#')) start -= 1;
+    const above = lines.slice(start, at).join('\n');
+    expect(start).toBeLessThan(at);
+    expect(above).toContain('round budget');
+    expect(above).toContain('ivk new --max-rounds');
+    expect(above).toContain('change.yaml');
+    expect(cli(root, ['validate']).exitCode).toBe(0);
+    expect(cli(root, ['new', 'x']).exitCode).toBe(0);
+    expect(changeYamlOf(root, 'x')).toContain('loop:\n  max_rounds: 3\n');
+  }, 30_000);
+
+  test('init adds no round budget to an existing config', () => {
+    for (const [config, rounds] of [
+      ['version: 1\ndefault_risk: standard\n', 3],
+      ['version: 1\ndefault_risk: standard\nloop:\n  max_rounds: 8\n', 8],
+    ] as const) {
+      const root = project({}, config);
+      expect(cli(root, ['init']).exitCode).toBe(0);
+      expect(read(root, 'ivk/config.yaml')).toBe(config);
+      expect(cli(root, ['new', 'x']).exitCode).toBe(0);
+      expect(changeYamlOf(root, 'x')).toContain(`loop:\n  max_rounds: ${rounds}\n`);
+    }
+  }, 30_000);
 });

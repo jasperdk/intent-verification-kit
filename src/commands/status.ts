@@ -28,8 +28,8 @@ import {
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
-import { type Next, nextStepVerified, type VerifiedInput } from '../status.js';
-import { isQueued, queuingCommit, readRefusal, type RefusalRecord } from '../archive/queue.js';
+import { type Next, nextStepVerified, type QueueState, type VerifiedInput } from '../status.js';
+import { isQueued, queuingCommit, readRefusal, readRefusalRecord } from '../archive/queue.js';
 import { readEvents } from '../loop/record.js';
 import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
@@ -71,40 +71,15 @@ interface ChangeStatus {
   next: Next;
 }
 
-interface QueueState {
-  /** The job recorded this refusal for the commit that queued the change now; null when none applies. */
-  refusal: RefusalRecord | null;
-}
-
-/** Whether a change is queued, and the job's refusal when it names the commit that queued it now: an older one is stale. */
+/**
+ * Whether a change is queued, and the job's refusal when it names the commit that queued it now: an
+ * older one is stale. A refusal record that does not read is a UsageError, never "no refusal".
+ */
 function queueStateOf(change: Change): QueueState | null {
   if (!isQueued(change.dir)) return null;
-  const refusal = readRefusal(change.dir);
+  const refusal = readRefusalRecord(change.dir);
   const queuedAt = refusal === null ? null : queuingCommit(change.root, change.id);
   return { refusal: refusal !== null && queuedAt !== null && refusal.queued_at === queuedAt ? refusal : null };
-}
-
-/** The next step of a queued change: after a refusal the agent's fix; otherwise the job's, unless a gate asks someone first. */
-function queuedNext(change: Change, queue: QueueState, next: Next): Next {
-  const waitsFor = queue.refusal?.waits_for;
-  if (waitsFor !== undefined) {
-    return {
-      command: `nothing: the archive waits until ${waitsFor} is corrected (its owner's step); the next run of the archive job after that archives ${change.id} without its being queued again`,
-      who: 'implementer',
-    };
-  }
-  if (queue.refusal !== null) {
-    return {
-      command:
-        `correct what the refusal names in a new pull request, run ivk verify ${change.id} until it passes, then ivk archive ${change.id} --queue ` +
-        'there and merge it with a merge commit: the queuing moves the tool the job uses, and the refusal no longer applies',
-      who: 'implementer',
-    };
-  }
-  if (next.who === 'implementer' && next.command === `ivk archive ${change.id}`) {
-    return { command: `nothing: the archive job archives ${change.id} after the merge that queued it`, who: 'implementer' };
-  }
-  return next;
 }
 
 function queueLines(queue: QueueState | null, id: string): string[] {
@@ -199,6 +174,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     missingRed: red.bound ? red.missing : [],
     unreproduced: red.reproduction === 'missing' ? change.corrects : [],
     replayOwed: replayOwed(change, hashes),
+    queue: queueStateOf(change),
   };
 }
 
@@ -239,7 +215,7 @@ function heldBackBy(change: Change): Array<{ id: string; error: string }> {
 
 function statusOf(change: Change): ChangeStatus {
   const input = verifiedInputOf(change);
-  const queue = queueStateOf(change);
+  const queue = input.queue ?? null;
   const holds = heldBackBy(change);
   const own = nextStepVerified(input);
   const next: Next =
@@ -264,7 +240,7 @@ function statusOf(change: Change): ChangeStatus {
     red: redStatus(change),
     queue,
     holds,
-    next: queue === null ? next : queuedNext(change, queue, next),
+    next,
   };
 }
 
@@ -348,7 +324,7 @@ export function runLine(input: VerifiedInput): string {
 }
 
 /**
- * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
+ * `Loop: round 2 of 3`, without `of` for a change with no budget; a standing block, a
  * spent budget and a loop without progress are named.
  */
 function loopLine({ loop, noProgress: stalled, gates }: VerifiedInput): string {

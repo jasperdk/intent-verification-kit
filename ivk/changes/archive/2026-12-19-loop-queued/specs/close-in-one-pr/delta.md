@@ -16,7 +16,7 @@ recorded SHALL make the job commit and push nothing.
 #### Scenario: Main moved a named item
 - GIVEN a queued change whose named item another archive altered after it was queued
 - WHEN the job runs and `ivk status <change>` is asked
-- THEN the job fails naming the item, and status shows the refusal and the agent's next step
+- THEN the job fails naming the item, and status shows the refusal and, since the item's move closed the change's intent gate, the owner's step to approve again rather than the agent's fix
 - CHECK: `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"`
 
 #### Scenario: Re-queued after a squash landing
