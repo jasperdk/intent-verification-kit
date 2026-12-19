@@ -105,7 +105,7 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` (written by
 `ivk hooks install`) runs `ivk hook claude-code pre-tool-use` (the
 adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before every
-shell command (`Bash`, `PowerShell`) and file edit. The hook is an early warning; the
+shell command (`Bash`, `PowerShell`, `Monitor`) and file edit. The hook is an early warning; the
 guard in CI is the check that binds. The hook fails closed: input it cannot read, or a
 failure while it decides, refuses the call with a message that says the hook failed,
 not a rule; say so and stop, do not work around it. The one exception: when the hook

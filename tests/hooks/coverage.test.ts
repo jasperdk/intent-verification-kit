@@ -23,6 +23,7 @@ test('PowerShell: a command is checked by the same rules as Bash', () => {
 const TOOLS = [
   'Bash',
   'PowerShell',
+  'Monitor',
   'Edit',
   'Write',
   'MultiEdit',
@@ -59,7 +60,7 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
     edits: [{ old_string: '', new_string: 'x' }],
   };
   const checked = new Set(TOOLS.filter((name) => tool(root, name, refused) !== null));
-  expect(checked).toEqual(new Set(['Bash', 'PowerShell', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']));
+  expect(checked).toEqual(new Set(['Bash', 'PowerShell', 'Monitor', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']));
   expect(names(MATCHER)).toEqual(checked);
   expect(names(preToolUseEntry('npx --no-install openintend').matcher)).toEqual(checked);
 

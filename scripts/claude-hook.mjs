@@ -21,13 +21,16 @@
 // matched as whole commands, never as a pattern that could hide another one.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLI = new URL('../dist/cli.js', import.meta.url);
 
 const BUILD = 'Refused: Intent Verification Kit is not built in this worktree, so its hook cannot check this call. Run "npm ci && npm run build" first.';
 const FAILED = 'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "ivk hooks status") and say so.';
-const SHELL_TOOLS = ['Bash', 'PowerShell'];
+/** The adapter's SHELL_TOOLS: a test holds the two equal (claude-hook-hardening). */
+const SHELL_TOOLS = ['Bash', 'PowerShell', 'Monitor'];
 /**
  * The only calls that pass while the hook cannot load or run its rules: they look, go
  * back to the commit before a merge, or rebuild. None records a decision, changes the
@@ -130,24 +133,53 @@ async function loadHook(harness) {
   return runHook;
 }
 
-/** Without a build: refuse what the hook would check. */
+/**
+ * Paths the unbuilt hook protects, anywhere in a path and in any case: the project folder and
+ * every harness's hook folder and files, the workflows, the archive job and the pre-push hook.
+ */
+const UNBUILT_PATHS =
+  /(^|\/)((?:ivk|openintend)\/|\.(?:claude|codex|opencode|pi)\/|opencode\.jsonc?$|\.github\/workflows\/|scripts\/archive-job\.mjs|hooks\/pre-push)/i;
+/** What names a hook file or folder, or the end of one's path, in a shell command, in any case. */
+const UNBUILT_HOOK_WORDS =
+  /\.claude|\.codex|\.opencode|\.pi\b|opencode\.jsonc?|settings(?:\.local)?\.json|hooks\.json|config\.toml|ivk-hook|\.github|(?:ivk|openintend)-guard|archive(?:-job)?\.(?:yml|mjs)|pre-push|hookspath/i;
+/** A `find` that removes or runs a program on what it finds: it can reach a hook file the hook cannot see named. */
+const UNBUILT_FIND = { test: (command) => /(?:^|[\s;&|(])find\s/i.test(command) && /\s-(?:delete|exec|execdir|ok|okdir)\b/i.test(command) };
+
+/**
+ * An edit path read as Claude Code reads it (the adapter's claudePath, which needs the
+ * build): trimmed, the home folder shorthand expanded, separators made forward slashes
+ * and the path normalized. A protected path is matched anywhere in it, so the form of a
+ * drive does not matter here.
+ */
+function editPath(file) {
+  let path = file.trim();
+  if (path === '~') path = homedir();
+  else if (path.startsWith('~/') || path.startsWith('~\\')) path = `${homedir()}/${path.slice(2)}`;
+  return posix.normalize(path.replace(/\\/g, '/'));
+}
+
+/** Without a build: refuse what the hook would check, erring toward refusal (claude-hook-hardening). */
 function unbuilt(args) {
   if (args[2] !== undefined && args[2] !== 'pre-tool-use') return 0;
   const input = readInput();
   if (input === null) return refuseUnreadable();
   const tool = input.tool_name;
   const toolInput = input.tool_input ?? {};
-  if (SHELL_TOOLS.includes(tool) && typeof toolInput.command === 'string') {
+  if (SHELL_TOOLS.includes(tool)) {
+    if (typeof toolInput.command !== 'string') return toolInput.ws !== undefined ? 0 : refuseUnreadable();
+    const command = toolInput.command;
+    if (isRecovery(command)) return 0;
     const owner = /\b(approve|accept|verdict|review|override|owner-step|core\.hookspath|--no-verify)\b/i;
-    const config = /\.claude\/settings|(?:ivk|openintend)-guard\.yml|hooks\/pre-push/;
-    if (owner.test(toolInput.command) || config.test(toolInput.command)) {
+    // A pattern over a hidden folder could stand for a hook file's folder.
+    const hiddenPattern = command.split(/\s+/).some((word) => /[*?[]/.test(word) && /(^|\/)\./.test(word.replace(/^['"(]+/, '')));
+    if (owner.test(command) || UNBUILT_HOOK_WORDS.test(command) || UNBUILT_FIND.test(command) || hiddenPattern) {
       process.stderr.write(`${BUILD}\n`);
       return 2;
     }
     return 0;
   }
   const file = toolInput.file_path ?? toolInput.notebook_path;
-  if (typeof file === 'string' && /(^|\/)((?:ivk|openintend)\/|\.claude\/settings|\.github\/workflows\/(?:ivk|openintend)-guard\.yml|hooks\/pre-push)/.test(file.replace(/\\/g, '/'))) {
+  if (typeof file === 'string' && UNBUILT_PATHS.test(editPath(file))) {
     process.stderr.write(`${BUILD}\n`);
     return 2;
   }
