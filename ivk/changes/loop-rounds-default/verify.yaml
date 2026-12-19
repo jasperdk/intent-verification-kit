@@ -214,3 +214,213 @@ runs:
         class: new
         hash: 1e580c97fcb1494cbc12a4768ab2040280a841ae99692f3b9eea6a574b9b4196
         red: true
+  - n: 3
+    at: 2026-12-19T12:17:38.759Z
+    by: verify
+    intent: 7d77c6459f58cb8e4bb90f12561ec7042a5c1510460a7062fd4f6fbdcd20cc41
+    spec: ce714ad5231bdde42b94a634c78bc217775decf97f4292a8016f60738103b7bf
+    state: aac4729593bcbd9176518a4c80ddd48a24bd85cc0592f928f65fab31bd6ec23d
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 32
+    passed: 32
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4021
+        tests: 15
+      - command: npx vitest run tests/loop
+        status: passed
+        exit_code: 0
+        duration_ms: 3759
+        tests: 69
+      - command: npx vitest run tests/change/load.test.ts -t "loop max_rounds is read
+          from change.yaml|a loop max_rounds that is not a positive integer is a
+          usage error"
+        status: passed
+        exit_code: 0
+        duration_ms: 931
+        tests: 9
+      - command: npx vitest run tests/commands/new.test.ts -t "new writes the budget
+          from the config or the default|new --max-rounds sets the budget|a
+          budget that is not a positive integer creates nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1078
+        tests: 3
+      - command: npx vitest run tests/commands/loop.test.ts -t "a budget written before
+          the new default is kept"
+        status: passed
+        exit_code: 0
+        duration_ms: 1121
+        tests: 1
+      - command: npx vitest run tests/status.test.ts -t "a spent budget stops work|a
+          spent budget never stops a passing change|a standing block is the
+          owner step|a block does not outrank a closed intent gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 4
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt states the
+          budget|approving again grants rounds|nothing to approve while the loop
+          runs|a stopped loop is not approved without a confirmation|a stopped
+          loop still needs an interactive terminal|a spent budget on a passing
+          change is not a reason to approve|approving again answers a block"
+        status: passed
+        exit_code: 0
+        duration_ms: 3261
+        tests: 7
+      - command: npx vitest run tests/change/hashes.test.ts -t "a change without a
+          budget hashes as before|the budget is part of the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 893
+        tests: 2
+      - command: npx vitest run tests/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1144
+        tests: 3
+      - command: npx vitest run tests/commands/block.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2389
+        tests: 9
+      - command: npx vitest run tests/commands/status.test.ts -t "status shows the loop
+          line|status --json has the loop state|a change without flow 2 has no
+          loop line|the list shows a blocked change as the owner step|status
+          writes nothing while a block stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 3064
+        tests: 5
+      - command: npx vitest run tests/invariants/loop-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 74428
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "the archive line
+          records what the loop cost|a change that never asked the loop has zero
+          rounds and blocks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1727
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds
+          column|ledger --json rows carry rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 971
+        tests: 2
+      - command: npx vitest run tests/ledger.test.ts -t "an archive line without the
+          loop keys still reads|a line with the loop keys and a line without
+          round-trip"
+        status: passed
+        exit_code: 0
+        duration_ms: 987
+        tests: 2
+      - command: npx vitest run tests/commands/instructions.test.ts -t "instructions
+          loop prints the contract|instructions spec says not to weaken a check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1155
+        tests: 2
+      - command: npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by
+          hand|the loop and block commands are allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1899
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop
+          event is a finding|appending loop events is not a finding|an archived
+          loop.yaml is not a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2985
+        tests: 3
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 10920
+        tests: 4
+      - command: npx vitest run tests/commands/init.test.ts -t "init writes the round
+          budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1776
+        tests: 1
+      - command: npx vitest run tests/commands/init.test.ts -t "init adds no round
+          budget to an existing config"
+        status: passed
+        exit_code: 0
+        duration_ms: 1767
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts -t "the prompt names the
+          change's own budget"
+        status: passed
+        exit_code: 0
+        duration_ms: 1282
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives
+          the default 3"
+        status: passed
+        exit_code: 0
+        duration_ms: 983
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the round budget default is 3 and
+          where to set it"
+        status: passed
+        exit_code: 0
+        duration_ms: 909
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1185
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1606
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1302
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1081
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1425
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1013
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2251
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 905
+        tests: 1
