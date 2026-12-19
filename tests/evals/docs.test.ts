@@ -174,9 +174,16 @@ function evalsChecks(spec: string): Array<[file: string, pattern: string | undef
   return [...spec.matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)].map((m) => [m[1], m[2]]);
 }
 
-/** Every file a check of the spec runs that is not there, and every title that is not a test of its file. */
+/**
+ * Every check of the spec this test cannot read (a `CHECK: none` line is no check), every file a
+ * check runs that is not there, and every title that is not a test of its file.
+ */
 function missingChecks(spec: string): string[] {
   const missing: string[] = [];
+  for (const [line, rest] of spec.matchAll(/^- CHECK:(.*)$/gm)) {
+    if (/^ none\b/.test(rest) || evalsChecks(line).length === 1) continue;
+    missing.push(`not an evals check this test can read: ${rest.trim()}`);
+  }
   for (const [file, pattern] of evalsChecks(spec)) {
     if (!existsSync(join(root, file))) {
       missing.push(`${file} does not exist`);
@@ -209,6 +216,23 @@ test('a check of the evals spec that names a missing file or a missing test titl
     '- CHECK: `npx vitest run tests/evals/workspace.test.ts -t "no test has this title"`',
   ].join('\n');
   expect(missingChecks(broken)).toEqual(['tests/evals/no-such-file.test.ts does not exist', 'tests/evals/workspace.test.ts: no test has this title']);
+});
+
+test('a check of the evals spec this test cannot read is named, not skipped; a CHECK: none line is no check', () => {
+  const unread = [
+    read(EVALS_SPEC!),
+    "- CHECK: `npx vitest run tests/evals/docs.test.ts -t 'a title in single quotes'`",
+    '- CHECK: `npx vitest run tests/other.test.ts`',
+    '- CHECK: `node bin/ivk.js validate`',
+    '- CHECK: npx vitest run tests/evals/docs.test.ts',
+    '- CHECK: none (seen in the diff)',
+  ].join('\n');
+  expect(missingChecks(unread)).toEqual([
+    "not an evals check this test can read: `npx vitest run tests/evals/docs.test.ts -t 'a title in single quotes'`",
+    'not an evals check this test can read: `npx vitest run tests/other.test.ts`',
+    'not an evals check this test can read: `node bin/ivk.js validate`',
+    'not an evals check this test can read: npx vitest run tests/evals/docs.test.ts',
+  ]);
 });
 
 describe('the red rule in evals/README.md', () => {
