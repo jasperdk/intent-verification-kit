@@ -686,3 +686,374 @@ runs:
         exit_code: 0
         duration_ms: 769
         tests: 1
+  - n: 7
+    at: 2026-12-19T14:55:01.200Z
+    by: verify
+    intent: f436e4782f261721a307c9bff357a50dd6e3d47d46c7d7f3ab9d1defd67a1f93
+    spec: 6887b98206e71638199fb5245b01b60c59c86ccc7cd0dcdf7f671b4b6702409a
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 29
+    passed: 29
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/docs.test.ts -t "the README keeps what it is,
+          install, the workflow in brief, commands, limits and links"
+        status: passed
+        exit_code: 0
+        duration_ms: 2049
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines
+          and refuses 251|the README is no longer than 250 lines"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 2
+      - command: npx vitest run tests/docs.test.ts -t "the README has a row for every
+          command"
+        status: passed
+        exit_code: 0
+        duration_ms: 6668
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the limits stay in the README"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "every option is on that page"
+        status: passed
+        exit_code: 0
+        duration_ms: 6607
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "readable-approve:
+          the README shows the approve prompts as they are"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1154
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish-new-change:
+          the README describes a new change and shows the printed commands"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1153
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the README has a row for every
+          command|the README keeps what it is"
+        status: passed
+        exit_code: 0
+        duration_ms: 6623
+        tests: 2
+      - command: npx vitest run tests/docs.test.ts -t "every relative link and anchor"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "docs/README.md links every
+          documentation page"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "no file name under docs/ holds
+          the product name"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts
+          tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts
+          tests/evals/docs.test.ts tests/guard/docs.test.ts
+          tests/guided-intent.test.ts tests/invariants/list.test.ts
+          tests/ledger-check.test.ts tests/loop/readme.test.ts
+          tests/readme.test.ts tests/task-planning.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3279
+        tests: 115
+      - command: npx vitest run tests/commands/init.test.ts -t "readme documents init"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the README
+          states the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 763
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a
+          test of that file"
+        status: passed
+        exit_code: 0
+        duration_ms: 828
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is
+          documented in the README and docs/"
+        status: passed
+        exit_code: 0
+        duration_ms: 777
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "re-pointed or met by the
+          documentation"
+        status: passed
+        exit_code: 0
+        duration_ms: 809
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "names README.md still names the
+          README"
+        status: passed
+        exit_code: 0
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every
+          dated file"
+        status: passed
+        exit_code: 0
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "ledger and canonical files pass
+          ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 912
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 9016
+        tests: 4
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1027
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1381
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1296
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 854
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2046
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 1
+  - n: 8
+    at: 2026-12-19T14:55:58.280Z
+    by: archive
+    intent: f436e4782f261721a307c9bff357a50dd6e3d47d46c7d7f3ab9d1defd67a1f93
+    spec: 6887b98206e71638199fb5245b01b60c59c86ccc7cd0dcdf7f671b4b6702409a
+    state: 32d2cc79eb3cf8ef6f0116db77744d188bebd385f75b74f06f227bf63f2dcc22
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 29
+    passed: 29
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/docs.test.ts -t "the README keeps what it is,
+          install, the workflow in brief, commands, limits and links"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines
+          and refuses 251|the README is no longer than 250 lines"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 2
+      - command: npx vitest run tests/docs.test.ts -t "the README has a row for every
+          command"
+        status: passed
+        exit_code: 0
+        duration_ms: 6672
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the limits stay in the README"
+        status: passed
+        exit_code: 0
+        duration_ms: 794
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "every option is on that page"
+        status: passed
+        exit_code: 0
+        duration_ms: 6677
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "readable-approve:
+          the README shows the approve prompts as they are"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1129
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish-new-change:
+          the README describes a new change and shows the printed commands"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1133
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the README has a row for every
+          command|the README keeps what it is"
+        status: passed
+        exit_code: 0
+        duration_ms: 6625
+        tests: 2
+      - command: npx vitest run tests/docs.test.ts -t "every relative link and anchor"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "docs/README.md links every
+          documentation page"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "no file name under docs/ holds
+          the product name"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts
+          tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts
+          tests/evals/docs.test.ts tests/guard/docs.test.ts
+          tests/guided-intent.test.ts tests/invariants/list.test.ts
+          tests/ledger-check.test.ts tests/loop/readme.test.ts
+          tests/readme.test.ts tests/task-planning.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3286
+        tests: 115
+      - command: npx vitest run tests/commands/init.test.ts -t "readme documents init"
+        status: passed
+        exit_code: 0
+        duration_ms: 820
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the README
+          states the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a
+          test of that file"
+        status: passed
+        exit_code: 0
+        duration_ms: 825
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is
+          documented in the README and docs/"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "re-pointed or met by the
+          documentation"
+        status: passed
+        exit_code: 0
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "names README.md still names the
+          README"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every
+          dated file"
+        status: passed
+        exit_code: 0
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "ledger and canonical files pass
+          ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 934
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 8928
+        tests: 4
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1013
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1361
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1043
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 935
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1285
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 841
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2015
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1

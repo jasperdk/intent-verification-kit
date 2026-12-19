@@ -1,6 +1,6 @@
 # Fidelity: readme-statements-scope
 
-Verified: run 6 at 2026-12-19T14:53:47.907Z, 29 of 29 checks passed
+Verified: run 8 at 2026-12-19T14:55:58.280Z, 29 of 29 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -72,35 +72,35 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/docs.test.ts -t "the README keeps what it is, install, the workflow in brief, commands, limits and links"` | passed | 0 | 784 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines and refuses 251\|the README is no longer than 250 lines"` | passed | 0 | 800 ms | 2 |
-| `npx vitest run tests/docs.test.ts -t "the README has a row for every command"` | passed | 0 | 6623 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the limits stay in the README"` | passed | 0 | 782 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "every option is on that page"` | passed | 0 | 6615 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 1137 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 1137 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the README has a row for every command\|the README keeps what it is"` | passed | 0 | 6629 ms | 2 |
-| `npx vitest run tests/docs.test.ts -t "every relative link and anchor"` | passed | 0 | 804 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "docs/README.md links every documentation page"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "no file name under docs/ holds the product name"` | passed | 0 | 785 ms | 1 |
-| `npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts tests/evals/docs.test.ts tests/guard/docs.test.ts tests/guided-intent.test.ts tests/invariants/list.test.ts tests/ledger-check.test.ts tests/loop/readme.test.ts tests/readme.test.ts tests/task-planning.test.ts` | passed | 0 | 3271 ms | 113 |
-| `npx vitest run tests/commands/init.test.ts -t "readme documents init"` | passed | 0 | 821 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the README states the rule"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a test of that file"` | passed | 0 | 834 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is documented in the README and docs/"` | passed | 0 | 782 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "re-pointed or met by the documentation"` | passed | 0 | 814 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "names README.md still names the README"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every dated file"` | passed | 0 | 791 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"` | passed | 0 | 971 ms | 1 |
-| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 8949 ms | 4 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1015 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1354 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1049 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 949 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1276 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 844 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2007 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 769 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the README keeps what it is, install, the workflow in brief, commands, limits and links"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines and refuses 251\|the README is no longer than 250 lines"` | passed | 0 | 796 ms | 2 |
+| `npx vitest run tests/docs.test.ts -t "the README has a row for every command"` | passed | 0 | 6672 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the limits stay in the README"` | passed | 0 | 794 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "every option is on that page"` | passed | 0 | 6677 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 1129 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 1133 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the README has a row for every command\|the README keeps what it is"` | passed | 0 | 6625 ms | 2 |
+| `npx vitest run tests/docs.test.ts -t "every relative link and anchor"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "docs/README.md links every documentation page"` | passed | 0 | 780 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "no file name under docs/ holds the product name"` | passed | 0 | 776 ms | 1 |
+| `npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts tests/evals/docs.test.ts tests/guard/docs.test.ts tests/guided-intent.test.ts tests/invariants/list.test.ts tests/ledger-check.test.ts tests/loop/readme.test.ts tests/readme.test.ts tests/task-planning.test.ts` | passed | 0 | 3286 ms | 115 |
+| `npx vitest run tests/commands/init.test.ts -t "readme documents init"` | passed | 0 | 820 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the README states the rule"` | passed | 0 | 757 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a test of that file"` | passed | 0 | 825 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is documented in the README and docs/"` | passed | 0 | 787 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "re-pointed or met by the documentation"` | passed | 0 | 813 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "names README.md still names the README"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every dated file"` | passed | 0 | 782 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"` | passed | 0 | 934 ms | 1 |
+| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 8928 ms | 4 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1013 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1361 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1043 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 935 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1285 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 841 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2015 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 774 ms | 1 |
 
 ## Dropped checks
 
