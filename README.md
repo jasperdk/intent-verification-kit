@@ -224,13 +224,13 @@ file that imports nothing else from it.
   without an interactive terminal, but anyone who can write to the repository, including an agent with shell access,
   can edit `change.yaml` or the ledger directly. The gates govern what the CLI will do; they do not make the files
   tamper-proof.
-- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a
-  block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
+- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard each catch some failures and
   miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the table, generated from scenarios that `npm test` runs,
   misses included.
 - **Line endings count.** An approval is a hash of the file's bytes, so a checkout that rewrites line endings makes every
   approval read `stale`: see [Line endings](docs/file-formats.md#line-endings).
+- **A killed run can leave a temporary folder.** A command removes what it created in the temp folder before it ends, also on an error, SIGINT or SIGTERM, but for the owner step's copy `ivk-before-`, which it prints; SIGKILL, a machine that stops or an eval workspace the system will not let go of can leave `ivk-` folders until the next sweep, which removes ivk's own leftovers older than a day: see [Temporary folders](docs/temp-folders.md).
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
 - **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)

@@ -14,7 +14,7 @@ const COMPILED = ['evals', '.build', 'evals', 'src'];
  * so nothing in them leads to the repository.
  */
 export function prepareTools(): { dir: string; binDir: string; stopHook: string } {
-  const dir = makeTemporaryFolder('oi-eval-tools-');
+  const dir = makeTemporaryFolder('ivk-eval-tools-');
   try {
     return fill(dir);
   } catch (error) {

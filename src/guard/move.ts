@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { EARLIER_WORKFLOW, MOVE } from '../earlier-names.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { movedCommand, movedWorkflowText, WORKFLOW, workflowPrefix } from '../hooks/installed.js';
 import { adapters } from '../hooks/harness.js';
 import { agentNext } from '../hints.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 
 /**
  * The one move of the project folder the guard accepts (`full-rename`): from the earlier
@@ -165,7 +165,18 @@ export function baseAsRead(base: string): void {
  * it.
  */
 export function copyForJudging(repo: Repository, base: string, headFolder: FolderName): { root: string; named: (text: string) => string } {
-  const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-moved-'))), 'head');
+  const folder = makeTemporaryFolder('ivk-moved-');
+  try {
+    return judgedCopy(join(folder, 'head'), repo, base, headFolder);
+  } catch (error) {
+    // The caller removes the copy's folder only when it gets one.
+    removeTemporaryFolder(folder);
+    throw error;
+  }
+}
+
+/** `copyForJudging` written in `root`. */
+function judgedCopy(root: string, repo: Repository, base: string, headFolder: FolderName): { root: string; named: (text: string) => string } {
   const head = entries(repo, 'HEAD');
   const intents = join(base, PROJECT_FOLDER, 'intents');
   const renameCapability =

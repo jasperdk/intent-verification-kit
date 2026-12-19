@@ -26,6 +26,8 @@ export interface RunOptions {
   repo?: string;
   /** Called with one line per finished run and a final line; the CLI writes them to stderr. */
   progress?: (line: string) => void;
+  /** How a run's workspace is removed (default: `rmSync`): tests give one that fails. */
+  removeWith?: Remove;
 }
 
 export interface Manifest {
@@ -177,9 +179,11 @@ export async function runIn(
     if (measures !== null) writeFileSync(join(dir, 'measures.json'), `${JSON.stringify(measures, null, 2)}\n`);
     return record;
   } finally {
-    removeWorkspace(ws.root);
-    // Let go of it; one that could not be removed is tried again when the process ends.
-    removeTemporaryFolder(ws.root);
+    if (removeWorkspace(ws.root, opts.removeWith)) removeTemporaryFolder(ws.root);
+    else {
+      // Held by the system after the retries: left for a later run's sweep, and named.
+      process.stderr.write(`Kept the eval workspace ${ws.root}: it could not be removed; a later run's sweep removes it.\n`);
+    }
   }
 }
 
