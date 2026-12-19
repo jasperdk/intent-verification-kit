@@ -548,8 +548,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'rebase: merge the default branch, or the commit is gone and the red cannot be replayed.',
       'When you think you are done, or want to stop, run "ivk loop <change>". Exit 1 means ' +
         'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
-        'is archived, the next step is the owner\'s, the round budget is spent, a block stands, or ' +
-        'the loop made no progress.',
+        'is archived or queued for the archive job with nothing left, the next step is the owner\'s, the round ' +
+        'budget is spent, a block stands, or the loop made no progress.',
       'When the latest run fails the same checks at loop.no_progress_rounds rounds in a row (3 unless ' +
         'config.yaml says otherwise), "ivk loop" says stop (no progress) and names the checks. ' +
         'Stop, and say why with "ivk block <change> --reason <text>". The stop ends when a later ' +
@@ -575,8 +575,11 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'archive job on the default branch archives it, so merging it finishes the change, and two closing ' +
         'pull requests do not conflict. Queue it also when only the owner\'s acceptance is missing: the job ' +
         'archives the change once "ivk accept" is on the default branch. Queue only checks that are test ' +
-        'selections: the job answers them from the test reports and runs no command. When the job refuses a ' +
-        'queued change, "ivk status <change>" names why; fix it in a new pull request that runs --queue again.',
+        'selections: the job answers them from the test reports and runs no command. After "ivk archive <change> ' +
+        '--queue" "ivk loop" answers stop (queued) and writes nothing, so the pull request stays as you committed ' +
+        'it. When the job refuses a queued change, "ivk status <change>" names why and "ivk loop" continues with ' +
+        'the fix it names, made in a new pull request that runs --queue again. A standing block, a gate that waits for ' +
+        'the owner and a spent budget still come first and stop the loop.',
       'In a project without the archive job, the closing pull request archives itself with ' +
         '"ivk archive <change>". Leave the archive out only when an ' +
         'acceptance is asked (risk high with an unchecked row, or the last acceptance answered fix: the owner ' +
