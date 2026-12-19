@@ -1,6 +1,6 @@
 # Fidelity: loop-queued
 
-Verified: run 3 at 2026-12-19T12:10:51.409Z, 85 of 85 checks passed
+Verified: run 4 at 2026-12-19T13:08:54.988Z, 91 of 91 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -89,6 +89,8 @@ Removed: none
 | loops | outcome | The ledger shows what the loop cost | The archive line records what the loop cost | passed |  |  |  |
 | loops | outcome | The agent is told the contract | instructions loop prints the contract | passed |  |  |  |
 | loops | outcome | Recipes that were run | The README holds recipes that were run and the limits | passed |  |  |  |
+| loops | outcome | A loop gets three rounds unless someone sets another number | The budget is read from the change and written by new, init writes the round budget | passed |  |  |  |
+| loops | outcome | The budget is shown with where it is set | The budget is shown with where it is set | passed |  |  |  |
 | loops | outcome | A queued change stops the loop, a refused one names the fix | A queued change stops the loop, a refused one continues with the fix | passed | yes |  |  |
 | loops | criterion | The loop command answers with an exit code | Continue while the checks have not passed, Stop before the approval, After a reopen both steps are printed, The answer as JSON, Through the built binary | passed |  |  |  |
 | loops | scenario | Continue while the checks have not passed | `npx vitest run tests/commands/loop.test.ts` | passed |  | regression | regression |
@@ -107,9 +109,10 @@ Removed: none
 | loops | scenario | A file edited by hand or cut short | `npx vitest run tests/loop` | passed |  | regression | regression |
 | loops | scenario | Wrong usage of the loop command | `npx vitest run tests/commands/loop.test.ts` | passed |  | regression | regression |
 | loops | scenario | A refusal record that does not read | `npx vitest run tests/commands/loop.test.ts -t "a refusal record that does not read is never an answer"` | passed | yes | new | run 2 |
-| loops | criterion | The budget is read from the change and written by new | Reading the key, A new change gets a budget | passed |  |  |  |
+| loops | criterion | The budget is read from the change and written by new | Reading the key, A new change gets a budget, A budget written before the new default | passed |  |  |  |
 | loops | scenario | Reading the key | `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed |  | regression | regression |
 | loops | scenario | A new change gets a budget | `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed |  | regression | regression |
+| loops | scenario | A budget written before the new default | `npx vitest run tests/commands/loop.test.ts -t "a budget written before the new default is kept"` | passed |  | regression | regression |
 | loops | criterion | The owner approves the budget and grants rounds by approving again | Rounds count since the owner's latest record, The budget is spent at the limit, A spent budget is the owner's step, The prompt states the budget, Approving again grants rounds, Nothing to approve while the loop runs, A stopped loop is approved only by a person who confirms | passed |  |  |  |
 | loops | scenario | Rounds count since the owner's latest record | `npx vitest run tests/loop` | passed |  | regression | regression |
 | loops | scenario | The budget is spent at the limit | `npx vitest run tests/commands/loop.test.ts` | passed |  | regression | regression |
@@ -162,6 +165,13 @@ Removed: none
 | loops | scenario | The walkthrough loops | `npx vitest run tests/walkthrough.test.ts` | passed |  | regression | regression |
 | loops | criterion | The narrowed checks of this spec name tests that exist | A check that names a test | passed |  |  |  |
 | loops | scenario | A check that names a test | `npx vitest run tests/loop` | passed |  | regression | regression |
+| loops | criterion | init writes the round budget | A new project, An existing config | passed |  |  |  |
+| loops | scenario | A new project | `npx vitest run tests/commands/init.test.ts -t "init writes the round budget"` | passed |  | regression | regression |
+| loops | scenario | An existing config | `npx vitest run tests/commands/init.test.ts -t "init adds no round budget to an existing config"` | passed |  | regression | regression |
+| loops | criterion | The budget is shown with where it is set | The prompt names the change's own budget, The help gives the default, The documentation gives the default and the places | passed |  |  |  |
+| loops | scenario | The prompt names the change's own budget | `npx vitest run tests/commands/approve.test.ts -t "the prompt names the change's own budget"` | passed |  | regression | regression |
+| loops | scenario | The help gives the default | `npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives the default 3"` | passed |  | regression | regression |
+| loops | scenario | The documentation gives the default and the places | `npx vitest run tests/docs.test.ts -t "the round budget default is 3 and where to set it"` | passed |  | regression | regression |
 | loops | criterion | A queued change stops the loop, a refused one continues with the fix | Queued, nothing left, Refused by the archive job, A refused change with a block standing, A refused change with the budget spent, A queued change with a block standing, A queued change with the budget spent, A stale refusal, Work left after the queuing, Through the built binary in a git repository, The loop instructions | passed | yes |  |  |
 | loops | scenario | Queued, nothing left | `npx vitest run tests/commands/loop.test.ts -t "a queued change stops and writes nothing"` | passed | yes | new | run 2 |
 | loops | scenario | Refused by the archive job | `npx vitest run tests/commands/loop.test.ts -t "a refused queued change continues with the fix"` | passed | yes | new | run 2 |
@@ -181,6 +191,7 @@ Removed: none
 | loops | constraint | Blocks and budgets are not gates | Blocks and the budget change no gate | passed |  |  |  |
 | loops | constraint | Earlier ledger lines stay readable | Lines without the loop keys read as unknown | passed |  |  |  |
 | loops | constraint | The project's conventions | A broken loop file is never an answer, The narrowed checks of this spec name tests that exist | passed |  |  |  |
+| loops | constraint | Budgets already set stay as they are | The budget is read from the change and written by new | passed |  |  |  |
 | loops | assumption | Which checks run a whole file and which name tests |  |  |  |  |  |
 | loops | assumption | Recipes are checked by what the README says, not by running a harness |  |  |  |  |  |
 | loops | assumption | What counts as harness code |  |  |  |  |  |
@@ -224,91 +235,97 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 4714 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive made by the CLI leaves the gate open"` | passed | 0 | 6104 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a section the delta replaces is an unrelated archive"` | passed | 0 | 4736 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change survives an unrelated archive found in git history"` | passed | 0 | 3799 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of a delta records the binding of its named items"` | passed | 0 | 3513 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item altered by another archive closes the gate"` | passed | 0 | 5960 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item removed by another archive closes the gate"` | passed | 0 | 3218 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added under a name the change adds closes the gate"` | passed | 0 | 3408 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes\|an edit of a canonical file outside the archive"` | passed | 0 | 7327 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change still closes on a named item"` | passed | 0 | 3063 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged archive is taken back to exactly what was there before"` | passed | 0 | 5608 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not yet committed can be taken back too"` | passed | 0 | 5606 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps what it replaced in before.yaml"` | passed | 0 | 4881 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last line of the ledger is taken back"` | passed | 0 | 7786 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is not archived\|--undo with --fresh is wrong usage"` | passed | 0 | 7810 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back"` | passed | 0 | 5853 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a readable default branch nothing is taken back\|outside git nothing is taken back"` | passed | 0 | 5504 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that archived follows main with the CLI alone"` | passed | 0 | 8449 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions intent and elicit say an outcome must be checkable"` | passed | 0 | 2040 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes only the queue record"` | passed | 0 | 3794 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"` | passed | 0 | 2609 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"` | passed | 0 | 3109 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses an acceptance reason that is no waiting"` | passed | 0 | 3047 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses what archive refuses"` | passed | 0 | 2961 ms | 1 |
-| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing pull request queues the archive"` | passed | 0 | 1308 ms | 1 |
-| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued archive the owner did not approve fails"` | passed | 0 | 1907 ms | 1 |
-| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered queued archive passes"` | passed | 0 | 2223 ms | 1 |
-| `npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued branches merge without a conflict"` | passed | 0 | 4146 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"` | passed | 0 | 6715 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"` | passed | 0 | 8686 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"` | passed | 0 | 4999 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix answer the fix queues and is archived once accepted"` | passed | 0 | 5933 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"` | passed | 0 | 3013 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing commit that is no merge commit fails closed"` | passed | 0 | 2756 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change without a queuing commit fails closed"` | passed | 0 | 4922 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the guard fails is not pushed"` | passed | 0 | 3559 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"` | passed | 0 | 3560 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue after a refusal changes the queue record"` | passed | 0 | 2784 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is recorded and the other archives are pushed"` | passed | 0 | 8318 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal already recorded pushes nothing"` | passed | 0 | 6155 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refused change with a block standing stops as blocked"` | passed | 0 | 3153 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 5415 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval current by its base is current\|stays closed when its base is in no history"` | passed | 0 | 1877 ms | 2 |
-| `npx vitest run tests/self.test.ts` | passed | 0 | 1744 ms | 3 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back\|a canonical file that is as it is on the default branch"` | passed | 0 | 4198 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the agent stay"` | passed | 0 | 1824 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with a complete intent is bound to the whole canonical intent as today"` | passed | 0 | 1282 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: canonical changed after editing the canonical intent"` | passed | 0 | 1335 ms | 1 |
-| `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"` | passed | 0 | 1304 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 10895 ms | 24 |
-| `npx vitest run tests/loop` | passed | 0 | 3185 ms | 69 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refusal record that does not read is never an answer"` | passed | 0 | 2372 ms | 1 |
-| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 829 ms | 9 |
-| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 1140 ms | 3 |
-| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 790 ms | 4 |
-| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 3017 ms | 7 |
-| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 840 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "a refused queued change with a spent budget can be approved again"` | passed | 0 | 1703 ms | 1 |
-| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 2624 ms | 9 |
-| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 3608 ms | 5 |
-| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 100258 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 1540 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 967 ms | 2 |
-| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 949 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 1148 ms | 2 |
-| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 1848 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 2905 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 11930 ms | 4 |
-| `npx vitest run tests/commands/loop.test.ts -t "a queued change stops and writes nothing"` | passed | 0 | 2532 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refused queued change continues with the fix"` | passed | 0 | 1541 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refused change with the budget spent stops for the budget"` | passed | 0 | 1763 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a queued change with a block standing stops as blocked"` | passed | 0 | 1385 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a queued change with the budget spent stops as queued"` | passed | 0 | 1361 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier queuing does not hold the loop"` | passed | 0 | 1392 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a queued change with work left continues"` | passed | 0 | 1614 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "the built binary stops after archive --queue and leaves the worktree clean"` | passed | 0 | 1545 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop names the queued stop"` | passed | 0 | 1012 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1182 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1564 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1388 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1095 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1827 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1642 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 3768 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1439 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 1570 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive made by the CLI leaves the gate open"` | passed | 0 | 2032 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a section the delta replaces is an unrelated archive"` | passed | 0 | 1835 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change survives an unrelated archive found in git history"` | passed | 0 | 1911 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of a delta records the binding of its named items"` | passed | 0 | 1312 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item altered by another archive closes the gate"` | passed | 0 | 1625 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item removed by another archive closes the gate"` | passed | 0 | 1353 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added under a name the change adds closes the gate"` | passed | 0 | 1381 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes\|an edit of a canonical file outside the archive"` | passed | 0 | 4104 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change still closes on a named item"` | passed | 0 | 2227 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged archive is taken back to exactly what was there before"` | passed | 0 | 3817 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not yet committed can be taken back too"` | passed | 0 | 3206 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps what it replaced in before.yaml"` | passed | 0 | 2567 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last line of the ledger is taken back"` | passed | 0 | 3802 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is not archived\|--undo with --fresh is wrong usage"` | passed | 0 | 2525 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back"` | passed | 0 | 3212 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a readable default branch nothing is taken back\|outside git nothing is taken back"` | passed | 0 | 2648 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that archived follows main with the CLI alone"` | passed | 0 | 4435 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions intent and elicit say an outcome must be checkable"` | passed | 0 | 940 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes only the queue record"` | passed | 0 | 1861 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"` | passed | 0 | 2103 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"` | passed | 0 | 2456 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses an acceptance reason that is no waiting"` | passed | 0 | 2716 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses what archive refuses"` | passed | 0 | 2655 ms | 1 |
+| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing pull request queues the archive"` | passed | 0 | 1080 ms | 1 |
+| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued archive the owner did not approve fails"` | passed | 0 | 1532 ms | 1 |
+| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered queued archive passes"` | passed | 0 | 2238 ms | 1 |
+| `npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued branches merge without a conflict"` | passed | 0 | 3151 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"` | passed | 0 | 5218 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"` | passed | 0 | 4538 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"` | passed | 0 | 3709 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix answer the fix queues and is archived once accepted"` | passed | 0 | 4457 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"` | passed | 0 | 2972 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing commit that is no merge commit fails closed"` | passed | 0 | 2279 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change without a queuing commit fails closed"` | passed | 0 | 4126 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the guard fails is not pushed"` | passed | 0 | 2785 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"` | passed | 0 | 3585 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue after a refusal changes the queue record"` | passed | 0 | 2326 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is recorded and the other archives are pushed"` | passed | 0 | 5257 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal already recorded pushes nothing"` | passed | 0 | 4174 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refused change with a block standing stops as blocked"` | passed | 0 | 1682 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 2059 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval current by its base is current\|stays closed when its base is in no history"` | passed | 0 | 1245 ms | 2 |
+| `npx vitest run tests/self.test.ts` | passed | 0 | 1176 ms | 3 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back\|a canonical file that is as it is on the default branch"` | passed | 0 | 3390 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the agent stay"` | passed | 0 | 1534 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with a complete intent is bound to the whole canonical intent as today"` | passed | 0 | 973 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: canonical changed after editing the canonical intent"` | passed | 0 | 859 ms | 1 |
+| `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"` | passed | 0 | 966 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 10982 ms | 25 |
+| `npx vitest run tests/loop` | passed | 0 | 4144 ms | 70 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refusal record that does not read is never an answer"` | passed | 0 | 3053 ms | 1 |
+| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 1103 ms | 9 |
+| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 2101 ms | 3 |
+| `npx vitest run tests/commands/loop.test.ts -t "a budget written before the new default is kept"` | passed | 0 | 3431 ms | 1 |
+| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 2716 ms | 4 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 10832 ms | 7 |
+| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 3061 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "a refused queued change with a spent budget can be approved again"` | passed | 0 | 5620 ms | 1 |
+| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 8410 ms | 9 |
+| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 9332 ms | 5 |
+| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 134557 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 1620 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 948 ms | 2 |
+| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 885 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 1180 ms | 2 |
+| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 1745 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 2814 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 10765 ms | 4 |
+| `npx vitest run tests/commands/init.test.ts -t "init writes the round budget"` | passed | 0 | 1708 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "init adds no round budget to an existing config"` | passed | 0 | 1659 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt names the change's own budget"` | passed | 0 | 1099 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "the max-rounds help gives the default 3"` | passed | 0 | 1220 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the round budget default is 3 and where to set it"` | passed | 0 | 1006 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a queued change stops and writes nothing"` | passed | 0 | 1843 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refused queued change continues with the fix"` | passed | 0 | 1331 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refused change with the budget spent stops for the budget"` | passed | 0 | 1678 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a queued change with a block standing stops as blocked"` | passed | 0 | 1328 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a queued change with the budget spent stops as queued"` | passed | 0 | 1328 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refusal for an earlier queuing does not hold the loop"` | passed | 0 | 1265 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a queued change with work left continues"` | passed | 0 | 1489 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "the built binary stops after archive --queue and leaves the worktree clean"` | passed | 0 | 1512 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop names the queued stop"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1190 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1702 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1391 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1333 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1732 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1376 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2542 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1001 ms | 1 |
 
 ## Dropped checks
 
