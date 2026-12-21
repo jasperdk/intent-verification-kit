@@ -20,7 +20,7 @@ import { runLedger } from './commands/ledger.js';
 import { runDecisions } from './commands/decisions.js';
 import { runLoop } from './commands/loop.js';
 import { runGuard } from './commands/guard.js';
-import { runHook } from './commands/hook.js';
+import { readHookInput, runHook } from './commands/hook.js';
 import { runHooksInstall, runHooksStatus } from './commands/hooks.js';
 import { runSkillsInstall, runSkillsStatus } from './commands/skills.js';
 import { runOverride } from './commands/override.js';
@@ -370,11 +370,7 @@ export function buildProgram(): Command {
     .argument('<harness>', 'the harness, as the installed hook names it')
     .argument('<event>', 'the hook event, as the installed hook names it')
     .action((harness: string, event: string) => {
-      let input = '';
-      try {
-        input = readFileSync(0, 'utf8');
-      } catch {}
-      finish(runHook({ cwd: process.cwd(), harness, event, input }));
+      finish(runHook({ cwd: process.cwd(), harness, event, input: readHookInput() }));
     });
 
   const hooks = program.command('hooks').description("Install Intent Verification Kit's hooks into this project, or show their state");

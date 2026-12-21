@@ -26,6 +26,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 import { commandWords, SHELLS, simpleCommands } from '../../dist/hooks/shell.js';
 import { failedWhileChecking, HOOK_FAILED, unreadable } from '../../dist/hooks/answers.js';
+import { heldStop, holdOf } from '../../dist/hooks/intact.js';
 import { PROJECT_FOLDER } from '../../dist/project.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
@@ -126,6 +127,13 @@ function notTheProject(root) {
   return null;
 }
 
+/** Whether a handed folder is a project folder to compare hook files in: absolute, with its ivk/ folder. @param {string | undefined} root */
+function aProject(root) {
+  if (root === undefined || root === '' || !isAbsolute(root)) return false;
+  const folder = join(root, PROJECT_FOLDER);
+  return existsSync(folder) && statSync(folder).isDirectory();
+}
+
 /** The refusal of a hook without its project folder. @param {string} why */
 const NO_PROJECT = (why) =>
   `Refused: Intent Verification Kit's Codex hook cannot use its project folder (${why}), so it cannot tell whether ` +
@@ -212,24 +220,32 @@ function checkPatch(patch, cwd, root, rules) {
  * rules for is refused, and so is a call without its project folder. Every path is judged
  * against the project folder; the call's `cwd` only resolves a patch's relative paths.
  * @param {{ tool_name?: unknown, tool_input?: unknown, cwd?: unknown, [key: string]: unknown }} input
+ * With `intact`, the hook files are compared with the commit the branch shares with the
+ * default branch first (hook-shell-spellings): while one reads weaker, only restoring and
+ * reading pass.
  * @param {string | undefined} root the project folder the installed entry found (IVK_PROJECT_DIR)
+ * @param {{ intact?: boolean }} [opts]
  * @returns {string | null} the refusal, or null to let the call through
  */
-export function check(input, root) {
+export function check(input, root, opts = {}) {
   const tool = input?.tool_name;
   if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
   if (tool !== SHELL_TOOL && tool !== PATCH_TOOL) return null;
   const args = input.tool_input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
   if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
+  // A weakened hook file, .codex/hooks.json among them, holds the call before the folder's entries are looked for.
+  const held = opts.intact && aProject(root) ? holdOf(root) : null;
   const why = notTheProject(root);
-  if (why !== null || root === undefined) return NO_PROJECT(why ?? 'none');
+  if (held === null && (why !== null || root === undefined)) return NO_PROJECT(why ?? 'none');
+  if (root === undefined) return NO_PROJECT('none');
   const cwd = typeof input.cwd === 'string' && input.cwd !== '' && isAbsolute(input.cwd) ? input.cwd : root;
-  if (tool === PATCH_TOOL) return checkPatch(args.command, cwd, root, rulesOf(root));
+  const rules = { ...rulesOf(root), held };
+  if (tool === PATCH_TOOL) return checkPatch(args.command, cwd, root, rules);
   // Codex's patch tool run from the shell is judged as the patch it is, or refused where it cannot be.
   const viaShell = shellPatch(args.command, { commands: simpleCommands, program: commandWords, shells: SHELLS });
-  if (viaShell !== null) return 'error' in viaShell ? unreadable(viaShell.error) : checkPatch(viaShell.patch, cwd, root, rulesOf(root));
-  return checkCommand(args.command, rulesOf(root));
+  if (viaShell !== null) return 'error' in viaShell ? unreadable(viaShell.error) : checkPatch(viaShell.patch, cwd, root, rules);
+  return checkCommand(args.command, rules);
 }
 
 /**
@@ -243,7 +259,7 @@ function preToolUse(text, env) {
   if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
   let refusal;
   try {
-    refusal = check(input, env.IVK_PROJECT_DIR);
+    refusal = check(input, env.IVK_PROJECT_DIR, { intact: true });
   } catch (error) {
     refusal = failedWhileChecking(error);
   }
@@ -251,7 +267,8 @@ function preToolUse(text, env) {
 }
 
 /**
- * Stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop` answers for the project
+ * Stop: while a hook file reads weaker than in the shared commit, the agent keeps working
+ * (exit 2) until it is restored. Otherwise, without IVK_CHANGE the agent may stop; with it `ivk loop` answers for the project
  * folder the entry handed over: its continue (exit 1) becomes exit 2 with its line, which
  * Codex gives the agent as its next prompt; a stop, no answer, or no project folder lets it
  * stop, with nothing on stdout.
@@ -260,8 +277,11 @@ function preToolUse(text, env) {
  */
 function stop(_text, env) {
   const change = env.IVK_CHANGE;
-  if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   const root = env.IVK_PROJECT_DIR;
+  // While a hook file reads weaker the agent keeps working, with or without a change (hook-shell-spellings).
+  const held = aProject(root) ? holdOf(/** @type {string} */ (root)) : null;
+  if (held !== null) return { exitCode: 2, stdout: '', stderr: heldStop(held) };
+  if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   const why = notTheProject(root);
   if (why !== null || root === undefined) {
     return {

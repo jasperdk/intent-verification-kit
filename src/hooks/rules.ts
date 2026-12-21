@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
+import { spend } from './budget.js';
 import { caseBlind } from './case.js';
+import { heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
@@ -60,6 +62,12 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
+  /**
+   * A hook file reads weaker than in the shared commit (`intact.ts`): every shell command and
+   * edit is refused but restoring and reading. The tool-call hooks pass it; without it the
+   * rules judge as before.
+   */
+  held?: Hold | null;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -264,6 +272,7 @@ function textsRun(words: Words, program: string[]): string[] {
 export function commandsRun(command: string, depth = 0): Words[] {
   const all: Words[] = [];
   for (const words of simpleCommands(command)) {
+    spend('rules');
     all.push(words);
     if (depth < 3) for (const text of textsRun(words, commandWords(words))) all.push(...commandsRun(text, depth + 1));
   }
@@ -271,7 +280,9 @@ export function commandsRun(command: string, depth = 0): Words[] {
 }
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   for (const words of simpleCommands(command)) {
+    spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     if (depth < 3) {
@@ -308,6 +319,71 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
+}
+
+// --- While a hook file reads weaker (hook-shell-spellings) ---------------------------
+
+/** A word that names a file and nothing else: no quoting, pattern, expansion or redirection left in it. */
+const PLAIN_PATH = /^[A-Za-z0-9._\/@+-]+$/;
+
+/** A project path a restoring command names, when it is one of the hold's files. */
+function heldPath(word: string, hold: Hold): boolean {
+  let path = word;
+  if (path.startsWith(`${hold.root}/`)) path = path.slice(hold.root.length + 1);
+  while (path.startsWith('./')) path = path.slice(2);
+  return PLAIN_PATH.test(path) && !path.split('/').includes('..') && hold.files.includes(path);
+}
+
+/** A commit a restoring command may take the files from: HEAD or the commit compared with. */
+const restoringRef = (ref: string, hold: Hold) => ref === 'HEAD' || (/^[0-9a-f]{7,40}$/.test(ref) && hold.base.startsWith(ref));
+
+/** One simple command that restores or reads while a hook file reads weaker. */
+function restoresOrReads(words: Words, hold: Hold): boolean {
+  if ((words.heredocs?.length ?? 0) > 0 || (words.substitutions?.length ?? 0) > 0) return false;
+  if (words.some((w) => /[<>]/.test(w))) return false;
+  const call = cliCall(words);
+  if (call !== null) return call.command === 'hooks' && ['install', 'status'].includes(call.args[0] ?? '');
+  if (words[0] !== 'git') return false;
+  const [sub, ...rest] = words.slice(1);
+  if (sub === 'status' || sub === 'diff') return !rest.some((w) => /^--(?:output|ext-diff)/.test(w));
+  if (sub === 'checkout') {
+    // git checkout [<commit>] -- <file>…: the files only, HEAD does not move.
+    const dashes = rest.indexOf('--');
+    if (dashes === -1 || dashes > 1 || (dashes === 1 && !restoringRef(rest[0], hold))) return false;
+    const paths = rest.slice(dashes + 1);
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  if (sub === 'restore') {
+    const paths: string[] = [];
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i];
+      if (['--staged', '-S', '--worktree', '-W', '--'].includes(w)) continue;
+      if (w.startsWith('--source=')) {
+        if (!restoringRef(w.slice('--source='.length), hold)) return false;
+      } else if (w === '-s' || w === '--source') {
+        if (!restoringRef(rest[++i] ?? '', hold)) return false;
+      } else if (w.startsWith('-')) return false;
+      else paths.push(w);
+    }
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  return false;
+}
+
+/**
+ * Whether a command line only restores the weakened hook files or reads, every command it
+ * runs included: `ivk hooks install` and `ivk hooks status`, `git status` and `git diff`, and
+ * git restoring exactly the hold's files from HEAD or the commit compared with.
+ */
+function allowedWhileHeld(command: string, hold: Hold): boolean {
+  return commandsRun(command).every((words) => restoresOrReads(words, hold));
+}
+
+/** An edit while a hook file reads weaker: only one that leaves a weakened file reading no weaker. */
+function heldWrite(root: string, file: string, after: string | null | undefined, hold: Hold): string | null {
+  const target = hookTarget(root, file);
+  if (target === null || target.path === 'pre-push' || !hold.files.includes(target.path) || after === undefined) return heldRefusal(hold);
+  return stillWeaker(hold, target.path, after).includes(target.path) ? heldRefusal(hold) : null;
 }
 
 const CHOICE_REFUSAL = (what: string, shell = false) =>
@@ -577,6 +653,10 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
  * Paths are checked as given and at their real destination (symlinks resolved).
  */
 export function checkWrite(root: string, file: string, after?: string | null, opts: RuleOptions = {}): string | null {
+  if (opts.held) {
+    const refusal = heldWrite(root, file, after, opts.held);
+    if (refusal) return refusal;
+  }
   const paths = landsOn(root, file);
   for (const path of paths) {
     const refusal = checkProjectPath(root, path, rulesOf(opts));

@@ -4,6 +4,7 @@
  * fails while it decides, refuses the call: its failure is never why a call goes
  * through. Harness-neutral: an adapter names what it could not read.
  */
+import { BUDGET_MS, isOutOfTime, MAX_INPUT } from './budget.js';
 
 /** Where a refusal of the hook's own failure points: it is not a rule being broken. */
 export const HOOK_FAILED =
@@ -16,8 +17,29 @@ export function unreadable(what: string): string {
   return `Refused: Intent Verification Kit's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${HOOK_FAILED}`;
 }
 
-/** The refusal for a failure while the hook decides. */
+/**
+ * The refusal of a call the hook ran out of time on (hook-shell-spellings): it is refused, never
+ * let through and never judged in part.
+ */
+export function outOfTime(error: unknown): string {
+  return (
+    `Refused: Intent Verification Kit's hook ran out of time while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
+    `so it cannot tell whether the call keeps the rules. Every call shares one budget of ${BUDGET_MS / 1000} seconds, and a call ` +
+    'that does not fit in it is refused. Split the command into smaller calls, or write long text to a file with an edit first.'
+  );
+}
+
+/** The refusal of a hook input larger than the largest the hook reads: refused whole, never cut. */
+export function tooLarge(bytes: number): string {
+  return (
+    `Refused: this call's hook input is too large (${bytes} bytes; the hook reads inputs up to ${MAX_INPUT} bytes, 1 MiB), ` +
+    'so it is refused whole rather than judged in part. Split the command into smaller calls, or write long text to a file with an edit first.'
+  );
+}
+
+/** The refusal for a failure while the hook decides; running out of time has its own. */
 export function failedWhileChecking(error: unknown): string {
+  if (isOutOfTime(error)) return outOfTime(error);
   return (
     `Refused: Intent Verification Kit's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
     `so it cannot tell whether the call keeps the rules. ${HOOK_FAILED}`

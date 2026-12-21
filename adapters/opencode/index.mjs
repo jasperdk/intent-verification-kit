@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
+import { holdOf } from '../../dist/hooks/intact.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
@@ -140,16 +141,20 @@ export function landing(base, path) {
 /**
  * Check one opencode tool call against the rules.
  * @param {{ tool?: unknown, input?: unknown, codemode?: unknown, directory?: unknown }} call
+ * With `intact`, the hook files are compared with the commit the branch shares with the
+ * default branch first (hook-shell-spellings): while one reads weaker, only restoring and
+ * reading pass.
  * @param {string} root the project folder
+ * @param {{ intact?: boolean }} [opts]
  * @returns {string | null} the refusal, or null to let the call run
  */
-export function check(call, root) {
+export function check(call, root, opts = {}) {
   const tool = call?.tool;
   if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
   if (READ_ONLY.includes(tool) || tool === 'execute') return null;
   const args = call.input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
-  const rules = rulesOf(root);
+  const rules = { ...rulesOf(root), held: opts.intact ? holdOf(root) : null };
   const base = typeof call.directory === 'string' && call.directory !== '' ? call.directory : root;
   const at = (/** @type {string} */ path) => landing(base, path);
   const elsewhere = (/** @type {string} */ path) => unreadable(`it cannot tell where ${path} lands, which opencode reads as another machine's or environment's path`);
@@ -230,7 +235,7 @@ function preToolUse(text, _env, cwd) {
   if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
   let refusal;
   try {
-    refusal = check(input, typeof input.root === 'string' && input.root !== '' ? input.root : cwd);
+    refusal = check(input, typeof input.root === 'string' && input.root !== '' ? input.root : cwd, { intact: true });
   } catch (error) {
     refusal = failedWhileChecking(error);
   }

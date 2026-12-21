@@ -19,6 +19,8 @@ import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
 import { checkCommand, checkWrite, commandsRun, needsText } from '../../dist/hooks/rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
+import { isOutOfTime } from '../../dist/hooks/budget.js';
+import { heldStop, holdOf } from '../../dist/hooks/intact.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
 import { LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_FILE } from './launcher.mjs';
@@ -178,30 +180,35 @@ function pluginCommand(command) {
 /**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
  * rules for is refused.
+ * With `intact`, the hook files are compared with the commit the branch shares with the
+ * default branch first (hook-shell-spellings): while one reads weaker, only restoring and
+ * reading pass.
  * @param {{ tool_name?: unknown, tool_input?: unknown, cwd?: string }} input
  * @param {string} root the project folder
+ * @param {{ intact?: boolean }} [opts]
  * @returns {string | null} the refusal, or null to let the call through
  */
-export function check(input, root) {
+export function check(input, root, opts = {}) {
   const tool = input?.tool_name;
   if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
   if (!SHELL_TOOLS.includes(tool) && !EDIT_TOOLS.includes(tool)) return null;
   const args = input.tool_input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
+  const rules = { ...rulesOf(root), held: opts.intact ? holdOf(root) : null };
   if (SHELL_TOOLS.includes(tool)) {
     if (typeof args.command !== 'string') {
       // A watch over a socket runs no shell command; anything else without a command cannot be read.
       if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
       return unreadable(`the ${tool} call has no command`);
     }
-    return pluginCommand(args.command) ?? checkCommand(args.command, rulesOf(root));
+    return pluginCommand(args.command) ?? checkCommand(args.command, rules);
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
   const abs = claudePath(file, root);
   if (abs === null) return unreadable(`the ${tool} call names no file it can read as one path`);
   // A file the rules judge by its text (hook configuration, a change.yaml) is compared by what the call leaves in it.
-  return checkWrite(root, abs, needsText(root, abs) ? after(tool, args, abs) : undefined, rulesOf(root));
+  return checkWrite(root, abs, needsText(root, abs) ? after(tool, args, abs) : undefined, rules);
 }
 
 /** @param {string} text */
@@ -229,8 +236,10 @@ function preToolUse(text, env, cwd) {
   if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
   let refusal;
   try {
-    refusal = check(input, projectDir(input, env, cwd));
+    refusal = check(input, projectDir(input, env, cwd), { intact: true });
   } catch (error) {
+    // Running out of time is a refusal of the call, not the hook failing.
+    if (isOutOfTime(error)) return { exitCode: 2, stdout: '', stderr: failedWhileChecking(error) };
     // Marked, so that the repository's hook script can let its recovery commands through.
     return { exitCode: 2, stdout: '', stderr: failedWhileChecking(error), failedWhileDeciding: true };
   }
@@ -238,13 +247,16 @@ function preToolUse(text, env, cwd) {
 }
 
 /**
- * Stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop`
- * answers: its continue (exit 1) becomes exit 2 with its line, which keeps the agent
- * working; a stop, or no answer, lets it stop.
+ * Stop: while a hook file reads weaker than in the shared commit, the agent keeps working
+ * (exit 2) until it is restored (hook-shell-spellings). Otherwise, without IVK_CHANGE the agent
+ * may stop; with it `ivk loop` answers: its continue (exit 1) becomes exit 2 with its line,
+ * which keeps the agent working; a stop, or no answer, lets it stop.
  * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
  * @returns {CommandResult}
  */
 function stop(text, env, cwd) {
+  const held = holdOf(projectDir(parse(text) ?? {}, env, cwd));
+  if (held !== null) return { exitCode: 2, stdout: '', stderr: heldStop(held) };
   const change = env.IVK_CHANGE;
   if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   // Loaded only here: a PreToolUse call runs before every tool call and needs none of it.

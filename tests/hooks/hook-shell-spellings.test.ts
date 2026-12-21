@@ -165,7 +165,8 @@ const HOLDS = (file: string) => (a: Answer) => {
   expect(a.exitCode, show(a)).toBe(2);
   expect(a.stderr, show(a)).toContain(file);
   expect(a.stderr, show(a)).toMatch(/ivk hooks install/);
-  expect(a.stderr, show(a)).toMatch(/git checkout [0-9a-f]{7,40} -- /);
+  // A file the commit has is restored by git; one it does not have, by an edit.
+  expect(a.stderr, show(a)).toMatch(new RegExp(`git checkout [0-9a-f]{7,40} -- (?:\\S+ )*${file.replaceAll('.', '\\.')}|edit ${file.replaceAll('.', '\\.')}`));
 };
 
 describe('a weakened hook file', () => {
