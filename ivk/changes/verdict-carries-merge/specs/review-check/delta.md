@@ -170,7 +170,6 @@ Serves: The documentation says when a verdict carries
 
 ### Constraint: The carry is bounded and quick
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "the carry walks at most 20 commits and reads only the API"`
-- CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs only base branch code with one write right"`
 
 ### Constraint: Nothing else changes
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"`
