@@ -89,6 +89,7 @@ risk:                     # the risk policy per class; today's rules when omitte
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
     acceptance: when-unchecked   # never, when-unchecked or always
     intent: person               # person (ivk approve) or policy; read from the default branch
+    request: required            # only for a change that names an owner's request; needs owners; off when omitted
 on:                       # event commands: shell commands run after a step; none when omitted
   verified: ./scripts/notify-chat.sh
   archived:
@@ -123,7 +124,7 @@ dotted path.
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
 | `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
 | `owners` | The owners' GitHub logins: where the base branch names them, the guard counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); `hooks install` then gives the guard workflow read access to pull requests | none: the label counts as before | a list of GitHub logins; an empty list names no one, as does a key with no value, which `validate` warns about | `guard`, `validate`, `hooks install` |
-| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule and who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`) and `intent` (`person`, `policy`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
+| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule, who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) and whether an opener other than a person needs an owner's request (`risk.<class>.request`, [only work an owner asked for](workflow.md#only-work-an-owner-asked-for)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`), `intent` (`person`, `policy`) and `request` (`required`, which needs `owners`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
 | `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
@@ -410,6 +411,7 @@ decisions:                    # optional: decisions this change reverses (approv
 items:                        # optional: outcomes and constraints this change ends (approved with it); see intents-and-specs.md
   supersede: [reports#O1]     #   active items a MODIFIED item with "Supersedes: O1" replaces
   remove: [reports#C2]        #   active items a REMOVED item takes out
+request: 12                   # optional: the issue number of the owner's request, where risk.<class>.request is required
 risk_statements:              # optional: stored risks this change sets (approved with it)
   - capability: reports
     from: high
@@ -425,10 +427,17 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   - { step: intent, key: risk.standard.intent, value: policy, commit: 3f2a9c… }
 ```
 
+- `request` names the issue an owner marked as the request for this change (risk-policy-origin):
+  a whole number above zero, such as `request: 12`. It counts only where `risk.<class>.request` is
+  `required` at the change's class, and there the policy opens the `intent` gate only for a change
+  that names one no other change names ([Only work an owner asked for](workflow.md#only-work-an-owner-asked-for)).
+  It is not approved by hash. `validate` reports a value that is no issue number (`request-invalid`)
+  and two changes naming one request (`request-twice`).
 - `policy` is written only by `ivk verify`: a list of records with exactly `step`
   (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`),
   `value` and `commit` (the default branch's full commit hash, or `null` where no default
-  branch was read), and nothing else, no name. `validate` reports any
+  branch was read), and nothing else, no name; an `intent` record also holds `request`, the
+  issue number, where `risk.<class>.request` was required. `validate` reports any
   other shape (`policy-record-invalid`), and so does the guard's rule S.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
@@ -893,7 +902,8 @@ Lines are only ever appended.
   ([Person steps](workflow.md#person-steps-and-a-lights-off-project)): one
   `{"step","key","value","commit"}` per gate, `step` `intent` or `accept`, `key` the setting
   (`risk.<class>.intent` or `risk.<class>.acceptance`), `value` its value and `commit` the default
-  branch's commit it was read from, or `null` without git. The guard works it out again without
+  branch's commit it was read from, or `null` without git. An `intent` record also has
+  `"request"`, the issue number, where `risk.<class>.request` was required. The guard works it out again without
   the commit.
 - `contexts` and `moves`, written after `carried` and only when not empty, record
   what the archive did to [contexts](contexts.md): `contexts` the SHA-256 of each context

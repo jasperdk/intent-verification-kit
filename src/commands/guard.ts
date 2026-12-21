@@ -3,7 +3,8 @@ import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { unseen } from '../guard/unseen.js';
-import { askGitHub } from '../guard/github.js';
+import { askGitHub, askRequest } from '../guard/github.js';
+import type { RequestAsked } from '../guard/request.js';
 import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
 import { oneLine } from '../visible.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
@@ -20,6 +21,8 @@ export interface GuardCommandOptions {
   env?: NodeJS.ProcessEnv;
   /** What GitHub says about the pull request (owner-identities); by default asked with `gh` (`askGitHub`). */
   github?: () => Asked;
+  /** What GitHub says about a change's request (risk-policy-origin); by default asked with `gh` (`askRequest`). */
+  askRequest?: (request: number) => RequestAsked;
 }
 
 /**
@@ -179,6 +182,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
           tip,
           tracked,
           onBaseBranch,
+          askRequest: opts.askRequest ?? ((request: number) => askRequest(env, opts.cwd, request)),
         });
       } finally {
         if (copy !== null) removeTemporaryFolder(copy);

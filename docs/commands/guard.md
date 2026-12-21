@@ -56,7 +56,8 @@ project exits `2`. The findings:
   [Owners](#owners-who-may-make-an-owner-step);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
   longer requires a section it required, asks for an acceptance less often, or has
-  `intent: policy` where it had `person`, including by removing `risk:`. The policies in effect are compared, not the text; the finding
+  `intent: policy` where it had `person`, or no longer has `request: required`
+  (`standard: request required -> none`), including by removing `risk:`. The policies in effect are compared, not the text; the finding
   names each class and field
   (`ivk/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`);
 - **I.** a command under an owner event (`on.approved`, `on.accepted` in `config.yaml`)
@@ -114,6 +115,11 @@ project exits `2`. The findings:
   step writes it, so the label does not cover it, and no finding the label covers, such as one
   for a path in a `force_high` zone, turns it off. A change to the README's format leaves the
   README alone (`archive` does), and the next pull request rewrites it with `ivk init`.
+- **T.** where the base branch's policy requires a request at a class
+  (`risk.<class>.request: required`), the request of a change the pull request adds, changes,
+  queues or archives does not count, or another change names it too
+  (`ivk/changes/c1/change.yaml: request #12 does not count for "c1": its title does not name the change: …`).
+  See [Requests](#requests-what-an-owner-asked-for). The label does not cover it;
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
@@ -410,6 +416,43 @@ names owners (see [CI](../ci.md)). Where the base branch's kit does not know tha
 text yet, as when the same pull request updates the kit, its guard reports the new workflow
 as changed (finding **E**, which the label does not cover): run `ivk hooks install` in a later
 pull request, after the kit update is merged.
+
+### Requests: what an owner asked for
+
+Where the base branch's policy requires a request at a class (`risk.<class>.request: required`,
+[only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)), `ivk gate` opens a
+policy-opened `intent` gate for a change that names a request no other change names, and says the
+guard checks the rest. The guard does: for every pull request that adds, changes or removes a
+file in the folder of such a change, and for the one that queues or archives it, it asks GitHub
+about the request the pull request's head names, and fails (finding **T**) unless GitHub says that
+it is an issue of the base repository, its title starts with the change id and a colon, a named
+owner made its latest labelling with `ivk-request` and the label is still on, nobody outside the
+owners changed its title or text since, and it is not closed as not planned. Pull requests that
+touch no such folder ask nothing. The finding names what is missing and that `ivk approve` opens
+the gate without a request:
+
+- `it is no issue of the base repository (it is a pull request)`, also for an item GitHub has no
+  record of or answers from another repository;
+- `its title does not name the change: it must start with "c1:"`, compared character by
+  character;
+- `the owner's labelling does not stand: …`: someone else labelled it last, the label was taken
+  off, or the label `ivk-request` was created, renamed or changed after the labelling (GitHub
+  records no label rename, so the guard cannot tell; an owner labels the issue again);
+- `agent-bot changed its text after the owner's labelling, and nobody outside the owners may`;
+- `it is closed as not planned`;
+- `<change> names request #12 already, and a request serves one change`, for another change,
+  open or archived, on the base branch, its tip or the pull request; an archived change under
+  the same id is another change (`c1 (archived as 2026-12-01-c1) names request #12 already, …`); and
+- `the guard could not find out what it is (…)`, when GitHub refuses, does not answer, gives
+  more labels, events or edits than it reads, or `gh` or `GITHUB_REPOSITORY` is missing. Not
+  knowing a request fails, and no file, option or variable an agent sets makes one count.
+
+An owner's edit after the labelling keeps the request and is a notice
+(`request #12 counts; owner, a named owner, changed its text after the label was added.`). The
+guard asks with one GraphQL query (`gh api graphql`), with the token the guard workflow hands it;
+`ivk hooks install` gives that workflow `issues: read` where a class requires a request. The
+times are GitHub's. Run locally, without `GITHUB_REPOSITORY`, the guard cannot ask and reports
+every such request as not known: in CI it binds.
 
 Without `owners` on the base branch, or with an empty list or a key with no value, nothing
 changes: GitHub is not asked and the label counts as before. `validate` warns about a key with no
