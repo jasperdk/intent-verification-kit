@@ -1,6 +1,6 @@
 # Fidelity: refused-record-bound
 
-Verified: run 6 at 2026-12-21T20:44:47.344Z, 89 of 89 checks passed
+Verified: run 7 at 2026-12-21T20:56:30.535Z, 89 of 89 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -185,95 +185,95 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/fork.test.ts -t "only the checkout of the pull request asks for a fork's files"` | passed | 0 | 3462 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "this repository's guard workflow is the one install writes"` | passed | 0 | 3458 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "a commit that is on no branch of the project is judged"` | passed | 0 | 7240 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "a workflow from before is out of date and updated in place"` | passed | 0 | 2906 ms | 1 |
-| `npx vitest run tests/guard/fork.test.ts -t "the job installs before it fetches, and gives the pull request nothing to run with"` | passed | 0 | 2776 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its own guard, CLI and workflow is judged by the base build"` | passed | 0 | 4483 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an approved change that is deleted is a finding the label covers"` | passed | 0 | 3350 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an approval that went stale still makes the deletion visible"` | passed | 0 | 3771 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to another name is reported as dropped"` | passed | 0 | 3639 ms | 1 |
-| `npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved change can be deleted, and an archived one is not dropped"` | passed | 0 | 3931 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "a name in other case beside each protected place"` | passed | 0 | 2999 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "the same accent in another Unicode form"` | passed | 0 | 2566 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "a zone without files is protected by its pattern"` | passed | 0 | 2664 ms | 1 |
-| `npx vitest run tests/guard/doubles.test.ts -t "what is no double of a protected path"` | passed | 0 | 4421 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is named with both values"` | passed | 0 | 13881 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of a correction is named with both values"` | passed | 0 | 8680 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "two archives are worked out in their order"` | passed | 0 | 5866 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "facts of the agent's machine and unknown keys are left alone"` | passed | 0 | 4766 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "every honest archive passes"` | passed | 0 | 20265 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a correction with decisions is worked out with the base ledger"` | passed | 0 | 4472 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a correction of an archive in the same pull request is worked out"` | passed | 0 | 5098 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot be worked out is a finding either way"` | passed | 0 | 6146 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a missing base ledger is empty and an unreadable one is a finding"` | passed | 0 | 4681 ms | 1 |
-| `npx vitest run tests/guard/archived-loop.test.ts -t "an event that is gone or altered in the archive fails"` | passed | 0 | 6963 ms | 1 |
-| `npx vitest run tests/guard/archived-loop.test.ts -t "a record that grew, or never was, passes"` | passed | 0 | 6231 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command through a package address is refused"` | passed | 0 | 2900 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an address without an owner-only command after it is allowed"` | passed | 0 | 2579 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "options before and after the runner's word hide nothing"` | passed | 0 | 3630 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "a command passed as text is read"` | passed | 0 | 3736 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "text that is no command is allowed"` | passed | 0 | 3064 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts -t "guard-gaps"` | passed | 0 | 2510 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command after a renamed program is refused"` | passed | 0 | 2517 ms | 1 |
-| `npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the package is an address"` | passed | 0 | 4154 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "no filter of the machine runs on the pull request"` | passed | 0 | 5560 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before the command"` | passed | 0 | 5286 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "a program named like a runner's word"` | passed | 0 | 3965 ms | 1 |
-| `npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused stays refused"` | passed | 0 | 4204 ms | 1 |
-| `npx vitest run tests/guard/archive-line.test.ts -t "a queued correction is judged with the base ledger"` | passed | 0 | 5965 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts -t "a pull request that alters or removes refused.yaml is a finding the label does not cover"` | passed | 0 | 8159 ms | 5 |
-| `npx vitest run tests/ci-guard.test.ts -t "a pull request that adds refused.yaml is a finding"` | passed | 0 | 4215 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml under a look-alike name is a finding"` | passed | 0 | 3966 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged by archive passes"` | passed | 0 | 4359 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a re-queue passes"` | passed | 0 | 4470 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts -t "an archive that alters or adds refused.yaml is a finding"` | passed | 0 | 6324 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the guard pages name refused.yaml as the archive job's"` | passed | 0 | 2719 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts tests/guard/archived-approvals.test.ts tests/lasting-decisions` | passed | 0 | 107104 ms | 117 |
-| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts` | passed | 0 | 37005 ms | 325 |
-| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 19720 ms | 203 |
-| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 4390 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 15328 ms | 42 |
-| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 4906 ms | 5 |
-| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 1742 ms | 2 |
-| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 1316 ms | 1 |
-| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 1741 ms | 3 |
-| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 2334 ms | 9 |
-| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 1150 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 1071 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 1213 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 1314 ms | 2 |
-| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 2170 ms | 3 |
-| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 1447 ms | 5 |
-| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 1228 ms | 3 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 1285 ms | 19 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 1439 ms | 23 |
-| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 1029 ms | 3 |
-| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 948 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 1051 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 1039 ms | 3 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 772 ms | 1 |
-| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 918 ms | 23 |
-| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 696 ms | 2 |
-| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 1329 ms | 2 |
-| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 1817 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 1816 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 1849 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 2245 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 2015 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited by hand"` | passed | 0 | 1623 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml beside loop.yaml"` | passed | 0 | 1047 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 673 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1280 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1960 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1479 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1144 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1423 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 973 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2401 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1014 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "only the checkout of the pull request asks for a fork's files"` | passed | 0 | 1081 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "this repository's guard workflow is the one install writes"` | passed | 0 | 1389 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "a commit that is on no branch of the project is judged"` | passed | 0 | 3797 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "a workflow from before is out of date and updated in place"` | passed | 0 | 1250 ms | 1 |
+| `npx vitest run tests/guard/fork.test.ts -t "the job installs before it fetches, and gives the pull request nothing to run with"` | passed | 0 | 932 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its own guard, CLI and workflow is judged by the base build"` | passed | 0 | 1707 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an approved change that is deleted is a finding the label covers"` | passed | 0 | 1243 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an approval that went stale still makes the deletion visible"` | passed | 0 | 1213 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to another name is reported as dropped"` | passed | 0 | 1253 ms | 1 |
+| `npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved change can be deleted, and an archived one is not dropped"` | passed | 0 | 1447 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "a name in other case beside each protected place"` | passed | 0 | 1383 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "the same accent in another Unicode form"` | passed | 0 | 1303 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "a zone without files is protected by its pattern"` | passed | 0 | 1323 ms | 1 |
+| `npx vitest run tests/guard/doubles.test.ts -t "what is no double of a protected path"` | passed | 0 | 1465 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is named with both values"` | passed | 0 | 5119 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of a correction is named with both values"` | passed | 0 | 3623 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "two archives are worked out in their order"` | passed | 0 | 2709 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "facts of the agent's machine and unknown keys are left alone"` | passed | 0 | 1436 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "every honest archive passes"` | passed | 0 | 13069 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a correction with decisions is worked out with the base ledger"` | passed | 0 | 1962 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a correction of an archive in the same pull request is worked out"` | passed | 0 | 2991 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot be worked out is a finding either way"` | passed | 0 | 3264 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a missing base ledger is empty and an unreadable one is a finding"` | passed | 0 | 1960 ms | 1 |
+| `npx vitest run tests/guard/archived-loop.test.ts -t "an event that is gone or altered in the archive fails"` | passed | 0 | 2806 ms | 1 |
+| `npx vitest run tests/guard/archived-loop.test.ts -t "a record that grew, or never was, passes"` | passed | 0 | 2455 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command through a package address is refused"` | passed | 0 | 871 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an address without an owner-only command after it is allowed"` | passed | 0 | 1049 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "options before and after the runner's word hide nothing"` | passed | 0 | 1060 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "a command passed as text is read"` | passed | 0 | 923 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "text that is no command is allowed"` | passed | 0 | 1097 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts -t "guard-gaps"` | passed | 0 | 876 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command after a renamed program is refused"` | passed | 0 | 1057 ms | 1 |
+| `npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the package is an address"` | passed | 0 | 984 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "no filter of the machine runs on the pull request"` | passed | 0 | 2469 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before the command"` | passed | 0 | 1321 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "a program named like a runner's word"` | passed | 0 | 1179 ms | 1 |
+| `npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused stays refused"` | passed | 0 | 1096 ms | 1 |
+| `npx vitest run tests/guard/archive-line.test.ts -t "a queued correction is judged with the base ledger"` | passed | 0 | 2232 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts -t "a pull request that alters or removes refused.yaml is a finding the label does not cover"` | passed | 0 | 3138 ms | 5 |
+| `npx vitest run tests/ci-guard.test.ts -t "a pull request that adds refused.yaml is a finding"` | passed | 0 | 1141 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml under a look-alike name is a finding"` | passed | 0 | 1165 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged by archive passes"` | passed | 0 | 1419 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a re-queue passes"` | passed | 0 | 2403 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts -t "an archive that alters or adds refused.yaml is a finding"` | passed | 0 | 2228 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the guard pages name refused.yaml as the archive job's"` | passed | 0 | 905 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts tests/guard/archived-approvals.test.ts tests/lasting-decisions` | passed | 0 | 88964 ms | 117 |
+| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts` | passed | 0 | 16408 ms | 325 |
+| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 6651 ms | 203 |
+| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 1510 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 9120 ms | 42 |
+| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 4792 ms | 5 |
+| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 1725 ms | 2 |
+| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 1237 ms | 1 |
+| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 1457 ms | 3 |
+| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 1977 ms | 9 |
+| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 1020 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 983 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 868 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 1113 ms | 2 |
+| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 1634 ms | 3 |
+| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 1043 ms | 5 |
+| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 990 ms | 3 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 1166 ms | 19 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 1056 ms | 23 |
+| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 938 ms | 3 |
+| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 1048 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 1113 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 1182 ms | 3 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 925 ms | 1 |
+| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 914 ms | 23 |
+| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 669 ms | 2 |
+| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 1281 ms | 2 |
+| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 1632 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 1578 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 1737 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 1561 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 1469 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited by hand"` | passed | 0 | 1637 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml beside loop.yaml"` | passed | 0 | 988 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1147 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1612 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1113 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 996 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1198 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 802 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2305 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1884 ms | 1 |
 
 ## Dropped checks
 
