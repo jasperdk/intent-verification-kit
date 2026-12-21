@@ -76,6 +76,13 @@ export interface HarnessAdapter {
   /** Its hooks as these files hold them (path to text, null when there is no file). */
   seen(files: Record<string, string | null>): SeenHook[];
   /**
+   * What an edit of these files adds that can change a call after this harness's hook
+   * judged it, such as another hook or a plugin: one line each,
+   * none when it adds nothing. The tool-call hook refuses such an edit; the guard does
+   * not ask.
+   */
+  widens?(before: Record<string, string | null>, after: Record<string, string | null>): string[];
+  /**
    * Its hooks merged into these files: what to write. `command` is the prefix asked for, if any;
    * `rename` turns an installed prefix that runs the CLI under an earlier name into its present one.
    */
