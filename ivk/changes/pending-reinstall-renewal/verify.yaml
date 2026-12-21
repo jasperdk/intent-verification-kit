@@ -1,0 +1,30 @@
+runs:
+  - n: 1
+    kind: red
+    commit: ba5198ac1cff10bd82cf6b609fcc1c62afd923a6
+    clean: true
+    at: 2026-12-21T23:03:07.055Z
+    by: verify
+    intent: 434a89f1a917445012448d6482eeec00f1f1f8e50a3e86c83002a729127ac51b
+    spec: a17431c05f68331108f117c00ec0c5c66d67d664da9834cd20269d4ead8dddb8
+    checks: 1
+    passed: 0
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t
+          "pending-reinstall-renewal: later"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1097
+        tests: 0
+        not_red: load failure
+    items:
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: A pending date does not move later
+        class: new
+        hash: 27d5a92db72e42e41d39d5e46f04bdec845a2c0a29b9e77b14fc0e75494bac2f
+        red: false

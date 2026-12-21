@@ -224,7 +224,7 @@ test('hook-reinstall-lag: overdue: a base with an overdue entry stops only a pul
   expect(r.out).toMatch(/Monitor.*not a date/);
 });
 
-test('pending-reinstall-renewal: later: no pull request moves a listed tool's date later than the base gives it', () => {
+test('pending-reinstall-renewal: later: no pull request moves the date of a listed tool later than the base gives it', () => {
   const PENDING_ENTRY = { tool: 'Monitor', until: '2999-01-10' };
   const root = repo([PENDING_ENTRY]);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
