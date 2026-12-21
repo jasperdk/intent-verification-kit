@@ -126,7 +126,7 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guar
 
 ### Criterion: The machine's entry is protected
 Serves: The machine's entry is protected like a project's
-For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its last commit's or its default branch's, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
+For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its last commit's or its default branch's, or whose installed entry the machine's settings hold, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
 
 #### Scenario: Edits of the machine's settings
 - GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
@@ -134,12 +134,18 @@ For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its la
 - THEN all but the permission are refused
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"`
 
+#### Scenario: The installed entry protects itself
+- GIVEN a project that lists no harness under `machine_hooks` anywhere, not in git either, and a home folder whose settings hold the installed entry
+- WHEN an agent's edit writes those settings without the entry
+- THEN it is refused: the machine's entry, which only a person installs, needs no list to be protected
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the installed entry protects itself"`
+
 #### Scenario: Without the setting nothing changes
-- GIVEN a project with no `machine_hooks`
-- WHEN an agent's edit removes an entry from the home folder's settings
+- GIVEN a project with no `machine_hooks`, and a home folder whose settings hold another hook and not the installed entry
+- WHEN an agent's edit removes that hook from the home folder's settings
 - THEN it passes, as before
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"`
-- BASELINE: the hook judges no file outside the project today; the setting must leave that as it is where a project does not use it
+- BASELINE: the hook judges no file outside the project today; it must leave that as it is where neither a project nor the machine uses the setting
 
 ### Criterion: The documentation names the setting and what it gives up
 Serves: The documentation says what is given up

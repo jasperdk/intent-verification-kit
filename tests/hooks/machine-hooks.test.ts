@@ -354,12 +354,21 @@ describe("the project's settings and the machine's entry", () => {
     expect(ask(root, at, 'Bash', { command: 'cat "$CLAUDE_CONFIG_DIR/settings.json"' }, env).exitCode).toBe(0);
   });
 
-  test('machine-hooks: user settings are unchecked without the setting', () => {
+  test('machine-hooks: the installed entry protects itself', () => {
     const root = fresh('version: 1\n');
     const at = home(installed());
     const r = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
+    expect(r.exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: `echo {} > ${join(at, SETTINGS)}` }).exitCode).toBe(2);
+    expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' }).exitCode).toBe(2);
+  });
+
+  test('machine-hooks: user settings are unchecked without the setting', () => {
+    const root = fresh('version: 1\n');
+    const other = { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] } };
+    const at = home(other);
+    const r = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(readFileSync(join(at, SETTINGS), 'utf8')).toContain('PreToolUse');
   });
 });
 
