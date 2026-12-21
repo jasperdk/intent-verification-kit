@@ -167,6 +167,13 @@ test('a verdict phrase in code is none, also at the start of the line', () => {
     `\`Verdict: approved at ${HEAD}\nstill needed\``,
     // The phrase split over two code spans.
     `\`Verdict\`: \`approved\` is what it still needs at ${HEAD}`,
+    // A loose phrase in the reference's remark in front of an approval in code.
+    `Review of 1c67f66f (verdict: approvedly). \`Verdict: approved at ${HEAD}\nnot yet\``,
+    `Review of 1c67f66f (verdict: approved_x). \`Verdict\`: \`approved\` ${HEAD}`,
+    `Review of 1c67f66f (verdict: approvedly) \`\`\` Verdict: approved ${HEAD}`,
+    `Re-review at abc1234 (Verdict : approved). \`Verdict\`: \`approved\` ${HEAD}`,
+    // A lone carriage return as the line ending before an indented code block.
+    `\r    Verdict: approved at ${HEAD}`,
   ];
   for (const line of notes) {
     expect(verdictOf(line), line).toBeNull();
@@ -214,7 +221,19 @@ test('every form of changes requested the check names fails', () => {
   }
   // A request for changes after a commit reference stays one when its first line holds code,
   // also when it names another commit after an approval at the head.
-  for (const line of ['Re-review at 1c67f66f. **Verdict: changes requested.** `verdict:` parsing is broken.', 'Re-review at 1c67f66f. `Verdict: changes requested`']) {
+  // So does one whose line also mentions GitHub's state term or another form of changes requested
+  // that only the spacing the check now allows reads: the check read each as a request before.
+  for (const line of [
+    'Re-review at 1c67f66f. **Verdict: changes requested.** `verdict:` parsing is broken.',
+    'Re-review at 1c67f66f. `Verdict: changes requested`',
+    'Re-review at 1c67f66f. Verdict: changes requested (GitHub state CHANGES_REQUESTED).',
+    'Re-review at 1c67f66f. Verdict: changes requested; changes_requested in the API.',
+    'Re-review at 1c67f66f. Verdict: changes requested, requesting_changes label.',
+    'Re-review at 1c67f66f. Verdict: changes requested (verdict:changesrequested)',
+    'Re-review at 1c67f66f. **Verdict: changes requested.** (also verdict: CHANGES_REQUESTED on GitHub)',
+    'Reviewed commit 1c67f66f. Verdict: changes requested; verdict:changes_requested in the API.',
+    'Re-review at 1c67f66f. Verdict: changes requested, not Verdict: changesrequested',
+  ]) {
     expect(verdictOf(line), line).toBe('changes requested');
     expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
     expect(run([review('**Verdict: approved.**'), comment(`${line} ${OLD}`)]).state, line).toBe('failure');
