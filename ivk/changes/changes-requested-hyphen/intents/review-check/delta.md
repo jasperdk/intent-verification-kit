@@ -13,8 +13,9 @@
   word "commit", a commit hash, optionally one remark in parentheses, then optionally a
   full stop, colon or comma. Nothing else may stand before a verdict phrase.
 - **Says "changes requested":** a first line that holds "change requested", "changes
-  requested" or "requesting changes", in any case, with any spacing, hyphens or dashes
-  between the two words, or whose verdict phrase is followed by a question mark.
+  requested" or "requesting changes", in any case, with the two words joined by any run of
+  spacing, hyphens and dashes, mixed or not (every Unicode dash punctuation character
+  counts as a dash), or whose verdict phrase is followed by a question mark.
 - **Head commit:** the commit a pull request would merge now.
 - **Full hash, short hash:** a commit named by all 40 hexadecimal characters, or by
   fewer.
@@ -27,18 +28,19 @@
 A first line that says "changes requested" in any form is never an approval: beside
 `Verdict: approved` it is no verdict. A latest verdict that asks for changes, in any form
 the check reads, fails `review`, as does a first line asking for changes after the
-approval. Words joined by a hyphen or a dash count as a request just as words joined by
-spaces do, so an approval whose first line mentions an earlier round that way is no
-verdict, like one that mentions it with spaces. This holds for a later line naming the
-head, another commit or none. A line the check read before as a request for changes stays
-one. Reading more first lines can turn a missed approval into a pass, or a pass into a
+approval. Words joined by hyphens or dashes read as words joined by spaces do, in every
+position: a review or comment posted after the approval, at the head or naming no commit,
+whose first line asks for changes in the joined form fails `review` as the spaced form
+does, and an approval whose first line mentions an earlier round in the joined form is no
+verdict, like one that mentions it with spaces. A line the check read before as a request
+for changes stays one. Reading more first lines can turn a missed approval into a pass, or a pass into a
 failure, never a request for changes into a pass.
 
 ### Outcome: The documented form follows the check
 The CI documentation and the agents' rules say that the check reads a verdict phrase at
 the start of the first line or straight after a commit reference, show a first line with
 the commit before the verdict as an approval, and still advise putting the verdict first.
-They say that "changes requested" joined by a hyphen or dash counts as a request, and
+They say that "changes requested" joined by hyphens or dashes counts as a request, and
 that an approval's first line therefore names no earlier request for changes in any form.
 
 ## ADDED Constraints
