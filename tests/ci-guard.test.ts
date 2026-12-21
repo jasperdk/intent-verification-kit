@@ -380,3 +380,60 @@ test('hook: a branch that changes only the guard workflow\'s command is a findin
   writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install ivk guard', 'echo guard'));
   expect(run(base, head).join('\n')).toContain('ci guard workflow');
 }, 30_000);
+
+// override-with-spec-edits: an owner's override may share its pull request with the change's companion files.
+const INTENT_TWO = `${INTENT_OK}`.replace('## Constraints', '### Outcome: P\nSomething else is true.\n## Constraints');
+const SPEC_TWO = SPEC_OK.replace(
+  '## Constraint Checks',
+  '### Criterion: D\nServes: P\nIt SHALL hold.\n#### Scenario: T\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-t`\n## Constraint Checks',
+);
+const INTENT_FILE = `${DIR}/intents/cap/intent.md`;
+const SPEC_FILE = `${DIR}/specs/cap/spec.md`;
+
+/** An approved change whose spec has a criterion serving outcome P; the base, and the head with the override removing P. */
+function overrideWithSpec(): { base: string; head: string } {
+  const head = project(flow2Files(ID, { intent: INTENT_TWO, spec: SPEC_TWO }));
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  write(head, { [INTENT_FILE]: INTENT_OK, [SPEC_FILE]: SPEC_OK });
+  return { base, head };
+}
+
+const closedGate = expect.stringContaining(`${ID}: the "intent" gate was open and is now closed`);
+
+test('an override with a spec edit beside it is an owner step', () => {
+  const { base, head } = overrideWithSpec();
+  expect(cli(head, ['validate']).exitCode).toBe(0);
+  const owner = guard({ base, head, allowOwnerStep: true });
+  expect(owner.violations).toEqual([]);
+  expect(owner.notices).toEqual([closedGate]);
+  // A design and a task list are companions too.
+  write(head, { [`${DIR}/design.md`]: '# Design\nnew\n', [`${DIR}/tasks.md`]: '# Tasks\n1. do it\n' });
+  expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
+  // Without the label the closed gate fails as today.
+  expect(run(base, head)).toEqual([closedGate]);
+});
+
+test('two approved files beside a spec edit are no owner step', () => {
+  const { base, head } = overrideWithSpec();
+  const yaml = `${DIR}/change.yaml`;
+  write(head, { [yaml]: readFileSync(join(head, yaml), 'utf8').replace('implementer: agent:test', 'implementer: agent:other') });
+  expect(run(base, head, true)).toEqual([closedGate]);
+});
+
+test('a companion edit that closes the gate on its own is no owner step', () => {
+  // A spec for another capability changes the capabilities the change touches, and so what its risk is read from.
+  const { base, head } = overrideWithSpec();
+  write(head, { [`${DIR}/specs/other/spec.md`]: SPEC_OK.replace('# Spec: cap', '# Spec: other') });
+  expect(run(base, head, true)).toEqual([closedGate]);
+  // A removed spec too.
+  const second = overrideWithSpec();
+  rmSync(join(second.head, `${DIR}/specs`), { recursive: true });
+  expect(run(second.base, second.head, true)).toEqual([closedGate]);
+});
+
+test('a file beyond the companions beside an override is no owner step', () => {
+  const { base, head } = overrideWithSpec();
+  write(head, { [`${DIR}/progress.md`]: '- 1. do it\n' });
+  expect(run(base, head, true)).toEqual([closedGate]);
+});
