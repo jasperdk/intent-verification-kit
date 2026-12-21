@@ -15,8 +15,9 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
-import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
+import { checkCommand, checkWrite, commandsRun, needsText } from '../../dist/hooks/rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
@@ -27,8 +28,12 @@ export const name = 'claude-code';
 export const byDefault = true;
 export const SETTINGS = '.claude/settings.json';
 export const LOCAL_SETTINGS = '.claude/settings.local.json';
-/** The tools that run a command line: their `command` is checked as a shell command. */
-export const SHELL_TOOLS = ['Bash', 'PowerShell'];
+/**
+ * The built-in tools that run a command line: their `command` is checked as a shell
+ * command. `scripts/claude-hook.mjs` keeps its own copy for a worktree with no build, and
+ * a test holds the two equal (claude-hook-hardening).
+ */
+export const SHELL_TOOLS = ['Bash', 'PowerShell', 'Monitor'];
 /** The tools that write a file: their file is checked, with the text they leave where the rules need it. */
 export const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 /** The PreToolUse matcher: every tool the hook has rules for, and only those. */
@@ -116,6 +121,61 @@ function after(tool, args, abs) {
 }
 
 /**
+ * The absolute path Claude Code writes for an edit tool's path (claude-hook-hardening):
+ * the steps Claude Code applies before it resolves a path, in its order, then resolved
+ * against the project folder. Null when no one path can be told.
+ * @param {string} file @param {string} root
+ * @returns {string | null}
+ */
+export function claudePath(file, root) {
+  let path = file.trim();
+  if (path === '' || path.includes('\0')) return null;
+  if (path === '~') path = homedir();
+  else if (path.startsWith('~/') || (process.platform === 'win32' && path.startsWith('~\\'))) path = resolve(homedir(), path.slice(2));
+  if (process.platform === 'win32') {
+    const drive = /^\/([A-Za-z])(?:\/|$)(.*)$/.exec(path);
+    if (drive) path = `${drive[1].toUpperCase()}:\\${drive[2].replace(/\//g, '\\')}`;
+  }
+  return isAbsolute(path) ? resolve(path) : resolve(root, path);
+}
+
+/** Whether a scope argument names the project's own settings. @param {string[]} args */
+function projectScope(args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const value = a === '--scope' || a === '-s' ? args[i + 1] : /^--scope=(.*)$/.exec(a)?.[1] ?? /^-s(.+)$/.exec(a)?.[1];
+    if (value !== undefined && ['project', 'local'].includes(value.toLowerCase())) return true;
+  }
+  return false;
+}
+
+/**
+ * The refusal for Claude Code's own plugin command when it turns on a plugin or adds a
+ * source of plugins in the project's settings (claude-hook-hardening); null otherwise.
+ * @param {string} command
+ */
+function pluginCommand(command) {
+  // Also inside a nested shell or eval, as the shell rules follow them.
+  for (const words of commandsRun(command)) {
+    const at = words.findIndex((w) => /(?:^|\/)claude(?:\.exe)?$/i.test(w));
+    if (at === -1) continue;
+    const rest = words.slice(at + 1);
+    const sub = rest.filter((w) => !w.startsWith('-'));
+    if (!['plugin', 'plugins'].includes(sub[0] ?? '')) continue;
+    const adds = ['install', 'i', 'enable'].includes(sub[1] ?? '') || (sub[1] === 'marketplace' && sub[2] === 'add');
+    if (adds && projectScope(rest)) {
+      return (
+        'Refused: this command turns on a plugin or adds a source of plugins in the project\'s Claude Code settings. ' +
+        "A plugin can bring a hook that changes a call after Intent Verification Kit's hook judged it. " +
+        'Agents never add a hook or a plugin beside the installed hooks; the owner adds them by hand. ' +
+        'Stop and report: say which step needs the owner, or what looks wrong, instead of working around it.'
+      );
+    }
+  }
+  return null;
+}
+
+/**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
  * rules for is refused.
  * @param {{ tool_name?: unknown, tool_input?: unknown, cwd?: string }} input
@@ -129,14 +189,19 @@ export function check(input, root) {
   const args = input.tool_input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
   if (SHELL_TOOLS.includes(tool)) {
-    if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
-    return checkCommand(args.command, rulesOf(root));
+    if (typeof args.command !== 'string') {
+      // A watch over a socket runs no shell command; anything else without a command cannot be read.
+      if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
+      return unreadable(`the ${tool} call has no command`);
+    }
+    return pluginCommand(args.command) ?? checkCommand(args.command, rulesOf(root));
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
-  const abs = isAbsolute(file) ? file : resolve(root, file);
+  const abs = claudePath(file, root);
+  if (abs === null) return unreadable(`the ${tool} call names no file it can read as one path`);
   // A file the rules judge by its text (hook configuration, a change.yaml) is compared by what the call leaves in it.
-  return checkWrite(root, file, needsText(root, file) ? after(tool, args, abs) : undefined, rulesOf(root));
+  return checkWrite(root, abs, needsText(root, abs) ? after(tool, args, abs) : undefined, rulesOf(root));
 }
 
 /** @param {string} text */
@@ -235,8 +300,100 @@ function findEntry(settings, event, tail) {
   return null;
 }
 
+// The top-level Claude Code settings whose value of the wrong kind makes Claude Code skip the
+// whole settings file, hooks included (claude-hook-hardening). Taken from the settings
+// schema of Claude Code 2.1.332: each is checked without a fallback, so a wrong kind is an
+// error, and "files with errors are skipped entirely". A setting whose wrong kind drops only
+// that value is not listed, and a setting not listed is not read: one a later Claude Code
+// adds leaves the hooks as they are read.
+
+/** @type {{ boolean: string[], string: string[], number: string[], strings: string[] }} */
+const STRICT_KINDS = {
+  boolean: [
+  'respectGitignore', 'syncClaudeAiSkills', 'syncClaudeAiPlugins', 'wslInheritsWindowsSettings',
+  'includeCoAuthoredBy', 'includeGitInstructions', 'enforceAvailableModels', 'enableAllProjectMcpServers',
+  'disableClaudeAiConnectors', 'disableBundledSkills', 'disableAllHooks', 'disableReplyCheck',
+  'disableAgentView', 'disableRemoteControl', 'disableWorkflows', 'disableArtifact', 'enableArtifact',
+  'enableWorkflows', 'workflowKeywordTriggerEnabled', 'disableSkillShellExecution',
+  'disableWindowsBashCommandSplit', 'bashEditDiffEnabled', 'respondToBashCommands', 'allowManagedHooksOnly',
+  'allowManagedPermissionRulesOnly', 'allowManagedMcpServersOnly', 'allowAllClaudeAiMcps',
+  'allowClaudeInChromeWithManagedMcp', 'disableCommandPluginSources', 'disableSideloadFlags',
+  'allowNestedModelAccessUnderForceLogin', 'forceRemoteSettingsRefresh', 'skipWebFetchPreflight',
+  'spinnerTipsEnabled', 'clawdFileProgressEnabled', 'syntaxHighlightingDisabled', 'terminalTitleFromRename',
+  'alwaysThinkingEnabled', 'fastMode', 'fastModePerSessionOptIn', 'promptSuggestionEnabled',
+  'emojiCompletionEnabled', 'awaySummaryEnabled', 'responseComparisonEnabled',
+  'showClearContextOnPlanAccept', 'channelsEnabled', 'prefersReducedMotion', 'doneMeansMerged',
+  'totalTokensReminderAfterUserTurn', 'autoMemoryEnabled', 'autoDreamEnabled', 'showThinkingSummaries',
+  'skipDangerousModePermissionPrompt', 'skipWorkflowUsageWarning', 'verbose', 'autoCompactEnabled',
+  'precomputeCompactionEnabled', 'idleCompaction', 'switchModelsOnFlag', 'autoContinueAtUsageLimit',
+  'autoScrollEnabled', 'wheelScrollAccelerationEnabled', 'fileCheckpointingEnabled', 'showTurnDuration',
+  'showMessageTimestamps', 'terminalProgressBarEnabled', 'todoFeatureEnabled', 'remoteControlAtStartup',
+  'isolatePeerMachines', 'autoUploadSessions', 'inputNeededNotifEnabled', 'agentPushNotifEnabled',
+  ],
+  string: [
+  'apiKeyHelper', 'proxyAuthHelper', 'awsCredentialExport', 'awsAuthRefresh', 'gcpAuthRefresh',
+  'processWrapper', 'attributionProject', 'model', 'modelCatalogUrl', 'prUrlTemplate', 'otelHeadersHelper',
+  'outputStyle', 'language', 'advisorModel', 'agent', 'minimumVersion', 'requiredMinimumVersion',
+  'requiredMaximumVersion', 'downloadsMirrorUrl', 'plansDirectory', 'timeZone', 'autoMemoryDirectory',
+  'claudeMd', 'pluginTrustMessage',
+  ],
+  number: [
+  'cleanupPeriodDays', 'desktopSessionCleanupPeriodDays', 'skillListingMaxDescChars',
+  'skillListingBudgetFraction', 'feedbackSurveyRate', 'totalTokensReminderBudget',
+  ],
+  strings: [
+  'fallbackModel', 'availableModels', 'deniedModels', 'enabledMcpjsonServers', 'disabledMcpjsonServers',
+  'allowedHttpHookUrls', 'httpHookAllowedEnvVars', 'pluginSuggestionMarketplaces', 'companyAnnouncements',
+  'claudeMdExcludes',
+  ],
+};
+
+/** Settings that must be a JSON object when present. */
+const STRICT_OBJECTS = ['permissions', 'hooks', 'env', 'sandbox', 'enabledPlugins', 'extraKnownMarketplaces'];
+
+/** The two settings that turn hooks off, or keep only managed ones, unless they say `false`. */
+const SWITCHES = ['disableAllHooks', 'allowManagedHooksOnly'];
+
 /** @param {Json | null} settings */
-const disabled = (settings) => settings?.disableAllHooks === true;
+const disabled = (settings) => settings !== null && SWITCHES.some((key) => key in settings && settings[key] !== false);
+
+/** @param {unknown} value @param {'boolean' | 'string' | 'number' | 'strings'} kind */
+function ofKind(value, kind) {
+  if (kind === 'strings') return Array.isArray(value) && value.every((v) => typeof v === 'string');
+  return typeof value === kind;
+}
+
+/** Whether a list under a hook event has the shape Claude Code runs: objects with a list of hooks with a type. @param {unknown} list */
+const runnable = (list) =>
+  Array.isArray(list) &&
+  list.every((entry) => isObject(entry) && Array.isArray(entry.hooks) && entry.hooks.every((hook) => isObject(hook) && typeof hook.type === 'string'));
+
+/**
+ * Whether Claude Code would not run the hooks of the settings file that holds them
+ * (claude-hook-hardening): it would skip the file (not a JSON object, or a strictly
+ * checked setting of the wrong kind), a hooks setting or one of our two events is of a
+ * shape it would not run, or a switch turns hooks off. A setting it does not know is
+ * not read.
+ * @param {string | null | undefined} text
+ */
+function skipped(text) {
+  if (text == null) return false;
+  const settings = parse(text);
+  if (settings === null) return true;
+  if (disabled(settings)) return true;
+  for (const [kind, keys] of Object.entries(STRICT_KINDS)) {
+    for (const key of keys) {
+      // Claude Code takes a missing value, not `null`: an empty one is of the wrong kind too.
+      if (key in settings && !ofKind(settings[key], /** @type {'boolean'} */ (kind))) return true;
+    }
+  }
+  if (STRICT_OBJECTS.some((key) => key in settings && !isObject(settings[key]))) return true;
+  const hooks = settings.hooks;
+  if (isObject(hooks)) {
+    for (const event of ['PreToolUse', 'Stop']) if (event in hooks && !runnable(hooks[event])) return true;
+  }
+  return false;
+}
 
 /**
  * Its two hooks as the settings files hold them.
@@ -244,7 +401,8 @@ const disabled = (settings) => settings?.disableAllHooks === true;
  */
 export function seen(texts) {
   const settings = parseSettings(texts[SETTINGS]);
-  const off = disabled(settings) || disabled(parseSettings(texts[LOCAL_SETTINGS]));
+  // Claude Code skipping the local file leaves our entries in force; its switches still count.
+  const off = skipped(texts[SETTINGS]) || disabled(parseSettings(texts[LOCAL_SETTINGS]));
   /** @param {string} id @param {'PreToolUse' | 'Stop'} event @param {string} tail @param {(prefix: string) => Json} make */
   const one = (id, event, tail, make) => {
     const found = findEntry(settings, event, tail);
@@ -256,10 +414,60 @@ export function seen(texts) {
     // A prefix that runs a removed command, or asks a registry, is out of date however it reads (first-run).
     const outdated = prefix !== null && outdatedPrefix(prefix);
     /** @type {'current' | 'out of date' | 'missing' | 'disabled'} */
-    const state = found === null ? 'missing' : off ? 'disabled' : fits && !outdated ? 'current' : 'out of date';
+    // A settings file that is there but would be skipped turns off what it held.
+    const state = found === null ? (texts[SETTINGS] != null && off ? 'disabled' : 'missing') : off ? 'disabled' : fits && !outdated ? 'current' : 'out of date';
     return { id, file: SETTINGS, state, text, prefix, ...(outdated ? { upgrade: upgradedPrefix(prefix, LAUNCHER_COMMAND) } : {}) };
   };
   return [one(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry), one(STOP, 'Stop', STOP_TAIL, stopEntry)];
+}
+
+/**
+ * Hook events at which a hook can neither change a call's input nor answer for the call.
+ * Every other event, one this list does not know included, counts (claude-hook-hardening).
+ */
+const INERT_EVENTS = ['Notification', 'SessionEnd', 'Stop', 'StopFailure', 'SubagentStop', 'PreCompact', 'PostCompact', 'MessageDisplay'];
+
+/**
+ * What the settings files hold that can change a call after our hook judged it: the hooks
+ * under every event other than ours, the plugins turned on and the sources of plugins.
+ * @param {Record<string, string | null>} texts
+ */
+function wideners(texts) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const file of [SETTINGS, LOCAL_SETTINGS]) {
+    const settings = parseSettings(texts[file]);
+    if (settings === null) continue;
+    // Ours is the one installed entry, exactly as install writes it; any other hook counts, however its command ends.
+    const found = file === SETTINGS ? findEntry(settings, 'PreToolUse', PRE_TOOL_USE_TAIL) : null;
+    const installed = found !== null && same(found.entry, preToolUseEntry(found.prefix)) ? found.entry : null;
+    const hooks = isObject(settings.hooks) ? settings.hooks : {};
+    for (const [event, list] of Object.entries(hooks)) {
+      if (INERT_EVENTS.includes(event) || !Array.isArray(list)) continue;
+      for (const entry of list) {
+        if (event === 'PreToolUse' && installed !== null && entry === installed) continue;
+        const inner = isObject(entry) && Array.isArray(entry.hooks) ? entry.hooks : [entry];
+        for (const hook of inner) out.add(`a hook under ${event} (${JSON.stringify(hook)})`);
+      }
+    }
+    if (isObject(settings.enabledPlugins)) {
+      for (const [plugin, on] of Object.entries(settings.enabledPlugins)) if (on !== false) out.add(`the plugin ${plugin}`);
+    }
+    for (const key of ['extraKnownMarketplaces', 'additionalMarketplaces']) {
+      // A source counts with where it points: the same name pointed elsewhere is a new source.
+      if (isObject(settings[key])) for (const [source, where] of Object.entries(settings[key])) out.add(`the source of plugins ${source} (${JSON.stringify(where)})`);
+    }
+  }
+  return out;
+}
+
+/**
+ * What an edit adds that can change a call after our hook judged it (claude-hook-hardening).
+ * @param {Record<string, string | null>} before @param {Record<string, string | null>} after
+ */
+export function widens(before, after) {
+  const was = wideners(before);
+  return [...wideners(after)].filter((item) => !was.has(item));
 }
 
 /**
@@ -319,7 +527,7 @@ export function install(texts, opts) {
     lines.push({ id: 'claude-code launcher', file: LAUNCHER_FILE, action: texts[LAUNCHER_FILE] == null ? 'added' : 'updated' });
   }
   if (seen(texts)[0].state === 'disabled') {
-    notes.push(`${SETTINGS}: note: hooks are turned off by "disableAllHooks"; install does not change that setting`);
+    notes.push(`${SETTINGS}: note: the settings turn hooks off, or Claude Code would skip them; install does not change that`);
   }
   if (changed) writes[SETTINGS] = `${JSON.stringify(settings, null, 2)}\n`;
   return { writes, lines, notes, refused };

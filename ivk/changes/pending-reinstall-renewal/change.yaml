@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T16:34:34.575Z, digest: 63731dbbd106c4b4da62d5d3ec45f0ef22adf55c53268917452f41935b4e88e6, base: 583e6fccbe48d6be86989caa22208c5c782cc0060404260446602b141d50beff, bound: { 'guard-hardening: Outcome "The hook covers every shell tool it has rules for"': 33d4da0ae825470190b2d64ce9ac1db7bff059d2019e769a3293bda46b4c82fd }, bound_ids: { 'guard-hardening: Outcome "The hook covers every shell tool it has rules for"': O4 } } ]

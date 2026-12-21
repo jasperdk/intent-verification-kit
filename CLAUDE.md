@@ -108,7 +108,7 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` (written by
 `ivk hooks install`) runs `ivk hook claude-code pre-tool-use` (the
 adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before every
-shell command (`Bash`, `PowerShell`) and file edit. The hook is an early warning; the
+shell command (`Bash`, `PowerShell`, `Monitor`) and file edit. The hook is an early warning; the
 guard in CI is the check that binds. The hook fails closed: input it cannot read, or a
 failure while it decides, refuses the call with a message that says the hook failed,
 not a rule; say so and stop, do not work around it. The one exception: when the hook
@@ -304,7 +304,7 @@ not done.
   on, and never set that status yourself; verdicts come from the review.
 - **Writing a review verdict** (whoever reviews a pull request here, Orchestrator's
   reviewer included). Post it as a review on the pull request at the commit you
-  reviewed. The first line starts with the verdict, with nothing before it:
+  reviewed. Start the first line with the verdict, with nothing before it:
   `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
   full stop do not matter). Name the reviewed commit, the one the review is posted at,
   by its full 40-character hash, and no other commit in full: give the base or an
@@ -315,5 +315,10 @@ not done.
   **Verdict: approved.** Reviewed commit 34e2e32dc7f622aca48be340668381e13693c126 against base 88faefb8.
   ```
 
-  A first line such as `Re-review at 1c67f66f (base 88faefb8). **Verdict: approved.**`
-  is not read as a verdict, and the `review` check stays red.
+  The check reads one verdict phrase at the start of the first line or straight after a
+  commit reference ("Review of", "Re-review of", "Re-review at" or "Reviewed commit", a
+  hash, optionally a remark in parentheses), so a review at the head whose first line is
+  `Re-review at 1c67f66f. **Verdict: approved.**` is an approval too. Any other words
+  before the phrase, two verdict phrases in the first line, or `Verdict: approved` beside
+  "changes requested" or "requesting changes" (as in "no changes requested"), are no
+  verdict, and a verdict on a later line is none: the `review` check stays red.

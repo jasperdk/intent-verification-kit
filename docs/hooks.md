@@ -7,7 +7,7 @@ ships the checks, and one command puts them in a project:
 
 | Hook | Where | What it does |
 |---|---|---|
-| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command (`Bash`, `PowerShell`) and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
+| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command (`Bash`, `PowerShell`, `Monitor`) and file edit (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
 | `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `ivk loop` says continue (only when `IVK_CHANGE` names a change) |
 | `codex pre-tool-use` | `.codex/hooks.json`, `PreToolUse` | Before each shell command (`Bash`) and patch (`apply_patch`) of a Codex agent, in a project that chooses Codex: refuses one that breaks a rule, and tells the agent why |
 | `codex stop` | `.codex/hooks.json`, `Stop` | As `claude-code stop`, for a Codex agent |
@@ -94,6 +94,22 @@ folder in the package's `adapters/` (the Claude Code one is `adapters/claude-cod
 outside the product's own code: nothing in `src/` names a harness, so the loop and
 every other command are the same whatever the harness, and a test holds `src/` to
 that.
+
+**Claude Code.** The hook judges an edit at the file Claude Code would write: it reads the
+path the way Claude Code does before any rule sees it, and refuses a path it cannot read as
+one. It checks every built-in tool that runs a shell command; a hook entry installed before
+a tool was added reads as `out of date` until `ivk hooks install` runs again. It reads the
+project settings the way Claude Code loads them: a settings file Claude Code would skip as
+invalid, a hook entry of a shape it would not run, or a setting that turns hooks off or keeps
+only managed hooks, makes the hooks `disabled` in `hooks status`, a refused edit and a guard
+finding. A setting Intent Verification Kit does not know leaves them as they are read. The
+hook also refuses an agent's edit or command that adds another hook that could change a call
+after ours (under any hook event but a few that cannot), turns on a plugin, or adds a source
+of plugins, in either project settings file; the owner adds those by hand. The shared rules
+make this check, so the Codex, opencode and Pi hooks refuse the same edits of those two files.
+
+**Letter case, for every harness.** On a file system that ignores letter case, as macOS and
+Windows do by default, a protected file named in another case is that file.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
@@ -333,6 +349,21 @@ from the README's install steps reaches only your own machine, not CI.
   the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
   managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own.
+  The hooks do not refuse an agent's edit of them where its harness lets it write them;
+  Claude Code asks the person before it writes its user settings.
+- **A second hook or plugin in a pull request is not a finding.** The Claude Code hook
+  refuses an agent adding one, but the guard does not report a pull request that adds
+  another hook or a plugin beside the installed ones: read such a change yourself.
+- **Other harnesses accept a second hook, plugin or extension.** Codex, opencode and Pi do
+  not refuse an agent adding a hook, plugin or extension of its own beside the installed
+  one, which can change a call after ours judged it.
+- **A hook that a skill or an agent definition declares for itself** is not in a settings file, and
+  the hooks do not read it.
+- **Windows path forms are covered only as far as tested.** A path is read as the file
+  system reads it, but no test runs on Windows, so none of its own path forms is shown:
+  drive letters (also as `/c/` in a POSIX shell), backslash separators, UNC and device paths
+  (`\\server\share`, `\\?\` and `\\.\`), short (8.3) names, trailing dots and spaces, and
+  alternate data streams (`file:stream`).
 - **The guard binds only as a required check.** It runs from the base branch, so a
   pull request cannot change its own judge, but a check that is not required can fail
   and still be merged. Making it required is the owner's setting on the hosting

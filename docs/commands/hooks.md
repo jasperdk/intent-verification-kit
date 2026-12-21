@@ -12,7 +12,7 @@ left as they are. A choice that names a harness the package has no adapter for i
 with exit `2`, and nothing is written. For Claude Code it writes:
 
 - In `.claude/settings.json`, a `PreToolUse` entry for
-  `Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
+  `Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
   for) that runs
   `<prefix> hook claude-code pre-tool-use` (timeout 10 seconds), and a `Stop` entry
   that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
@@ -101,7 +101,7 @@ installed, and the CI guard cannot run. The note links to
 [Install the CLI in a project](../hooks.md#install-the-cli-in-a-project); the exit code stays.
 
 ```text
-.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",...})
+.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit",...})
 .claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"node \"$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs\" hook claude-code stop"}]})
 .claude/ivk-hook.mjs: added claude-code launcher
 .github/workflows/ivk-guard.yml: added ci guard workflow (runs "npx --no-install ivk guard")
@@ -111,9 +111,11 @@ installed, and the CI guard cannot run. The note links to
 
 One line per hook, as `current`, `out of date` (it differs from what `install` writes
 for the same prefix, its launcher differs, or its prefix is one `install` replaces: the
-command's earlier name, or the earlier default `npx --no-install ivk`), `missing` or `disabled` (`"disableAllHooks": true` in
-`.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
-off; `hooks = false` or `codex_hooks = false` under `[features]` in a `.codex/config.toml`, the
+command's earlier name, or the earlier default `npx --no-install ivk`), `missing` or `disabled` (`disableAllHooks` or `allowManagedHooksOnly` with any value but
+`false` in `.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code
+hooks off, and so does a `.claude/settings.json` that Claude Code would skip: one that is not a
+JSON object, a setting Claude Code checks strictly with a value of the wrong kind, or a hooks
+entry of a shape it would not run; a setting Intent Verification Kit does not know changes nothing; `hooks = false` or `codex_hooks = false` under `[features]` in a `.codex/config.toml`, the
 project's or one in any subfolder, in any form of key, table or string Codex reads, turns both
 Codex hooks off, and so does a text the reader cannot read exactly as Codex does, also a valid one
 that leaves hooks on (a line under the list says so, and that a plain form can be read); a

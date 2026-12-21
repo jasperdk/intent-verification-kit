@@ -22,7 +22,7 @@ appear only in the code and the tests, which land in the same pull request as th
 | File | What changes |
 |---|---|
 | `adapters/claude-code/index.mjs` | The edit-path reader; the added shell tool; the settings reader; `widens()` |
-| `src/hooks/rules.ts` | Path comparison on a case-blind file system; the hook-file word matcher; `checkHookWrite()` asks the adapters' `widens()` |
+| `src/hooks/rules.ts` | Path comparison on a case-blind file system; `checkHookWrite()` asks the adapters' `widens()`. The shell-word functions are `main`'s |
 | `src/hooks/case.ts` (new) | `caseBlind(dir)`: whether the file system at `dir` tells letter case apart |
 | `src/hooks/harness.ts` | The optional adapter function `widens` in the adapter description |
 | `scripts/claude-hook.mjs` | The unbuilt path: the same shell tools, path reading and hook-file matching, stricter where it cannot be exact |
@@ -76,23 +76,16 @@ the hook refuses it as unreadable, as it does for `Bash`. `MATCHER` follows from
 matcher as `out of date` (it compares the entry with what install writes), and
 `weakened()` does not report the reinstall (same prefix, current afterwards).
 
-## Hook-file spellings (outcome 4)
+## Hook-file spellings in shell commands: split off
 
-The word matcher in `src/hooks/rules.ts` judges each word in a removing, moving or
-overwriting position:
-
-1. it normalizes the word as a path before comparing it with the hook files;
-2. a word the shell would expand into several paths counts when any path it could
-   expand to is a hook file;
-3. a word equal to the end of a hook file's path (its name, or its name with the
-   folders above it) counts, **unless** the hook can show that the command works in the
-   project folder. The hook shows that only for a command it reads whole, with no
-   part that could run in another folder. Anything else (a form it does not know, a
-   nested command, a working folder in the call's input other than the project folder) counts. The default is
-   "counts", so a form the matcher does not list fails toward refusal.
-
-A word the shell builds from a variable is judged as written, as today; that is the
-documented limit of a program the agent runs, not this change's.
+The owner split this change: the spelling of hook files in shell commands (the shell-word
+layer of the shared rules and the tokenizer) moves to its own change, with issue #605, and
+its outcome left this change's intent by the owner's override. Ten review rounds each found
+something in that layer, so it gets its own design there. In this change, shell commands are
+judged exactly as on `main`: `src/hooks/shell.ts` and the shell-word functions of
+`src/hooks/rules.ts` are `main`'s text, and the adapters call the shell rules as on `main`.
+What this change adds to shell commands only refuses more: the added shell tool is checked,
+and Claude Code's own plugin command at project or local scope is refused.
 
 ## Settings Claude Code would skip (outcome 5)
 
@@ -103,8 +96,9 @@ reads the hooks as off when:
   reports the change; status will say `disabled` for an existing file it cannot read);
 - either of the two settings that turn hooks off or keep only managed hooks is present
   with a value other than `false`, in either settings file;
-- the hooks setting, an event under it, or an entry under the two events we install
-  is not of the shape Claude Code runs;
+- the hooks setting, or an entry under the two events we install, is not of the shape
+  Claude Code runs. A malformed entry under any other event is not read: Claude Code drops
+  that entry alone and keeps the file;
 - a setting in a short table of the adapter holds a value of the wrong kind, where that
   wrong kind makes Claude Code skip the whole file. The table is taken from Claude
   Code's settings schema; a setting whose wrong kind drops only that value is not in
@@ -129,7 +123,8 @@ touches, after `weakened()`, and refuses with those lines. The guard does not ca
 The Claude Code adapter's `widens()` compares, across `.claude/settings.json` and
 `.claude/settings.local.json`:
 
-- the hook commands under **every** hook event, other than ours. It fails toward
+- the hook commands under **every** hook event, other than the one installed entry
+  (exactly as install writes it; any other entry counts, however its command reads). It fails toward
   "counts": an added hook under any event is an addition, except under the events in
   a short table of those Claude Code gives no way to change a call's input or answer
   for it. An event the table does not know counts.
@@ -155,8 +150,10 @@ copies, each with a parity test that ties it to the built code:
 - its path reading applies the same steps as the adapter's path reader, then compares
   ignoring case whatever the file system (outcome 7 allows that; outcome 2's promise
   is the shared rules');
-- its shell check refuses a command that names a hook file, or the end of a hook
-  file's path, in any spelling, ignoring case. It is cruder than the built rules and
+- its paths and its shell check cover every harness's hook folders and files, the
+  workflows, the archive job and the pre-push hook; its shell check refuses a command
+  that names a hook file or folder, or the end of a hook file's path, in any spelling,
+  ignoring case, and a program that removes what it finds. It is cruder than the built rules and
   stricter; the parity test feeds it every command the built rules refuse for naming a
   hook file and asserts it refuses each, and feeds it the recovery commands and
   asserts they pass.
