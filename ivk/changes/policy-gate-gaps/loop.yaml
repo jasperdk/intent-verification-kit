@@ -1,0 +1,20 @@
+events:
+  - n: 1
+    at: 2026-12-21T19:57:23.619Z
+    type: round
+    run: 2
+    failing:
+      - npx vitest run tests/self.test.ts -t "this repository names its owners"
+    spec: 082caecb7d47aa0ec1eaec8f1fcb79d24e472fcdb6d8bb48e5aa2c1316ecaeaf
+  - n: 2
+    at: 2026-12-21T19:57:30.206Z
+    type: block
+    reason: "Every check passes but one: 'This repository names its owners' needs
+      the owner's edit of ivk/config.yaml (owners) and of the guard workflow
+      (ivk hooks install), which an agent never makes. After that edit is on
+      main: merge main, ivk verify policy-gate-gaps, ivk archive
+      policy-gate-gaps --queue."
+  - n: 3
+    at: 2026-12-21T19:57:31.721Z
+    type: stop
+    reason: blocked
