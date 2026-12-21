@@ -1,0 +1,224 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 46254a443278a192b0b64d34143b5283a73d2d20
+    clean: true
+    at: 2026-12-21T18:51:58.158Z
+    by: verify
+    intent: b1052dc82bc73a895e82b67a1ff229c2ab599b670924d9ce3ea09806622f90c7
+    spec: db5b94201a840fc0b82bfbe69c9aeec577e14aed89fde64c3f287fd5f7eb59ca
+    checks: 16
+    passed: 1
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          install writes no file of a machine harness"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1272
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          the guard does not report a machine harness's files removed\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1359
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the guard workflow stays protected"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1257
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          validate refuses a value that is not a list of chosen harnesses"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1125
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the hook refuses an agent switching it on"'
+        status: failed
+        exit_code: 1
+        duration_ms: 973
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the guard reports switching it on"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1150
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          status reports the machine's hook as current\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1230
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          status reports a machine without the hook"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1322
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          validate does not depend on the machine"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1492
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          another version hands the call to the project's ivk\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1190
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          project ivk not installed refuses all but npm ci"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1008
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          project that does not bring ivk is reported"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1255
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          project settings cannot undo the machine's hook\""
+        status: failed
+        exit_code: 1
+        duration_ms: 913
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          the machine's entry is protected\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1181
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          user settings are unchecked without the setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1330
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the documentation describes the setting"'
+        status: failed
+        exit_code: 1
+        duration_ms: 980
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: machine_hooks moves a harness's hooks out of the project
+        name: Install leaves the harness's files out
+        class: new
+        hash: ddda84bb482310a0237e978dcc6b9c8edc6b7b4291dadfea6c2df8ce93ee5903
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: machine_hooks moves a harness's hooks out of the project
+        name: Removing the files is no finding
+        class: new
+        hash: a8bd45b2850325eab598514beb1a3c6e6fe6c2089e3b9653d9686e3b1e818da6
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: machine_hooks moves a harness's hooks out of the project
+        name: The workflow stays the project's
+        class: new
+        hash: af0092218ec15a4c23cfb7449d5fa35163cb4126c0e8c906e72b53eac0fa9fdd
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: machine_hooks moves a harness's hooks out of the project
+        name: A value validate refuses
+        class: new
+        hash: 888e3c6bde6504869a78b77c6a24f073836a9b36647b6c06e0364fedf769ad8b
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Switching it on is the owner's
+        name: An agent's edit that adds a harness
+        class: new
+        hash: 31af3d29f21bf22b4b36b3720d07d097b715192c53b38dac3c03c326ba2b7373
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Switching it on is the owner's
+        name: A pull request that switches it on
+        class: new
+        hash: 408e12e9c355b64b202b72bd875255c2ce66cd4a7e1ec5d0fd7682837beb45f0
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Status reads the machine's settings
+        name: A machine with the hook
+        class: new
+        hash: 2f3e521b65e13ac7c53ce93464aea50a44d64f7c948edfa73f793539cf740b5d
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Status reads the machine's settings
+        name: A machine without it, or with it stale or off
+        class: new
+        hash: 60f3de94b117dda75b6eabe251e1ab2f23ac1d0e60bc9f3691975d9d8bf08387
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Status reads the machine's settings
+        name: Validate is the same on every machine
+        class: new
+        hash: c27487e6f1bb5dec26c022cc955fab48420c5c58bde9c9d37ddfc0b667b0e7d0
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The project's ivk version judges
+        name: Another version on the machine
+        class: new
+        hash: d37e6cfeb2afc80044669846159b6496502f59c027f88cfa0c18fc3855ae3369
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The project's ivk version judges
+        name: The project's ivk not installed
+        class: new
+        hash: 8bf6a6d73b7be41f3c0c43cbd9ac46bbd561fe1030976463cb25a3ca480855ec
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The project's ivk version judges
+        name: A project that does not bring ivk
+        class: new
+        hash: 1d90221f2245f87aa4738ed80e9b02de4fec252ef9fe7341a1e39343f6645718
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Project settings stay checked beside the machine's hook
+        name: Turning hooks off or adding a hook in the project
+        class: new
+        hash: b95adcc82740cd9f8cec137acc3e8ec5cfc5b5236a624a5476bba0dd99f0eeaa
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The machine's entry is protected
+        name: Edits of the machine's settings
+        class: new
+        hash: 44993ee3091550d1e01129f7972e3f5e4f15ff530938d21beaa94393ccdbbe7e
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The machine's entry is protected
+        name: Without the setting nothing changes
+        class: baseline
+        hash: 1228f5687b67641a2cd9fa5ca8433fc3373649c1fc29363f9b05ab4271942e6b
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The documentation names the setting and what it gives up
+        name: The pages
+        class: new
+        hash: 5d4a8e509af837583ca398f4a482d79da9f71471c3d7540a83f791903f14f597
+        red: true
