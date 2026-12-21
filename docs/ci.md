@@ -92,8 +92,25 @@ The duration of `verify`, measured on GitHub's runners:
 
 - Owner record, before: 7 min 8 s, 6 min 34 s of it the suite ([run 50240623787](https://github.com/jasperdk/intent-verification-kit/actions/runs/50240623787))
 - Draft, before: 8 min 6 s, the first of three rounds ([run 50251522267](https://github.com/jasperdk/intent-verification-kit/actions/runs/50251522267))
-- Owner record, after: pending, measured once the script is on `main`
-- Draft, after: pending, measured once the script is on `main`
+- Owner record, after: 7 min 35 s on pull request #732, 7 min 18 s of it the 159 test files the rule selects, with `verify --results` skipped ([run 50918014145](https://github.com/jasperdk/intent-verification-kit/actions/runs/50918014145))
+- Draft, after: 5 min 34 s on pull request #716, the first of its two completed rounds, with `verify --results` skipped ([run 50913261365](https://github.com/jasperdk/intent-verification-kit/actions/runs/50913261365))
+
+The skip saves less than the "before" figures suggest. The two owner records just before the
+script, #695 and #694, ran `verify` for 8 min 45 s and 7 min 39 s
+([run 50847560435](https://github.com/jasperdk/intent-verification-kit/actions/runs/50847560435),
+[run 50847518666](https://github.com/jasperdk/intent-verification-kit/actions/runs/50847518666)):
+a full suite of 308 test files in 7 min 43 s and 6 min 43 s, then `verify --results` in about
+50 s. The rule selects about half the files, but they include the slowest (the eval tests, the
+archive job's and the replay tests), so the suite takes nearly as long and the saving is mainly
+the skipped `verify --results`. It is smaller than the runners' spread: on `main` the merge of
+#732 ran `verify` for 8 min 22 s as an owner record
+([run 50919546827](https://github.com/jasperdk/intent-verification-kit/actions/runs/50919546827)),
+against 6 min 38 s for #613's before the script. The draft's second round took 6 min 20 s
+([run 50914721691](https://github.com/jasperdk/intent-verification-kit/actions/runs/50914721691)),
+its merge 6 min 56 s on `main`
+([run 50916021104](https://github.com/jasperdk/intent-verification-kit/actions/runs/50916021104)),
+and the draft #730 7 min 33 s
+([run 50905383712](https://github.com/jasperdk/intent-verification-kit/actions/runs/50905383712)).
 
 ## A pending hook reinstall
 
