@@ -7,7 +7,7 @@
 //   IVK_RECORD_CORPUS=1 npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "the recording is the base's"
 // at the commit it names, for a later change of the shell rules from its own base.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,6 +21,7 @@ import { BIN, REPO } from '../helpers/build.js';
 import { cli } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
 import { EVERYDAY } from './corpus/everyday.js';
+import { EXCEPTIONS } from './corpus/exceptions.js';
 import { commands, digest, RECORDING, TEST_COMMANDS, templates } from './corpus/generate.js';
 import { buildCommit, extractTestCommands } from './corpus/record.js';
 
@@ -367,11 +368,19 @@ describe('the shell rules', () => {
     const list = templates();
     expect(recording.corpus, 'the recording is of this corpus').toBe(digest(list));
     const present = judge(join(REPO, 'adapters'), list);
+    // A command a later approved change allows on purpose is left out; each such change exists.
+    for (const e of EXCEPTIONS) {
+      expect(
+        [join(REPO, 'ivk/changes', e.change), ...readdirSync(join(REPO, 'ivk/changes/archive')).filter((d) => d.endsWith(`-${e.change}`) || d === e.change).map((d) => join(REPO, 'ivk/changes/archive', d))].some((p) => existsSync(p)),
+        `the change ${e.change} that allows: ${e.why}`,
+      ).toBe(true);
+    }
+    const excepted = (i: number) => EXCEPTIONS.some((e) => e.matches(list[i]));
     const misses: string[] = [];
     for (const [key, b64] of Object.entries(recording.refused)) {
       const base = bits(b64);
       const now = bits(present.refused[key]);
-      for (let i = 0; i < list.length; i++) if (isSet(base, i) && !isSet(now, i)) misses.push(`${key} #${i}`);
+      for (let i = 0; i < list.length; i++) if (isSet(base, i) && !isSet(now, i) && !excepted(i)) misses.push(`${key} #${i}`);
     }
     const baseRefused = Object.values(recording.counts).reduce((a, b) => a + b, 0);
     const nowRefused = Object.values(present.counts).reduce((a, b) => a + b, 0);
