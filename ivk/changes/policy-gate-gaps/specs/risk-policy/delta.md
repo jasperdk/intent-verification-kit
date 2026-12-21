@@ -20,7 +20,7 @@ Serves: The record says a policy opened it, A policy is never a person
 
 ### Criterion: Only the default branch's policy opens a gate
 Serves: The setting counts from the default branch
-Gates SHALL read the intent and acceptance rules and `default_risk` from the default branch's `config.yaml`, and the guard SHALL report a policy record the base branch's policy does not give. The documentation's limits SHALL say that the gate reads the default branch as the checkout's git has it, and that the guard is the check that binds.
+Gates SHALL read the intent and acceptance rules and `default_risk` from the default branch's `config.yaml`, also for a change that declares no `risk`, and the guard SHALL report a policy record the base branch's policy does not give. The documentation's limits SHALL say that the gate reads the default branch as the checkout's git has it, and that the guard is the check that binds.
 
 #### Scenario: A pull request hands its own step over
 - GIVEN a branch that sets `risk.standard.intent: policy` while the default branch has `person`
@@ -34,6 +34,12 @@ Gates SHALL read the intent and acceptance rules and `default_risk` from the def
 - THEN the gate follows the default branch's `default_risk`: it stays open by policy on the first branch, and stays closed on the second
 - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: default_risk counts from the default branch"`
 
+#### Scenario: A change that declares no risk
+- GIVEN a default branch whose policy is looser at `high` than at `standard`, and a change whose `change.yaml` declares no `risk`
+- WHEN a branch raises `default_risk` to `high` in its own `config.yaml` and writes a policy record, and a branch with a zone path and a person's approval of that change does the same
+- THEN the intent gate stays closed, the acceptance is still asked, the guard reports the record with the owner's label too, and the zone path is reported as uncovered
+- CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"`
+
 #### Scenario: The limit is documented
 - GIVEN `README.md` and `docs/workflow.md`
 - WHEN their limits are read
@@ -42,7 +48,7 @@ Gates SHALL read the intent and acceptance rules and `default_risk` from the def
 
 ### Criterion: A new setting moves open changes
 Serves: Open changes follow a new setting
-After the default branch's rule moves, a policy-opened gate SHALL close under a stronger rule and a gate waiting for a person SHALL open under a weaker one; a person's approval SHALL stay valid. While a change the policy opened is open, the guard SHALL find nothing in a pull request that makes the setting stronger, `default_risk` included, and SHALL turn a weaker one into a notice only with the owner's label.
+After the default branch's rule moves, a policy-opened gate SHALL close under a stronger rule and a gate waiting for a person SHALL open under a weaker one; a person's approval SHALL stay valid. While a change the policy opened is open, the guard SHALL find nothing in a pull request that makes the setting stronger, `default_risk` included, and SHALL turn a weaker one into a notice only with the owner's label. A `default_risk` raise to a class whose rules are looser for a step SHALL count as weaker.
 
 #### Scenario: Stronger, then weaker
 - GIVEN an open change whose gate the policy opened and one a person approved
@@ -55,3 +61,9 @@ After the default branch's rule moves, a policy-opened gate SHALL close under a 
 - WHEN the guard judges a pull request that raises `default_risk` to `high`, one that sets `risk.standard.intent: person`, and one that lowers `default_risk` below the base's
 - THEN the two stronger ones have no finding without the label, the change's gate closes once the raise is the base, and the weaker one fails without the label and passes with it
 - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a stronger setting is no finding"`
+
+#### Scenario: A raise to a looser class
+- GIVEN a base branch whose policy is looser at `high` than at `standard`
+- WHEN the guard judges a pull request that raises `default_risk` to `high`
+- THEN it reports a weaker default without the label, and passes with it
+- CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise to a looser class is a weaker default"`
