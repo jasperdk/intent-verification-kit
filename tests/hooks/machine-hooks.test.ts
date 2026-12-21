@@ -276,7 +276,7 @@ describe("the project's ivk judges", () => {
     expect(ask(root, at, 'Write', { file_path: pkg, content: '{}' }).exitCode).toBe(2);
     expect(ask(root, at, 'Edit', { file_path: join(root, 'node_modules/ivk/bin/ivk.js'), old_string: 'a', new_string: 'b' }).exitCode).toBe(2);
     expect(ask(root, at, 'Bash', { command: 'echo {} > node_modules/ivk/package.json' }).exitCode).toBe(2);
-    for (const command of ['echo x > node_modules//ivk/x.js', 'echo x > node_modules/./ivk/x.js', 'echo x > node_modules/a/../ivk/x.js', 'cp -R /tmp/pkg/ivk node_modules/', 'mv /tmp/pkg/ivk node_modules']) {
+    for (const command of ['echo x > node_modules//ivk/x.js', 'echo x > node_modules/./ivk/x.js', 'echo x > node_modules/a/../ivk/x.js', 'cp -R /tmp/pkg/ivk node_modules/', 'mv /tmp/pkg/ivk node_modules', 'cp -t node_modules -R /tmp/pkg/ivk', 'cp --target-directory=node_modules -R /tmp/pkg/ivk', 'cp -tnode_modules -R /tmp/pkg/ivk']) {
       expect(ask(root, at, 'Bash', { command }).exitCode, command).toBe(2);
     }
     const other = ask(root, at, 'Write', { file_path: join(root, 'node_modules/other/index.js'), content: 'x' });
@@ -355,12 +355,37 @@ describe("the project's settings and the machine's entry", () => {
   });
 
   test('machine-hooks: the installed entry protects itself', () => {
-    const root = fresh('version: 1\n');
+    // A project that brings ivk among its packages and lists no harness under machine_hooks.
+    const root = fresh('version: 1\n', { 'package.json': BRINGS_IVK });
+    mkdirSync(join(root, 'node_modules'), { recursive: true });
+    symlinkSync(REPO, join(root, 'node_modules', 'ivk'));
     const at = home(installed());
     const r = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
     expect(r.exitCode).toBe(2);
+    expect(r.stderr).not.toContain('machine_hooks');
     expect(ask(root, at, 'Bash', { command: `echo {} > ${join(at, SETTINGS)}` }).exitCode).toBe(2);
-    expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' }).exitCode).toBe(2);
+    const pkg = ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' });
+    expect(pkg.exitCode).toBe(2);
+    expect(pkg.stderr).not.toContain('machine_hooks');
+    expect(ask(root, at, 'Bash', { command: 'rm -rf node_modules' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Write', { file_path: join(root, SETTINGS), content: JSON.stringify({ disableAllHooks: true }) }).exitCode).toBe(2);
+  });
+
+  test('machine-hooks: an unrelated project keeps its packages and settings', () => {
+    const at = home(installed());
+    // An ivk project that lists no harness and does not bring ivk, and a folder with no ivk at all.
+    for (const root of [fresh('version: 1\n', { 'package.json': JSON.stringify({ name: 'p' }) }), folder('ivk-plain-')]) {
+      mkdirSync(join(root, 'node_modules', 'ivk'), { recursive: true });
+      for (const command of ['rm -rf node_modules', 'mv node_modules /tmp/old-modules', 'cp -R /tmp/pkg/ivk node_modules/']) {
+        const r = ask(root, at, 'Bash', { command });
+        expect(r.exitCode, `${command}: ${r.stderr}`).toBe(0);
+      }
+      const pkg = ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' });
+      expect(pkg.exitCode, pkg.stderr).toBe(0);
+      const off = ask(root, at, 'Write', { file_path: join(root, SETTINGS), content: JSON.stringify({ disableAllHooks: true }) });
+      expect(off.exitCode, off.stderr).toBe(0);
+      expect(ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' }).exitCode).toBe(2);
+    }
   });
 
   test('machine-hooks: user settings are unchecked without the setting', () => {
