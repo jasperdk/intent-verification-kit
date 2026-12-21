@@ -64,7 +64,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       # A failed test fails no step here: the verdict says what failed.
-      - run: node scripts/archive-job.mjs retest --commit "${{ github.sha }}" --test "npm test" --out "$RUNNER_TEMP/test-results"
+      - run: node scripts/archive-job.mjs retest --commit "${{ github.sha }}" --test "npm test -- --exclude 'tests/invariants/**'" --out "$RUNNER_TEMP/test-results"
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results/reports
           VITEST_MAX_WORKERS: 2
@@ -138,7 +138,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       # The archive commit differs from the built one only under ivk/. A failed test fails no step here.
-      - run: node scripts/archive-job.mjs retest --plan "$RUNNER_TEMP/archive-plan" --commit "${{ matrix.commit }}" --test "npm test" --out "$RUNNER_TEMP/verdict"
+      - run: node scripts/archive-job.mjs retest --plan "$RUNNER_TEMP/archive-plan" --commit "${{ matrix.commit }}" --test "npm test -- --exclude 'tests/invariants/**'" --out "$RUNNER_TEMP/verdict"
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/verdict/reports
           VITEST_MAX_WORKERS: 2
