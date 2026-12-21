@@ -136,19 +136,33 @@ approved at its head commit. The commit status `review` checks that. It is set b
 repository only: `ivk hooks install` does not write them.
 
 **What counts as a verdict.** A review verdict is a review or a comment on the pull request
-whose first line starts with `Verdict: approved` or `Verdict: changes requested`. Case does
-not matter, and bold and code marks are ignored. Nothing else is a verdict. It counts only
-from an account that GitHub says has write, maintain or admin permission. A review names the
-commit GitHub records for it. If the first full commit hash in its text is another commit, it
-names no commit. A comment names the first full commit hash in its text. For example, a review posted at
-`34e2e32dc7f622aca48be340668381e13693c126` that begins
+whose first non-empty line holds exactly one verdict phrase, `Verdict: approved` or
+`Verdict: changes requested`, at the start of the line or straight after a commit reference.
+A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed commit",
+optionally the word "commit", a commit hash, optionally one remark in parentheses, then
+optionally a full stop, colon or comma. Case does not matter, and bold, italic and code marks
+are ignored. A verdict phrase with any other words before it is none: a quote, a negation or
+a note that a verdict is still awaited never counts. A first line with two verdict phrases,
+the same or different, is no verdict, and so is one that holds `Verdict: approved` and also
+says "changes requested". A line says "changes requested" when it holds "change requested",
+"changes requested" or "requesting changes", in any case and spacing, or when its verdict
+phrase is followed by a question mark. A first line that starts with `Verdict: changes
+requested` is always a request for changes. A verdict phrase only on a later line is none, and
+nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
+or admin permission. A review names the commit GitHub records for it. If the first full commit
+hash in its text is another commit, it names no commit. A comment names the first full commit
+hash in its text. A short hash names no commit and contradicts none. Start the first line with
+the verdict, as in this review posted at `34e2e32dc7f622aca48be340668381e13693c126`, an
+approval of that commit:
 
 ```text
 **Verdict: approved.** Reviewed commit 34e2e32dc7f622aca48be340668381e13693c126 against base 88faefb8.
 ```
 
-is an approval of that commit, while one that begins
-`Re-review at 1c67f66f (base 88faefb8). **Verdict: approved.**` is no verdict at all.
+A review at the head that begins `Re-review at 1c67f66f. **Verdict: approved.**` is an approval
+too, while `Verdict: approved, no changes requested` is no verdict. Reading a verdict after a
+commit reference can turn a missed approval into a pass, never a request for changes. A
+request for changes in other words ("please fix the tests first") is not recognised.
 
 **When it passes.** `review` passes when the latest verdict says approved and names the head
 commit. It fails in these cases, and its description names the head and the latest verdict:

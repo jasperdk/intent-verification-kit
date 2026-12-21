@@ -1,6 +1,6 @@
 // The change review-check (#542): which review verdict decides the required status "review".
 import { expect, test } from 'vitest';
-import { decide } from '../../scripts/review-check.mjs';
+import { decide, verdictOf } from '../../scripts/review-check.mjs';
 
 const HEAD = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
@@ -106,4 +106,183 @@ test('dismissed and pending reviews are no verdicts', () => {
   const pending = { ...review('Verdict: approved'), state: 'PENDING' };
   expect(run([dismissed]).state).toBe('failure');
   expect(run([pending]).state).toBe('failure');
+});
+
+// The change review-verdict-line (#596): a verdict phrase anywhere in the first line.
+const BASE = 'c'.repeat(40);
+
+test('a review with the verdict after the commit passes', () => {
+  const result = run([review('Review of 1c67f66f (base 88faefb8, merge of main 3c1d9a02). **Verdict: approved.** Ready to merge.')]);
+  expect(result.state).toBe('success');
+});
+
+test('a re-review with the verdict after the commit passes, bold or not', () => {
+  expect(run([review('Re-review at 1c67f66f. **Verdict: approved.**')]).state).toBe('success');
+  expect(run([review('Re-review at 1c67f66f. Verdict: approved.')]).state).toBe('success');
+});
+
+test('a first line with two verdict phrases is no verdict', () => {
+  for (const line of ['Round 1: Verdict: changes requested. Round 2: **Verdict: approved.**', 'Verdict: approved. **Verdict: approved.**']) {
+    const result = run([review(line)]);
+    expect(result.state, line).toBe('failure');
+    expect(result.description, line).toBe(`no review verdict yet for ${HEAD.slice(0, 8)}`);
+  }
+});
+
+test('a verdict phrase after words that are no commit reference is none', () => {
+  const lines = [
+    // a negation
+    'Not yet Verdict: approved.',
+    'I would not give Verdict: approved here.',
+    // a quote
+    'Quoting: "Verdict: approved" is what CLAUDE.md asks for.',
+    // a code span (its marks are taken out)
+    'Write `Verdict: approved` only after the fix.',
+    // a blockquote of an approval
+    `> **Verdict: approved.** Reviewed commit ${HEAD}`,
+    // a commit reference followed by more words
+    'Review of 1c67f66f: not yet Verdict: approved.',
+    'Re-review at 1c67f66f (base 88faefb8), waiting for Verdict: approved.',
+  ];
+  for (const line of lines) {
+    expect(verdictOf(line), line).toBeNull();
+    const result = run([review(line)]);
+    expect(result.state, line).toBe('failure');
+    expect(result.description, line).toBe(`no review verdict yet for ${HEAD.slice(0, 8)}`);
+  }
+});
+
+test('a note that a verdict is awaited never passes', () => {
+  const waiting = comment(`Pushed ${HEAD}; waiting for Verdict: approved.`);
+  expect(run([waiting]).state).toBe('failure');
+  // After a request for changes at an older commit: the builder's note on the fix.
+  expect(run([review('**Verdict: changes requested.**', OLD), comment(`Fixed at ${HEAD}, needs a new Verdict: approved.`)]).state).toBe('failure');
+  // After a request for changes at the head.
+  expect(run([review('**Verdict: changes requested.**'), comment(`Still not Verdict: approved at ${HEAD}.`)]).state).toBe('failure');
+});
+
+test('every form of changes requested the check names fails', () => {
+  const forms = [
+    'Verdict: approved? no',
+    'Verdict: approved? No. Blocking issues below.',
+    'Verdict: approved, but requesting changes below',
+    'Verdict: approved — change requested: fix tests',
+    'Verdict: approved. Changes  requested in the tests.',
+    'Re-review at 1c67f66f. **Verdict: approved?** Not yet.',
+  ];
+  for (const line of forms) {
+    expect(verdictOf(line), line).toBeNull();
+    expect(run([review(line)]).state, line).toBe('failure');
+    expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
+    expect(run([review('**Verdict: approved.**'), comment(line)]).state, line).toBe('failure');
+  }
+  // A request for changes in its own words, after the approval.
+  expect(run([review('**Verdict: approved.**'), comment('Requesting changes: the job name.')]).state).toBe('failure');
+  expect(run([review('**Verdict: approved.**'), review('Requesting   changes before merge.')]).state).toBe('failure');
+});
+
+test('a verdict only on a later line is none', () => {
+  const result = run([review('Review of 1c67f66f (base 88faefb8).\n**Verdict: approved.**')]);
+  expect(result.state).toBe('failure');
+  expect(result.description).toBe(`no review verdict yet for ${HEAD.slice(0, 8)}`);
+});
+
+test('a comment that names the head in full before the verdict passes', () => {
+  expect(run([comment(`Review of ${HEAD} (base 88faefb8). **Verdict: approved.**`)]).state).toBe('success');
+});
+
+test('a short hash before the verdict names no commit', () => {
+  const line = `Re-review at ${HEAD.slice(0, 8)}. **Verdict: approved.**`;
+  expect(run([comment(`${line}\n\nReviewed commit ${HEAD}.`)]).state).toBe('success');
+  const bare = run([comment(line)]);
+  expect(bare.state).toBe('failure');
+  expect(bare.description).toBe(`no approval at ${HEAD.slice(0, 8)}: latest verdict is approved at no commit`);
+});
+
+test('a full hash of the base before the head names the base', () => {
+  const line = `Review of ${BASE} (head ${HEAD}). **Verdict: approved.**`;
+  const byComment = run([comment(line)]);
+  expect(byComment.state).toBe('failure');
+  expect(byComment.description).toContain(`latest verdict is approved at ${BASE.slice(0, 8)}`);
+  const byReview = run([review(line)]);
+  expect(byReview.state).toBe('failure');
+  expect(byReview.description).toContain('latest verdict is approved at no commit');
+});
+
+test('a short hash of another commit contradicts nothing', () => {
+  expect(run([review('Re-review at 0badc0de. **Verdict: approved.**')]).state).toBe('success');
+});
+
+test('a changes requested after the commit fails', () => {
+  const result = run([review('**Verdict: approved.**'), review('Re-review at 1c67f66f. **Verdict: changes requested.**')]);
+  expect(result.state).toBe('failure');
+  expect(result.description).toContain('latest verdict is changes requested');
+});
+
+test('an approval phrase beside changes requested is no approval', () => {
+  const result = run([review('**Verdict: approved.** The changes requested in round 1 are fixed.')]);
+  expect(result.state).toBe('failure');
+  expect(result.description).toBe(`no review verdict yet for ${HEAD.slice(0, 8)}`);
+});
+
+test('no form of changes requested passes', () => {
+  const forms = [
+    '**Verdict: changes requested.**',
+    'Re-review at 1c67f66f. **Verdict: changes requested.**',
+    'Re-review at 1c67f66f. Verdict: changes requested.',
+    'Review of 1c67f66f (base 88faefb8): **changes requested** (one finding).',
+    // A line the check read as a request for changes before stays one.
+    'Verdict: changes requested. Round 2: Verdict: approved.',
+    'Verdict: changes requested; the changes requested in round 1 remain.',
+  ];
+  for (const line of forms) {
+    expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
+    // Also as a comment that names another commit in full, as the latest verdict.
+    if (/^verdict:/i.test(line)) expect(run([review('**Verdict: approved.**'), comment(`${line} ${OLD}`)]).state, line).toBe('failure');
+  }
+});
+
+test('the new form changes no other rule', () => {
+  const line = 'Re-review at 1c67f66f. **Verdict: approved.**';
+  expect(run([review(line, HEAD, 'reader')], { writers: [OWNER] }).state).toBe('failure');
+  expect(run([review(line, HEAD, 'unknown')], { writers: [] }).state).toBe('failure');
+});
+
+// First lines reviewers wrote on this repository's pull requests (quoted as written, from
+// the reviews of the pull request named), and how the check reads each.
+const written: [number, string, 'approved' | 'changes requested' | null][] = [
+  [645, '**Verdict: approved.** Reviewed commit 52db5e85eb5b59d9fcfabb24276604613bc4024c against base 000cd053.', 'approved'],
+  [644, '**Verdict: changes requested.** Reviewed commit f7ff92a04b36ed0b4a853cbc22db47d16d559759 against base 000cd053.', 'changes requested'],
+  [602, '**Verdict: approved.** Reviewed commit 4e62a1bcdd97058d15f99caac7b95fd2634e63fc against base a0075561 (delta since 172fcbea, my changes-requested round).', 'approved'],
+  [594, 'Review of 8bf1b1a3633ce0454e98292514e61b1cd835a69a (base befaaa79). **Verdict: approved.** No required changes.', 'approved'],
+  [594, 'Re-review at f372ff86e64fbec0fafcfb7f843403735df14b75. **Verdict: approved.** No required changes.', 'approved'],
+  [577, 'Re-review at 1c67f66f8e8ba5716cae0115874c0a19be68210f (base 88faefb8). **Verdict: approved.** No findings.', 'approved'],
+  [577, 'Review of 2dc2b8a55b3601fea2df1deca0a9ea9496d77e4a (base 88faefb8). **Verdict: changes requested** (one finding, inline).', 'changes requested'],
+  [595, 'Review of 5e0b55c5 (diff from base befaaa79). **Verdict: approved.** I found no defect that needs a change.', 'approved'],
+  [566, 'Re-review of be553bc4 (diff from d21942e0 plus the full PR delta). **Verdict: approved.**', 'approved'],
+  [527, 'Review of a9fce550e8340622f7e6460bb158290ae60ffcbe. **Verdict: approved, no changes needed.**', 'approved'],
+  [495, "Review of commit b7ec6db402d8994c04df0ab290ef7d868b843880 (item-states keeps decision ids in a side file per scope). **Verdict: approved** (ready from the review side; the owner's `ivk approve item-states` is still pending).", 'approved'],
+  [580, 'Verdict: changes requested', 'changes requested'],
+  // Words after the hash that are no remark in parentheses: a missed approval, the safe side.
+  [595, 'Re-review of 5e0b55c5: this run queues the same head commit as review 6381590001. **Verdict: approved.** I found no defect that needs a change.', null],
+  [523, 'Verdict: approved, no changes requested. Reviewed commit `d39f204f` against base `4420140d`.', null],
+  [476, 'Reviewed commit 79ee5898148a21b4b136426ba2d97dce1bcc6dba. Verdict: **approved**, no changes requested.', null],
+  [612, 'Review of 875124b6 (base 0e0e0bd4): **approved**.', null],
+  [579, 'Review of 15e72ad3 (base 88faefb8): **changes requested**.', null],
+  [446, '**Changes requested** at b5f66496925cf004d5de5d9fa730ac56e3b4c4d6: two findings, inline.', null],
+  [553, 'Review of 62ba38553a9200b71ee0d2c012e39e153fa6e20b (base cdc86085). **Requesting changes** (one finding).', null],
+];
+
+test('the first lines reviewers wrote here are read as the rule says', () => {
+  for (const [pr, line, expected] of written) expect(verdictOf(`${line}\n\nMore text.`), `#${pr}: ${line}`).toBe(expected);
+  // An approval among them passes at the commit it names, alone.
+  for (const [pr, line, expected] of written) {
+    const sha = line.match(/\b[0-9a-f]{40}\b/)?.[0] ?? HEAD;
+    const result = decide({
+      pr: { number: pr, head: { sha, ref: 'feature/x' }, labels: [] },
+      items: [{ kind: 'review', login: OWNER, at: at(), body: line, commit_id: sha, state: 'COMMENTED' }],
+      writers: new Set([OWNER]),
+    });
+    expect(result.state, `#${pr}: ${line}`).toBe(expected === 'approved' ? 'success' : 'failure');
+  }
 });
