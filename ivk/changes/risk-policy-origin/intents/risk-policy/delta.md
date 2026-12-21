@@ -2,34 +2,40 @@
 
 ## ADDED Outcomes
 
-### Outcome: The policy can count only for an owner's request
-`risk.<class>.intent` may also be `request`: the policy then opens the `intent` gate only of a change that names an owner's request, and every other change of the class waits for `ivk approve`. A change names its request as `request:` in its `change.yaml`: an issue of the project's own repository. The owner asked that the policy cover "the work I asked for, inside these limits", not anything an agent decides to start. *My call:* a third value of the intent rule, not a new key, so it is read, checked and weakened like the other two; `validate` reports a `request:` that is no issue number, and `request` in a project whose `owners` names nobody, as errors.
+### Outcome: The policy can require an owner's request
+`risk.<class>.request: required` limits every opener of the `intent` gate other than a person to a change that names an owner's request: `request:` in its `change.yaml`, an issue number of the project's repository. Without one that counts, the change waits for `ivk approve`. The owner asked that the policy cover "the work I asked for, inside these limits". *My call:* a key of its own, not a value of the intent rule, so it combines with any opener; `validate` reports another value, a `request:` that is no number, and the key where `owners` names nobody, as errors.
 
-### Outcome: A request is an owner's issue that names the change
-A request counts when a login in `owners` on the base branch opened the issue, its title starts with the change's id and a colon, nobody outside `owners` changed its title or text, and it is not closed as not planned. *My call:* the request names the change rather than carrying a label: the owner picks the work and its name in one act, while a label says who blessed an issue but not for which change.
+### Outcome: A request is an issue an owner marked
+A request counts when it is an issue of the base repository, not a pull request or an item GitHub only redirects to; a login in `owners` on the base branch added the label `ivk-request`, still on; its title or text names the change's id; nobody outside `owners` changed its title or text since; and it is not closed as not planned, by its current state. *My call:* the label is an owner's act with no other purpose,; closed as completed counts, since the change's own pull request may close it.
 
 ### Outcome: One request, one change
-A request opens the policy for one change. The guard reports a change whose request another change, open or archived, already names, and `validate` reports two changes naming one request, so two pull requests merged side by side turn the default branch red instead of both passing.
+`gate` and the guard refuse a change whose request another change, open or archived, already names, and `validate` reports two changes naming one request, so two pull requests merged side by side turn the default branch red.
 
 ### Outcome: A later edit of the request
-An owner's edit after the change was opened keeps the request the owner's; the guard reports it as a notice, so a reader knows the intent may follow the earlier text. An edit by anyone else ends the request: the gate waits for a person, or for a new request from the owner. *My call:* the owner's later word stands rather than closing the gate, because nothing compares an intent with its request.
+An owner's edit after the labelling keeps the request; the guard notes it. Anyone else's edit ends it until an owner adds the label again. *My call:* the times are GitHub's, never a date an agent writes.
 
 ### Outcome: gate holds the form, the guard holds who
-`ivk gate` cannot ask GitHub. At `request` it opens the gate when the change names a request that no other change names, and says that the guard checks who made it. The guard is the check that binds, as for the zones: it reports a pull request that works on a change opened by `request` whose request does not count, naming what is missing and that `ivk approve` is the other way.
+Where a request is required, `ivk gate`, which cannot ask GitHub, opens the gate for a change naming one no other change names, and says the guard checks the rest. The guard binds, as for the zones: for every pull request that adds or changes a file in the change's folder, and the one that queues or archives it, it judges the request named on the head in full, and reports one that does not count, naming what is missing and `ivk approve`. Other pull requests are not asked.
+
+### Outcome: The intent quotes its request
+Where a request is required, the agent quotes it in the intent and marks each element it added as *My call*.
 
 ### Outcome: The record names the request
-A gate opened by `request` is recorded as opened by the policy, with the request beside the key, its value and the commit, and the archive's ledger line, `status` and `ledger` name it. *My call:* the record says which request, never that an owner asked: that is GitHub's word, and the guard's.
+A gate opened where a request is required is recorded with the request beside the key, its value and the commit; the ledger line, `status` and `ledger` name it. *My call:* never that an owner asked: that is GitHub's word.
 
-### Outcome: request sits between person and policy
-For the weaker-policy finding, the hook and open changes, `request` is weaker than `person` and stronger than `policy`: moving a class from `policy` to `request` closes the policy-opened gates of open changes without a request that counts, and moving it from `request` to `policy` needs the owner's label.
+### Outcome: Dropping the request is a weaker policy
+Taking `request: required` off a class is a weaker policy: the guard reports it without the owner's label, and the hook refuses an agent's edit that does it. Adding it closes the gates of that class's open changes that no person opened and no counting request backs.
 
-### Outcome: The documentation says what one account gets
-`README.md` and `docs/` describe `request`, what makes a request count, the findings and the limits. Where the owner and the agents share one GitHub account, the guard cannot tell who opened or edited a request: such a project gets the request's form, one change per request and a record that names it, not proof that the owner asked. The proof needs agents with an identity of their own (#31).
+### Outcome: The documentation says what a request proves
+`README.md` and `docs/` describe the key, what makes a request count, the findings and the limits: a request proves an owner asked for a change by that name, not that the intent matches; an edit after the guard's last run before a merge is seen only by the next pull request on the change; and where owner and agents share one GitHub account, the guard cannot tell who marked or edited a request, so the project gets the form, one change per request and the record, not proof (#31).
 
 ## ADDED Constraints
 
-### Constraint: Without request, nothing changes
-A project that sets `request` at no class gets the same results, output, exit codes, records and guard workflow as today.
+### Constraint: Without the request key, nothing changes
+A project that requires a request at no class gets the same results, records and guard workflow as today.
 
-### Constraint: Only the policy is limited
-A person's `ivk approve` opens the gate of a change with or without a request, as today.
+### Constraint: A person needs no request
+`ivk approve` opens the gate with or without a request.
+
+### Constraint: Off here until agents have their own identity
+This repository requires no request and hands the `intent` gate to no opener but a person until its agents have an identity of their own (#31), as the owner settled on 21 December 2026.
