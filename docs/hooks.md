@@ -185,8 +185,9 @@ machine_hooks:
   The guard no longer reports their hook files in the project as missing or removed, judged by
   the base branch's list. The CI guard workflow and the pre-push hook stay the project's, and
   the guard still reports any change to them.
-- **Only the owner switches it on.** The tool-call hook refuses an agent's edit that adds a
-  harness to `machine_hooks`, and the guard reports a pull request that adds one; only the
+- **Only the owner switches it on, or off.** The tool-call hook refuses an agent's edit that adds a
+  harness to `machine_hooks` or takes one off it (while a harness is listed, the hook protects its
+  entry on the machine), and the guard reports a pull request that adds one; only the
   owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
   may go by the base branch's list, the files are removed in a later pull request. Taking a
   harness off the list is no finding.
@@ -208,15 +209,18 @@ machine_hooks:
   tool-call hook and reported by the guard, and a tool-call hook added there is refused as a
   second hook.
 - **The machine's entry is protected.** For these harnesses the tool-call hook refuses an
-  agent's edit of the machine's settings that removes, changes or turns off the installed entry,
-  and a shell command that writes or removes that file. Other edits of it pass.
+  agent's edit of the machine's settings that removes, changes or turns off the installed entry, or
+  adds a hook or plugin beside it, and a shell command that writes or removes that file. Other
+  edits of it pass.
 
 **What is given up.** The guard cannot see a machine. Nothing in the repository shows that an
 agent's machine had the hook, had it current, or had it on, and an agent on a machine without it
 works unchecked until the guard judges its pull request. What stands in: the guard in CI, which
 judges every pull request whatever ran on the machine and must stay a required check;
 `hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step
-to switch the setting on.
+to switch the setting on or off. The judge is the project's own `ivk`: managed settings keep the
+entry out of an agent's reach, not the project's packages, so a change to those on the machine is
+caught only by the guard on the pull request.
 
 ## Codex
 

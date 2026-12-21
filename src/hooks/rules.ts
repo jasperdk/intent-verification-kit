@@ -363,19 +363,35 @@ function machineOf(text: string | null): string[] | null {
   }
 }
 
-/** The refusal for an edit of config.yaml that adds a harness to machine_hooks: the owner's step (machine-hooks). */
+/**
+ * The refusal for an edit of config.yaml that adds a harness to machine_hooks or takes one off
+ * (machine-hooks): adding one is the owner's step, and taking one off would end the protection of
+ * the machine's entry, so both are the owner's.
+ */
 function checkMachine(root: string, path: string, after: string | null | undefined): string | null {
-  if (after === undefined || after === null) return null;
+  if (after === undefined) return null;
   const abs = join(root, path);
   const before = machineOf(existsSync(abs) ? readFileSync(abs, 'utf8') : null) ?? [];
-  const added = (machineOf(after) ?? []).filter((name) => !before.includes(name));
-  if (added.length === 0) return null;
-  return (
-    `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
-    "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
-    `it on, with the label "owner-step". ${STOP} ` +
-    ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
-  );
+  const next = machineOf(after) ?? [];
+  const added = next.filter((name) => !before.includes(name));
+  const taken = before.filter((name) => !next.includes(name));
+  if (added.length > 0) {
+    return (
+      `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
+      "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
+      `it on, with the label "owner-step". ${STOP} ` +
+      ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+    );
+  }
+  if (taken.length > 0) {
+    return (
+      `Refused: this edit of ${path} takes ${taken.map((name) => `"${name}"`).join(', ')} off ${MACHINE_HOOKS_KEY}. While a harness is ` +
+      "listed there, the hooks protect its entry in the machine's settings, so only the owner takes one off. " +
+      `${STOP} ` +
+      ownerNext(`the owner takes the harness off ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+    );
+  }
+  return null;
 }
 
 /** The chosen-or-not adapters a project lists under machine_hooks (machine-hooks). */
@@ -421,10 +437,12 @@ function checkMachineWrite(root: string, target: { harness: HarnessAdapter; path
   const project = readHookFiles(root, false).files;
   const before = readMachineFiles(target.harness);
   const seen = (files: Record<string, string | null>) => target.harness.machineSeen?.(files, project) ?? [];
-  const found = weakenedIn(seen(before), seen({ ...before, [target.path]: after }));
-  return found.length === 0
-    ? null
-    : HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
+  const next = { ...before, [target.path]: after };
+  const found = weakenedIn(seen(before), seen(next));
+  if (found.length > 0) return HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
+  // A hook or plugin added beside the installed entry can change a call after it judged it, as in the project's settings.
+  const added = target.harness.machineWidens?.(before, next) ?? [];
+  return added.length === 0 ? null : WIDENS_REFUSAL(target.path, added);
 }
 
 /**

@@ -51,15 +51,18 @@ Nothing under `src/` names a harness or a settings path.
 ## The hook
 
 - `checkWrite` on `ivk/config.yaml`: after the harness-drop check, a name the edit adds to
-  `machine_hooks` is refused (`checkMachine`, beside `checkChoice`), naming the owner's step.
+  `machine_hooks`, or takes off it, is refused (`checkMachine`, beside `checkChoice`), naming the
+  owner's step: the hook protects the machine's entry while the working tree lists the harness, so
+  taking it off first would open the entry to an agent. The guard still reports only an addition.
   Shell writes to `config.yaml` are refused already.
 - `checkHookWrite` of a project hook file: with a harness on the list, an edit after which
   `turnsOff` holds where it did not is refused, as a weakened hook. A tool-call hook added
   there is refused already: with no installed entry in the project, `widens` counts every one.
 - A file in `machineFiles` of a harness on the root's list is a hook target of its own:
   `checkMachineWrite` compares `machineSeen` before and after with the same test as
-  `weakened` (extracted as `weakenedIn`), and refuses a removed, altered or turned-off entry.
-  Other edits pass. `RuleOptions` gains `root`, which the Claude Code adapter passes, so that
+  `weakened` (extracted as `weakenedIn`), and refuses a removed, altered or turned-off entry,
+  and, through the adapter's `machineWidens`, a hook or plugin added beside it, as `widens` does
+  for the project's settings. Other edits pass. `RuleOptions` gains `root`, which the Claude Code adapter passes, so that
   `checkCommand` refuses a shell write, removal or in-place edit of such a file, named by its
   absolute path or under `~`, `$HOME` or `${HOME}`.
 - The environment is the hook process's, which the harness gives it; an agent's own variables
