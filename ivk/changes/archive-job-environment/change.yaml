@@ -1,0 +1,9 @@
+id: "archive-job-environment"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T12:41:13.661Z, digest: 42edcd355342e86e239f472c3174d755dac9fc2384e1898ab143c13a5472cc05, base: 98f5e4b1dbf4735e28ef4096b7ec0d79d37162a5d593268f7b9891a5b2da106b, bound: { 'close-in-one-pr: Outcome "A tool that does not build leaves the change queued"': null, 'close-in-one-pr: Outcome "An interrupted job leaves nothing half-done"': null, 'close-in-one-pr: Constraint "The job tests as CI does"': null }, bound_ids: {} } ]
