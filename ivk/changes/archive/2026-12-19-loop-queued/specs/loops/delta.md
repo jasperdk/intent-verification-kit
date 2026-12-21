@@ -157,6 +157,7 @@ be `ivk archive <change>`.
 - WHEN `ivk loop` and `ivk status` are asked
 - THEN the loop exits `0` with `stop (blocked)`, not `stop (queued)`, and status gives the same owner's step
 - CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change with a block standing stops as blocked"`
+- BASELINE: before this change status already put a standing block before the queue (queuedNext replaced only the archive step), and the loop never read the queue; the test keeps that order once the queue moves into the step
 
 #### Scenario: A queued change with the budget spent
 - GIVEN a queued change without a refusal, whose run passes, and a spent budget
@@ -175,6 +176,7 @@ be `ivk archive <change>`.
 - WHEN the loop is asked
 - THEN it exits `1` with `ivk verify <change>` as the next step, the same step status gives
 - CHECK: `npx vitest run tests/commands/loop.test.ts -t "a queued change with work left continues"`
+- BASELINE: a run made on other files was already the implementer's ivk verify step in status and loop alike, since queuedNext replaced only the archive step; the test keeps it once the queue moves into the step
 
 #### Scenario: Through the built binary in a git repository
 - GIVEN a temporary project in git with a verified change, queued and committed

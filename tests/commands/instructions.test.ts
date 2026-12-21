@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { runInstructions } from '../../src/commands/instructions.js';
 import { GUIDE } from '../../src/guide.js';
 import { ARTEFACTS, deltaTemplate, instructionsFor, intentTemplate, specTemplate } from '../../src/templates.js';
-import { cli } from '../helpers/cli.js';
+import { cli, words } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
 
 const OPERATIONS = [
@@ -183,6 +183,15 @@ test('instructions loop prints the contract', () => {
   expect(built.exitCode).toBe(0);
   expect(built.stdout).toContain('ivk loop <change>');
 }, 30_000);
+
+test('instructions loop names the queued stop', () => {
+  const r = runInstructions({ cwd: project(), artefact: 'loop' });
+  expect(r.exitCode).toBe(0);
+  const text = words(r.stdout);
+  expect(text).toContain('After "ivk archive <change> --queue"');
+  expect(text).toContain('stop (queued)');
+  expect(text).toMatch(/refus[a-z]+ .*fix .*in a new pull request/);
+});
 
 test('instructions spec says not to weaken a check', () => {
   const r = runInstructions({ cwd: project(), artefact: 'spec' });
