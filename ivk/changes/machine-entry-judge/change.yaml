@@ -1,4 +1,4 @@
-id: "machine-entry-protects-itself"
+id: "machine-entry-judge"
 risk: "high"
 flow: 2
 loop:
