@@ -1,0 +1,267 @@
+runs:
+  - n: 1
+    kind: red
+    commit: e6d037ce99cfd872a08f79b195ae94fbe0ef901c
+    clean: true
+    at: 2026-12-21T12:55:08.382Z
+    by: verify
+    intent: 5d3a05314967191cc3ef43244def1f36ac2c473693356bf9d9e3ca5e1b29b6ca
+    spec: 8c926b7f21499ecaf6926d6413f4b90051262ab8311c3a1a7a6f1326bd0a7adb
+    checks: 9
+    passed: 2
+    failed: 7
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that alters or
+          removes refused.yaml is a finding the label does not cover"
+        status: failed
+        exit_code: 1
+        duration_ms: 1118
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that adds
+          refused.yaml is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml under a
+          look-alike name is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 661
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged
+          by archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a
+          re-queue passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1264
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-guard.test.ts -t "an archive that alters or
+          adds refused.yaml is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 861
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the guard pages name refused.yaml
+          as the archive job's"
+        status: failed
+        exit_code: 1
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited
+          by hand"
+        status: failed
+        exit_code: 1
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml
+          beside loop.yaml"
+        status: failed
+        exit_code: 1
+        duration_ms: 751
+        tests: 1
+    items:
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record altered or removed
+        class: new
+        hash: 2324a4e0c624103dad839ec0a491ab55188287a50cc81d3080331ff833e7440a
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record added
+        class: new
+        hash: b19b2e63b33a23d87a6afc3c6c8cc74a546eac73f1fd0bbb70414cc9e128895e
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record under a look-alike name
+        class: new
+        hash: 638154140bdabaa9129a4045ae768900e5960fc061a2e2388a84faf5446d05d0
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: The archive moves the record
+        class: new
+        hash: 243c1d641191051c8291a67e4c0568f94b3ab55a4940f9576a21fe40319284f9
+        red: false
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: A re-queue leaves the record
+        class: new
+        hash: e2e78bbcda1d68dfa61d3f49559a96a49cb90e41525205fbe91e4060761dfba6
+        red: false
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: The archive alters the record
+        class: new
+        hash: b2e13ada9e059b8c12dcf2d0c0209cdea7ef4647e577d08af69c95387c61fbb5
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The documentation names the record
+        name: The pages name the record
+        class: new
+        hash: f4c8500c4f4a885d4b6e4cb0289d903068c35f60a55e1b1610275fdd68f11efd
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The hook refuses edits to the refusal record
+        name: An agent edits the record
+        class: new
+        hash: b592f9654d222c9414caa7bb7212cd262dd0ca546af7a8022652e8c3e7dd591d
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The written rules name the record
+        name: The rule the hook cites names the record
+        class: new
+        hash: f8c90397c273709397f22b5ba4d2f2abe44f47b56ecc214883c7f4f16ff3d532
+        red: true
+  - n: 2
+    kind: red
+    commit: ca3cc947736ba39794212d1ac53165b5c0557efb
+    clean: true
+    at: 2026-12-21T12:55:26.509Z
+    by: verify
+    intent: 5d3a05314967191cc3ef43244def1f36ac2c473693356bf9d9e3ca5e1b29b6ca
+    spec: 1e69750bdc44e9a4bdb826d196bb06c1f7c665de40e412323aca9135cf57f8c7
+    checks: 9
+    passed: 2
+    failed: 7
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that alters or
+          removes refused.yaml is a finding the label does not cover"
+        status: failed
+        exit_code: 1
+        duration_ms: 1099
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that adds
+          refused.yaml is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml under a
+          look-alike name is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 652
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged
+          by archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 843
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a
+          re-queue passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1252
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "an archive that alters or
+          adds refused.yaml is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 871
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the guard pages name refused.yaml
+          as the archive job's"
+        status: failed
+        exit_code: 1
+        duration_ms: 618
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited
+          by hand"
+        status: failed
+        exit_code: 1
+        duration_ms: 657
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml
+          beside loop.yaml"
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+    items:
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record altered or removed
+        class: new
+        hash: 2324a4e0c624103dad839ec0a491ab55188287a50cc81d3080331ff833e7440a
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record added
+        class: new
+        hash: b19b2e63b33a23d87a6afc3c6c8cc74a546eac73f1fd0bbb70414cc9e128895e
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: A pull request leaves the refusal record alone
+        name: A record under a look-alike name
+        class: new
+        hash: 638154140bdabaa9129a4045ae768900e5960fc061a2e2388a84faf5446d05d0
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: The archive moves the record
+        class: baseline
+        hash: 243c1d641191051c8291a67e4c0568f94b3ab55a4940f9576a21fe40319284f9
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: A re-queue leaves the record
+        class: baseline
+        hash: e2e78bbcda1d68dfa61d3f49559a96a49cb90e41525205fbe91e4060761dfba6
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The archive carries the record unchanged
+        name: The archive alters the record
+        class: new
+        hash: b2e13ada9e059b8c12dcf2d0c0209cdea7ef4647e577d08af69c95387c61fbb5
+        red: true
+      - capability: guard-coverage
+        kind: scenario
+        criterion: The documentation names the record
+        name: The pages name the record
+        class: new
+        hash: f4c8500c4f4a885d4b6e4cb0289d903068c35f60a55e1b1610275fdd68f11efd
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The hook refuses edits to the refusal record
+        name: An agent edits the record
+        class: new
+        hash: b592f9654d222c9414caa7bb7212cd262dd0ca546af7a8022652e8c3e7dd591d
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The written rules name the record
+        name: The rule the hook cites names the record
+        class: new
+        hash: f8c90397c273709397f22b5ba4d2f2abe44f47b56ecc214883c7f4f16ff3d532
+        red: true
