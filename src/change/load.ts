@@ -6,7 +6,6 @@ import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { readRiskStatements, type RiskStatement } from './risk-statements.js';
-import { sourceDefaultRisk } from './policy.js';
 import { capabilityDir, isContextName } from '../context/layout.js';
 
 /** The answers of an acceptance, as written since decision-words. */
@@ -88,10 +87,7 @@ export interface Change {
   id: string;
   root: string;
   dir: string;
-  /** The declared `risk:`, or, without one, `default_risk` of the policy source the gates read (policy-gate-gaps). */
   risk: Risk;
-  /** Whether `change.yaml` declares `risk:`; false where `risk` came from `default_risk`. */
-  riskDeclared?: boolean;
   implementer: string;
   performers: Record<string, string>;
   approvals: Approval[];
@@ -259,9 +255,7 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     id,
     root,
     dir,
-    // An undeclared risk is the default branch's default_risk, as the gates read it: a branch's own config moves no gate.
-    risk: data.risk === undefined ? (sourceDefaultRisk({ root }) ?? defaultRisk(root)) : asRisk(data.risk, label),
-    riskDeclared: data.risk !== undefined,
+    risk: data.risk === undefined ? defaultRisk(root) : asRisk(data.risk, label),
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,
