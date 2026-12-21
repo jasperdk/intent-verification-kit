@@ -248,6 +248,37 @@ commit. It fails in these cases, and its description names the head and the late
 A pull request labelled `owner-step` on a branch whose name starts with `owner-step/`, as an
 owner step opens it, passes without a verdict.
 
+**When a verdict carries.** A verdict carries over a clean merge of `main` and nothing else
+(change verdict-carries-merge). When the latest verdict names a commit R that is not the head,
+it counts at the head, in every rule above, only when all of these hold:
+
+- the pull request's base branch is the default branch;
+- R is in the head's history;
+- every commit since R that is not on the default branch is a merge with two parents, in
+  either order: R or the merge before it, and a commit of the default branch (reachable from
+  this repository's default branch when the check runs, never a fork's own `main`);
+- in each merge, no file changed on both sides since the merge base of its parents, even
+  where git merges it without a conflict, and every path has the pull request side's content
+  where that side changed it and the default branch's elsewhere. Every path counts, added and
+  deleted ones too; a rename changes both paths, and a change of the mode alone is a change;
+- in each merge, no zone (the `force_high` patterns of `ivk/config.yaml` on the default branch
+  when the check runs, never the pull request's) holds both a file the pull request changed and
+  a file `main` changed. A change of `main` to the check itself carries only when the pull
+  request touches none of its zone.
+
+So a rebase never carries, a squash never carries, and a merge of `main` pushed with a fix needs
+a new verdict, as does a merge where a conflict was resolved by hand. A request for changes
+carries exactly as an approval does: merging `main` never turns it into a pass. Only commits,
+their parents and their files decide; no commit message, author, branch name or pull request
+text does. A carry that cannot be decided is none: a failed or cut-short answer from GitHub, a
+zone list that cannot be read, or more than 20 commits since R (counted among those not on the
+default branch; `main`'s commits a merge brings in do not count). A carried approval's
+description says so, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of main`, and
+the log names every full hash. A verdict that does not carry gets the usual failure followed by
+`not carried:` and the first reason. A carried approval means someone read the pull request's own
+changes, not those changes together with `main`'s new code: CI, not a reviewer, judged the code
+with `main`, since every other check runs again at the new head and none reads the carry.
+
 **When it is decided.** It is decided again on a push, a new target, a label change and a
 posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided
 after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
