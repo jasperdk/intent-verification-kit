@@ -25,23 +25,10 @@ function firstLine(body) {
   return (line ?? '').replace(/[*_`]/g, '').trim();
 }
 
-const PHRASE = /\bverdict:\s*(approved|changes requested)\b/gi;
-
-/**
- * "approved", "changes requested" or null: what a review's or comment's first line says
- * (change review-verdict-line). The line holds exactly one verdict phrase, anywhere in it;
- * an approval also never says "changes requested". Two phrases, or an approval beside
- * "changes requested", are no verdict. A line that starts with "Verdict: changes requested"
- * stays a request for changes whatever follows, as the check read it before, so reading
- * more lines never turns a request for changes into a pass.
- */
+/** "approved", "changes requested" or null: what a review's or comment's first line says. */
 export function verdictOf(body) {
-  const line = firstLine(body);
-  if (/^verdict:\s*changes requested\b/i.test(line)) return 'changes requested';
-  const phrases = [...line.matchAll(PHRASE)].map((m) => m[1].toLowerCase());
-  if (phrases.length !== 1) return null;
-  if (phrases[0] === 'approved' && /changes requested/i.test(line)) return null;
-  return phrases[0];
+  const m = firstLine(body).match(/^verdict:\s*(approved|changes requested)\b/i);
+  return m ? m[1].toLowerCase() : null;
 }
 
 /** Whether a first line asks for changes, in any form. */
