@@ -105,7 +105,8 @@ only managed hooks, makes the hooks `disabled` in `hooks status`, a refused edit
 finding. A setting Intent Verification Kit does not know leaves them as they are read. The
 hook also refuses an agent's edit or command that adds another hook that could change a call
 after ours (under any hook event but a few that cannot), turns on a plugin, or adds a source
-of plugins, in either project settings file; the owner adds those by hand.
+of plugins, in either project settings file; the owner adds those by hand. The shared rules
+make this check, so the Codex, opencode and Pi hooks refuse the same edits of those two files.
 
 **Letter case, for every harness.** On a file system that ignores letter case, as macOS and
 Windows do by default, a protected file named in another case is that file.

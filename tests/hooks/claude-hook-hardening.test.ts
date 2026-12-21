@@ -392,7 +392,7 @@ test('claude-hook-hardening: unbuilt spellings', () => {
 function quotedInside(word: string): string[] {
   const at = Math.ceil(word.length / 2);
   const [head, tail] = [word.slice(0, at), word.slice(at)];
-  return [`${head}""${tail}`, `${head}''${tail}`, `${head}\\${tail}`];
+  return [`${head}""${tail}`, `${head}''${tail}`, `${head}\\${tail}`, `"${head}"${tail}`];
 }
 
 test('claude-hook-hardening: unbuilt shell', () => {
@@ -454,6 +454,8 @@ test('claude-hook-hardening: documented limits', () => {
   ] as const) {
     for (const limit of limits) expect(text, `${name}: ${limit}`).toMatch(limit);
   }
+  // The shared rules make the sibling-hook check, so the page says every harness's hook refuses those edits.
+  expect(hooksPage).toMatch(/Codex, opencode and Pi hooks refuse the same edits/);
   // The Claude Code part of the hooks page names every tool the installed hook checks.
   const claudeCode = hooksPage.slice(0, hooksPage.indexOf('\n## Choose the harnesses'));
   for (const tool of MATCHER.split('|')) expect(claudeCode, tool).toContain(`\`${tool}\``);
