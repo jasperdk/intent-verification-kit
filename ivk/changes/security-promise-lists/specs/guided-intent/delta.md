@@ -14,10 +14,10 @@ At `high`, `new` at a terminal SHALL ask after the constraints for what the chan
 
 ### Criterion: The elicit guide asks the same
 Serves: The elicit guide asks for both lists
-`instructions elicit` SHALL hold the dialogue's questions for both lists at `high`, tell the agent to write them only from the person's words, and to ask where to place what the outcomes protect that neither list names.
+`instructions elicit` SHALL hold the dialogue's questions for both lists at `high`, for a complete intent and for a delta, tell the agent to write them only from the person's words, and to ask where to place what the outcomes protect that neither list names.
 
 #### Scenario: The guide's text
 - GIVEN the elicit guide
 - WHEN it is printed, also as `--json`
-- THEN it holds the dialogue's own questions for both lists and the placement question
+- THEN it holds the dialogue's own questions for both lists, says they apply to a delta too, and holds the placement question
 - CHECK: `npx vitest run tests/commands/instructions.test.ts -t "security-promise-lists: the elicit guide asks for both lists"`
