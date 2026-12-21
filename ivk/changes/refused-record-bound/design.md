@@ -47,8 +47,9 @@ and queue again; for an archive, `ivk archive <id> --undo`, put it back and arch
 `<id>` not `archive` and `<name>` folding to `refused.yaml`, citing rule 4 and naming the archive
 job. It sits beside the `loop.yaml` check. Shell commands are not inspected for the record, as for
 `loop.yaml`: `ivk archive` and its `--undo` keep running, and a shell write or removal is the
-guard's to catch. The case-insensitive handling of protected paths that `claude-hook-hardening`
-brings will cover this check too; until then it folds the name itself.
+guard's to catch. The check folds the name itself (case and Unicode form) on every disk, so it
+does not depend on whether the disk ignores case, which `claude-hook-hardening` probes for the
+other protected paths.
 
 ## Written rules
 
