@@ -57,4 +57,5 @@ The new rules SHALL report nothing for any pull request merged into this reposit
 
 ### Constraint: Findings behind a link stay
 - BASELINE: an edit of `refused.yaml`, `loop.yaml` or an approved file through a linked change folder is a finding today; the `refused.yaml` tests in `tests/ci-guard.test.ts` are not changed
+- The guard SHALL judge these files by their paths under `ivk/changes/<id>/`, read through the link, not only for the changes in its list of open changes, which leaves a linked change folder out
 - CHECK: `npx vitest run tests/untrusted/linked-change-folders.test.ts -t "findings behind a linked change folder stay"`

@@ -11,15 +11,15 @@ The reviews of `refused-record-bound` and `risk-policy-origin` found that a chan
 ## ADDED Outcomes
 
 ### Outcome: A change folder is a plain folder
-An entry directly under `ivk/changes/`, other than `archive`, that is a link is no change folder, wherever it leads. `ivk status`, `ivk verify`, `ivk validate`, the request check and the guard list the same open changes, and none of them lists it. A command that names it (`status`, `gate`, `verify`, `loop`, `block`, `archive`) exits `2`, saying the change folder is a link and to put the folder itself there. `validate` reports it as an error. *My call (recommended):* refuse, not follow; no use of a linked change folder is known, and following it everywhere keeps the question open for each new rule.
+An entry directly under `ivk/changes/`, other than `archive`, that is a link is no change folder, wherever it leads. `ivk status`, `ivk verify`, `ivk validate`, the request check and the guard list the same open changes, and none of them lists it. A command that names it (`status`, `gate`, `verify`, `loop`, `block`, `archive`) exits `2`, saying the change folder is a link and to put the folder itself there. `validate` reports it as an error.
 
 ### Outcome: Nothing in the project folder is a link
-The guard fails, with or without the label, when a pull request makes the project folder, or anything in it, a link that the base did not have, also one that stays inside the project and leads to the same contents. The finding names the path and says to put the folder or file itself there. A link the base already holds is not the pull request's doing: the guard leaves it as today, and `validate` reports a linked change folder. *My call (recommended):* the whole project folder, not only change folders: nothing the tool writes there is a link, and one rule is easier to keep than a list.
+The guard fails, with or without the label, when a pull request makes the project folder, or anything in it, a link that the base did not have, also one that stays inside the project and leads to the same contents. The finding names the path and says to put the folder or file itself there. A link the base already holds is not the pull request's doing: the guard does not report it, and `validate` reports a linked change folder as an error.
 
 ## ADDED Constraints
 
 ### Constraint: Findings behind a link stay
-A pull request that edits a change's `refused.yaml`, `loop.yaml` or an approved file through a linked change folder still gets each finding it gets today, beside the new one.
+A pull request that edits a change's `refused.yaml`, `loop.yaml` or an approved file through a linked change folder still gets each finding it got before this change, beside the new one.
 
 ## MODIFIED Constraints
 
