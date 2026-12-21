@@ -146,8 +146,9 @@ A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed c
 optionally the word "commit", a commit hash, optionally one remark in parentheses, then
 optionally a full stop, colon or comma. Case does not matter, and bold, italic and code marks
 are ignored. A verdict phrase with any other words before it is none: a quote, a negation or
-a note that a verdict is still awaited never counts. Nor does a verdict phrase in code
-(between backticks), even at the start of the line. A first line with two verdict phrases,
+a note that a verdict is still awaited never counts. Nor does an approval in code, even at the start of the line: in a code span, an
+indented code block or a fence, also one that opens on the first line and closes on a later one.
+A request for changes in code stays one. A first line with two verdict phrases,
 the same or different, is no verdict, and so is one that holds `Verdict: approved` and also
 says "changes requested". A line says "changes requested" when it holds "change requested",
 "changes requested" or "requesting changes", in any case and spacing (also none, as in

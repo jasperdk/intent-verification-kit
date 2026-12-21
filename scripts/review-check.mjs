@@ -29,8 +29,25 @@ function firstLine(body) {
 }
 
 /** Whether a code span of the first line holds a verdict phrase: a verdict in code never counts. */
-const verdictInCode = (body) =>
-  [...rawFirstLine(body).matchAll(/(`+)([\s\S]*?)\1/g)].some((m) => /\bverdict:/i.test(m[2].replace(/[*_]/g, '')));
+const verdictInCode = (line) => [...line.matchAll(/(`+)([\s\S]*?)\1/g)].some((m) => /\bverdict:/i.test(m[2].replace(/[*_]/g, '')));
+
+/** The columns of a line's indent, a tab to the next multiple of four. */
+const indentOf = (line) => [...(line.match(/^[ \t]*/)?.[0] ?? '')].reduce((col, ch) => (ch === '\t' ? col + 4 - (col % 4) : col + 1), 0);
+
+/**
+ * Whether the approval phrase of a first line stands in code, read on the line as written: a
+ * code span that holds `verdict:`, a backtick before the end of the phrase (a span that closes
+ * on a later line, a fence's info string, a phrase split over two spans), a fence of tildes,
+ * or an indent of four columns or more (an indented code block). A code span that holds only a
+ * hash is no code here. Only an approval is read this way, so a request for changes stays one.
+ */
+function approvalInCode(body) {
+  const line = rawFirstLine(body);
+  if (indentOf(line) >= 4 || /^ {0,3}~~~/.test(line) || verdictInCode(line)) return true;
+  const plain = line.replace(/(`+)\s*([0-9a-f]{7,40})\s*\1/gi, '$2');
+  const phrase = plain.match(/\bverdict[*_`\s]*:[*_`\s]*approved/i);
+  return phrase === null || plain.slice(0, phrase.index + phrase[0].length).includes('`');
+}
 
 const PHRASE = /\bverdict:\s*(approved|changes\s*requested)\b/gi;
 
@@ -52,7 +69,7 @@ const saysChangesRequested = (line) =>
  * "approved", "changes requested" or null: what a review's or comment's first line says
  * (change review-verdict-line). The line holds exactly one verdict phrase, at its start or
  * with only a commit reference before it, and does not otherwise say "changes requested".
- * Two phrases, a phrase in code, words before the phrase that are no commit reference, or an approval beside
+ * Two phrases, an approval in code, words before the phrase that are no commit reference, or an approval beside
  * "changes requested" are no verdict. A line that starts with "Verdict: changes requested"
  * stays a request for changes whatever follows, as the check read it before, so reading
  * more lines never turns a request for changes into a pass.
@@ -60,7 +77,6 @@ const saysChangesRequested = (line) =>
 export function verdictOf(body) {
   const line = firstLine(body);
   if (/^verdict:\s*changes\s*requested\b/i.test(line)) return 'changes requested';
-  if (verdictInCode(body)) return null;
   const phrases = [...line.matchAll(PHRASE)];
   if (phrases.length !== 1) return null;
   const [phrase] = phrases;
@@ -69,6 +85,7 @@ export function verdictOf(body) {
   const verdict = /approved/i.test(phrase[1]) ? 'approved' : 'changes requested';
   const otherwise = verdict === 'approved' ? line : line.slice(0, phrase.index) + line.slice(phrase.index + phrase[0].length);
   if (saysChangesRequested(otherwise)) return null;
+  if (verdict === 'approved' && approvalInCode(body)) return null;
   return verdict;
 }
 
