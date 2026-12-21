@@ -1727,3 +1727,501 @@ runs:
         exit_code: 0
         duration_ms: 6281
         tests: 1
+  - n: 8
+    kind: red
+    commit: af64106257b9c93725d57d4f65a19edacbf063ce
+    clean: true
+    at: 2026-12-21T19:56:55.484Z
+    by: verify
+    intent: 856866b1d81e506628e460a421497dfc97b26da8ac7cf5ad4011e5aae63f18a1
+    spec: 613dfd63d771493756287ce6c39f8e62485a14938686a528b6b01f7a3bd11fc0
+    checks: 17
+    passed: 15
+    failed: 2
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a review with the
+          verdict after the commit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2880
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a re-review with
+          the verdict after the commit passes, bold or not"
+        status: passed
+        exit_code: 0
+        duration_ms: 3109
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a first line with
+          two verdict phrases is no verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 2393
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          after words that are no commit reference is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2199
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          in code is none, also at the start of the line"
+        status: failed
+        exit_code: 1
+        duration_ms: 2159
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a note that a
+          verdict is awaited never passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1791
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict only on
+          a later line is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 1772
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a comment that
+          names the head in full before the verdict passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2411
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash
+          before the verdict names no commit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2021
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a full hash of the
+          base before the head names the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 1758
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash of
+          another commit contradicts nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1576
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested after the commit fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2183
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval phrase
+          beside changes requested is no approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2045
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "every form of
+          changes requested the check names fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 1501
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "no form of changes
+          requested passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 988
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation reads a verdict at the start or after the commit
+          reference"
+        status: passed
+        exit_code: 0
+        duration_ms: 1028
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "the new form
+          changes no other rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2218
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A review that names the commit first
+        class: new
+        hash: 8a7db4bf5e28be12d6cc5fdba75d43ea65c2cba3b31994b03186c09f86d03203
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A re-review that names the commit first
+        class: new
+        hash: b2fc0284058bc4b3415bc0dbd4bd71273daae5524ff598c9290a52cd276ac781
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: Two verdict phrases in one first line
+        class: new
+        hash: fc7c766f542b5ca8ea74380495d80d8a82710a7d9bd448181ee057a7f1f58110
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A verdict phrase after other words
+        class: new
+        hash: 6d9556c1a6bf4dfb7c227e20f168dc81a9db702d389dce19e295c2af13a9b579
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A verdict in code at the start of the line
+        class: new
+        hash: 5ac02df48960f478ffeea53d83e58d61e3b1136490a51d1f079266a62f7da8ef
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A note that a verdict is still awaited
+        class: new
+        hash: 0c86b03071b3fb789ce7cb22c57b6fc493c0ec3aebafb3fea877816601c0be57
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: The verdict on a later line
+        class: baseline
+        hash: 8bc76b59ae3ed62dd2b9bcddbc777d767c2a727f49f7855e227010d395694c5a
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A comment with the head in full in the first line
+        class: new
+        hash: b6ee9d71d9999ee4f6d4b61899130c3fa927438a291e12a82889d0b5aede4b1d
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A comment with the head short first and in full later
+        class: new
+        hash: 6ed44a4e0def6cc84f4a3b267da2357cc41f143953d1f8f442ca2923c677aa3a
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: The base in full before the head
+        class: new
+        hash: b404739e6f010d11f3f066659139a2cd0c168d2adcfc953e81b294101c842633
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A short hash of another commit
+        class: new
+        hash: 523ab8360fd5e1e6d12a6eda8ce533336d63a2338635a16f72c91a8612da799f
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Changes requested after the commit
+        class: new
+        hash: dffb698a857d8808a4cdf4874dc16c1445b6a1162feed24548a54a7f27544813
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: An approval phrase beside changes requested
+        class: new
+        hash: 0ff5e13eac039f17673a8a4beeded5aab4d19c084185c0713a570f68b9ffe02d
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Every form of changes requested the check names
+        class: new
+        hash: 251d5e507df35ef2760f23b91cc1bc987d020b4ab4fcc47ef711c048b6c82909
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: No form of changes requested passes
+        class: baseline
+        hash: b37b311c9b5e2be0dcc7f161ef4c6e252885a92430409ea6eeccd8878967f9b0
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation says where the verdict is read
+        name: The documentation
+        class: new
+        hash: 4901f73a873d51bc99c459c2dd2e7352300233a1cccfbdc079e3b7fc7966c6b9
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Nothing else changes
+        name: The other rules with the new form
+        class: baseline
+        hash: 4d440437cafb898d576163a7c4f021a18e09aab591e7e2be96dc62128368656d
+        red: true
+  - n: 9
+    kind: red
+    commit: af64106257b9c93725d57d4f65a19edacbf063ce
+    clean: true
+    at: 2026-12-21T19:57:36.011Z
+    by: verify
+    intent: 856866b1d81e506628e460a421497dfc97b26da8ac7cf5ad4011e5aae63f18a1
+    spec: 613dfd63d771493756287ce6c39f8e62485a14938686a528b6b01f7a3bd11fc0
+    checks: 17
+    passed: 15
+    failed: 2
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a review with the
+          verdict after the commit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1557
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a re-review with
+          the verdict after the commit passes, bold or not"
+        status: passed
+        exit_code: 0
+        duration_ms: 3353
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a first line with
+          two verdict phrases is no verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 3747
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          after words that are no commit reference is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 4216
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          in code is none, also at the start of the line"
+        status: failed
+        exit_code: 1
+        duration_ms: 4358
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a note that a
+          verdict is awaited never passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2821
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict only on
+          a later line is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2782
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a comment that
+          names the head in full before the verdict passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2011
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash
+          before the verdict names no commit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2500
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a full hash of the
+          base before the head names the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 2847
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash of
+          another commit contradicts nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2720
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested after the commit fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1816
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval phrase
+          beside changes requested is no approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1626
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "every form of
+          changes requested the check names fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 1615
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "no form of changes
+          requested passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1593
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation reads a verdict at the start or after the commit
+          reference"
+        status: passed
+        exit_code: 0
+        duration_ms: 2003
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/review-check/decide.test.ts -t "the new form
+          changes no other rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 1842
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A review that names the commit first
+        class: new
+        hash: 8a7db4bf5e28be12d6cc5fdba75d43ea65c2cba3b31994b03186c09f86d03203
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A re-review that names the commit first
+        class: new
+        hash: b2fc0284058bc4b3415bc0dbd4bd71273daae5524ff598c9290a52cd276ac781
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: Two verdict phrases in one first line
+        class: new
+        hash: fc7c766f542b5ca8ea74380495d80d8a82710a7d9bd448181ee057a7f1f58110
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A verdict phrase after other words
+        class: new
+        hash: 6d9556c1a6bf4dfb7c227e20f168dc81a9db702d389dce19e295c2af13a9b579
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A verdict in code at the start of the line
+        class: new
+        hash: 5ac02df48960f478ffeea53d83e58d61e3b1136490a51d1f079266a62f7da8ef
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: A note that a verdict is still awaited
+        class: new
+        hash: 0c86b03071b3fb789ce7cb22c57b6fc493c0ec3aebafb3fea877816601c0be57
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: A verdict phrase at the start or after the commit reference
+        name: The verdict on a later line
+        class: baseline
+        hash: 8bc76b59ae3ed62dd2b9bcddbc777d767c2a727f49f7855e227010d395694c5a
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A comment with the head in full in the first line
+        class: new
+        hash: b6ee9d71d9999ee4f6d4b61899130c3fa927438a291e12a82889d0b5aede4b1d
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A comment with the head short first and in full later
+        class: new
+        hash: 6ed44a4e0def6cc84f4a3b267da2357cc41f143953d1f8f442ca2923c677aa3a
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: The base in full before the head
+        class: new
+        hash: b404739e6f010d11f3f066659139a2cd0c168d2adcfc953e81b294101c842633
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: The commit is read as before
+        name: A short hash of another commit
+        class: new
+        hash: 523ab8360fd5e1e6d12a6eda8ce533336d63a2338635a16f72c91a8612da799f
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Changes requested after the commit
+        class: new
+        hash: dffb698a857d8808a4cdf4874dc16c1445b6a1162feed24548a54a7f27544813
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: An approval phrase beside changes requested
+        class: new
+        hash: 0ff5e13eac039f17673a8a4beeded5aab4d19c084185c0713a570f68b9ffe02d
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Every form of changes requested the check names
+        class: new
+        hash: 251d5e507df35ef2760f23b91cc1bc987d020b4ab4fcc47ef711c048b6c82909
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: No form of changes requested passes
+        class: baseline
+        hash: b37b311c9b5e2be0dcc7f161ef4c6e252885a92430409ea6eeccd8878967f9b0
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation says where the verdict is read
+        name: The documentation
+        class: new
+        hash: 4901f73a873d51bc99c459c2dd2e7352300233a1cccfbdc079e3b7fc7966c6b9
+        red: false
+      - capability: review-check
+        kind: scenario
+        criterion: Nothing else changes
+        name: The other rules with the new form
+        class: baseline
+        hash: 4d440437cafb898d576163a7c4f021a18e09aab591e7e2be96dc62128368656d
+        red: true
