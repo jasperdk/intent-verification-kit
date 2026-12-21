@@ -12,8 +12,9 @@ Gated on agent identity (#31). While agents act through an owner's account, an a
 
 - **Owner-only file:** `.github/workflows/archive.yml` or `scripts/archive-job.mjs`.
 - **Owner:** a login under `owners` in `ivk/config.yaml` on the base branch (`owner-identities`).
-- **Owner-files digest:** the sha256, in 64 lowercase hex digits, of one line per owner-only file the pull request changes, sorted by path: the path, a space, and the sha256 of its bytes at the head or the word `removed`, then a line feed. *My call (recommended):* files, not a patch, whose hash depends on how the diff was made.
+- **Owner-files digest:** the sha256, in 64 lowercase hex digits, of one line per owner-only file the pull request changes, sorted by path: the path, a space, and the sha256 of its bytes at the head or the word `removed`, then a line feed. A file that is not a regular file keeps the finding. *My call (recommended):* files, not a patch, whose hash depends on how the diff was made.
 - **Owner's file review:** an approving review on this pull request, by an owner, at its head commit, whose first line is `Owner files: <digest>`.
+- **Separate login:** a GitHub user account, never a bot or app account, with write access to the repository, as the `review` check counts a verdict's author, and not in `owners`. *My call (recommended):* rewritten if #31 makes the agents an app.
 - **Counted review:** of each owner, the latest review that approves or asks for changes, not dismissed, not edited by another login.
 
 ## Outcomes
@@ -22,10 +23,10 @@ Gated on agent identity (#31). While agents act through an owner's account, an a
 Where the route is on, the guard passes the owner-only files when an owner's counted review is an owner's file review naming their digest. It reports a notice naming the review and the digest, and the pull request merges with no bypass.
 
 ### Outcome: Only separate identities open the route
-The route lets nothing through unless GitHub shows that a login not in `owners` opened the pull request and made every push to its branch, and that the review verdict at the head is from such a login. Where agents share an owner's account this never holds, so the route stays shut whatever the setting says.
+The route lets nothing through unless GitHub shows that a separate login opened the pull request and made every push to its branch, and that the review verdict at the head is from one. This keeps the route shut only while agents have no separate login of their own; where they share an owner's account it never holds, whatever the setting says.
 
 ### Outcome: Only the bytes that land pass
-The finding stays when a byte differs from the named digest, when the head is not the reviewed commit, as after a push or a merge, or when the base branch's tip changed an owner-only file since the merge base, so the merged files are the reviewed ones. It stays when any owner's counted review asks for changes or is no file review.
+The finding stays when a byte differs from the named digest, when the head is not the reviewed commit, as after a push or a merge, or when the base branch's tip changed an owner-only file since the merge base, so the merged files are the reviewed ones. To hold at the merge, the guard passes only where the default branch requires a branch to be up to date before it merges, a setting the guard reads and fails without. It stays when any owner's counted review asks for changes or is no file review.
 
 ### Outcome: Nothing rides along
 A pull request that takes the route changes only owner-only files; any other file keeps the finding. Every other finding is judged as without the route, including those the label covers. *My call (recommended):* the job's tests follow in the next pull request.
@@ -64,7 +65,7 @@ The installed hooks still change only by `ivk hooks install`. `ivk override` wit
 
 ## Out of Scope
 
-- The agent identity itself (#31), and the branch ruleset.
+- The agent identity itself (#31), and changing the branch ruleset.
 - Signed commits, other owner-only files, hosts other than GitHub.
 
 ## Ethical Considerations
