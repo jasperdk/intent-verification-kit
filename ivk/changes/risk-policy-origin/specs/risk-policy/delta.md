@@ -146,6 +146,8 @@ Serves: The documentation says what a request proves
 
 ### Constraint: Without the request key, nothing changes
 - CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: without the request key nothing changes"`
+- BASELINE: without the key this is what the gate, verify, the instructions, the guard and the workflow do today
 
 ### Constraint: Off here until agents have their own identity
 - CHECK: `npx vitest run tests/self.test.ts -t "risk-policy-origin: this repository requires no request and opens no gate by policy"`
+- BASELINE: this repository's ivk/config.yaml sets no intent rule and no request today, and the owner keeps it so until #31
