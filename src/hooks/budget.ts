@@ -7,7 +7,7 @@
  * in part, because the hook ran out of time.
  */
 
-/** The budget of one call: well under the shortest timeout an installed hook entry has (Claude Code's 10 seconds). */
+/** The budget of one call: well under the shortest timeout an installed hook entry has (10 seconds). */
 export const BUDGET_MS = 2000;
 
 /** The largest hook input read, in bytes; a larger one is refused as too large, never cut. */

@@ -9,7 +9,7 @@ import { EARLIER_WORKFLOW } from '../earlier-names.js';
 
 /**
  * The hook-file check (hook-shell-spellings). Before the tool-call hook judges a call, and
- * before a stop hook answers, it compares the project's hook files with the same files in the
+ * before an agent may end its turn, it compares the project's hook files with the same files in the
  * commit the branch shares with the default branch, with the guard's own reading of a weakened
  * hook (`weakened()`). It reads file states, never a command's text, so it sees a hook file
  * weakened by any means: a shell command in any spelling, a program, an edit. While one reads
@@ -184,7 +184,7 @@ export function heldRefusal(hold: Hold): string {
   );
 }
 
-/** What a stop hook answers while a hook file reads weaker: keep working until it is restored. */
+/** The answer when an agent would end its turn while a hook file reads weaker: keep working until it is restored. */
 export function heldStop(hold: Hold): string {
   return (
     `Keep working: ${what(hold)}. The agent does not stop while a hook file reads weaker. ` +

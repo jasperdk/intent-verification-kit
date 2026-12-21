@@ -337,12 +337,32 @@ function heldPath(word: string, hold: Hold): boolean {
 /** A commit a restoring command may take the files from: HEAD or the commit compared with. */
 const restoringRef = (ref: string, hold: Hold) => ref === 'HEAD' || (/^[0-9a-f]{7,40}$/.test(ref) && hold.base.startsWith(ref));
 
+/** The CLI started as itself: `ivk`, `npx ivk`, `npx --no-install ivk`, `node <path>/bin/ivk.js` or a path to `ivk`. */
+function plainCli(words: Words): boolean {
+  const at = words.indexOf('hooks');
+  const start = words.slice(0, at);
+  const path = (w: string | undefined) => w !== undefined && PLAIN_PATH.test(w);
+  if (start.length === 1) return start[0] === 'ivk' || (path(start[0]) && start[0].endsWith('/ivk'));
+  if (start.length === 2 && start[0] === 'npx') return start[1] === 'ivk';
+  if (start.length === 3 && start[0] === 'npx') return start[1] === '--no-install' && start[2] === 'ivk';
+  if (start.length === 2 && start[0] === 'node') return path(start[1]) && /(?:^|\/)bin\/ivk\.js$/.test(start[1]);
+  return false;
+}
+
 /** One simple command that restores or reads while a hook file reads weaker. */
 function restoresOrReads(words: Words, hold: Hold): boolean {
   if ((words.heredocs?.length ?? 0) > 0 || (words.substitutions?.length ?? 0) > 0) return false;
   if (words.some((w) => /[<>]/.test(w))) return false;
   const call = cliCall(words);
-  if (call !== null) return call.command === 'hooks' && ['install', 'status'].includes(call.args[0] ?? '');
+  if (call !== null) {
+    // Only the CLI itself, never a package a runner fetches, and only these options.
+    return (
+      plainCli(words) &&
+      call.command === 'hooks' &&
+      ['install', 'status'].includes(call.args[0] ?? '') &&
+      call.args.slice(1).every((a) => ['--dry-run', '--json'].includes(a))
+    );
+  }
   if (words[0] !== 'git') return false;
   const [sub, ...rest] = words.slice(1);
   if (sub === 'status' || sub === 'diff') return !rest.some((w) => /^--(?:output|ext-diff)/.test(w));

@@ -232,6 +232,21 @@ describe('a weakened hook file', () => {
       }
       const edit = h.edit(root, file, text);
       expect(edit.exitCode, `${h.name}: restoring edit: ${show(edit)}`).toBe(0);
+      // Only those: another file, another commit, another command beside, a nested shell or a fetched package is held.
+      for (const command of [
+        `git checkout ${base} -- src/a.ts`,
+        `git checkout main -- ${file}`,
+        `git checkout ${base}`,
+        `ivk hooks install && npm test`,
+        `bash -c 'ivk hooks install'`,
+        `npx -p some-package ivk hooks install`,
+        `ivk hooks install --command true`,
+        `git diff --output=src/a.ts`,
+        `git status > src/a.ts`,
+      ]) {
+        expect(h.shell(root, command).exitCode, `${h.name}: ${command}`).toBe(2);
+      }
+      expect(h.edit(root, file, '{}\n').exitCode, `${h.name}: an edit that leaves it weaker`).toBe(2);
     }
     writeFileSync(join(root, file), text);
     for (const h of HARNESSES) {
