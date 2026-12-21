@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T12:40:37.370Z, digest: 4aa4ecbaefefab2942ed5fa3f226ef6a71585d0498bc196ade99d58039aee2cd, base: d3d8edcfe9d8cab24a7637f0388a39f1f491c370b232d4938fd4965ce50c89ca, bound: { 'guard-hardening: Outcome "An override can bring the spec edit it calls for"': null, 'guard-hardening: Constraint "The label covers nothing more"': null, 'guard-hardening: Constraint "Intent and spec still agree both ways"': null, 'process-hooks: Outcome "The override names the spec it leaves behind"': null }, bound_ids: {} } ]
