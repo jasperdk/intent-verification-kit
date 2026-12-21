@@ -310,6 +310,8 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
       if (machine) return HOOKS_REFUSAL(machine);
+      const ivk = files.length === 0 ? null : writesTo(words, namesProjectIvk);
+      if (ivk) return PROJECT_IVK_REFUSAL(ivk);
     }
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
@@ -404,18 +406,41 @@ function machineFilesOf(root: string): string[] {
   return machineOfRoot(root).flatMap((a) => a.machineFiles?.(process.env) ?? []);
 }
 
-/** The home folder a shell word may start with: `~`, `$HOME` or `${HOME}`. */
-const HOME_WORD = /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/;
+/** A leading `~` of a shell word: the home folder. */
+const HOME_WORD = /^~(?=\/|$)/;
+/** A variable in a shell word, `$NAME` or `${NAME}`. */
+const VARIABLE = /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g;
 
-/** Whether a shell word names one of these absolute files: as written, or under the home folder. */
+/**
+ * Whether a shell word names one of these absolute files or the folder that holds one: as written,
+ * under the home folder, or through a variable of the hook's environment, which is the harness's.
+ */
 function namesMachineFile(word: string, files: string[]): boolean {
   const home = process.env.HOME ?? '';
-  const w = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(/\\/g, '/');
+  const expanded = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(VARIABLE, (all, a: string | undefined, b: string | undefined) => {
+    const value = process.env[a ?? b ?? ''];
+    return value === undefined ? all : value;
+  });
+  const w = expanded.replace(/\\/g, '/');
   if (!isAbsolute(w)) return false;
   const blind = process.platform === 'darwin' || process.platform === 'win32';
   const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
-  return files.some((file) => same(resolve(w), resolve(file)));
+  return files.some((file) => same(resolve(w), resolve(file)) || same(resolve(w), dirname(resolve(file))));
 }
+
+/** The project's own CLI package, which judges every call where the project lists it (machine-hooks). */
+const PROJECT_IVK = /^node_modules\/ivk(?:\/|$)/i;
+
+/** Whether a shell word names a file under the project's `node_modules/ivk`. */
+function namesProjectIvk(word: string): boolean {
+  const w = word.replace(/\\/g, '/').replace(/^\.\//, '');
+  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
+}
+
+const PROJECT_IVK_REFUSAL = (what: string) =>
+  `Refused: ${what}. The project takes its hooks from the machine (${MACHINE_HOOKS_KEY}), and its own ivk in node_modules/ivk ` +
+  `judges every call, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
+  agentNext('run npm ci when the project\'s ivk is missing or another version than package.json asks for');
 
 /** The harness whose machine settings this file is, for a project that takes it from the machine. */
 function machineTarget(root: string, file: string): { harness: HarnessAdapter; path: string } | null {
@@ -702,6 +727,10 @@ export function checkWrite(root: string, file: string, after?: string | null, op
     const refusal =
       checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
+  }
+  if (machineOfRoot(root).length > 0) {
+    const ivk = [...paths].find((path) => PROJECT_IVK.test(path));
+    if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
   }
   const machine = machineTarget(root, file);
   if (machine !== null) return checkMachineWrite(root, machine, after);

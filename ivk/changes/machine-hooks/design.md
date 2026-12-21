@@ -63,8 +63,12 @@ Nothing under `src/` names a harness or a settings path.
   `weakened` (extracted as `weakenedIn`), and refuses a removed, altered or turned-off entry,
   and, through the adapter's `machineWidens`, a hook or plugin added beside it, as `widens` does
   for the project's settings. Other edits pass. `RuleOptions` gains `root`, which the Claude Code adapter passes, so that
-  `checkCommand` refuses a shell write, removal or in-place edit of such a file, named by its
-  absolute path or under `~`, `$HOME` or `${HOME}`.
+  `checkCommand` refuses a shell write, removal, move or in-place edit of such a file or the folder
+  that holds it, named by its absolute path, under `~`, or through any variable of the hook's
+  environment (`$NAME`, `${NAME}`), so `src/` names no harness's variable.
+- In a project with `machine_hooks`, an edit, write or shell write of a file under
+  `node_modules/ivk` is refused: that package judges every call. A package install is a program
+  the hook does not see.
 - The environment is the hook process's, which the harness gives it; an agent's own variables
   do not reach it.
 
@@ -86,7 +90,8 @@ adapter's `projectRoot`. When that folder's `package.json` lists `ivk` among its
   failed and to run `npm ci`;
 - it is there, at another version than the running CLI's (`version` of the two
   `package.json` files, compared without a build suffix: `0.1.0+<commit>` is `0.1.0`) and not this package itself: the call is handed to its `bin` with the
-  same input, folder and environment, and its exit code, output and error are the answer;
+  same input, folder and environment, and its exit code, output and error are the answer; an exit
+  code other than `0` and `2` (or a signal) refuses the call, and lets the agent stop for `stop`;
 - otherwise the running CLI answers.
 
 Only the project's own folder is read, not folders above it. A project that does not list
