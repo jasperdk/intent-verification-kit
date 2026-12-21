@@ -67,3 +67,31 @@ test('a write whose result is unknown is still checked by its path', () => {
   expect(checkWrite(root, 'ivk/ledger.jsonl', undefined)).toMatch(/Rule 4/);
   expect(checkWrite(root, 'notes.md', undefined)).toBeNull();
 });
+
+test('an approving review and the recording script are refused and a comment review passes', () => {
+  for (const command of [
+    'gh pr review 12 --approve',
+    'gh pr review 12 -a -b "Approve intent: demo"',
+    'gh -R owner/repo pr review --approve 12',
+    'gh api repos/o/r/pulls/12/reviews -f event=APPROVE -f body=ok',
+    'gh api -X POST /repos/o/r/pulls/12/reviews --input review.json',
+    'cd x && bash -c "gh pr review 3 --approve"',
+  ]) {
+    expect(checkCommand(command), command).toMatch(/Rule 1/);
+    expect(checkCommand(command), command).toMatch(/approving review/);
+  }
+  for (const command of ['node scripts/review-approval.mjs judge --sha x', 'node ./scripts/review-approval.mjs record --plan p', 'sh -c "node scripts/review-approval.mjs judge"']) {
+    expect(checkCommand(command), command).toMatch(/Rule 1/);
+    expect(checkCommand(command), command).toMatch(/review-approval\.mjs/);
+  }
+  for (const command of [
+    'gh pr review 12 --comment -b "**Verdict: approved.** Reviewed commit abc"',
+    'gh pr review 12 --request-changes -b "fix it"',
+    'gh api repos/o/r/pulls/12/reviews -f event=COMMENT -f body=ok',
+    'gh pr view 12 --json reviews',
+    'gh api repos/o/r/pulls/12/reviews',
+    'gh pr comment 12 -b "use gh pr review --approve when ready"',
+  ]) {
+    expect(checkCommand(command), command).toBeNull();
+  }
+});

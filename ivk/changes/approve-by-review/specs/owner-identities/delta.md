@@ -101,7 +101,7 @@ Serves: The route is an owner's setting, off by default
 The step SHALL read the route setting, `owners` and its tool from the default branch's tip before the push that merged the pull request, a missing setting meaning off, and SHALL record nothing when that tip is not the merge's first parent; `ivk validate` SHALL report a value that is not a boolean as an error with its line; and the guard SHALL report a change of the setting as a finding that only the owner's label turns into a notice.
 
 #### Scenario: Off by default
-- GIVEN a first parent without the setting, and one with the route on and no `owners`
+- GIVEN a default branch tip without the setting, and one with the route on and no `owners`
 - WHEN the review-approval step runs for an owner-approved merged pull request naming the change
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: without the setting nothing is recorded"`

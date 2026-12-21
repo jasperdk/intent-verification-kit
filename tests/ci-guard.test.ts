@@ -380,3 +380,48 @@ test('hook: a branch that changes only the guard workflow\'s command is a findin
   writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install ivk guard', 'echo guard'));
   expect(run(base, head).join('\n')).toContain('ci guard workflow');
 }, 30_000);
+
+// approve-by-review: the route setting and the review-approval job are the owner's.
+const ROUTE_ON = 'version: 1\ndefault_risk: standard\napprove_by_review: true\nowners: [the-owner]\n';
+const ROUTE_OFF = 'version: 1\ndefault_risk: standard\nowners: [the-owner]\n';
+
+test('turning the review route on is an owner step', () => {
+  const head = project({}, ROUTE_OFF);
+  const base = baseOf(head);
+  write(head, { 'ivk/config.yaml': ROUTE_ON });
+  const without = guard({ base, head });
+  const finding = without.violations.find((v) => v.includes('approve_by_review'));
+  expect(finding, without.violations.join('\n')).toBeDefined();
+  expect(finding).toMatch(/false -> true/);
+  expect(finding).toContain('owner-step');
+  const labelled = guard({ base, head, allowOwnerStep: true });
+  expect(labelled.violations.filter((v) => v.includes('approve_by_review'))).toEqual([]);
+  expect(labelled.notices.some((n) => n.includes('approve_by_review'))).toBe(true);
+  // The same value written another way is no change.
+  const same = baseOf(head);
+  write(head, { 'ivk/config.yaml': ROUTE_ON.replace('approve_by_review: true', 'approve_by_review: True') });
+  expect(guard({ base: same, head }).violations.filter((v) => v.includes('approve_by_review'))).toEqual([]);
+});
+
+test('a pull request that changes the review-approval workflow or its script fails', () => {
+  const files = { '.github/workflows/review-approval.yml': 'name: Approve by review\n', 'scripts/review-approval.mjs': '// the job\n' };
+  for (const path of Object.keys(files)) {
+    const head = project(files);
+    const base = baseOf(head);
+    write(head, { [path]: `${files[path as keyof typeof files]}// changed\n` });
+    const changed = guard({ base, head, allowOwnerStep: true }).violations;
+    expect(changed.some((v) => v.startsWith(`${path}: the review-approval job was changed`)), changed.join('\n')).toBe(true);
+    const gone = baseOf(head);
+    rmSync(join(head, path));
+    const removed = guard({ base: gone, head, allowOwnerStep: true }).violations;
+    expect(removed.some((v) => v.startsWith(`${path}: the review-approval job was removed`)), removed.join('\n')).toBe(true);
+  }
+});
+
+test('an added approval is still a finding with the review route on', () => {
+  const head = project(flow2Files(ID), ROUTE_ON);
+  const base = baseOf(head);
+  approveIntentAs(head, ID);
+  const violations = run(base, head);
+  expect(violations.some((v) => v.includes(`${DIR}/change.yaml: approvals changed`)), violations.join('\n')).toBe(true);
+});
