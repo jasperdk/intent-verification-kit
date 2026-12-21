@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-corrects: ["configurable-gates"]
-approvals: []
+corrects: [ "configurable-gates" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T16:34:21.467Z, digest: e9d368a0b68eb4c3520cbf76b1f52bdea7fc918af2a864b6978591d96a612619, base: 6d8ba47bc93d81d3a451b14963333b4411c613f703529d7f4264ddffadbf72f1, bound: { 'risk-policy: Outcome "The intent approval is a setting per class"': 8a3ad7ac87768141e06134d5bb96e15883c1b3fa733c21196efb8d896183baa6, 'risk-policy: Constraint "The default is today"': f06b79e37ed4a57bcd01ab8a1d77c7e482cab5e2d06f7c1688a7e7aeb955d13e }, bound_ids: { 'risk-policy: Outcome "The intent approval is a setting per class"': O8, 'risk-policy: Constraint "The default is today"': C9 } } ]
