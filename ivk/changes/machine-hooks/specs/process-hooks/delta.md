@@ -42,8 +42,8 @@ The tool-call hooks SHALL refuse an agent's edit of `ivk/config.yaml` that adds 
 
 #### Scenario: Taking it off first does not open the machine's entry
 - GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
-- WHEN an agent's edit takes Claude Code off `machine_hooks`, and the agent then writes the machine's settings without the entry
-- THEN both are refused, and the machine's settings keep the entry
+- WHEN an agent's edit takes Claude Code off `machine_hooks`, and the agent then writes the machine's settings without the entry; and when, in a git repository whose last commit and default branch list it, the working tree's `ivk` folder is moved away or an older commit without the list is checked out before that write
+- THEN each is refused, and the machine's settings keep the entry: the list counts where the working tree, the last commit or the default branch names the harness
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: taking it off first does not open the machine's entry"`
 
 #### Scenario: A pull request that switches it on
@@ -76,7 +76,7 @@ For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of t
 
 ### Criterion: The project's ivk version judges
 Serves: The repository's ivk judges every call
-`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`.
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, and a shell command that copies or moves into `node_modules` itself.
 
 #### Scenario: Another version on the machine
 - GIVEN a project whose packages hold an `ivk` of another version than the one run
@@ -98,7 +98,7 @@ Serves: The repository's ivk judges every call
 
 #### Scenario: An agent's edit of the project's ivk
 - GIVEN a project that names Claude Code under `machine_hooks` and has its `ivk` installed
-- WHEN an agent's edit, a write and a shell redirect change a file under `node_modules/ivk`
+- WHEN an agent's edit, a write and a shell redirect change a file under `node_modules/ivk`, also spelt with a doubled or `.` segment, and a shell command copies a folder into `node_modules`
 - THEN each is refused, while an edit elsewhere under `node_modules` passes
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the project's ivk is not an agent's to edit"`
 
@@ -126,7 +126,7 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guar
 
 ### Criterion: The machine's entry is protected
 Serves: The machine's entry is protected like a project's
-For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
+For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its last commit's or its default branch's, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
 
 #### Scenario: Edits of the machine's settings
 - GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry

@@ -140,6 +140,27 @@ describe('switching it on is the owner’s', () => {
     const settings = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
     expect(settings.exitCode).toBe(2);
     expect(readFileSync(join(at, SETTINGS), 'utf8')).toContain('PreToolUse');
+
+    // In git: the list of the last commit and of the default branch counts too.
+    const repo = fresh('version: 1\n');
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } });
+    git('init', '-q', '-b', 'main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'before');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'old');
+    const old = git('rev-parse', 'HEAD').stdout.trim();
+    write(repo, { [CONFIG]: MACHINE });
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'on');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const writeSettings = () => ask(repo, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' }).exitCode;
+    rmSync(join(repo, 'ivk'), { recursive: true });
+    expect(writeSettings(), 'ivk folder gone').toBe(2);
+    git('checkout', '-q', '--', 'ivk');
+    git('checkout', '-q', old);
+    expect(readFileSync(join(repo, CONFIG), 'utf8')).not.toContain('machine_hooks');
+    expect(writeSettings(), 'older commit checked out').toBe(2);
+    expect(readFileSync(join(at, SETTINGS), 'utf8')).toContain('PreToolUse');
   });
 
   test('machine-hooks: the guard reports switching it on', () => {
@@ -255,6 +276,9 @@ describe("the project's ivk judges", () => {
     expect(ask(root, at, 'Write', { file_path: pkg, content: '{}' }).exitCode).toBe(2);
     expect(ask(root, at, 'Edit', { file_path: join(root, 'node_modules/ivk/bin/ivk.js'), old_string: 'a', new_string: 'b' }).exitCode).toBe(2);
     expect(ask(root, at, 'Bash', { command: 'echo {} > node_modules/ivk/package.json' }).exitCode).toBe(2);
+    for (const command of ['echo x > node_modules//ivk/x.js', 'echo x > node_modules/./ivk/x.js', 'echo x > node_modules/a/../ivk/x.js', 'cp -R /tmp/pkg/ivk node_modules/', 'mv /tmp/pkg/ivk node_modules']) {
+      expect(ask(root, at, 'Bash', { command }).exitCode, command).toBe(2);
+    }
     const other = ask(root, at, 'Write', { file_path: join(root, 'node_modules/other/index.js'), content: 'x' });
     expect(other.exitCode, other.stderr).toBe(0);
   });
