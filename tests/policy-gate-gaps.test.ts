@@ -89,9 +89,9 @@ test('policy-gate-gaps: a step has one policy record', () => {
 test('policy-gate-gaps: the local default branch is a documented limit', () => {
   const limits = repoFile('README.md').split('## Limits')[1]!.split('\n## ')[0]!;
   const workflow = repoFile('docs/workflow.md');
-  for (const text of [limits, workflow]) {
+  for (const text of [limits, workflow].map((t) => t.replace(/\s+/g, ' '))) {
     expect(text).toMatch(/default branch as the checkout's git has it/);
     expect(text).toMatch(/stale or locally changed copy/);
-    expect(text).toMatch(/the guard[^.]*is the check that binds/);
+    expect(text).toMatch(/the guard[^.]*is the check that binds/i);
   }
 });

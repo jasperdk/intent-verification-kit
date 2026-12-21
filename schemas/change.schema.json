@@ -68,7 +68,7 @@
     "approvals": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/approval" }, { "$ref": "#/$defs/bootstrapApproval" }] } },
     "reviews": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/acceptance" }, { "$ref": "#/$defs/review" }] } },
     "policy": {
-      "description": "Flow 2, written by verify: each gate the risk policy opened instead of a person, with the setting and the default branch's commit it was read from (configurable-gates).",
+      "description": "Flow 2, written by verify: each gate the risk policy opened instead of a person, with the setting and the default branch's commit it was read from (configurable-gates); at most one record per step (policy-gate-gaps), which validate and the guard check.",
       "type": ["array", "null"],
       "items": {
         "type": "object",

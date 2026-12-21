@@ -238,7 +238,7 @@ file that imports nothing else from it.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
-  it before merging. The guard judges a pull request from a fork; no real one has been seen yet.
+  it before merging. The guard judges a pull request from a fork; no real one has been seen yet. `gate` reads the [risk policy](docs/workflow.md#person-steps-and-a-lights-off-project) from the default branch as the checkout's git has it, so a stale or locally changed copy can open a gate by a policy the default branch does not hold; the guard, which reads the base branch, is the check that binds.
 
 ## Contributing
 
