@@ -1,0 +1,277 @@
+runs:
+  - n: 1
+    kind: red
+    commit: e39798fb45d0390ad57d3e4b7bf16f73a1592eaf
+    clean: true
+    at: 2026-12-21T23:49:47.138Z
+    by: verify
+    intent: 2c9a26d89e3b978240d737978048489d5da3e590b95b773b81bdb7f9bdcb2d93
+    spec: 01fff90791b6181be6fa813a186a72077c610a4ef5d76264bf61d8c84b76af6c
+    checks: 20
+    passed: 1
+    failed: 19
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          clean commit packs stamped with the commit"'
+        status: failed
+        exit_code: 1
+        duration_ms: 12805
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          modified tree packs stamped modified"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5713
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          change counts when it reaches the pack"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3726
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: two
+          commits and a change give three names"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4008
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity:
+          outside its own git checkout the pack is unstamped"'
+        status: failed
+        exit_code: 1
+        duration_ms: 6050
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: npm ls
+          and the lockfile show the stamp"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5566
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: pack
+          without one folder is wrong usage"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5266
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          stamped kit answers with its stamp"'
+        status: failed
+        exit_code: 1
+        duration_ms: 6380
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a kit
+          without a stamp answers plain and unknown"'
+        status: failed
+        exit_code: 1
+        duration_ms: 10329
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          clone answers from its last build"'
+        status: failed
+        exit_code: 1
+        duration_ms: 6999
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          broken record answers unknown"'
+        status: failed
+        exit_code: 1
+        duration_ms: 6450
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          README and the hooks page show it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3169
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a pack
+          that passes, fails or is stopped leaves the clone as it was"'
+        status: failed
+        exit_code: 1
+        duration_ms: 7253
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          repository carries no build identity"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3513
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          plain version drops the build metadata"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4758
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: only
+          --version reads the identity"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4759
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          plain pack carries the plain version and no record"'
+        status: failed
+        exit_code: 1
+        duration_ms: 9774
+        tests: 1
+      - command: 'npx vitest run tests/prepublish.test.ts -t "prepublish: from an
+          unbuilt clone it builds dist from scratch and checks the packed CLI in
+          a new project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 25315
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity:
+          --version runs no git"'
+        status: failed
+        exit_code: 1
+        duration_ms: 7372
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          stamp changes no other command"'
+        status: failed
+        exit_code: 1
+        duration_ms: 9889
+        tests: 1
+    items:
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: A clean commit
+        class: new
+        hash: e5ccdd3c43ee964494c0e128c361ee23174c331ac8474899ee40a1df49cfadac
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: A modified tree
+        class: new
+        hash: ff1d4e69adfefb74b7df85e5c181739fdbdc449d3048975554451a278c9e42a4
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: What counts as modified
+        class: new
+        hash: b182a810df3d0b55c0c70dd3cbf9382506ddef1fe68e3772a6b2ec59e6fcb671
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: Different builds get different names
+        class: new
+        hash: 37ea6919c7f6d983f5caea18f8f3fbc2e69254864b633e5f7203f7793325f8f9
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: Outside a git checkout
+        class: new
+        hash: b4a157b2b46eb69fd4faa91768a6e61d4d83c87a45c0324dbc1bc1f1ee3181b2
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: The project's lockfile shows it
+        class: new
+        hash: b2673c48e49a78138804859481b7ae887efd712a28768734c17a0f0d9132fe2b
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The pack command stamps the version with the commit
+        name: Wrong usage
+        class: new
+        hash: 45831edbb1ab827638c1eb68792358fbe33b2a0dd2b14e37e8281ddaa9293d69
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: ivk --version answers with the build
+        name: A stamped kit
+        class: new
+        hash: 98bcb3a6daf2ba0cde837bd6c749d2e622425ec7e6f7e83fb3c5ca648765f305
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: ivk --version answers with the build
+        name: A kit without a stamp
+        class: new
+        hash: 1a5f6529e2a15fb1da655bde5ab04ea4cb04150bddcfa5c15d9e25dcf32805fa
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: ivk --version answers with the build
+        name: A clone answers from its last build
+        class: new
+        hash: 38153fb2af12b5cf72a27d9ffa13b8e3f73b9b69e4b9f39a7366dadd0ce67989
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: ivk --version answers with the build
+        name: A record that cannot be read
+        class: new
+        hash: 848d9c49fd9291ca1dccbff8ca55214c67abbdf41ac04981c2aa4e08f84e9157
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The documentation says how to pack and what the identity is
+        name: The pages say it
+        class: new
+        hash: 1add7d0da286db3068fc5a4ea8222ee785c2acc056c14aee1792acd1ef077f87
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: Packing changes nothing in the clone
+        name: Passed, failed and stopped
+        class: new
+        hash: 70476de9bcdad4b9555ebe4f3abcdf0a3dfa384706491b07b7a34e72891ecf8e
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: Packing changes nothing in the clone
+        name: Nothing per merge in the repository
+        class: new
+        hash: 211aca096a2e2fe40c2caf6a015a04a762ba0d490147565848aa832d81eee087
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: Comparisons see the plain version
+        name: The plain version of a stamp
+        class: new
+        hash: 2e2fba75c2d01f39bc9589fd5970e42775527812c3a9b05f7e12c5e4480367df
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: Comparisons see the plain version
+        name: No decision reads it
+        class: new
+        hash: 84759eb58653e8df65249b691498434e68f8f3a94783dadeff6a96ba2e4f6edf
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: A publish carries the plain version
+        name: A plain pack of a built clone
+        class: new
+        hash: 09f8d87abc5eec4b33222441930edb0442f9db798e32c3239e534ec4e04f9c10
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: A publish carries the plain version
+        name: The release check
+        class: baseline
+        hash: 3c7463eaa70d8fd63e52aae723c5206da0afa5bfff60b9cac65feb519325cb7e
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The kit answers without git
+        name: No git on the path
+        class: new
+        hash: 76637a013e27073fdcfec9d63bcca6eb8cb9bbcaa0d5f82d2e2d2c7bd99aa7cf
+        red: true
+      - capability: build-identity
+        kind: scenario
+        criterion: The kit answers without git
+        name: Other commands as before
+        class: new
+        hash: 7f232f22eff561deeb1336d6785e0a095390673756cd6f71a4aaf835b0d8e7d2
+        red: true
