@@ -5,3 +5,10 @@ events:
     run: 2
     failing: []
     spec: db5b94201a840fc0b82bfbe69c9aeec577e14aed89fde64c3f287fd5f7eb59ca
+  - n: 2
+    at: 2026-12-21T20:22:32.380Z
+    type: round
+    run: 10
+    failing:
+      - npx vitest run tests/loop/no-harness.test.ts
+    spec: 3eeda6cbe93c444b14a059754bc7be2cd6c9bc0750eab839315ff55d24fa1ca2
