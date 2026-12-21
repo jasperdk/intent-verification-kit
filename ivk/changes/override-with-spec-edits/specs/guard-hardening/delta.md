@@ -4,7 +4,7 @@
 
 ### Criterion: An override shares its pull request with the spec edit
 Serves: An override can bring the spec edit it calls for, The label covers nothing more
-With the label `owner-step`, the guard SHALL report the intent gate an override of one approved file closes as a notice also when the same pull request changes that change's files under `specs/`, its `design.md` or its `tasks.md` (the companion files, and no other), only when the base branch's `change.yaml` of the change says `flow: 2`, the companion files leave the capabilities the change touches and its effective risk as they are, and the gate is closed for the same reason with the companion files as on the base branch; it SHALL still fail every other finding, and without the label the closed gate SHALL fail as today.
+With the label `owner-step`, the guard SHALL report the intent gate an override of one approved file closes as a notice also when the same pull request changes that change's files under `specs/`, its `design.md` or its `tasks.md` (the companion files, and no other), only when the pull request archives no change, the base branch's `change.yaml` of the change says `flow: 2`, the companion files leave the capabilities the change touches and its effective risk as they are, and the gate is closed for the same reason with the companion files as on the base branch; it SHALL still fail every other finding, and without the label the closed gate SHALL fail as today.
 
 #### Scenario: Override and spec edit together
 - GIVEN an intent-driven change with an open intent gate and a spec criterion serving an outcome

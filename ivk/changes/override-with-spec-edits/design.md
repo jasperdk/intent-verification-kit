@@ -10,15 +10,19 @@ request changed in a change folder are what an owner step writes. Today an overr
 approved file (`change.yaml`, a file under `intents/` or under `contexts/`), approvals and
 reviews unchanged, and any number of companion files beside it: files under `specs/`,
 `design.md` and `tasks.md`, and no other. When companion files are among the changed
-files, three more conditions must hold, else the closed gate is a finding as today:
+files, four more conditions must hold, else the closed gate is a finding as today:
 
-1. The base branch's `change.yaml` of the change says `flow: 2`. The head's may be the
+1. The pull request archives no change. An override's pull request never does, and an
+   archive in the same pull request can close or help close the gate (canonical text moved).
+   Without this, an intent edit beside `design.md` in a pull request that archives another
+   change would turn from a finding into a notice, which the guard fails today.
+2. The base branch's `change.yaml` of the change says `flow: 2`. The head's may be the
    overridden file itself, so it is not read for this.
-2. The companion files leave the change as the gates read it: on a copy of the head's
+3. The companion files leave the change as the gates read it: on a copy of the head's
    `ivk/` folder with the change's `specs/`, `design.md` and `tasks.md` put back as on the
    base branch, the change touches the same capabilities and has the same effective risk
    as on the head.
-3. On that copy the intent gate, read as rule A reads it on the head, is closed for the
+4. On that copy the intent gate, read as rule A reads it on the head, is closed for the
    same reason.
 
 So the label covers the closed gate only when the override alone closes it. The copy is
@@ -46,11 +50,11 @@ by no criterion. The override writes no spec file and takes no second file.
 
 ## Notes
 
-- A change of the earlier workflow gets no companions (condition 1). Its intent gate is
+- A change of the earlier workflow gets no companions (condition 2). Its intent gate is
   never open in this tool, so rule A does not reach it today; the condition keeps it so
   if that changes.
 - Today companions reach the intent gate only through the touched capabilities and the
-  effective risk, and both are pinned by condition 2. Condition 3 is the general rule a
+  effective risk, and both are pinned by condition 3. Condition 4 is the general rule a
   future gate that reads `specs/` would have to keep.
 - An agent's push to the override's branch ends the owner's step as today; nothing here
   changes who may push.

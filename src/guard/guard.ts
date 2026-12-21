@@ -308,7 +308,8 @@ function flowOnBase(base: string, id: string): unknown {
 
 /**
  * Whether an override alone closed the intent gate of change `id`, whose companion files changed
- * beside it: on a copy of the head's project folder with the companion files as on the base
+ * beside it (the caller also asks that the pull request archives no change, as an override's never
+ * does, so that a gate an archive closed or helped close stays a finding): on a copy of the head's project folder with the companion files as on the base
  * branch, the change touches the same capabilities, has the same effective risk, and its intent
  * gate is closed for the same `reason`. Anything that cannot be worked out is false: fails closed.
  */
@@ -536,7 +537,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     // A gate the head's config alone closed, by weakening the base's policy, zones or default risk:
     // that is the owner's policy step (rule H), which only the owner's label waives (configurable-gates).
     const byConfig = gate(head, id, 'intent', base, policyFrom, base).open;
-    (ownerStepEdit(base, head, id, () => overrideAlone(base, head, id, now.reason, policyFrom)) || byConfig ? byOwner : (f: string) => found.push(f))(
+    (ownerStepEdit(base, head, id, () => archived.size === 0 && overrideAlone(base, head, id, now.reason, policyFrom)) || byConfig ? byOwner : (f: string) => found.push(f))(
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),

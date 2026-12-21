@@ -85,7 +85,7 @@ export function specDisagreements(root: string, dir: string, file: string, propo
     }
     return found;
   };
-  const copy = makeTemporaryFolder('ivk-override-');
+  const copy = makeTemporaryFolder('ivk-owner-');
   try {
     cpSync(join(root, PROJECT_FOLDER), join(copy, PROJECT_FOLDER), { recursive: true });
     const target = join(copy, own, file);

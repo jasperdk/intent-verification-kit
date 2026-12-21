@@ -342,8 +342,8 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `ivk override` writes it. Beside an override the pull request may also change
   the change's companion files: files under `specs/`, its `design.md` and its `tasks.md`, and
-  no other. The label then covers the closed gate only when the override alone closes it: the
-  base branch's `change.yaml` of the change says `flow: 2`, the companion files leave the
+  no other. The label then covers the closed gate only when the override alone closes it: the pull
+  request archives no change, the base branch's `change.yaml` of the change says `flow: 2`, the companion files leave the
   capabilities the change touches and its effective risk as they are, and with the companion
   files as on the base branch the gate is closed for the same reason. Otherwise the closed gate
   fails, as it does beside a second approved file, changed approvals or reviews, or any other
