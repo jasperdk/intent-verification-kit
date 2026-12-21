@@ -267,7 +267,9 @@ it counts at the head, in every rule above, only when all of these hold:
   a file `main` changed. A change of `main` to the check itself carries only when the pull
   request touches none of its zone.
 
-So a rebase never carries, a squash never carries, and a merge of `main` pushed with a fix needs
+The default branch's side may be any commit reachable from `main`, also an earlier commit of
+another branch that was merged into it: an accepted limit, since that content is already in
+`main`'s history and CI judges the head. So a rebase never carries, a squash never carries, and a merge of `main` pushed with a fix needs
 a new verdict, as does a merge where a conflict was resolved by hand. A request for changes
 carries exactly as an approval does: merging `main` never turns it into a pass. Only commits,
 their parents and their files decide; no commit message, author, branch name or pull request

@@ -304,10 +304,11 @@ test('a merge with a change of its own carries nothing', async () => {
 
 test('a merge of another branch or of three parents carries nothing', async () => {
   // A commit that is not on the default branch, as another branch or a fork's own main holds.
-  for (const name of ['another branch', "a fork's main"]) {
+  // The fake holds one repository, so a fork's main is modelled as a commit off the base repository's main.
+  for (const name of ['another branch', "an off-main commit, as a fork's main is"]) {
     const { g, base, r } = scene();
     const other = g.child(base, { 'docs/x.md': `docs of ${name}` }, { message: name });
-    const m = g.merge([r, other], {}, { message: name === "a fork's main" ? "Merge branch 'main' of fork into feature/x" : "Merge branch 'main'" });
+    const m = g.merge([r, other], {}, { message: name.includes('fork') ? "Merge branch 'main' of fork into feature/x" : "Merge branch 'main'" });
     const result = await check(g, m, [approval(r)], [], {}, {});
     expect(result.state, name).toBe('failure');
     expect(result.description, name).toBe(`${notCarried(m, r)}${s8(m)} is no merge of main`);
@@ -459,4 +460,33 @@ test('without a merge of main since the latest verdict every decision is as befo
       }
     }
   }
+});
+
+test('control characters of a path are escaped in the reason and the log', async () => {
+  const path = 'a\n::x\r\t\u001b\u0085';
+  const { g, r, d } = scene({ [path]: 'pull request' }, { [path]: 'main' });
+  const m = g.merge([r, d], { [path]: 'both' });
+  const result = await check(g, m, [approval(r)]);
+  expect(result.state).toBe('failure');
+  expect(result.description).toBe(`${notCarried(m, r)}${s8(m)} changed a\\x0a::x\\x0d\\x09\\x1b\\x85 on both sides`);
+  for (const line of [result.description, ...result.log]) expect(line).not.toMatch(/[\x00-\x1f\x7f-\x9f]/);
+});
+
+test('the error status is cut within 140 characters, never splitting a character', async () => {
+  const head = 'c'.repeat(40);
+  const statuses: { state: string; description: string }[] = [];
+  const api = async (method: string, path: string, body?: { state: string; description: string }) => {
+    if (method === 'POST') {
+      statuses.push(body!);
+      return {};
+    }
+    if (path.endsWith('/pulls/7')) return { number: 7, head: { sha: head, ref: 'x' }, labels: [] };
+    throw new Error(`HTTP 502 \n${'\u{1F600}'.repeat(100)}`);
+  };
+  await expect(present.run({ eventName: 'pull_request_target', event: { pull_request: { number: 7 } }, repo: REPO, api })).rejects.toThrow('HTTP 502');
+  expect(statuses).toHaveLength(1);
+  expect(statuses[0].state).toBe('error');
+  expect(statuses[0].description.length).toBeLessThanOrEqual(140);
+  expect(statuses[0].description.isWellFormed()).toBe(true);
+  expect(statuses[0].description).not.toMatch(/[\x00-\x1f]/);
 });
