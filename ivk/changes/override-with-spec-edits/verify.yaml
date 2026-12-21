@@ -1,0 +1,120 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 9788ae4740df734fc8ebc2071c29c1740831c049
+    clean: true
+    at: 2026-12-21T12:56:28.205Z
+    by: verify
+    intent: cb27ab25f4740bea4341ec79d0598542baa6971fef1fa5f6076d727ebd717995
+    spec: 051cca21bce9fc6f063e36ac1ec6245f9bb3349181297795a727da0a4764713e
+    checks: 8
+    passed: 5
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci-guard.test.ts -t "an override with a spec edit
+          beside it is an owner step"
+        status: failed
+        exit_code: 1
+        duration_ms: 901
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "two approved files beside a
+          spec edit are no owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "a companion edit that closes
+          the gate on its own is no owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "a file beyond the companions
+          beside an override is no owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/intent/serves.test.ts -t "a spec serving a removed
+          outcome and an unserved outcome stay errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 528
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names the spec
+          criteria an edit leaves without their outcome"
+        status: failed
+        exit_code: 1
+        duration_ms: 614
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names an added
+          outcome no criterion serves"
+        status: failed
+        exit_code: 1
+        duration_ms: 597
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "says nothing of the
+          spec when intent and spec still agree"
+        status: passed
+        exit_code: 0
+        duration_ms: 603
+        tests: 1
+    items:
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An override shares its pull request with the spec edit
+        name: Override and spec edit together
+        class: new
+        hash: 1c7d9ff96f5f9b38f1101662ef7633d253d98d93723a7622b52ed6d2937ea3c0
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An override shares its pull request with the spec edit
+        name: A second approved file beside the override
+        class: baseline
+        hash: f2641e1ba86f03d0f332c3d1be924e3063be0f78a2759d76c335d202311ca88b
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An override shares its pull request with the spec edit
+        name: A spec edit that closes the gate itself
+        class: baseline
+        hash: 52b752f322d102547b3dd8c489a39d3a3f0adc4875ebab8857be84345644db0d
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An override shares its pull request with the spec edit
+        name: A file beyond the companions
+        class: baseline
+        hash: b30ea37ce93c6e0898a0f6681a135af84347f67393682121e4f03cf3d0a03184
+        red: true
+      - capability: guard-hardening
+        kind: constraint
+        criterion: null
+        name: Intent and spec still agree both ways
+        class: baseline
+        hash: 5f94b14bda60d565134b82325cb2153693b6ca8f5c7b9cba606f3a00ee2f3fea
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The override names where intent and spec disagree
+        name: An outcome a criterion serves is removed
+        class: new
+        hash: c8b5e447ab19bc83f2a53720983ac189a0028240b40d2605a870b88447d69ae9
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The override names where intent and spec disagree
+        name: An added outcome no criterion serves
+        class: new
+        hash: f294a493e9ff54a3b8697ef0a7549516a509d21bce93f4d1b88c0d4bb4ef11de
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The override names where intent and spec disagree
+        name: Intent and spec still agree
+        class: baseline
+        hash: ec38cf8bc9c6e9828e5f8723d4e879959ad54e75db08ccad004e10377d103b46
+        red: true
