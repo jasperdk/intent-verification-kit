@@ -35,7 +35,10 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `docs/ci.md`). On pull requests its `replay` job
+canonical check from the reports (see `docs/ci.md`). A run that only adds owner records, or only
+edits changes whose intent gate is closed, runs just the tests that read the repository, `validate` and
+the ledger check, decided by the base branch's `scripts/ci-scope.mjs`
+([The class of a run](docs/ci.md#the-class-of-a-run)). On pull requests its `replay` job
 runs `node bin/ivk.js verify --replay --since "origin/$BASE_REF"`: commit the spec
 and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/ivk-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
