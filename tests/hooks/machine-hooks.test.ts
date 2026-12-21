@@ -125,7 +125,20 @@ describe('switching it on is the owner’s', () => {
     expect(refusal).toMatch(/machine_hooks/);
     expect(refusal).toMatch(/owner/);
     const on = fresh();
-    expect(checkWrite(on, join(on, CONFIG), 'version: 1\n')).toBeNull();
+    const off2 = checkWrite(on, join(on, CONFIG), 'version: 1\n');
+    expect(off2).toMatch(/^Refused/);
+    expect(off2).toMatch(/machine_hooks/);
+    expect(checkWrite(on, join(on, CONFIG), `${MACHINE}default_risk: high\n`)).toBeNull();
+  });
+
+  test("machine-hooks: taking it off first does not open the machine's entry", () => {
+    const root = fresh();
+    const at = home(installed());
+    const config = ask(root, at, 'Write', { file_path: join(root, CONFIG), content: 'version: 1\n' });
+    expect(config.exitCode).toBe(2);
+    const settings = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
+    expect(settings.exitCode).toBe(2);
+    expect(readFileSync(join(at, SETTINGS), 'utf8')).toContain('PreToolUse');
   });
 
   test('machine-hooks: the guard reports switching it on', () => {
@@ -267,6 +280,9 @@ describe("the project's settings and the machine's entry", () => {
     expect(writes({}).exitCode).toBe(2);
     expect(writes(narrowed).exitCode).toBe(2);
     expect(writes({ ...installed(), disableAllHooks: true }).exitCode).toBe(2);
+    const beside = installed();
+    beside.hooks.PreToolUse.push({ matcher: 'Bash', hooks: [{ type: 'command', command: 'true', timeout: 10 }] } as never);
+    expect(writes(beside).exitCode).toBe(2);
     const allowed = writes({ ...installed(), permissions: { allow: ['Bash(ls)'] } });
     expect(allowed.exitCode, allowed.stderr).toBe(0);
     expect(ask(root, at, 'Bash', { command: `echo {} > ${file}` }).exitCode).toBe(2);
@@ -292,5 +308,9 @@ describe('the documentation', () => {
     const hooks = repoFile('docs/hooks.md').replace(/\s+/g, ' ');
     expect(hooks).toMatch(/guard cannot see a machine/i);
     for (const standIn of ['guard in CI', 'hooks status', "repository's `ivk`", 'owner']) expect(hooks).toContain(standIn);
+    expect(hooks).toMatch(/managed settings keep the entry out of an agent's reach, not the project's packages/);
+    const hook = repoFile('docs/commands/hook.md').replace(/\s+/g, ' ');
+    expect(hook).toMatch(/hands the call to the project's own `ivk`/);
+    expect(hook).toContain('npm ci');
   });
 });

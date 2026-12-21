@@ -32,13 +32,19 @@ Serves: A project can take a harness's hooks from the machine
 
 ### Criterion: Switching it on is the owner's
 Serves: Only the owner switches it on
-The tool-call hooks SHALL refuse an agent's edit of `ivk/config.yaml` that adds a harness to `machine_hooks`, and SHALL fail closed on one whose result they cannot read. `ivk guard` SHALL report a pull request that adds a harness to `machine_hooks` as a finding the `owner-step` label turns into a notice, SHALL report no finding for taking one off, and SHALL judge which hook files may be removed by the base branch's list.
+The tool-call hooks SHALL refuse an agent's edit of `ivk/config.yaml` that adds a harness to `machine_hooks` or takes one off it, since taking one off would end the protection of the machine's entry, and SHALL fail closed on one whose result they cannot read. `ivk guard` SHALL report a pull request that adds a harness to `machine_hooks` as a finding the `owner-step` label turns into a notice, SHALL report no finding for taking one off, and SHALL judge which hook files may be removed by the base branch's list.
 
 #### Scenario: An agent's edit that adds a harness
 - GIVEN a project that chose Claude Code with no `machine_hooks`
-- WHEN an agent's edit adds Claude Code to `machine_hooks`, and another takes it off again
-- THEN the first is refused naming the owner's step and the second passes
+- WHEN an agent's edit adds Claude Code to `machine_hooks`, an agent's edit of a project that lists it takes it off, and an edit changes another key of that project's `config.yaml`
+- THEN the first two are refused naming the owner's step and the third passes
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the hook refuses an agent switching it on"`
+
+#### Scenario: Taking it off first does not open the machine's entry
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
+- WHEN an agent's edit takes Claude Code off `machine_hooks`, and the agent then writes the machine's settings without the entry
+- THEN both are refused, and the machine's settings keep the entry
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: taking it off first does not open the machine's entry"`
 
 #### Scenario: A pull request that switches it on
 - GIVEN a base branch with no `machine_hooks`
@@ -108,11 +114,11 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guar
 
 ### Criterion: The machine's entry is protected
 Serves: The machine's entry is protected like a project's
-For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, and a shell command that removes or rewrites that file, and SHALL let other edits of it through.
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, and SHALL let other edits of it through.
 
 #### Scenario: Edits of the machine's settings
 - GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
-- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, or adds a permission, and a shell command overwrites the file
+- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, adds another `PreToolUse` hook beside it, or adds a permission, and a shell command overwrites the file
 - THEN all but the permission are refused
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"`
 
@@ -125,12 +131,12 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or wri
 
 ### Criterion: The documentation names the setting and what it gives up
 Serves: The documentation says what is given up
-`docs/hooks.md` SHALL describe `machine_hooks`, that only the owner switches it on, the entry to install per harness, what is given up and what stands in for it; `docs/commands/hooks.md`, `docs/commands/guard.md`, `docs/file-formats.md` and `README.md` SHALL name the key.
+`docs/hooks.md` SHALL describe `machine_hooks`, that only the owner switches it on, the entry to install per harness, what is given up and what stands in for it, and that managed settings keep the entry out of an agent's reach but not the project's packages, whose `ivk` judges; `docs/commands/hook.md` SHALL describe the hand-over to the project's `ivk` and the refusal while it is not installed; `docs/commands/hooks.md`, `docs/commands/guard.md`, `docs/file-formats.md` and `README.md` SHALL name the key.
 
 #### Scenario: The pages
 - GIVEN the documentation
 - WHEN a reader looks for the setting
-- THEN each page names `machine_hooks`, and the hooks page says that the guard cannot see a machine and names the guard in CI, `hooks status`, the repository's `ivk` and the owner's step as what stands in
+- THEN each page names `machine_hooks`, the hooks page says that the guard cannot see a machine, names the guard in CI, `hooks status`, the repository's `ivk` and the owner's step as what stands in, and says what managed settings do not keep out of reach, and the `hook` page describes the hand-over
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the documentation describes the setting"`
 
 ## ADDED Assumptions
