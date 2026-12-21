@@ -23,6 +23,9 @@ force_high:
   - ".github/workflows/**"
   # The script that sets the required status "review" (review-check)
   - "scripts/review-check.mjs"
+  # The review-approval job and the code it records approvals with (approve-by-review)
+  - "scripts/review-approval.mjs"
+  - "src/review-approval/**"
   # The code that decides gates and approvals
   - "src/change/approvals.ts"
   - "src/change/gates.ts"

@@ -255,7 +255,7 @@ test('approve-by-review: the record names the review it came from', async () => 
 
 test('approve-by-review: without the setting nothing is recorded', async () => {
   for (const [name, config, reason] of [
-    ['no setting', routeConfig({ on: undefined }), /approve_by_review is off/],
+    ['no setting', routeConfig({ on: null }), /approve_by_review is off/],
     ['no owners', routeConfig({ owners: [] }), /names no owners/],
   ] as const) {
     const { repo, head, m } = addedChange(config);

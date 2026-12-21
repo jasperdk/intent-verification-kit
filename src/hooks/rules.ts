@@ -7,7 +7,7 @@ import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, createsOwnerStepLabel, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -24,6 +24,8 @@ import { README_PATH } from '../readme/render.js';
  * The rules are the ones the project's agent instructions list as never broken
  * (`RuleOptions.rules` names that file in the messages):
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
+ *   - a shell command that gives a pull request an approving review with `gh`, or starts
+ *     `scripts/review-approval.mjs` (rule 1, approve-by-review); a comment review passes;
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
  *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
@@ -294,6 +296,21 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
         "holds the owner's own decision, and only an owner step run by the owner at a terminal adds it. " +
         `${STOP} ` +
         ownerNext('the owner step run at a terminal adds the label')
+      );
+    }
+    if (givesApprovingReview(words)) {
+      return (
+        `Refused by Rule 1 in ${rulesOf(opts)}: never give a pull request an approving review. Where approve_by_review is on, ` +
+        "an owner's approving review that names a change records its intent approval, so only the owner approves a pull request. " +
+        `A review that only comments, such as a review verdict, is allowed. ${STOP} ` +
+        ownerNext('the owner reviews the pull request')
+      );
+    }
+    if (startsReviewApprovalScript(words)) {
+      return (
+        `Refused by Rule 1 in ${rulesOf(opts)}: never start scripts/review-approval.mjs. It records intent approvals from ` +
+        `owners' reviews, and only its workflow on the default branch runs it. ${STOP} ` +
+        ownerNext('the owner approves the intent, at a terminal or by a review')
       );
     }
     const call = cliCall(words);

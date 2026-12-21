@@ -30,7 +30,9 @@ project exits `2`. The findings:
   reported too, and fails with or without the label `owner-step`: the owner merges
   that pull request past the check. The [archive job](../ci.md#the-archive-job)'s
   `.github/workflows/archive.yml` and `scripts/archive-job.mjs`, once on the base, may not be
-  changed or removed at all: the job runs them with a credential that may push;
+  changed or removed at all: the job runs them with a credential that may push. The same holds for the
+  [review-approval job](../ci.md#the-review-approval-job)'s `.github/workflows/review-approval.yml` and
+  `scripts/review-approval.mjs` (`… the review-approval job was changed. …`);
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
@@ -46,6 +48,9 @@ project exits `2`. The findings:
   a changed value does not read; the same logins in another order or case are no change
   (`ivk/config.yaml: the names of the owners changed (owners: none -> owner). …`). See
   [Owners](#owners-who-may-make-an-owner-step);
+- **R2.** `approve_by_review` in `config.yaml`, which lets an owner's review record an intent
+  approval ([the review-approval job](../ci.md#the-review-approval-job)), was changed; a missing
+  key counts as `false` (`ivk/config.yaml: approve_by_review changed (false -> true). …`);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
   longer requires a section it required, asks for an acceptance less often, or has
   `intent: policy` where it had `person`, including by removing `risk:`. The policies in effect are compared, not the text; the finding
@@ -343,7 +348,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   unchanged, as `ivk override` writes it;
 - the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
   owner-event finding **I**, the publish finding **J**, the coverage findings **P** and
-  **Q** and the owners finding **R**, which only the owner's label waives.
+  **Q**, the owners finding **R** and the review-route finding **R2**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it

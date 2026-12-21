@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { EARLIER_FOLDER, MOVE, oldProjectMessage, twoFoldersMessage } from './earlier-names.js';
-import { agentNext, fileHint, usage } from './hints.js';
+import { agentNext, fileHint, ownerNext, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
 import { harnessesOf } from './hooks/harness.js';
 import { unknownKey } from './nearest.js';
@@ -138,6 +138,24 @@ export function defaultRiskOf(config: Record<string, unknown>): Risk {
   return config.default_risk === undefined
     ? 'standard'
     : asRisk(config.default_risk, 'ivk/config.yaml');
+}
+
+/**
+ * `approve_by_review` (approve-by-review): whether an owner's approving pull request review that
+ * names a change records its intent approval after the merge. Off when the key is missing or has
+ * no value; a value that is not true or false throws the UsageError `validate` reports on its line.
+ * The review-approval job reads it from the default branch before the merge, never from the pull request.
+ */
+export function approveByReviewOf(config: Record<string, unknown>): boolean {
+  const value = config.approve_by_review;
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') {
+    throw new UsageError(
+      `Invalid approve_by_review in ivk/config.yaml: "${asText(value)}" is not true or false`,
+      ownerNext('set approve_by_review in ivk/config.yaml to true or false'),
+    );
+  }
+  return value;
 }
 
 export function defaultRisk(root: string): Risk {
@@ -420,6 +438,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'intent_exempt', kind: 'read', default: 'none' },
   // Checked by `ownersReport` in `validate` (owners-invalid); read by the CI guard (owner-identities).
   { path: 'owners', kind: 'read', default: 'none' },
+  // Read by the review-approval job from the default branch before a merge (approve-by-review); its change is an owner step in the guard.
+  { path: 'approve_by_review', kind: 'read', default: 'false', check: approveByReviewOf },
   // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
   { path: 'risk', kind: 'read', default: "today's rules" },
   ...EVENTS.map((event): ConfigKey => ({

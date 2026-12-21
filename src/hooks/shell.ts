@@ -374,3 +374,43 @@ export function addsOwnerStepLabel(words: string[]): boolean {
   }
   return false;
 }
+
+/**
+ * Whether a simple command gives a pull request an approving review with `gh` (approve-by-review):
+ * `gh pr review … --approve` (or `-a`), or `gh api` on a pull request's `reviews` with the field
+ * `event=APPROVE` or a body read from a file (`--input`), which cannot be told. A review that only
+ * comments or asks for changes is not one.
+ */
+export function givesApprovingReview(words: string[]): boolean {
+  const all = commandWords(words);
+  if (basename(all[0] ?? '') !== 'gh') return false;
+  let at = 1;
+  while (at < all.length && all[at].startsWith('-')) at += ['-R', '--repo', '--hostname'].includes(all[at]) ? 2 : 1;
+  const w = all.slice(at);
+  if (w[0] === 'pr' && w[1] === 'review') {
+    return w.slice(2).some((word) => word === '--approve' || word === '-a' || /^-[a-zA-Z]*a[a-zA-Z]*$/.test(word) && !word.startsWith('--') && word.length <= 4);
+  }
+  if (w[0] === 'api' && w.some((word) => /\/pulls\/\d+\/reviews(\/\d+\/events)?\/?$/.test(word))) {
+    if (w.some((word) => word === '--input' || word.startsWith('--input='))) return true;
+    return w.some((word, i) => {
+      const value = ['-f', '-F', '--field', '--raw-field'].includes(word) ? (w[i + 1] ?? '') : word.replace(/^--(?:raw-)?field=/, '').replace(/^-[fF](?=event=)/, '');
+      return /^event=approve$/i.test(value);
+    });
+  }
+  return false;
+}
+
+/** The script that records approvals by review (approve-by-review); only its workflow starts it. */
+export const REVIEW_APPROVAL_SCRIPT_NAME = 'review-approval.mjs';
+const SCRIPT_RUNNERS = ['node', 'bun', 'deno', 'tsx'];
+
+/** Whether a simple command starts the review-approval script: `node <path>/review-approval.mjs …` or the script itself. */
+export function startsReviewApprovalScript(words: string[]): boolean {
+  const w = commandWords(words);
+  const isScript = (word: string | undefined) => word !== undefined && basename(word.replace(/\\/g, '/')) === REVIEW_APPROVAL_SCRIPT_NAME;
+  if (isScript(w[0])) return true;
+  if (!SCRIPT_RUNNERS.includes(basename(w[0] ?? ''))) return false;
+  let at = 1;
+  while (at < w.length && (w[at].startsWith('-') || w[at] === 'run')) at++;
+  return isScript(w[at]);
+}

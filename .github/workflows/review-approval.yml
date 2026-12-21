@@ -1,0 +1,104 @@
+name: Approve by review
+
+# The review-approval job (approve-by-review). Where ivk/config.yaml on main before the merge sets
+# approve_by_review: true and names owners, an owner's approving review of the merged pull request
+# whose first line is "Approve intent: <change-id>" records that change's intent approval on main,
+# bound to the text the review saw. Off by default: with the setting off, nothing is built and
+# nothing is recorded.
+#
+# It runs no code of the merged pull request. Both jobs run scripts/review-approval.mjs as the
+# merge's first parent holds it, and the script judges and records with ivk built from that same
+# commit. The job "judge" holds no credential that may push: it reads the reviews with a read-only
+# token and writes a plan. The job "record" holds the deploy key and starts only the script, which
+# checks the plan's hash, records and pushes without force; a refused push records nothing. A pull
+# request that changes or removes this file or the script fails the guard.
+#
+# Setup, once, by the owner: the archive job's deploy key ARCHIVE_DEPLOY_KEY, and agents with their
+# own GitHub identity before the setting is turned on (docs/ci.md#the-review-approval-job).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run at a time with the archive job, never cancelled while it runs.
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      records: ${{ steps.judge.outputs.records }}
+      plan_sha256: ${{ steps.judge.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0 # the first parent, and the commits the reviews were given at
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - id: judge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! git show "$BEFORE:scripts/review-approval.mjs" > "$RUNNER_TEMP/review-approval.mjs" 2>/dev/null; then
+            echo "Nothing recorded: the default branch before the merge has no review-approval script."
+            echo "records=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/review-approval.mjs" judge --sha "${{ github.sha }}" --before "$BEFORE" --repo "${{ github.repository }}" --branch main --tools "$RUNNER_TEMP/ivk-tools" --out "$RUNNER_TEMP/review-plan"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.judge.outputs.records != '' && steps.judge.outputs.records != '0' }}
+        with:
+          name: review-plan
+          path: ${{ runner.temp }}/review-plan
+          if-no-files-found: error
+
+  # Records and pushes. The only job that names the credential.
+  record:
+    needs: judge
+    if: ${{ needs.judge.outputs.records != '' && needs.judge.outputs.records != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: The deploy key is set up
+        env:
+          HAS_KEY: ${{ secrets.ARCHIVE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error title=Review approval not set up::The secret ARCHIVE_DEPLOY_KEY is missing, so the approval cannot be pushed to main. See docs/ci.md#the-review-approval-job."
+            exit 1
+          fi
+      - name: Check out the merge with the deploy key
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          name: review-plan
+          path: ${{ runner.temp }}/review-plan
+      - name: Record and push
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git config user.name "ivk review approval"
+          git config user.email "ivk-review-approval@users.noreply.github.com"
+          git show "$BEFORE:scripts/review-approval.mjs" > "$RUNNER_TEMP/review-approval.mjs"
+          node "$RUNNER_TEMP/review-approval.mjs" record --plan "$RUNNER_TEMP/review-plan" --plan-sha256 "${{ needs.judge.outputs.plan_sha256 }}" --tools "$RUNNER_TEMP/ivk-tools" --branch main --push

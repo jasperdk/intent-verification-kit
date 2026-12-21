@@ -30,6 +30,9 @@ Opened by policy, not by a person:
 A change blocked with `ivk block` whose gate the policy opened says
 `Loop: round 2 of 3; blocked, waiting for a person`: a block stands under any policy.
 
+An `intent` gate opened by an owner's approving review ([approve by review](../ci.md#the-review-approval-job)) says
+`open (approved by <login> by review <link> at <time>)`.
+
 An `intent` gate kept open by [carried edits](../workflow.md#carried-edits) says
 `open (approved by <name> at <time>; kept: carried edits from <ids>)`, and one line per
 edit follows it:

@@ -1,0 +1,111 @@
+import { loginKey } from '../owners.js';
+
+/**
+ * approve-by-review: which reviews of a merged pull request count, and which change each names.
+ * Pure: the review-approval script asks GitHub and hands the answers in.
+ */
+
+/** A pull request as GitHub lists it for a commit. */
+export interface PullFacts {
+  number: number;
+  url: string;
+  /** When GitHub merged it, or null when it was closed without a merge or is open. */
+  mergedAt: string | null;
+  /** The commit GitHub reports its merge left on the base branch. */
+  mergeCommit: string | null;
+  /** The branch it was merged into. */
+  base: string;
+}
+
+/** A review of a pull request, as GitHub gives it. */
+export interface ReviewFacts {
+  id: number;
+  url: string;
+  login: string;
+  state: string;
+  /** The commit the review was given at. */
+  commit: string;
+  submittedAt: string;
+  body: string;
+  /** Who last edited the review's text, and when; null when it was never edited. */
+  editor: string | null;
+  editedAt: string | null;
+}
+
+/** The first line of a review whose text names a change: `Approve intent: <change-id>`. */
+const NAMED = /^approve intent:\s*([a-z0-9][a-z0-9._-]*?)\s*\.?$/i;
+
+/** The change a review names on its first non-empty line (markdown emphasis and code marks left out), or null. */
+export function namedChange(body: string): string | null {
+  const line = body.split(/\r?\n/).find((l) => l.trim() !== '');
+  if (line === undefined) return null;
+  return NAMED.exec(line.replace(/[*_`]/g, '').trim())?.[1] ?? null;
+}
+
+/** A time GitHub wrote, in milliseconds; NaN when it does not read. */
+const time = (at: string | null) => (at === null ? Number.NaN : Date.parse(at));
+
+/** What the reviews of a pull request give: the counted approvals and the change each names, or why nothing counts. */
+export type Counted =
+  | { ok: true; named: Array<{ change: string; review: ReviewFacts }>; notes: string[] }
+  | { ok: false; reason: string };
+
+/**
+ * The reviews that count (approve-by-review): of each login in `owners`, the latest review at
+ * or before the merge that approves or asks for changes. Comment, dismissed and pending reviews
+ * and reviews of other logins are left out. When any owner's counted review asks for changes,
+ * nothing counts. A counted approval whose text another login last edited, or that was edited
+ * after the merge, names nothing.
+ */
+export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt: string): Counted {
+  const merged = time(mergedAt);
+  if (Number.isNaN(merged)) return { ok: false, reason: `the time of the merge does not read (${mergedAt})` };
+  if (reviews.some((r) => Number.isNaN(time(r.submittedAt)))) return { ok: false, reason: 'the time of a review does not read' };
+  const isOwner = (login: string) => owners.some((o) => loginKey(o) === loginKey(login));
+  const latest = new Map<string, ReviewFacts>();
+  for (const review of reviews) {
+    if (!isOwner(review.login) || !['APPROVED', 'CHANGES_REQUESTED'].includes(review.state)) continue;
+    if (time(review.submittedAt) > merged) continue;
+    const key = loginKey(review.login);
+    const before = latest.get(key);
+    if (before === undefined || time(review.submittedAt) >= time(before.submittedAt)) latest.set(key, review);
+  }
+  if (latest.size === 0) {
+    return { ok: false, reason: `no owner's review counts: no login in owners (${owners.join(', ')}) approved or asked for changes before the merge` };
+  }
+  const asking = [...latest.values()].filter((r) => r.state === 'CHANGES_REQUESTED');
+  if (asking.length > 0) {
+    return { ok: false, reason: `the latest review of ${asking.map((r) => r.login).join(', ')} asks for changes (${asking.map((r) => r.url).join(', ')})` };
+  }
+  const named: Array<{ change: string; review: ReviewFacts }> = [];
+  const notes: string[] = [];
+  for (const review of latest.values()) {
+    const change = namedChange(review.body);
+    if (change === null) {
+      notes.push(`the approval of ${review.login} (${review.url}) names no change: its first line is not "Approve intent: <change-id>"`);
+      continue;
+    }
+    if (review.editedAt !== null || review.editor !== null) {
+      const editor = review.editor ?? '';
+      if (editor === '' || loginKey(editor) !== loginKey(review.login)) {
+        notes.push(`the approval of ${review.login} (${review.url}) was last edited by ${editor || 'someone GitHub does not name'}, so it names nothing`);
+        continue;
+      }
+      const edited = time(review.editedAt);
+      if (Number.isNaN(edited) || edited > merged) {
+        notes.push(`the approval of ${review.login} (${review.url}) was edited after the merge, so it names nothing`);
+        continue;
+      }
+    }
+    named.push({ change, review });
+  }
+  return { ok: true, named, notes };
+}
+
+/** The pull request GitHub reports as merged into `branch` at `sha`, none, or why it cannot be told. */
+export function mergedPull(pulls: PullFacts[], sha: string, branch: string): { pull: PullFacts } | { none: string } {
+  const merged = pulls.filter((p) => p.mergedAt !== null && p.mergeCommit === sha && p.base === branch);
+  if (merged.length === 0) return { none: `no pull request was merged into ${branch} at ${sha.slice(0, 8)}` };
+  if (merged.length > 1) return { none: `GitHub reports ${merged.length} pull requests merged at ${sha.slice(0, 8)}, which cannot be told apart` };
+  return { pull: merged[0] };
+}

@@ -25,24 +25,26 @@ agents have their own GitHub identity (#31).
 
 ## Modules
 
-`src/review-approval/` holds the product code. It names no harness and imports nothing from
-`src/commands/`. No command of `src/cli.ts` reaches it.
+`src/review-approval/` holds the product code. It names no harness. It reuses `validateFiles`
+and `intentFilesOf` from `src/commands/` to judge what `ivk approve` would refuse, and nothing
+under `src/commands/` or `src/cli.ts` imports it, so no command reaches it.
 
 - `reviews.ts` (pure): GitHub's facts as plain types (`PullFacts`, `ReviewFacts`).
-  `namedChange(body)` reads the first non-empty line, with markdown emphasis and code marks
+  `mergedPull` picks the pull request to judge. `namedChange(body)` reads the first non-empty line, with markdown emphasis and code marks
   removed, as `Approve intent: <id>` (case-insensitive, an optional full stop at the end).
-  `judgeReviews(owners, reviews, mergedAt)` gives, for each login in `owners`
+  `countReviews(owners, reviews, mergedAt)` gives, for each login in `owners`
   (case-insensitive), the latest review submitted at or before the merge whose state is
   `APPROVED` or `CHANGES_REQUESTED`. `COMMENTED`, `DISMISSED` and `PENDING` reviews, and
   reviews from other logins, are left out. When any counted review asks for changes, the result
   is a reason and nothing else. A counted approval whose text was last edited by another login,
   or edited after the merge, names nothing and gives a reason.
-- `state.ts`: `approvalState(root, id)` gives what `ivk approve` records for the change as it
-  is in that checkout: `digest`, `base`, and, for a change with a delta, `bound` and
-  `bound_ids`. If `ivk approve` would refuse the change, it gives a refusal instead: the change
-  does not load or is not `flow: 2`, it changes nothing, its intent files have validate
-  errors, or its intent gate is already open.
-- `job.ts`: `judgeMerge(input)` and `applyPlan(root, plan, now)`, the two entry points the
+- `job.ts` also holds `routeSetting(root)` and `approvalState(root, id)`. `approvalState`
+  gives what `ivk approve` records for the change as it is in that checkout: `digest`, `base`,
+  and, for a change with a delta, `bound` and `bound_ids`. At the merge and in `applyPlan`, the
+  change must also be approvable. `ivk approve` refuses a change that does not load or is not
+  `flow: 2`, that changes nothing, whose intent files have validate errors, whose intent gate is
+  already open, or that is approved already at that digest.
+- `job.ts`: `judgeMerge(input)` and `applyPlan(root, plan)`, the two entry points the
   script imports from the pinned tool.
   - `judgeMerge` gets the checkouts of the first parent and of the merge, the paths the merge
     changed against its first parent, the pull requests GitHub lists for the merge commit,

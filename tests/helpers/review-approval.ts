@@ -24,12 +24,12 @@ export const AFTER_MERGE = '2026-12-20T13:00:00Z';
 
 const tmp = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 
-/** The text of `ivk/config.yaml`: the route on or off (absent when undefined), and the owners. */
-export function routeConfig(options: { on?: boolean | string; owners?: string[] } = {}): string {
+/** The text of `ivk/config.yaml`: the route on or off (no setting with `null`), and the owners. */
+export function routeConfig(options: { on?: boolean | string | null; owners?: string[] } = {}): string {
   const { on = true, owners = [OWNER] } = options;
   return (
     'version: 1\ndefault_risk: standard\n' +
-    (on === undefined ? '' : `approve_by_review: ${on}\n`) +
+    (on === null ? '' : `approve_by_review: ${on}\n`) +
     (owners.length === 0 ? '' : `owners: [${owners.join(', ')}]\n`)
   );
 }
