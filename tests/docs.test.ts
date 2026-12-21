@@ -2,7 +2,8 @@
 // that a link reaches. These checks hold the structure; the tests that read moved text
 // read the page it moved to.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { cli } from './helpers/cli.js';
@@ -328,6 +329,77 @@ describe('the round budget (loop-rounds-default)', () => {
     for (const page of [...docPages(), 'README.md', 'examples/handover/README.md']) {
       const text = repoFile(page);
       for (const pattern of twenty) expect(text, `${page} matches ${pattern}`).not.toMatch(pattern);
+    }
+  });
+});
+
+test('risk-policy-origin: the request key is documented', () => {
+  const readme = repoFile('README.md');
+  for (const text of ['risk.<class>.request', 'ivk-request']) expect(readme, `README.md: ${text}`).toContain(text);
+  for (const [path, texts] of [
+    // The key, what makes a request count, and the three limits.
+    [
+      'docs/workflow.md',
+      [
+        'risk.<class>.request: required',
+        'ivk-request',
+        'title starts with the change id and a colon',
+        'closed as not planned',
+        'not that the intent matches',
+        'the next pull request on the change',
+        'one GitHub account',
+      ],
+    ],
+    ['docs/file-formats.md', ['request:', 'risk.<class>.request', 'request: 12']],
+    // The findings.
+    [
+      'docs/commands/guard.md',
+      ['ivk-request', 'no issue of the base repository', 'title does not name the change', "the owner's labelling does not stand", 'closed as not planned', 'could not find out'],
+    ],
+    ['docs/commands/gate.md', ['risk.<class>.request', 'the guard checks']],
+    ['docs/commands/validate.md', ['request-invalid', 'request-twice']],
+    ['docs/ci.md', ['issues: read']],
+    ['docs/hooks.md', ['issues: read']],
+  ] as const) {
+    const page = repoFile(path);
+    for (const text of texts) expect(page, `${path}: ${text}`).toContain(text);
+  }
+});
+
+describe('the refusal record (refused-record-bound)', () => {
+  /** The paragraphs of a text: blocks between blank lines. */
+  const paragraphs = (text: string) => text.split(/\n\s*\n/);
+
+  test("the guard pages name refused.yaml as the archive job's", () => {
+    for (const page of ['docs/commands/guard.md', 'docs/ci.md', 'docs/file-formats.md', 'CLAUDE.md', 'README.md']) {
+      const named = paragraphs(repoFile(page)).some(
+        (p) => p.includes('refused.yaml') && /\bguard\b/.test(p) && /archive job/.test(p) && /\b(fails|finding)\b/.test(p),
+      );
+      expect(named, page).toBe(true);
+    }
+  });
+
+  test('the hook rules name refused.yaml beside loop.yaml', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ivk-init-'));
+    try {
+      expect(cli(root, ['init']).exitCode).toBe(0);
+      const pages: Array<[string, string]> = [
+        ['CLAUDE.md', repoFile('CLAUDE.md')],
+        ['AGENTS.md written by ivk init', readFileSync(join(root, 'AGENTS.md'), 'utf8')],
+        ['docs/hooks.md', repoFile('docs/hooks.md')],
+        ['docs/commands/hook.md', repoFile('docs/commands/hook.md')],
+      ];
+      for (const [name, text] of pages) {
+        // Every rule that names the loop record as one the agent never edits names the refusal record too.
+        // A table (the code layout) states no rule.
+        const rules = paragraphs(text).filter(
+          (p) => !p.trimStart().startsWith('|') && p.includes('loop.yaml') && /never edit|no edit of|by hand|edits of|refuses/i.test(p),
+        );
+        expect(rules.length, name).toBeGreaterThan(0);
+        for (const rule of rules) expect(rule, name).toContain('refused.yaml');
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

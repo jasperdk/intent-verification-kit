@@ -7,7 +7,7 @@ import { runArchive } from '../src/commands/archive.js';
 import { runValidate as validate } from '../src/commands/validate.js';
 import { guard } from '../src/guard/guard.js';
 import { checkWrite } from '../src/hooks/rules.js';
-import { BIN } from './helpers/build.js';
+import { BIN, REPO } from './helpers/build.js';
 import { approveIntentAs } from './helpers/cli.js';
 import { flow2Files, INTENT_OK, project, write } from './helpers/project.js';
 import { withCurrentReadme } from './helpers/readme.js';
@@ -292,9 +292,9 @@ test('intent-coverage: the hook refuses a weaker rule and lets a stronger one th
 });
 
 test('intent-coverage: documented in the README and the workflow page', () => {
-  const readme = readFileSync('README.md', 'utf8');
+  const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
   for (const key of ['require_intent', 'intent_exempt']) expect(readme).toContain(key);
-  const page = readFileSync('docs/workflow.md', 'utf8');
+  const page = readFileSync(join(REPO, 'docs/workflow.md'), 'utf8');
   const start = page.indexOf('## Coverage: no work without an intent');
   expect(start).toBeGreaterThan(-1);
   const section = page.slice(start, page.indexOf('\n## ', start + 1) === -1 ? undefined : page.indexOf('\n## ', start + 1));

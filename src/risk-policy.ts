@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { isMap, isScalar, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
 import type { Issue, Risk } from './intent/types.js';
+import { ownersOf } from './owners.js';
 import { asText, CONFIG_PATH, readYaml, RISKS } from './project.js';
 
 /**
@@ -18,12 +19,18 @@ export type AcceptanceRule = (typeof ACCEPTANCE_RULES)[number];
 export const INTENT_GATE_RULES = ['person', 'policy'] as const;
 export type IntentGateRule = (typeof INTENT_GATE_RULES)[number];
 
+/** The one value of `risk.<class>.request` (risk-policy-origin): the policy opens the intent gate only for a change that names a request. */
+export const REQUEST_RULES = ['required'] as const;
+export type RequestRule = (typeof REQUEST_RULES)[number];
+
 export interface ClassPolicy {
   /** The required sections, built-in ones spelled as the schema spells them. */
   sections: string[];
   acceptance: AcceptanceRule;
   /** Who opens the `intent` gate; absent is `person`, today's rule. */
   intent?: IntentGateRule;
+  /** Whether an opener of the `intent` gate other than a person needs a request; absent is not. */
+  request?: RequestRule;
 }
 
 export type RiskPolicy = Record<Risk, ClassPolicy>;
@@ -45,7 +52,7 @@ export const DEFAULT_POLICY: RiskPolicy = {
   high: { sections: [...BUILT_IN_SECTIONS], acceptance: 'when-unchecked' },
 };
 
-const FIELDS = ['sections', 'acceptance', 'intent'];
+const FIELDS = ['sections', 'acceptance', 'intent', 'request'];
 
 /** A section name as compared: whitespace runs made one space, lower case. */
 export const sectionKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -106,6 +113,12 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
           policy[risk].intent = fieldValue as IntentGateRule;
         } else {
           problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy` });
+        }
+      } else if (field === 'request') {
+        if ((REQUEST_RULES as readonly unknown[]).includes(fieldValue)) {
+          policy[risk].request = fieldValue as RequestRule;
+        } else {
+          problems.push({ path, message: `risk.${name}.request "${asText(fieldValue)}" is not required` });
         }
       } else if (field === 'acceptance') {
         if ((ACCEPTANCE_RULES as readonly unknown[]).includes(fieldValue)) {
@@ -183,8 +196,20 @@ export function policyIssues(text: string): Issue[] {
     return line;
   };
 
-  return read(config.risk)
-    .problems.map((p): Issue => ({ level: 'error', code: 'risk-policy-invalid', message: p.message, line: lineAt(p.path) }))
+  const { policy, problems } = read(config.risk);
+  // A request counts only from a named owner: without owners no request ever counts (risk-policy-origin).
+  if (!ownersOf(config).set) {
+    for (const risk of RISKS) {
+      if (policy[risk].request === 'required') {
+        problems.push({
+          path: [risk, 'request'],
+          message: `risk.${risk}.request: required needs owners in ivk/config.yaml: a request counts only when a named owner marked it`,
+        });
+      }
+    }
+  }
+  return problems
+    .map((p): Issue => ({ level: 'error', code: 'risk-policy-invalid', message: p.message, line: lineAt(p.path) }))
     .sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 }
 
@@ -205,6 +230,16 @@ export function setsIntentGateRule(policy: RiskPolicy): boolean {
 /** Who opens the `intent` gate at a risk class. */
 export function intentGateRule(policy: RiskPolicy, risk: Risk): IntentGateRule {
   return policy[risk].intent ?? 'person';
+}
+
+/** Whether an opener of the `intent` gate other than a person needs a request at a risk class (risk-policy-origin). */
+export function requiresRequest(policy: RiskPolicy, risk: Risk): boolean {
+  return policy[risk].request === 'required';
+}
+
+/** Whether a policy requires a request at any class. */
+export function setsRequest(policy: RiskPolicy): boolean {
+  return RISKS.some((risk) => requiresRequest(policy, risk));
 }
 
 /** When a person is asked to accept a verified change at a risk class. */
@@ -233,7 +268,8 @@ export function projectSectionsAt(policy: RiskPolicy, risk: Risk): string[] {
  * How `head` is weaker than `base`, one line per class and field: a section `base`
  * required that `head` does not, an acceptance rule lower than before
  * (`always` above `when-unchecked` above `never`), and an intent rule of `policy` where
- * `base` had `person`. Empty when `head` is as strong or stronger.
+ * `base` had `person`, and a request `base` required that `head` does not. Empty when `head`
+ * is as strong or stronger.
  */
 export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
   const found: string[] = [];
@@ -246,6 +282,7 @@ export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
     const now = head[risk].acceptance;
     if (ACCEPTANCE_RULES.indexOf(now) < ACCEPTANCE_RULES.indexOf(was)) found.push(`${risk}: acceptance ${was} -> ${now}`);
     if (intentGateRule(base, risk) === 'person' && intentGateRule(head, risk) === 'policy') found.push(`${risk}: intent person -> policy`);
+    if (requiresRequest(base, risk) && !requiresRequest(head, risk)) found.push(`${risk}: request required -> none`);
   }
   return found;
 }

@@ -12,12 +12,14 @@ import {
   DEFAULT_POLICY,
   intentGateRule,
   readPolicy,
+  requiresRequest,
   type RiskPolicy,
   riskPolicy,
   weakerPolicy,
 } from '../risk-policy.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { git } from './history.js';
+import { otherHolders, requestOf, requestProblem } from './request.js';
 import type { Change } from './load.js';
 
 /**
@@ -39,6 +41,8 @@ export interface PolicyRecord {
   value: string;
   /** The commit of the default branch the setting was read from; null when it was not read from git. */
   commit: string | null;
+  /** The request the change names, where the class required one (risk-policy-origin); absent elsewhere. */
+  request?: number;
 }
 
 /** The policy gates follow, and where it was read. */
@@ -70,6 +74,7 @@ function stricter(policies: RiskPolicy[]): RiskPolicy {
   for (const risk of RISKS) {
     for (const policy of policies.slice(1)) {
       if (intentGateRule(policy, risk) === 'person') out[risk].intent = 'person';
+      if (requiresRequest(policy, risk)) out[risk].request = 'required';
       const rank = (rule: AcceptanceRule) => ACCEPTANCE_RULES.indexOf(rule);
       if (rank(policy[risk].acceptance) > rank(out[risk].acceptance)) out[risk].acceptance = policy[risk].acceptance;
     }
@@ -176,12 +181,34 @@ export function policyIntent(change: Change, risk?: Risk): PolicyIntent {
   if (person !== null) return { open: false, reason: `not opened by policy ${key}: ${person}` };
   const error = intentError(change, governing);
   if (error !== null) return { open: false, reason: `not opened by policy ${key} until the intent validates: ${error}` };
-  return { open: true, record: { step: 'intent', key, value: 'policy', commit: source.commit } };
+  const record: PolicyRecord = { step: 'intent', key, value: 'policy', commit: source.commit };
+  if (!requiresRequest(source.policy, governing)) return { open: true, record };
+  const request = requestNamed(change);
+  if (typeof request === 'string') return { open: false, reason: `not opened by policy ${key}: risk.${governing}.request is required and ${request}` };
+  return { open: true, record: { ...record, request } };
+}
+
+/** The request of a change where one is required, or why it has none that can count. */
+function requestNamed(change: Change): number | string {
+  let value: unknown;
+  try {
+    value = (change.doc.toJS() as Record<string, unknown> | null)?.request;
+  } catch {
+    value = undefined;
+  }
+  if (value === undefined || value === null) return 'change.yaml names no request';
+  const problem = requestProblem(value);
+  const request = requestOf(value);
+  if (problem !== null || request === null) return `change.yaml's ${problem ?? 'request is not an issue number'}`;
+  const others = otherHolders([change.root], change.id, request);
+  if (others.length > 0) return `request #${request} is named by ${others.join(', ')} already: a request serves one change`;
+  return request;
 }
 
 /** The words a gate opened by a record shows: `by policy risk.high.intent: policy at <commit>`. */
 export function policyNote(record: PolicyRecord): string {
-  return `by policy ${record.key}: ${record.value}${record.commit === null ? '' : ` at ${record.commit.slice(0, 12)}`}`;
+  const request = record.request === undefined ? '' : `, request #${record.request}, which the guard checks`;
+  return `by policy ${record.key}: ${record.value}${record.commit === null ? '' : ` at ${record.commit.slice(0, 12)}`}${request}`;
 }
 
 const RECORD_FIELDS = ['step', 'key', 'value', 'commit'];
@@ -194,7 +221,7 @@ const isCommitHash = (text: string) => COMMIT_HASH.test(text) && !/^0+$/.test(te
 /**
  * What is wrong with the `policy:` value of a change.yaml, or null when it is the shape verify
  * writes (`schemas/change.schema.json`): a list whose entries hold exactly `step`, `key`,
- * `value` and `commit`. No key, or null, is no record.
+ * `value` and `commit`, and an `intent` record also `request` where one was required. No key, or null, is no record.
  */
 export function policyRecordsProblem(value: unknown): string | null {
   if (value === undefined || value === null) return null;
@@ -204,7 +231,7 @@ export function policyRecordsProblem(value: unknown): string | null {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return `${at} is not a record`;
     const e = entry as Record<string, unknown>;
     const keys = Object.keys(e);
-    const extra = keys.filter((k) => !RECORD_FIELDS.includes(k));
+    const extra = keys.filter((k) => !RECORD_FIELDS.includes(k) && !(k === 'request' && e.step === 'intent'));
     if (extra.length > 0) return `${at} holds ${extra.map((k) => `"${k}"`).join(', ')}, which a policy record never holds`;
     const missing = RECORD_FIELDS.filter((k) => !keys.includes(k));
     if (missing.length > 0) return `${at} has no ${missing.map((k) => `"${k}"`).join(', ')}`;
@@ -212,6 +239,7 @@ export function policyRecordsProblem(value: unknown): string | null {
     if (typeof e.key !== 'string' || !RECORD_KEY.test(e.key)) return `${at} has a key other than risk.<class>.intent or risk.<class>.acceptance`;
     if (typeof e.value !== 'string' || !RECORD_VALUES.includes(e.value)) return `${at} has a value other than ${RECORD_VALUES.join(', ')}`;
     if (e.commit !== null && (typeof e.commit !== 'string' || !isCommitHash(e.commit))) return `${at} has a commit that is neither a full commit hash nor null`;
+    if ('request' in e && requestOf(e.request) === null) return `${at} has a request that is not an issue number`;
   }
   return null;
 }

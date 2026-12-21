@@ -116,7 +116,8 @@
                 "step": { "enum": ["intent", "accept"] },
                 "key": { "type": "string", "pattern": "^risk\\.(low|standard|high)\\.(intent|acceptance)$" },
                 "value": { "enum": ["policy", "never", "when-unchecked"] },
-                "commit": { "type": ["string", "null"] }
+                "commit": { "type": ["string", "null"] },
+          "request": { "description": "The request the change named, where risk.<class>.request is required (risk-policy-origin). Only on an intent record.", "type": "integer", "minimum": 1 }
               }
             }
         },

@@ -19,8 +19,9 @@ force_high:
   - "scripts/ci-guard.mjs"
   - "scripts/claude-hook.mjs"
   - ".claude/settings.json"
-  # The CI workflows
+  # The CI workflows, and the script that decides which steps of CI's verify job run (ci-skips-unchanged-code)
   - ".github/workflows/**"
+  - "scripts/ci-scope.mjs"
   # The script that sets the required status "review" (review-check)
   - "scripts/review-check.mjs"
   # The review-approval job and the code it records approvals with (approve-by-review)

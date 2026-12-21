@@ -1,0 +1,9 @@
+id: "verdict-carries-merge"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T22:46:58.141Z, digest: ab16149947af432c9033fe6d8b2bec6e9d504377e7f97fba0940c69e8aff6ad2, base: 856866b1d81e506628e460a421497dfc97b26da8ac7cf5ad4011e5aae63f18a1, bound: { 'review-check: Outcome "The check passes only on an approval at the head"': 375d50b8f00f9398b27a6c289cf288496162391dd3d606d7a350d62256d89de9, 'review-check: Outcome "The check follows the pull request"': 9f27291a8d9ecb8e8e328c1bc511ec4632d88992a0577f9c275b18130fa1b664, 'review-check: Outcome "A verdict carries over a clean merge of main"': null, 'review-check: Outcome "A zone both sides touch carries nothing"': null, 'review-check: Outcome "A request for changes carries too"': null, 'review-check: Outcome "Nothing written makes a change look like a merge"': null, 'review-check: Outcome "CI still judges the merged code"': null, 'review-check: Outcome "The check says what it carried"': null, 'review-check: Outcome "The documentation says when a verdict carries"': null, 'review-check: Constraint "Nothing else changes"': d48ddb0eab08eab9f0cbda78992c1f745c9e026a78066f56970bfbd03bc4c28c, 'review-check: Constraint "Doubt carries nothing"': null, 'review-check: Constraint "The carry is bounded and quick"': null, 'review-check: Constraint "The owner patches the check"': null }, bound_ids: { 'review-check: Outcome "The check passes only on an approval at the head"': O1, 'review-check: Outcome "The check follows the pull request"': O2, 'review-check: Constraint "Nothing else changes"': C5 } } ]

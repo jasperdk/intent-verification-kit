@@ -405,10 +405,10 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
 }
 
 /** One line of the list for a change whose change.yaml cannot be used: the owner's step, with why. */
-/** The gates of an open change the risk policy opened, as `intent (risk.standard.intent: policy)`; `[]` when none or unreadable. */
+/** The gates of an open change the risk policy opened, as `intent (risk.standard.intent: policy)` (with `, request #12` where one was required); `[]` when none or unreadable. */
 function opened(change: Change): string[] {
   try {
-    return policyRecords(change).map((r) => `${r.step} (${r.key}: ${r.value})`);
+    return policyRecords(change).map((r) => `${r.step} (${r.key}: ${r.value}${r.request === undefined ? '' : `, request #${r.request}`})`);
   } catch {
     return [];
   }

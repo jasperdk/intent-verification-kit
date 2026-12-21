@@ -27,6 +27,10 @@ Opened by policy, not by a person:
   shift-notes  intent (risk.standard.intent: policy)
 ```
 
+Where the policy required a request ([only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)),
+both name it: `open (by policy risk.standard.intent: policy, request #12, which the guard checks)`
+and `shift-notes  intent (risk.standard.intent: policy, request #12)`.
+
 A change blocked with `ivk block` whose gate the policy opened says
 `Loop: round 2 of 3; blocked, waiting for a person`: a block stands under any policy.
 

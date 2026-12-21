@@ -1,13 +1,15 @@
 import { archiveWritesRecord, recordPathOf } from '../decision/protect.js';
 import { ruleSetOfPath } from '../rules/sets.js';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, REVIEW_APPROVAL_FILES, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { riskPolicy, weakerPolicy } from '../risk-policy.js';
+import { riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import { requestOf } from '../change/request.js';
+import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
@@ -18,8 +20,12 @@ import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { queuedBreakNotices } from './queued-validate.js';
+import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
+import { loadChange } from '../change/load.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
+import { refusalFindings } from './refused.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { policyRecordsProblem } from '../change/policy.js';
 import { readRiskStatements } from '../change/risk-statements.js';
@@ -46,6 +52,8 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `ivk loop` and `ivk block` do, and passes; or
+ *   T. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
+ *      in any case or Unicode form of its name; an archive moves it unchanged (see `refused.ts`); or
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `ivk hooks install` writes, passes; or
@@ -171,7 +179,8 @@ function gate(
 /** A policy record as compared: its step, key and value; the commit is what the agent's checkout saw. */
 const recordKey = (entry: unknown): string => {
   const e = (entry ?? {}) as Record<string, unknown>;
-  return JSON.stringify([e.step, e.key, e.value]);
+  // A request is compared too where the record names one (risk-policy-origin).
+  return JSON.stringify(e.request === undefined ? [e.step, e.key, e.value] : [e.step, e.key, e.value, e.request]);
 };
 
 /** The `approvals` or `reviews` list of a change.yaml, as comparable text. */
@@ -260,17 +269,24 @@ function rest(root: string, id: string): string {
 /**
  * True when every file this pull request changed in a change folder is one an owner
  * step writes, so a gate it closes was closed by that step:
- *   - an override: exactly one approved file, approvals and reviews unchanged;
+ *   - an override: exactly one approved file, approvals and reviews unchanged, and beside it
+ *     only companion files (`COMPANIONS`) for which `alone` says the override alone closed
+ *     the gate (override-with-spec-edits);
  *   - an acceptance (`accept`): at least one added to `reviews:`, and nothing
  *     else changed but `fidelity.md`, files added under `reviews/`, and a change.yaml
  *     whose approvals and reviews only grew.
  */
-function ownerStepEdit(base: string, head: string, id: string): boolean {
+function ownerStepEdit(base: string, head: string, id: string, alone: () => boolean = () => false): boolean {
   const dir = `${CHANGES}/${id}`;
   const before = files(base, dir);
   const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
   const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
-  if (paths.length === 1 && /^(change\.yaml|intents\/.+|contexts\/.+)$/.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  const approved = paths.filter((p) => /^(change\.yaml|intents\/.+|contexts\/.+)$/.test(p));
+  if (approved.length === 1 && same('approvals') && same('reviews')) {
+    const companions = paths.filter((p) => p !== approved[0]);
+    if (companions.length === 0) return true;
+    if (companions.every(isCompanion) && flowOnBase(base, id) === 2 && alone()) return true;
+  }
   if (!grew(base, head, id, 'reviews')) return false;
   return paths.every(
     (p) =>
@@ -278,6 +294,51 @@ function ownerStepEdit(base: string, head: string, id: string): boolean {
       (p.startsWith('reviews/') && !before.has(`${dir}/${p}`)) ||
       (p === 'change.yaml' && rest(base, id) === rest(head, id) && (same('approvals') || grew(base, head, id, 'approvals'))),
   );
+}
+
+/**
+ * The companion files of an override (override-with-spec-edits): the change's files under
+ * `specs/`, its `design.md` and its `tasks.md`, and no other. No intent gate hashes them.
+ */
+const COMPANIONS = ['specs', 'design.md', 'tasks.md'];
+const isCompanion = (path: string) => path === 'design.md' || path === 'tasks.md' || path.startsWith('specs/');
+
+/** The `flow:` of a change's change.yaml on the base branch: an override may be of the head's. */
+function flowOnBase(base: string, id: string): unknown {
+  try {
+    return (parse(read(base, `${CHANGES}/${id}/change.yaml`)) as Record<string, unknown> | null)?.flow;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether an override alone closed the intent gate of change `id`, whose companion files changed
+ * beside it (the caller also asks that the pull request archives no change, as an override's never
+ * does, so that a gate an archive closed or helped close stays a finding): on a copy of the head's project folder with the companion files as on the base
+ * branch, the change touches the same capabilities, has the same effective risk, and its intent
+ * gate is closed for the same `reason`. Anything that cannot be worked out is false: fails closed.
+ */
+function overrideAlone(base: string, head: string, id: string, reason: string, policyFrom: string[]): boolean {
+  const copy = makeTemporaryFolder('ivk-guard-');
+  try {
+    cpSync(join(head, PROJECT_FOLDER), join(copy, PROJECT_FOLDER), { recursive: true });
+    const dir = `${CHANGES}/${id}`;
+    for (const name of COMPANIONS) {
+      rmSync(join(copy, dir, name), { recursive: true, force: true });
+      if (existsSync(join(base, dir, name))) cpSync(join(base, dir, name), join(copy, dir, name), { recursive: true });
+    }
+    const without = loadChange(copy, id);
+    const withThem = loadChange(head, id);
+    if (JSON.stringify(touchedCapabilities(without)) !== JSON.stringify(touchedCapabilities(withThem))) return false;
+    if (effectiveRisk(without) !== effectiveRisk(withThem)) return false;
+    const closed = gate(copy, id, 'intent', base, policyFrom);
+    return !closed.open && closed.reason === reason;
+  } catch {
+    return false;
+  } finally {
+    removeTemporaryFolder(copy);
+  }
 }
 
 /** What a verdict line says, for the notice: the verdict and its date. */
@@ -346,6 +407,12 @@ export interface GuardOptions {
    * branch's commit. Given by \`ivk guard\`, which has git; without it only the record's shape is judged.
    */
   onBaseBranch?: (commit: string) => boolean;
+  /**
+   * What GitHub says about a change's request (risk-policy-origin), asked only where the base
+   * branch's policy requires one and a pull request works on such a change. Without it every
+   * request it would ask about is a finding.
+   */
+  askRequest?: (request: number) => RequestAsked;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -380,7 +447,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -482,7 +549,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     // A gate the head's config alone closed, by weakening the base's policy, zones or default risk:
     // that is the owner's policy step (rule H), which only the owner's label waives (configurable-gates).
     const byConfig = gate(head, id, 'intent', base, policyFrom, base).open;
-    (ownerStepEdit(base, head, id) || byConfig ? byOwner : (f: string) => found.push(f))(
+    (ownerStepEdit(base, head, id, () => archived.size === 0 && overrideAlone(base, head, id, now.reason, policyFrom)) || byConfig ? byOwner : (f: string) => found.push(f))(
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
@@ -691,6 +758,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         agentNext(`take the archive back with ivk archive ${id} --undo, put ${CHANGES}/${id}/loop.yaml back as it is on the base branch, and archive again`),
     );
   }
+
+  // T. The archive job's refusal record (refused-record-bound): no owner step writes it.
+  found.push(...refusalFindings({ base, head, archived }));
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
   const added: string[] = [];
@@ -1019,6 +1089,33 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         );
       }
     }
+  }
+
+  // T. The request of each change the pull request adds, changes, queues or archives (risk-policy-origin), where the
+  // base branch's policy requires one: GitHub decides whether it counts, and the label owner-step covers none of it.
+  if (policyFrom.some((root) => setsRequest(riskPolicy(root)))) {
+    const yamlRequest = (path: string): number | null => {
+      try {
+        return requestOf((parse(read(head, path) || '{}') as Record<string, unknown> | null)?.request);
+      } catch {
+        return null;
+      }
+    };
+    const changes: JudgedChange[] = [];
+    for (const id of headOpen) {
+      const dir = `${CHANGES}/${id}`;
+      if (changed(files(base, dir), files(head, dir)).length === 0) continue;
+      const g = gate(head, id, 'intent', base, policyFrom);
+      changes.push({ id, path: `${dir}/change.yaml`, gated: requestOf(g.policy?.request), named: yamlRequest(`${dir}/change.yaml`) });
+    }
+    for (const [id, folder] of archived) {
+      const value = policyValue(head, folder.slice(CHANGES.length + 1));
+      const intent = Array.isArray(value) ? (value as Array<Record<string, unknown> | null>).find((r) => r?.step === 'intent') : undefined;
+      changes.push({ id, path: `${folder}/change.yaml`, gated: requestOf(intent?.request), named: yamlRequest(`${folder}/change.yaml`), archivedAs: folder });
+    }
+    const requests = requestFindings({ base, head, tip, required: true, changes, ask: askRequest });
+    found.push(...requests.findings);
+    queuedNotices.push(...requests.notices);
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, type Dirent, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
+import { riskPolicy, setsRequest } from '../risk-policy.js';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
 import { adapters, chosenAdapters, type HarnessAdapter, type HookState, type SeenHook } from './harness.js';
 import { ownersIn } from '../owners.js';
@@ -57,11 +58,17 @@ export const READ_PR_FOLDER = '"$RUNNER_TEMP/ivk-pr"';
  *
  * With `owners` (owner-identities: the project names its owners) the job may also read pull
  * requests, and the guard step alone gets the job's token, to ask GitHub who opened the pull
- * request, added the label and pushed to it. Without, the text is as before.
+ * request, added the label and pushed to it. Without, the text is as before. Where a class also
+ * requires a request (`risk.<class>.request: required`), the job may also read issues, to ask
+ * who marked and changed a change's request (risk-policy-origin).
  */
-export function workflowText(prefix: string, { owners = false }: { owners?: boolean } = {}): string {
-  const readPullRequests = owners ? '\n  pull-requests: read # owner-identities: who opened the pull request, added the label and pushed' : '';
-  const token = owners ? '\n          GH_TOKEN: ${{ github.token }} # read-only: contents and pull requests' : '';
+export function workflowText(prefix: string, { owners = false, requests = false }: { owners?: boolean; requests?: boolean } = {}): string {
+  const readPullRequests =
+    (owners ? '\n  pull-requests: read # owner-identities: who opened the pull request, added the label and pushed' : '') +
+    (owners && requests ? "\n  issues: read # risk-policy-origin: who marked and changed a change's request" : '');
+  const token = owners
+    ? `\n          GH_TOKEN: \${{ github.token }} # read-only: contents${requests ? ', pull requests and issues' : ' and pull requests'}`
+    : '';
   return `name: Guard
 
 # Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
@@ -249,9 +256,9 @@ function seen(files: HookFiles, harnesses: HarnessAdapter[] = adapters()): SeenH
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      // With or without the read access owner-identities adds: either is current.
+      // With or without the read access owner-identities and risk-policy-origin add: each is current.
       ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) =>
-        [false, true].some((owners) => text === workflowText(workflowPrefix(text)!, { owners })),
+        [[false, false], [true, false], [true, true]].some(([owners, requests]) => text === workflowText(workflowPrefix(text)!, { owners, requests })),
       ),
     },
     // Each name is compared with what was there under it: a file under one name cannot
@@ -418,7 +425,8 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
       if (!opts.dryRun) rmSync(join(root, EARLIER_WORKFLOW));
     }
     // Read access to pull requests only where the project names owners (owner-identities).
-    const text = workflowText(ciPrefix, { owners: ownersIn(root).set === true });
+    // Read access to issues too where a class requires a request (risk-policy-origin).
+    const text = workflowText(ciPrefix, { owners: ownersIn(root).set === true, requests: setsRequest(riskPolicy(root)) });
     if (workflow === text) lines.push(`${WORKFLOW}: unchanged ${WORKFLOW_ID}`);
     else {
       lines.push(`${WORKFLOW}: ${verb(workflow === null ? 'added' : 'updated')} ${WORKFLOW_ID} (runs "${ciPrefix} guard")`);

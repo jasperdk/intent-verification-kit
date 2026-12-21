@@ -64,6 +64,7 @@
         }
       }
     },
+    "request": { "description": "Flow 2: the issue number of the owner's request, where risk.<class>.request is required (risk-policy-origin).", "type": ["integer", "null"], "minimum": 1 },
     "corrects": { "description": "Flow 2: archived changes this change corrects.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" } },
     "approvals": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/approval" }, { "$ref": "#/$defs/bootstrapApproval" }] } },
     "reviews": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/acceptance" }, { "$ref": "#/$defs/review" }] } },
@@ -78,7 +79,8 @@
           "step": { "enum": ["intent", "accept"] },
           "key": { "type": "string", "pattern": "^risk\\.(low|standard|high)\\.(intent|acceptance)$" },
           "value": { "enum": ["policy", "never", "when-unchecked"] },
-          "commit": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+          "commit": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+          "request": { "description": "The request the change named, where risk.<class>.request is required (risk-policy-origin). Only on an intent record.", "type": "integer", "minimum": 1 }
         }
       }
     }

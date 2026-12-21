@@ -24,7 +24,7 @@ Its command is `ivk`, and a project keeps its files in `ivk/`.
 - [Library](docs/library.md): what is public, the functions and the JSON Schemas.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
-- [CI](docs/ci.md), [Development](docs/development.md): what CI runs, the guard workflow, this repository's [review check](docs/ci.md#the-review-check), tests, task issues and the evals.
+- [CI](docs/ci.md), [Development](docs/development.md): what CI runs (and [what it skips](docs/ci.md#the-class-of-a-run) for a pull request that changes no code), the guard workflow, this repository's [review check](docs/ci.md#the-review-check), tests, task issues and the evals.
 - [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): how to read what the workflow before this one recorded, and planned features.
 
 [docs/README.md](docs/README.md) lists every page. See also the
@@ -77,7 +77,7 @@ A person makes three decisions on a change, in this order: **approve** the inten
 before any work is built; **accept** the verified result, before it is archived (only
 at `high` risk, and only when a check leaves something to judge); and give a
 **verdict** on the archived result once it is in use.
-`ivk status <change>` says at any point what is next and whose step it is. A project can hand the first two to its risk policy per class (`risk.<class>.intent` and `risk.<class>.acceptance` in `ivk/config.yaml`), up to a lights-off project where a change goes from request to archive with nobody present: the setting counts from the default branch, the checks still decide, and the record says the policy opened the gate, never a person ([Person steps and a lights-off project](docs/workflow.md#person-steps-and-a-lights-off-project)).
+`ivk status <change>` says at any point what is next and whose step it is. A project can hand the first two to its risk policy per class (`risk.<class>.intent` and `risk.<class>.acceptance` in `ivk/config.yaml`), up to a lights-off project where a change goes from request to archive with nobody present: the setting counts from the default branch, the checks still decide, and the record says the policy opened the gate, never a person ([Person steps and a lights-off project](docs/workflow.md#person-steps-and-a-lights-off-project)). With `risk.<class>.request: required` the policy covers only work an owner asked for: a change names an issue whose title starts with its id and that a named owner labelled `ivk-request`, and the guard asks GitHub whether that holds. A request proves an owner asked for a change by that name, not that its intent matches; the guard sees an edit made after its last run only on the next pull request on the change; and where owner and agents share one GitHub account it proves nothing about who asked ([Only work an owner asked for](docs/workflow.md#only-work-an-owner-asked-for)).
 
 ```mermaid
 sequenceDiagram
@@ -116,7 +116,7 @@ sequenceDiagram
   policy](docs/workflow.md#the-risk-policy). A capability's stored risk only rises, unless an approved change lowers it with a
   [risk statement](docs/workflow.md#lowering-a-stored-risk). You can accept, request a fix, or send the intent back to be revised. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request ends with `ivk archive <change> --queue`; after the merge the [archive job](docs/ci.md#the-archive-job) archives it, also once you accept, and two closing pull requests do not conflict. The job tests each archive commit first and pushes none that would turn `main` red: an archive that breaks a check stays queued with the implementer's step, and one that breaks another open change waits for its correction. A failure of the job's own environment (a tool that does not build, a check that does not run, a cancelled run) refuses no change: it stays queued for the next run.
+- **Closing a change.** The closing pull request ends with `ivk archive <change> --queue`; after the merge the [archive job](docs/ci.md#the-archive-job) archives it, also once you accept, and two closing pull requests do not conflict. The job tests each archive commit first and pushes none that would turn `main` red: an archive that breaks a check stays queued with the implementer's step, and one that breaks another open change waits for its correction. A failure of the job's own environment (a tool that does not build, a check that does not run, a cancelled run) refuses no change: it stays queued for the next run. A refusal is recorded in `refused.yaml`, which only the archive job writes: the guard fails a pull request that adds, alters or removes it.
   Without the job it ends with `ivk archive <change>`, unless an acceptance is asked or the intent gate is closed, and `ivk archive <change> --undo`
   comes before a later fix. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
@@ -177,7 +177,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook, run by the harness: Claude Code, Codex, opencode ([no stop check](docs/hooks.md#opencode)) or Pi | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
-| [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
+| [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses, and name where it leaves intent and spec disagreeing; the agent's spec edit may share its pull request | a person |
 
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). With a remote `origin` a step first checks that git has an identity and `gh` is logged in, and asks and records nothing when it could not publish; where you are the only code owner, you merge its pull request as an administrator ([why](docs/commands.md#an-owner-step-opens-its-own-pull-request)). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,

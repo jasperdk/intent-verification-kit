@@ -48,7 +48,7 @@ function formatRow(row: LedgerRow): string {
   // Only a line with an acceptance: "-" is a line written before it was recorded, or an acceptance without an accepted state.
   if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
   // A change the risk policy let through without a person (configurable-gates).
-  if (row.policy) counts.push('by policy');
+  if (row.policy) counts.push(row.request === undefined ? 'by policy' : `by policy, request #${row.request}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');
