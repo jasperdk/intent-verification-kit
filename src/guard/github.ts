@@ -82,7 +82,8 @@ export const REQUEST_QUERY = `query($owner: String!, $name: String!, $number: In
     issueOrPullRequest(number: $number) {
       __typename
       ... on Issue {
-        title createdAt state stateReason
+        title createdAt lastEditedAt state stateReason
+        editor { login }
         repository { nameWithOwner }
         labels(first: 100) { nodes { name } pageInfo { hasNextPage } }
         timelineItems(first: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, RENAMED_TITLE_EVENT]) {
@@ -155,6 +156,12 @@ export function requestFactsOf(answer: unknown, repo: string): RequestAsked {
     const editedAt = text(at(node, 'editedAt'));
     if (editedAt !== '' && editedAt === facts.createdAt) continue;
     facts.edits.push({ what: 'text', actor: text(at(node, 'editor', 'login')), at: editedAt });
+  }
+  // The issue's own last edit counts too, should a revision be missing from the list (one deleted
+  // from the history, say): who GitHub says made it, or nobody it names, which no owner is.
+  const lastEditedAt = text(item.lastEditedAt);
+  if (lastEditedAt !== '' && !facts.edits.some((e) => e.what === 'text' && e.at === lastEditedAt)) {
+    facts.edits.push({ what: 'text', actor: text(at(item, 'editor', 'login')), at: lastEditedAt });
   }
   return facts;
 }

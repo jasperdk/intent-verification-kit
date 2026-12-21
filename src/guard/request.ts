@@ -94,6 +94,8 @@ export interface JudgedChange {
   gated: number | null;
   /** The request its change.yaml names, or null. */
   named: number | null;
+  /** The archive folder of a change this pull request archives, which is the change itself. */
+  archivedAs?: string;
 }
 
 const where = (names: Names) =>
@@ -138,7 +140,7 @@ export function requestFindings(opts: {
           ownerNext(`mark the request (an issue titled "${change.id}: ..." with the label ${REQUEST_LABEL}), or ivk approve ${change.id}`),
       );
     if (change.named !== null) {
-      const others = otherHolders(roots, change.id, change.named);
+      const others = otherHolders(roots, change.id, change.named, change.archivedAs);
       if (others.length > 0) fail(change.named, `${others.join(', ')} names request #${change.named} already, and a request serves one change`);
     }
     if (change.gated === null) continue;

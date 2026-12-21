@@ -1093,7 +1093,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     for (const [id, folder] of archived) {
       const value = policyValue(head, folder.slice(CHANGES.length + 1));
       const intent = Array.isArray(value) ? (value as Array<Record<string, unknown> | null>).find((r) => r?.step === 'intent') : undefined;
-      changes.push({ id, path: `${folder}/change.yaml`, gated: requestOf(intent?.request), named: yamlRequest(`${folder}/change.yaml`) });
+      changes.push({ id, path: `${folder}/change.yaml`, gated: requestOf(intent?.request), named: yamlRequest(`${folder}/change.yaml`), archivedAs: folder });
     }
     const requests = requestFindings({ base, head, tip, required: true, changes, ask: askRequest });
     found.push(...requests.findings);

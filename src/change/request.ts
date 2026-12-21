@@ -62,9 +62,21 @@ export function requestHolders(root: string): RequestHolder[] {
   return found;
 }
 
-/** The other changes in the projects at `roots` that name `request`, by id, without `id` itself. */
-export function otherHolders(roots: string[], id: string, request: number): string[] {
-  const ids = new Set<string>();
-  for (const root of roots) for (const holder of requestHolders(root)) if (holder.request === request && holder.id !== id) ids.add(holder.id);
-  return [...ids].sort();
+/**
+ * The other changes in the projects at `roots` that name `request`. The change itself is left out
+ * by where it is held, never by its id: its open folder, and `own`, the archive folder of a
+ * change being archived. An archived change under the same id is another change, and is named
+ * with its archive folder.
+ */
+export function otherHolders(roots: string[], id: string, request: number, own?: string): string[] {
+  const self = new Set([`${CHANGES}/${id}/change.yaml`, ...(own === undefined ? [] : [`${own}/change.yaml`])]);
+  const names = new Set<string>();
+  for (const root of roots) {
+    for (const holder of requestHolders(root)) {
+      if (holder.request !== request || self.has(holder.path)) continue;
+      const archived = holder.path.startsWith(`${CHANGES}/archive/`);
+      names.add(archived ? `${holder.id} (archived as ${holder.path.split('/').at(-2)})` : holder.id);
+    }
+  }
+  return [...names].sort();
 }

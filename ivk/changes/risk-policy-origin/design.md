@@ -41,7 +41,8 @@ repository's label now named `ivk-request` (`createdAt`, `updatedAt`), and the i
 the number: its kind (`Issue` or `PullRequest`), its repository, title, creation time,
 state and state reason, its current labels, its `LabeledEvent`, `UnlabeledEvent` and
 `RenamedTitleEvent` timeline items (actor, time, label name) and its `userContentEdits`
-(editor, time). Checked by hand against GitHub on 21 Dec 2026: the fields exist, a pull
+(editor, time), and its own `lastEditedAt` and `editor`, counted as an edit where no revision
+matches it (a revision deleted from the history). Checked by hand against GitHub on 21 Dec 2026: the fields exist, a pull
 request number answers `PullRequest`, and a label has its creation and update times.
 
 The request counts when every one holds; otherwise the finding names the first that does
@@ -77,7 +78,9 @@ removed against the base, the guard reads the change's `intent` gate as it alrea
 change the pull request archives, the request of its archived `change.yaml` record is
 judged. A pull request that touches no such folder asks nothing. The request named twice
 is a finding too: another change, open or archived, on the base, the base branch's tip or
-the head, that names the same number.
+the head, that names the same number. The change itself is left out by where it is held (its open
+folder, and the archive folder of the pull request's own archive), never by its id: an archived
+change under the same id is another change.
 
 Nothing an agent sets makes a request count: the facts come only from `askRequest`, which
 reads the event repository from the workflow's environment and GitHub's answer; the label

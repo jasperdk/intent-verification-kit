@@ -433,7 +433,8 @@ the gate without a request:
 - `agent-bot changed its text after the owner's labelling, and nobody outside the owners may`;
 - `it is closed as not planned`;
 - `<change> names request #12 already, and a request serves one change`, for another change,
-  open or archived, on the base branch, its tip or the pull request; and
+  open or archived, on the base branch, its tip or the pull request; an archived change under
+  the same id is another change (`c1 (archived as 2026-12-01-c1) names request #12 already, …`); and
 - `the guard could not find out what it is (…)`, when GitHub refuses, does not answer, gives
   more labels, events or edits than it reads, or `gh` or `GITHUB_REPOSITORY` is missing. Not
   knowing a request fails, and no file, option or variable an agent sets makes one count.
