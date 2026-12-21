@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { agentNext } from '../hints.js';
 import { OutOfTime, spend, timeLeft } from './budget.js';
 import { adapters, chosenAdapters } from './harness.js';
-import { EARLIER_WORKFLOW_ID, hookConfigFiles, ownedHookFile, WORKFLOW, WORKFLOW_ID, weakened, workflowPrefix, workflowText } from './installed.js';
-import { EARLIER_WORKFLOW } from '../earlier-names.js';
+import { EARLIER_WORKFLOW_ID, hookConfigFiles, movedWorkflowText, ownedHookFile, WORKFLOW, WORKFLOW_ID, weakened, workflowPrefix } from './installed.js';
+import { EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
 
 /**
  * The hook-file check (hook-shell-spellings). Before the tool-call hook judges a call, and
@@ -35,29 +35,57 @@ export interface Hold {
   disk: Record<string, string | null>;
 }
 
-/** git in the project folder, with the time left of the call as its timeout; null when it fails. */
-function git(root: string, args: string[], input?: string): Buffer | null {
+/** git in the project folder, with the time left of the call as its timeout: its exit status and output. */
+function run(root: string, args: string[], input?: string): { status: number | null; out: Buffer; err: string } {
   spend('intact');
   const r = spawnSync('git', args, { cwd: root, input, timeout: timeLeft('intact'), maxBuffer: 1 << 28 });
   if (r.error && (r.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') throw new OutOfTime('intact');
-  return r.error || r.status !== 0 ? null : r.stdout;
+  if (r.error) throw new Error(`git could not be started (${r.error.message})`);
+  return { status: r.status, out: r.stdout, err: r.stderr.toString('utf8').trim() };
 }
 
-const line = (b: Buffer | null) => (b === null ? null : b.toString('utf8').trim() || null);
+/** git's output, or an error: a git that fails while the check reads the commit refuses the call, never turns the check off. */
+function git(root: string, args: string[], input?: string): Buffer {
+  const r = run(root, args, input);
+  if (r.status !== 0) throw new Error(`git ${args[0]} failed while the hook-file check read the repository${r.err === '' ? '' : `: ${r.err.split('\n')[0]}`}`);
+  return r.out;
+}
+
+/** Whether the project folder, or a folder above it, holds a git repository. */
+function inRepository(root: string): boolean {
+  for (let dir = resolve(root); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return true;
+    if (dirname(dir) === dir) return false;
+  }
+}
+
+/** A commit a name stands for, or null when there is no such commit; an error when git fails. */
+function commitOf(root: string, name: string): string | null {
+  const r = run(root, ['rev-parse', '--verify', '--quiet', `${name}^{commit}`]);
+  if (r.status === 0) return r.out.toString('utf8').trim() || null;
+  // --quiet: exit 1 with nothing said is "no such commit"; anything else is git failing.
+  if (r.status === 1 && r.err === '') return null;
+  throw new Error(`git rev-parse failed while the hook-file check read the repository${r.err === '' ? '' : `: ${r.err.split('\n')[0]}`}`);
+}
 
 /**
  * The commit compared with: the one HEAD shares with the default branch (`origin/HEAD`, as the
- * gates read it, else a local `main` or `master`); without one, HEAD; without HEAD, none.
+ * gates read it, else a local `main` or `master`); without a shared one, HEAD; with HEAD on a
+ * branch that has no commit yet, the default branch. None only where there is nothing to compare
+ * with: no repository, or a repository without those commits. A git that fails is an error.
  */
 export function baseCommit(root: string): string | null {
-  const shared = line(git(root, ['merge-base', 'HEAD', 'origin/HEAD']));
-  if (shared !== null) return shared;
-  const local = line(git(root, ['for-each-ref', '--count=1', '--format=%(refname)', 'refs/heads/main', 'refs/heads/master']));
-  if (local !== null) {
-    const fromLocal = line(git(root, ['merge-base', 'HEAD', local]));
-    if (fromLocal !== null) return fromLocal;
-  }
-  return line(git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']));
+  if (!inRepository(root)) return null;
+  // git must read the repository: a broken one is a failure of the check, not "no commit".
+  git(root, ['rev-parse', '--git-dir']);
+  const head = commitOf(root, 'HEAD');
+  const main = commitOf(root, 'origin/HEAD') ?? commitOf(root, 'refs/heads/main') ?? commitOf(root, 'refs/heads/master');
+  if (head === null || main === null) return head ?? main;
+  const shared = run(root, ['merge-base', head, main]);
+  if (shared.status === 0) return shared.out.toString('utf8').trim();
+  // Exit 1: the two have no commit in common; then HEAD.
+  if (shared.status === 1 && shared.err === '') return head;
+  throw new Error(`git merge-base failed while the hook-file check read the repository: ${shared.err.split('\n')[0]}`);
 }
 
 /** A commit's tree does not change: its hook files are read once per process. */
@@ -69,14 +97,12 @@ function filesAt(root: string, commit: string): Record<string, string | null> {
   const known = atCommit.get(key);
   if (known !== undefined) return known;
   const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', commit]);
-  if (listed === null) throw new Error(`git could not list the files of ${commit.slice(0, 8)}`);
   const tracked = new Set(listed.toString('utf8').split('\0').filter((p) => p !== ''));
   const paths = [...new Set([...hookConfigFiles(), ...[...tracked].filter((p) => ownedHookFile(p))])];
   const files: Record<string, string | null> = Object.fromEntries(paths.map((p) => [p, null]));
   const wanted = paths.filter((p) => tracked.has(p));
   if (wanted.length > 0) {
     const out = git(root, ['cat-file', '--batch'], wanted.map((p) => `${commit}:./${p}\n`).join(''));
-    if (out === null) throw new Error(`git could not read the hook files of ${commit.slice(0, 8)}`);
     let at = 0;
     for (const path of wanted) {
       const end = out.indexOf(0x0a, at);
@@ -111,10 +137,32 @@ function chosen(root: string): string[] {
   }
 }
 
-/** Whether a guard workflow text is what install writes, with or without the owners' read access. */
-function currentWorkflow(text: string | null): boolean {
-  const prefix = text === null ? null : workflowPrefix(text);
-  return prefix !== null && [false, true].some((owners) => text === workflowText(prefix, { owners }));
+/**
+ * The commit's hook files and these as the guard reads them (`baseAsRead`, `copyForJudging` and
+ * `sameHooks` in `src/guard/move.ts`): a guard workflow under its earlier name only is read under
+ * its present name, and a hook file whose only difference is the CLI's new name reads as the
+ * commit has it.
+ */
+function asTheGuardReads(baseline: Record<string, string | null>, disk: Record<string, string | null>): { baseline: Record<string, string | null>; disk: Record<string, string | null> } {
+  const base = { ...baseline };
+  const now = { ...disk };
+  for (const files of [base, now]) {
+    if ((files[EARLIER_WORKFLOW] ?? null) !== null && (files[WORKFLOW] ?? null) === null) {
+      files[WORKFLOW] = files[EARLIER_WORKFLOW];
+      files[EARLIER_WORKFLOW] = null;
+    }
+  }
+  const was = base[WORKFLOW] ?? null;
+  const prefix = was === null ? null : workflowPrefix(was);
+  if (was !== null && prefix !== null && now[WORKFLOW] === movedWorkflowText(prefix)) now[WORKFLOW] = was;
+  for (const path of adapters().flatMap((a) => a.files)) {
+    const before = base[path] ?? null;
+    const after = now[path] ?? null;
+    if (before === null || after === null || before === after) continue;
+    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, p: string, tail: string) => `"command": "${movedCommand(p)} ${tail}"`);
+    if (renamed === after) now[path] = before;
+  }
+  return { baseline: base, disk: now };
 }
 
 /** The files a hook lives in, among these paths. */
@@ -132,19 +180,17 @@ export function weakerFiles(
   disk: Record<string, string | null>,
   names: string[] = chosen(root),
 ): { hooks: string[]; files: string[] } {
-  const found = weakened({ files: baseline, prePush: null }, { files: disk, prePush: null }).filter(
+  const read = asTheGuardReads(baseline, disk);
+  const found = weakened({ files: read.baseline, prePush: null }, { files: read.disk, prePush: null }).filter(
     (h) => h.id === WORKFLOW_ID || h.id === EARLIER_WORKFLOW_ID || names.some((name) => h.id.startsWith(`${name} `)),
   );
   const paths = Object.keys(disk);
   const files = new Set<string>();
-  // The guard workflow moved from its earlier name to its present one, and current there, is a rename (as the guard reads it).
-  const moved = disk[EARLIER_WORKFLOW] === null && currentWorkflow(disk[WORKFLOW] ?? null);
-  for (const h of found.filter((f) => !(moved && f.id === EARLIER_WORKFLOW_ID))) {
-    const changed = filesOf(h.id, paths).filter((p) => baseline[p] !== disk[p]);
+  for (const h of found) {
+    const changed = filesOf(h.id, paths).filter((p) => (read.baseline[p] ?? null) !== (read.disk[p] ?? null));
     for (const p of changed.length > 0 ? changed : [h.file]) files.add(p);
   }
-  const kept = found.filter((f) => !(moved && f.id === EARLIER_WORKFLOW_ID));
-  return { hooks: [...new Set(kept.map((h) => h.id))], files: [...files].sort() };
+  return { hooks: [...new Set(found.map((h) => h.id))], files: [...files].sort() };
 }
 
 /**

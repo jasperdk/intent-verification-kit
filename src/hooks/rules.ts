@@ -337,16 +337,12 @@ function heldPath(word: string, hold: Hold): boolean {
 /** A commit a restoring command may take the files from: HEAD or the commit compared with. */
 const restoringRef = (ref: string, hold: Hold) => ref === 'HEAD' || (/^[0-9a-f]{7,40}$/.test(ref) && hold.base.startsWith(ref));
 
-/** The CLI started as itself: `ivk`, `npx ivk`, `npx --no-install ivk`, `node <path>/bin/ivk.js` or a path to `ivk`. */
+/** The project's own CLI started as itself: `ivk`, `npx --no-install ivk`, `node_modules/.bin/ivk` or `node` with `bin/ivk.js` of this repository or of the installed package. */
 function plainCli(words: Words): boolean {
   const at = words.indexOf('hooks');
-  const start = words.slice(0, at);
-  const path = (w: string | undefined) => w !== undefined && PLAIN_PATH.test(w);
-  if (start.length === 1) return start[0] === 'ivk' || (path(start[0]) && start[0].endsWith('/ivk'));
-  if (start.length === 2 && start[0] === 'npx') return start[1] === 'ivk';
-  if (start.length === 3 && start[0] === 'npx') return start[1] === '--no-install' && start[2] === 'ivk';
-  if (start.length === 2 && start[0] === 'node') return path(start[1]) && /(?:^|\/)bin\/ivk\.js$/.test(start[1]);
-  return false;
+  const start = words.slice(0, at).join(' ');
+  // Only the project's own CLI: installed, in node_modules, or this repository's bin; never one a registry or another folder gives.
+  return ['ivk', 'npx --no-install ivk', 'node_modules/.bin/ivk', './node_modules/.bin/ivk', 'node bin/ivk.js', 'node ./bin/ivk.js', 'node node_modules/ivk/bin/ivk.js', 'node ./node_modules/ivk/bin/ivk.js'].includes(start);
 }
 
 /** One simple command that restores or reads while a hook file reads weaker. */

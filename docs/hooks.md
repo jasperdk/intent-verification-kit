@@ -128,7 +128,9 @@ runs, an edit.
 While a hook file reads weaker, every shell command and edit is refused, in Claude Code,
 Codex, opencode and Pi alike, except:
 
-- `ivk hooks install` and `ivk hooks status`;
+- `ivk hooks install` and `ivk hooks status`, run as the project's own CLI (`ivk`,
+  `npx --no-install ivk`, `node_modules/.bin/ivk`, or `node` with `bin/ivk.js` of the repository
+  or of `node_modules/ivk`);
 - `git status` and `git diff`;
 - git restoring exactly the weakened files from `HEAD` or the commit compared with
   (`git checkout <commit> -- <file>`, `git restore [--source=<commit>] <file>`);
@@ -144,8 +146,11 @@ what the check compares with.
 The shell rules still refuse what they refused before: a plain command that removes or
 writes a hook file is refused before it runs. The check is for every other way, one call later.
 Honest changes of hook files pass: `ivk hooks install` bringing them up to date, a setting
-added beside the installed entries, a hook file as another branch has it. A project folder
-with no commit is judged as without the check.
+added beside the installed entries, a hook file as another branch has it, and the guard
+workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
+with no repository or no commit is judged as without the check; a branch with no commit yet is
+compared with the default branch. Where git fails while the check reads the commit, the call is
+refused with a message that says the hook failed.
 
 ## One budget per call
 
@@ -354,7 +359,7 @@ from the README's install steps reaches only your own machine, not CI.
     no stop hook), leaves the file weakened, and the next session may start without the removed hook;
   - a command that also moves the commit it compares with (by a commit, a fetch or a branch
     of its own) can make the weakened file the one compared with;
-  - a project without that commit (no commit yet) is judged without the check.
+  - a project without that commit (no repository, or one without any commit) is judged without the check.
 
   The guard in CI binds in each case: it reports a weakened hook file in the pull request.
 - **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
