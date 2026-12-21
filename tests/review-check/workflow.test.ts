@@ -153,8 +153,36 @@ test('a review written as the instructions say passes the check', async () => {
       writers: new Set(['reviewer']),
     }).state;
   expect(at(example!)).toBe('success');
-  // The form the instructions name as not read stays red.
-  const counter = rules.match(/`(Re-review at [^`]*\*\*Verdict: approved\.\*\*)`/)?.[1];
-  expect(counter).toBeDefined();
-  expect(at(`${counter} ${sha}`)).toBe('failure');
+  // The form with the commit first, which the instructions show as an approval too, passes.
+  const later = rules.match(/`(Re-review at [^`]*\*\*Verdict: approved\.\*\*)`/)?.[1];
+  expect(later).toBeDefined();
+  expect(at(later!)).toBe('success');
+});
+
+// The change review-verdict-line (#596).
+test('the documentation reads a verdict at the start or after the commit reference', async () => {
+  const { decide } = await import('../../scripts/review-check.mjs');
+  const ci = text('docs/ci.md');
+  const rules = text('CLAUDE.md');
+  const sections = {
+    'docs/ci.md': ci.slice(ci.indexOf('## The review check'), ci.indexOf('## The archive job')),
+    'CLAUDE.md': rules.slice(rules.indexOf('**Writing a review verdict**')).split('\n## ')[0],
+  };
+  const example = 'Re-review at 1c67f66f. **Verdict: approved.**';
+  for (const [path, section] of Object.entries(sections)) {
+    const flat = section.replace(/\s+/g, ' ');
+    expect(flat, path).toContain('straight after a commit reference');
+    expect(flat, path).not.toContain('anywhere in the first line');
+    expect(flat, path).toContain(`\`${example}\` is an approval`);
+    expect(flat, path).toMatch(/[Ss]tart the first line with the verdict/);
+    expect(flat, path).not.toContain('is not read as a verdict');
+    expect(flat, path).not.toContain('is no verdict at all');
+  }
+  const sha = 'd'.repeat(40);
+  const state = decide({
+    pr: { head: { sha, ref: 'feature/x' }, labels: [] },
+    items: [{ kind: 'review', login: 'reviewer', at: '2026-12-19T12:00:00Z', body: example, commit_id: sha, state: 'COMMENTED' }],
+    writers: new Set(['reviewer']),
+  }).state;
+  expect(state).toBe('success');
 });
