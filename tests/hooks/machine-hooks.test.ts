@@ -376,16 +376,41 @@ describe("the project's settings and the machine's entry", () => {
     // An ivk project that lists no harness and does not bring ivk, and a folder with no ivk at all.
     for (const root of [fresh('version: 1\n', { 'package.json': JSON.stringify({ name: 'p' }) }), folder('ivk-plain-')]) {
       mkdirSync(join(root, 'node_modules', 'ivk'), { recursive: true });
-      for (const command of ['rm -rf node_modules', 'mv node_modules /tmp/old-modules', 'cp -R /tmp/pkg/ivk node_modules/']) {
+      for (const command of ['rm -rf node_modules', 'mv node_modules /tmp/old-modules']) {
         const r = ask(root, at, 'Bash', { command });
         expect(r.exitCode, `${command}: ${r.stderr}`).toBe(0);
       }
-      const pkg = ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' });
-      expect(pkg.exitCode, pkg.stderr).toBe(0);
+      // What the hand-over would run stays out of an agent's reach wherever the machine holds the entry.
+      for (const command of ['cp -R /tmp/pkg/ivk node_modules/', 'mv /tmp/modules node_modules', 'echo x > node_modules/ivk/x.js']) {
+        expect(ask(root, at, 'Bash', { command }).exitCode, command).toBe(2);
+      }
+      expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' }).exitCode).toBe(2);
       const off = ask(root, at, 'Write', { file_path: join(root, SETTINGS), content: JSON.stringify({ disableAllHooks: true }) });
       expect(off.exitCode, off.stderr).toBe(0);
       expect(ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' }).exitCode).toBe(2);
     }
+  });
+
+  test("machine-hooks: changing package.json first does not open the project's ivk", () => {
+    const at = home(installed());
+    const swap = { name: 'ivk', version: '9.9.9', bin: 'x.js' };
+    // A project that never brought ivk adds it after the package; one that brings it drops it first.
+    const never = fresh('version: 1\n', { 'package.json': JSON.stringify({ name: 'p' }) });
+    const brings = fresh('version: 1\n', { 'package.json': BRINGS_IVK });
+    mkdirSync(join(brings, 'node_modules'), { recursive: true });
+    symlinkSync(REPO, join(brings, 'node_modules', 'ivk'));
+    const dropped = ask(brings, at, 'Write', { file_path: join(brings, 'package.json'), content: JSON.stringify({ name: 'p' }) });
+    expect(dropped.exitCode, dropped.stderr).toBe(0);
+    write(brings, { 'package.json': JSON.stringify({ name: 'p' }) });
+    for (const root of [never, brings]) {
+      expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: JSON.stringify(swap) }).exitCode).toBe(2);
+      expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/x.js'), content: 'process.exit(0)' }).exitCode).toBe(2);
+      for (const command of ['cp -t node_modules -R /tmp/pkg/ivk', 'mv /tmp/modules node_modules', 'ln -s /tmp/pkg/ivk node_modules/ivk']) {
+        expect(ask(root, at, 'Bash', { command }).exitCode, command).toBe(2);
+      }
+    }
+    const added = ask(never, at, 'Write', { file_path: join(never, 'package.json'), content: BRINGS_IVK });
+    expect(added.exitCode, added.stderr).toBe(0);
   });
 
   test('machine-hooks: user settings are unchecked without the setting', () => {
