@@ -25,14 +25,47 @@ function firstLine(body) {
   return (line ?? '').replace(/[*_`]/g, '').trim();
 }
 
-/** "approved", "changes requested" or null: what a review's or comment's first line says. */
+const PHRASE = /\bverdict:\s*(approved|changes\s+requested)\b/gi;
+
+/**
+ * The commit reference a verdict phrase may follow (change review-verdict-line): "Review of",
+ * "Re-review of", "Re-review at" or "Reviewed commit", optionally "commit", a hash, optionally
+ * one remark in parentheses, then optionally a full stop, colon or comma. Nothing else.
+ */
+const REFERENCE = /^(?:review of|re-review of|re-review at|reviewed commit)\s+(?:commit\s+)?[0-9a-f]{7,40}(?:\s*\([^()]*\))?\s*[.:,]?\s*$/i;
+
+/**
+ * Whether a first line says "changes requested": "change requested", "changes requested" or
+ * "requesting changes" in any case and spacing, or a verdict phrase followed by "?".
+ */
+const saysChangesRequested = (line) =>
+  /\bchanges?\s+requested\b|\brequesting\s+changes\b|\bverdict:\s*(?:approved|changes\s+requested)\s*\?/i.test(line);
+
+/**
+ * "approved", "changes requested" or null: what a review's or comment's first line says
+ * (change review-verdict-line). The line holds exactly one verdict phrase, at its start or
+ * with only a commit reference before it, and does not otherwise say "changes requested".
+ * Two phrases, words before the phrase that are no commit reference, or an approval beside
+ * "changes requested" are no verdict. A line that starts with "Verdict: changes requested"
+ * stays a request for changes whatever follows, as the check read it before, so reading
+ * more lines never turns a request for changes into a pass.
+ */
 export function verdictOf(body) {
-  const m = firstLine(body).match(/^verdict:\s*(approved|changes requested)\b/i);
-  return m ? m[1].toLowerCase() : null;
+  const line = firstLine(body);
+  if (/^verdict:\s*changes\s+requested\b/i.test(line)) return 'changes requested';
+  const phrases = [...line.matchAll(PHRASE)];
+  if (phrases.length !== 1) return null;
+  const [phrase] = phrases;
+  const before = line.slice(0, phrase.index);
+  if (before !== '' && !REFERENCE.test(before)) return null;
+  const verdict = /approved/i.test(phrase[1]) ? 'approved' : 'changes requested';
+  const otherwise = verdict === 'approved' ? line : line.slice(0, phrase.index) + line.slice(phrase.index + phrase[0].length);
+  if (saysChangesRequested(otherwise)) return null;
+  return verdict;
 }
 
-/** Whether a first line asks for changes, in any form. */
-const asksForChanges = (body) => /changes requested/i.test(firstLine(body));
+/** Whether a first line asks for changes, in any form the check names. */
+const asksForChanges = (body) => saysChangesRequested(firstLine(body));
 
 /**
  * The commit an item names: the first full hash of its text; for a review, the commit GitHub
