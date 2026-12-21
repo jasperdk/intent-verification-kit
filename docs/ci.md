@@ -159,7 +159,9 @@ bin/ivk.js guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"` (see
 [`ivk guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or acceptances, archives what those do not cover, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`
-and `ivk block` do, passes), or edits the ledger, a canonical intent or
+and `ivk block` do, passes), adds, alters or removes a change's
+[`refused.yaml`](file-formats.md#queuedyaml-and-refusedyaml), which only the archive job
+writes (with or without the label; `ivk archive` moves it unchanged), or edits the ledger, a canonical intent or
 spec, or the archive other than through `ivk archive`. Of an open
 change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance or verdict has the label
@@ -393,6 +395,8 @@ For a refusal of a known queuing commit the job commits `ivk/changes/<change>/re
 (`archive: refused <change>`, [format](file-formats.md#queuedyaml-and-refusedyaml)) and still pushes
 the other archives. `ivk status <change>` shows the reason and the agent's step: correct the
 change in a new pull request that verifies and runs `--queue` again, which moves the pin. The
+record is the archive job's: the guard fails a pull request that adds, alters or removes it
+([T](commands/guard.md)), so the re-queue leaves it as it is. The
 same refusal again commits and pushes nothing. A change whose only refusal is the owner's
 missing acceptance (as `--queue` reads it) is left queued without a refusal and without
 failing the job; the first run after `ivk accept` is on `main` archives it.
