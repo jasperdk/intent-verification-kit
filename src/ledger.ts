@@ -321,7 +321,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.red === undefined ? {} : { red: event.red }),
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
     ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
-    ...(event.policy === undefined ? {} : { policy: event.policy.map(({ step, key, value, commit }) => ({ step, key, value, commit })) }),
+    ...(event.policy === undefined ? {} : { policy: event.policy.map(({ step, key, value, commit, request }) => ({ step, key, value, commit, ...(request === undefined ? {} : { request }) })) }),
     ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
     ...(event.moves === undefined ? {} : { moves: event.moves }),
     ...(event.decisions === undefined ? {} : { decisions: event.decisions }),
@@ -417,6 +417,8 @@ export interface LedgerRow {
   correctedBy: string[];
   /** The risk policy opened a gate of the change instead of a person (configurable-gates); absent when it opened none. */
   policy?: true;
+  /** The request the policy-opened intent gate named (risk-policy-origin); absent when none. */
+  request?: number;
 }
 
 export interface LedgerTotals {
@@ -492,6 +494,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       verdictNote: null,
       correctedBy: [],
       ...(v3 && Array.isArray(data.policy) && data.policy.length > 0 ? { policy: true as const } : {}),
+      ...requestFact(v3 ? data.policy : undefined),
     };
     rows.push(row);
     byId.set(row.id, row);
@@ -537,4 +540,12 @@ function byRiskClass(rows: LedgerRow[]): RiskClassFigures[] {
   }
   const rank = (risk: string) => (RISK_ORDER.includes(risk) ? RISK_ORDER.indexOf(risk) : RISK_ORDER.length);
   return [...classes.values()].sort((a, b) => rank(a.risk) - rank(b.risk));
+}
+
+/** The request a ledger line's policy-opened intent gate names, as a row fact (risk-policy-origin). */
+function requestFact(policy: unknown): { request?: number } {
+  if (!Array.isArray(policy)) return {};
+  const intent = (policy as Array<Record<string, unknown> | null>).find((r) => r?.step === 'intent');
+  const request = intent?.request;
+  return typeof request === 'number' && Number.isSafeInteger(request) && request > 0 ? { request } : {};
 }

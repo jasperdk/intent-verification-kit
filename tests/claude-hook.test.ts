@@ -344,6 +344,36 @@ test('loop.yaml is not edited by hand', () => {
   expect(r.stderr).toContain('Rule 4');
 });
 
+test('refused.yaml is not edited by hand', () => {
+  const root = project({ ...flow2Files(ID), ...flow2Files('fresh'), [`${DIR}/refused.yaml`]: 'queued_at: "abc"\n' });
+  approveIntentAs(root, ID);
+  // With a record and without one, with an approval and without one, and a change folder not there yet.
+  for (const id of [ID, 'fresh', 'not-there-yet']) {
+    for (const name of ['refused.yaml', 'Refused.yaml', 'REFUSED.YAML']) {
+      const file_path = join(root, 'ivk/changes', id, name);
+      for (const tool_name of ['Edit', 'Write', 'MultiEdit']) {
+        const refusal = check({ tool_name, tool_input: { file_path } }, root);
+        expect(refusal, `${tool_name} ${id} ${name}`).toContain('Rule 4');
+        expect(refusal).toContain(`ivk/changes/${id}/${name}`);
+        expect(refusal).toContain('archive job');
+      }
+    }
+  }
+  // A relative path is the same file.
+  expect(check({ tool_name: 'Write', tool_input: { file_path: `${DIR}/refused.yaml` } }, root)).toContain('Rule 4');
+  // Other files of the change that the agent writes stay writable.
+  for (const name of ['design.md', 'notes/refused.yaml.md', 'specs/refused.yaml']) {
+    expect(check({ tool_name: 'Write', tool_input: { file_path: join(root, DIR, name) } }, root)).toBeNull();
+  }
+  // The agent's own commands that move the record with its change folder still run.
+  for (const command of [`ivk archive ${ID}`, `ivk archive ${ID} --undo`, `ivk archive ${ID} --queue`]) {
+    expect(check({ tool_name: 'Bash', tool_input: { command } }, root), command).toBeNull();
+  }
+  const r = hook(root, 'Write', { file_path: join(root, DIR, 'refused.yaml'), content: 'reason: ""\n' });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('Rule 4');
+});
+
 test('the loop and block commands are allowed', () => {
   for (const command of [
     'ivk loop demo',

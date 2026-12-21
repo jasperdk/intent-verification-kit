@@ -12,6 +12,7 @@ import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from
 import { withMovedItems } from '../change/moved-items.js';
 import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
+import { otherHolders, requestOf, requestProblem } from '../change/request.js';
 import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
 import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
@@ -311,6 +312,38 @@ function policyRecordIssues(change: Change): Issue[] {
       ];
 }
 
+/** `request:` of a change.yaml (risk-policy-origin): an issue number, which no other change names. */
+function requestIssues(root: string, change: Change): Issue[] {
+  let value: unknown;
+  try {
+    value = (change.doc.toJS() as Record<string, unknown> | null)?.request;
+  } catch {
+    return [];
+  }
+  if (value === undefined || value === null) return [];
+  let line: number | undefined;
+  try {
+    const index = readFileSync(join(change.dir, 'change.yaml'), 'utf8').split(/\r?\n/).findIndex((l) => /^request\s*:/.test(l));
+    line = index < 0 ? undefined : index + 1;
+  } catch {
+    line = undefined;
+  }
+  const problem = requestProblem(value);
+  if (problem !== null) return [{ level: 'error', code: 'request-invalid', message: problem, line }];
+  const request = requestOf(value)!;
+  const others = otherHolders([root], change.id, request);
+  return others.length === 0
+    ? []
+    : [
+        {
+          level: 'error',
+          code: 'request-twice',
+          message: `request #${request} is named by ${others.join(', ')} too: a request serves one change, open or archived`,
+          line,
+        },
+      ];
+}
+
 const wrongFormat = (message: string): Issue => ({ level: 'error', code: 'wrong-format-for-flow', message, line: 1 });
 
 /** An error for a capability path with a segment that is a reserved file name. */
@@ -514,6 +547,7 @@ export function validateFiles(
       ...(isEmptyChange(change) ? [{ level: 'error' as const, code: 'change-empty', message: emptyReason(id), line: 1 }] : []),
       ...riskStatementIssues(root, change.riskStatementsValue),
       ...policyRecordIssues(change),
+      ...requestIssues(root, change),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [
             {

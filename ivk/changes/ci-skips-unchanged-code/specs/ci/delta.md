@@ -12,7 +12,7 @@ appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed path is i
 at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`, `fidelity.md` or
 `loop.yaml`. It SHALL be `code` otherwise. Each gate SHALL be read by the base branch's build
 of `ivk`, on the base branch's project and on the pull request's, with the policy source the
-guard uses; a gate that build cannot read SHALL make the pull request `code`. A push to `main` SHALL be
+guard uses; a change whose folder is absent on a side SHALL count as closed there, and a gate that build cannot read SHALL make the pull request `code`. A push to `main` SHALL be
 decided against the commit `main` pointed at before the push, and SHALL be `code` when that
 commit is missing, all zeros, or not an ancestor of the pushed commit.
 
@@ -51,6 +51,12 @@ commit is missing, all zeros, or not an ancestor of the pushed commit.
 - WHEN the class is decided
 - THEN it is code, because the gate is open at the head
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is code"`
+
+#### Scenario: A gate is read from the commit as committed
+- GIVEN a pull request that opens an intent gate at the head and adds, in the change's folder, git attributes that change what an export of the files holds
+- WHEN the class is decided
+- THEN it is code, because the gate is read from the committed files, and an attributes file is code wherever it is
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate is read from the commit, not as git exports it"`
 
 #### Scenario: A gate that cannot be read is code
 - GIVEN a pull request that only edits a change whose `change.yaml` the base branch's build cannot load
@@ -92,7 +98,7 @@ commit is missing, all zeros, or not an ancestor of the pushed commit.
 Serves: A pull request that changes no code skips the suite
 For an owner record or a draft the `verify` job SHALL run `validate`, `ledger --check` and
 the tests that read this repository's `ivk/` folder, and SHALL skip the rest of the suite and
-`verify --results`; for code it SHALL run every step it runs today.
+`verify --results`; for code it SHALL run every step it runs today. The pending hook reinstall step SHALL run in every class.
 
 #### Scenario: The workflow's steps per class
 - GIVEN this repository's CI workflow
@@ -123,6 +129,13 @@ change, each with the link of a real run.
 - WHEN their triggers and jobs are read
 - THEN none has a path filter, and `verify`, `replay` and `guard` start on every pull request
 - CHECK: `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"`
+- BASELINE: neither workflow has a path filter and the three jobs start on every pull request today; this change keeps that while it skips steps inside `verify`
+
+#### Scenario: A pull request that changes no code reports every required check
+- GIVEN this repository's CI and guard workflows, and an owner record or a draft
+- WHEN their jobs are read
+- THEN no job's condition reads the class, the class decision cannot fail the job, and so `verify`, `replay` and `guard` each run and report a result, never a skipped job
+- CHECK: `npx vitest run tests/ci.test.ts -t "a required check reports for a pull request that changes no code"`
 
 #### Scenario: The time saved
 - GIVEN `docs/ci.md`
@@ -159,6 +172,18 @@ paths cannot be read or the script exits non-zero.
 - WHEN its `verify` job is read
 - THEN the deciding script and the `ivk` that reads the gates come from the base branch
 - CHECK: `npx vitest run tests/ci.test.ts -t "the class is decided by the base branch's script"`
+
+#### Scenario: A failed decision runs everything
+- GIVEN a base branch without the deciding script, or a judge that cannot be built
+- WHEN the class step runs
+- THEN it says the class could not be decided, sets no skip and no test selection, and every step runs
+- CHECK: `npx vitest run tests/ci.test.ts -t "a failed decision runs everything"`
+
+#### Scenario: A pull request cannot make itself count as changing no code
+- GIVEN pull requests that each change, beside an added approval, the deciding script, the workflow, the test configuration, a test helper or the package manifest, and a class step that is given no text of the pull request
+- WHEN the class is decided
+- THEN each is code, named by that path
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make itself count as changing no code"`
 
 #### Scenario: No merge base
 - GIVEN a checkout in which the merge base cannot be found
