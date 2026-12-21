@@ -462,6 +462,36 @@ test('a pull request that adds refused.yaml is a finding: a change folder behind
   expect(refusalFinding(run(linkedBase, linked), REFUSED)).toBeDefined();
 });
 
+/** Each way a pull request edits a record in place: from a base with a record or without one. */
+const inPlace: Array<[string, boolean, (path: string) => void]> = [
+  ['add', false, (path) => writeFileSync(path, RECORD)],
+  ['alter', true, (path) => writeFileSync(path, RECORD.replace('a check fails', 'nothing'))],
+  ['remove', true, (path) => rmSync(path)],
+];
+
+test('a pull request that alters or removes refused.yaml is a finding the label does not cover: with an alias of the change folder elsewhere', () => {
+  // A link to the change folder in another change's folder or a new one, under names that are read before
+  // and after the change's own: the order a disk lists them in decides nothing.
+  for (const [edit, onBase, apply] of inPlace) {
+    for (const approved of [true, false]) {
+      for (const alias of ['aaa/specs/x', '0/x', 'zzz/x', 'demo-2/x']) {
+        const head = project({ ...flow2Files(ID), ...flow2Files('aaa'), ...(onBase ? { [REFUSED]: RECORD } : {}) });
+        if (approved) approveIntentAs(head, ID);
+        const base = baseOf(head);
+        apply(join(head, REFUSED));
+        const at = join(head, 'ivk/changes', alias);
+        mkdirSync(join(at, '..'), { recursive: true });
+        symlinkSync(join(...alias.split('/').slice(1).map(() => '..'), ID), at);
+        for (const allowOwnerStep of [false, true]) {
+          const { violations } = guard({ base, head, allowOwnerStep });
+          const name = `${edit}, approved ${approved}, alias ${alias}, label ${allowOwnerStep}`;
+          expect(refusalFinding(violations, REFUSED), `${name}: ${violations.join('\n')}`).toBeDefined();
+        }
+      }
+    }
+  }
+});
+
 test('a pull request that adds refused.yaml is a finding', () => {
   // To a change with no record on the base, approved or not.
   for (const approved of [true, false]) {

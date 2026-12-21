@@ -22,32 +22,13 @@ import { fingerprint } from './fingerprint.js';
 const CHANGES = `${PROJECT_FOLDER}/changes`;
 const NAME = fold(REFUSAL_FILE);
 
-/**
- * Every file under `ivk/changes` by its path; a folder named like the record counts by the files in it.
- * A folder reached through a link is walked too, as the CLI reads a change through one; each real
- * folder once, so a link back into the walk ends there.
- */
-function changeFiles(root: string): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  const walk = (rel: string) => {
-    let entries;
-    try {
-      const real = realpathSync(join(root, rel));
-      if (seen.has(real)) return;
-      seen.add(real);
-      entries = readdirSync(join(root, rel), { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const path = `${rel}/${entry.name}`;
-      if (entry.isDirectory() || (entry.isSymbolicLink() && isFolder(join(root, path)))) walk(path);
-      else out.push(path);
-    }
-  };
-  walk(CHANGES);
-  return out;
+/** The names in a folder, following a link to it; none when it is no folder. */
+function namesIn(root: string, rel: string): string[] {
+  try {
+    return readdirSync(join(root, rel));
+  } catch {
+    return [];
+  }
 }
 
 /** Whether a path leads to a folder, following links. */
@@ -59,34 +40,58 @@ function isFolder(abs: string): boolean {
   }
 }
 
-/** Whether a path is a refusal record of an open change, in any case or Unicode form of its name. */
-const openRecord = (path: string): boolean => {
-  const parts = path.split('/');
-  return parts.length >= 4 && fold(parts[2]) !== 'archive' && fold(parts[3]) === NAME;
-};
+/**
+ * The record paths directly in a folder (a change folder, or its archive), the folder read through
+ * a link as the CLI reads it: each entry whose name folds to the record's, and for a folder under
+ * that name every file in it (an empty one counts by itself). Each change is read by its own path,
+ * so no other path under `ivk/changes` that leads to the same folder changes what is read; only a
+ * cycle on the current path ends the walk.
+ */
+function recordsUnder(root: string, folder: string): string[] {
+  const out: string[] = [];
+  const walk = (rel: string, within: readonly string[]) => {
+    let real: string;
+    try {
+      real = realpathSync(join(root, rel));
+    } catch {
+      out.push(rel); // A link that leads nowhere: compared as a link.
+      return;
+    }
+    const names = isFolder(join(root, rel)) && !within.includes(real) ? namesIn(root, rel) : [];
+    if (names.length === 0) out.push(rel);
+    for (const name of names) walk(`${rel}/${name}`, [...within, real]);
+  };
+  for (const name of namesIn(root, folder)) if (fold(name) === NAME) walk(`${folder}/${name}`, []);
+  return out;
+}
 
-/** The record paths of an archived change's folder (`ivk/changes/archive/<date>-<id>`). */
-const recordsIn = (paths: readonly string[], folder: string): string[] =>
-  paths.filter((path) => path.startsWith(`${folder}/`) && fold(path.slice(folder.length + 1).split('/')[0]) === NAME);
+/** The record paths of every open change: each name directly under `ivk/changes` but the archive. */
+const openRecords = (root: string): string[] =>
+  namesIn(root, CHANGES)
+    .filter((name) => fold(name) !== 'archive')
+    .flatMap((name) => recordsUnder(root, `${CHANGES}/${name}`));
+
+/** What a record path holds, for comparison: its bytes or link, a folder as such; null when absent. */
+const print = (root: string, path: string): string | null => fingerprint(root, path) ?? (isFolder(join(root, path)) ? 'folder' : null);
 
 const JOB_ONLY =
   "is the archive job's refusal record: only the archive job writes it, on the default branch, and the label owner-step does not cover it";
 
 export function refusalFindings({ base, head, archived }: { base: string; head: string; archived: ReadonlyMap<string, string> }): string[] {
   const found: string[] = [];
-  const basePaths = changeFiles(base);
-  const headPaths = changeFiles(head);
-  const differs = (path: string, from = path) => fingerprint(base, from) !== fingerprint(head, path);
+  const differs = (path: string, from = path) => print(base, from) !== print(head, path);
 
   // Open changes: a record added, altered or removed.
+  const baseRecords = openRecords(base);
+  const headRecords = openRecords(head);
   const archivedFrom = new Set([...archived.keys()].map((id) => `${CHANGES}/${id}`));
-  for (const path of [...new Set([...basePaths, ...headPaths].filter(openRecord))].sort()) {
+  for (const path of [...new Set([...baseRecords, ...headRecords])].sort()) {
     if (!differs(path)) continue;
     const folder = path.split('/').slice(0, 3).join('/');
     // The archive moved it: judged below, in the archive folder.
-    if (archivedFrom.has(folder) && !headPaths.includes(path)) continue;
+    if (archivedFrom.has(folder) && !headRecords.includes(path)) continue;
     // The change folder was dropped as a whole: the other rules judge that.
-    if (!headPaths.some((p) => p.startsWith(`${folder}/`))) continue;
+    if (namesIn(head, folder).length === 0) continue;
     const id = path.split('/')[2];
     found.push(
       `${path}: added, altered or removed. It ${JOB_ONLY}. ` +
@@ -100,10 +105,11 @@ export function refusalFindings({ base, head, archived }: { base: string; head: 
   // Archived changes: the archive holds exactly the records the base holds for the change.
   for (const [id, folder] of archived) {
     const from = `${CHANGES}/${id}`;
-    const moved = new Map(recordsIn(basePaths, from).map((path) => [`${folder}${path.slice(from.length)}`, path]));
-    for (const path of [...new Set([...moved.keys(), ...recordsIn(headPaths, folder)])].sort()) {
+    const moved = new Map(recordsUnder(base, from).map((path) => [`${folder}${path.slice(from.length)}`, path]));
+    const inArchive = recordsUnder(head, folder);
+    for (const path of [...new Set([...moved.keys(), ...inArchive])].sort()) {
       const was = moved.get(path);
-      if (was !== undefined && headPaths.includes(path) && !differs(path, was)) continue;
+      if (was !== undefined && inArchive.includes(path) && !differs(path, was)) continue;
       found.push(
         `${path}: the archive does not hold the refusal record of "${id}" as the base branch has it. It ${JOB_ONLY}, ` +
           'and "ivk archive" moves it as it is. ' +

@@ -17,18 +17,21 @@ header comment. Other open work edits the guard; this keeps the overlap small.
 `refusalFindings({ base, head, archived })` returns findings that go into `found`, never into
 the owner-step set: the label `owner-step` does not cover them, as for `loop.yaml` and the ledger.
 
-- **Which files count.** Every file under `ivk/changes/` (walked on both sides) whose fourth path
-  segment folds to `refused.yaml` with `fold` from `doubles.ts` (Unicode NFC, then case). A folder
-  under that name counts by the files in it. A folder reached through a link is walked too (each real folder
-  once), as the CLI reads a change through one: otherwise a change folder behind a link would
-  read as dropped. Open changes are those whose third segment does not
-  fold to `archive`. The fold applies whether or not the base holds a record, which rule M
-  (doubles) does not cover on its own: it reports a look-alike only of a name the base holds.
+- **Which files count.** Each change is read by its own path, `ivk/changes/<name>` for every name
+  directly under `ivk/changes` on either side but one that folds to `archive`, through a link as
+  the CLI reads it. In that folder each entry whose name folds to `refused.yaml` (`fold` from
+  `doubles.ts`: Unicode NFC, then case) is a record; a folder under that name counts by the files
+  in it, and an empty one by itself. No global walk is made, so another path under `ivk/changes`
+  that leads to the same folder changes nothing that is read, and only a cycle on the current
+  path ends the walk inside a record folder. The fold applies whether or not the base holds a
+  record, which rule M (doubles) does not cover on its own: it reports a look-alike only of a
+  name the base holds.
 - **Open changes.** For each such path on either side, a different `fingerprint` (bytes, or what
   a link leads to) is a finding: added, altered or removed. Two cases are left to other rules:
   - a record gone from a change this pull request archives: judged in the archive below;
-  - a record gone with its whole change folder (no file left under `ivk/changes/<id>/`):
-    dropping a change is judged as before (rule L for one with the owner's records).
+  - a record gone with its whole change folder (no entry left in `ivk/changes/<id>/`):
+    dropping a change is judged as before (rule L for one with the owner's records). A change
+    folder that holds no entry in the head, or is no folder, counts as dropped.
 - **Archived changes.** For each change the pull request archives, the records the base holds
   under `ivk/changes/<id>/` are mapped to the new archive folder. Each mapped record must be
   there with the same fingerprint, and the archive folder may hold no other record (folded name).
