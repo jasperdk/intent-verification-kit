@@ -60,7 +60,7 @@ function node(args: string[], cwd: string, env: Record<string, string> = {}) {
   const full: NodeJS.ProcessEnv = { ...process.env, ...env };
   if (env.IVK_TEST_RESULTS === undefined) delete full.IVK_TEST_RESULTS;
   const r = spawnSync('node', [JOB, ...args], { cwd, encoding: 'utf8', env: full, maxBuffer: 64 * 1024 * 1024 });
-  return { exitCode: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+  return { exitCode: r.status, signal: r.signal, stdout: r.stdout ?? '', stderr: r.stderr ?? '', output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
 
 /** A checkout of its own of `commit`, as a runner of the read-only jobs has. */
@@ -85,9 +85,24 @@ function outputsOf(file: string): Record<string, string> {
 
 export interface FlowRun {
   exitCode: number | null;
+  /** The signal that ended the last job that ran, if one did. */
+  signal: NodeJS.Signals | null;
+  /** The plan folder `prepare` wrote and the folder of the archive commits' verdicts. */
+  dirs: { plan: string; verdicts: string };
   output: string;
   /** What each job printed, by job. */
   jobs: Record<string, string>;
+}
+
+export interface FlowOptions {
+  push?: boolean;
+  /**
+   * How `push` builds the pinned tools: with this command, in a tools folder of its own, as the
+   * job that pushes does on a runner of its own. Without it, `push` reuses what `prepare` built.
+   */
+  pushBuild?: string;
+  /** More environment for one job: `retest` is each archive commit's. */
+  env?: Partial<Record<'results' | 'prepare' | 'retest' | 'push', Record<string, string>>>;
 }
 
 /**
@@ -95,8 +110,9 @@ export interface FlowRun {
  * that commit), `prepare`, a `retest` of each archive commit, `push`. Gives the exit code of
  * the last job that ran and what every job printed.
  */
-export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowRun {
+export function runFlow(repo: MainRepo, options: FlowOptions = {}): FlowRun {
   const jobs: Record<string, string> = {};
+  const envOf = (job: keyof NonNullable<FlowOptions['env']>) => options.env?.[job] ?? {};
   const sha = git(repo.dir, 'rev-parse', 'HEAD');
   const tools = tmp('ivk-tools-');
 
@@ -104,28 +120,32 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
   const results = node(['retest', '--commit', sha, '--test', TEST_COMMAND, '--out', base], checkoutOf(repo, sha), {
     IVK_TOOL_LOG: repo.log,
     IVK_TEST_RESULTS: join(base, 'reports'),
+    ...envOf('results'),
   });
   jobs.results = results.output;
-  if (results.exitCode !== 0) return { exitCode: results.exitCode, output: results.output, jobs };
-
   const out = tmp('ivk-plan-');
+  const verdicts = tmp('ivk-verdicts-');
+  const dirs = { plan: out, verdicts };
+  if (results.exitCode !== 0) return { exitCode: results.exitCode, signal: results.signal, output: results.output, jobs, dirs };
+
   const prepareOutputs = join(tmp('ivk-gh-'), 'output');
   writeFileSync(prepareOutputs, '');
   const prepare = node(['prepare', '--results', base, '--tools', tools, '--build', 'true', '--out', out], repo.dir, {
     GITHUB_OUTPUT: prepareOutputs,
     IVK_TOOL_LOG: repo.log,
+    ...envOf('prepare'),
   });
   jobs.prepare = prepare.output;
-  if (prepare.exitCode !== 0 && prepare.exitCode !== 1) return { exitCode: prepare.exitCode, output: `${results.output}${prepare.output}`, jobs };
+  if (prepare.exitCode !== 0 && prepare.exitCode !== 1) return { exitCode: prepare.exitCode, signal: prepare.signal, output: `${results.output}${prepare.output}`, jobs, dirs };
   const outputs = outputsOf(prepareOutputs);
 
-  const verdicts = tmp('ivk-verdicts-');
   const commits = JSON.parse(outputs.commits ?? '[]') as string[];
   for (const commit of commits) {
     const dir = checkoutOf(repo, sha);
     const r = node(['retest', '--plan', out, '--commit', commit, '--test', TEST_COMMAND, '--out', join(verdicts, commit)], dir, {
       IVK_TOOL_LOG: repo.log,
       IVK_TEST_RESULTS: join(verdicts, commit, 'reports'),
+      ...envOf('retest'),
     });
     jobs[`retest ${commit.slice(0, 12)}`] = r.output;
   }
@@ -137,16 +157,16 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
       '--plan-sha256', outputs.plan_sha256 ?? '',
       '--tip', outputs.tip ?? '',
       '--verdicts', verdicts,
-      '--tools', tools,
-      '--build', 'true',
+      '--tools', options.pushBuild === undefined ? tools : tmp('ivk-tools-'),
+      '--build', options.pushBuild ?? 'true',
       '--branch', 'main',
       ...(options.push ? ['--push'] : []),
     ],
     repo.dir,
-    { IVK_TOOL_LOG: repo.log },
+    { IVK_TOOL_LOG: repo.log, ...envOf('push') },
   );
   jobs.push = push.output;
-  return { exitCode: push.exitCode, output: Object.values(jobs).join('\n'), jobs };
+  return { exitCode: push.exitCode, signal: push.signal, output: Object.values(jobs).join('\n'), jobs, dirs };
 }
 
 /** Run the workflow until a run pushes nothing new, as each push starts the next run; at most `max` runs. */
