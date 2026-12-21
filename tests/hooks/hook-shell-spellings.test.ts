@@ -588,7 +588,7 @@ describe('one budget per call', () => {
 
 // --- The documentation and the installed hooks -----------------------------------------------
 
-test('hook-shell-spellings: the limits are listed', () => {
+test('hook-shell-spellings: the limits are listed', async () => {
   const docs = readFileSync(join(REPO, 'docs/hooks.md'), 'utf8').replace(/\s+/g, ' ');
   const readme = readFileSync(join(REPO, 'README.md'), 'utf8').replace(/\s+/g, ' ');
   for (const [name, text] of [['docs/hooks.md', docs], ['README.md', readme]] as const) {
@@ -603,6 +603,10 @@ test('hook-shell-spellings: the limits are listed', () => {
   expect(docs).toMatch(/the guard in CI binds in each case/i);
   expect(docs).toMatch(/ran out of time/);
   expect(docs).toMatch(/too large/);
+  // The input limit holds for an edit's input as well as a command's: the docs and the refusal say so.
+  expect(docs).toMatch(/an edit's input counts too/i);
+  const { tooLarge } = (await import(DIST('hooks/answers.js'))) as { tooLarge: (bytes: number) => string };
+  expect(tooLarge(MAX_INPUT + 1)).toMatch(/an edit's input counts too/i);
 });
 
 test('hook-shell-spellings: nothing to reinstall', () => {
