@@ -242,8 +242,7 @@ file that imports nothing else from it.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on Intent Verification Kit itself. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working on Intent Verification Kit itself. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
 a merge of `main` pushed with a fix needs a new verdict, and CI, not a reviewer, judged the code with `main`. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License

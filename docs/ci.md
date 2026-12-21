@@ -256,7 +256,8 @@ it counts at the head, in every rule above, only when all of these hold:
 - R is in the head's history;
 - every commit since R that is not on the default branch is a merge with two parents, in
   either order: R or the merge before it, and a commit of the default branch (reachable from
-  this repository's default branch when the check runs, never a fork's own `main`);
+  this repository's default branch when the check runs, never a fork's own `main`; another
+  branch's commit counts once it has landed there);
 - in each merge, no file changed on both sides since the merge base of its parents, even
   where git merges it without a conflict, and every path has the pull request side's content
   where that side changed it and the default branch's elsewhere. Every path counts, added and

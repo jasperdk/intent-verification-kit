@@ -367,6 +367,15 @@ test('a failed carry names its first reason', async () => {
   expect(cut.state).toBe('failure');
   expect(cut.description.startsWith(`${notCarried(merged, both.r)}${s8(merged)} changed src/deep/`)).toBe(true);
   expect(cut.description.length).toBeLessThanOrEqual(140);
+  // A cut never splits a character: a path with characters outside the basic plane.
+  for (let pad = 0; pad < 4; pad++) {
+    const wide = `src/${'x'.repeat(pad)}${'\u{1F600}'.repeat(60)}.ts`;
+    const s = scene({ [wide]: 'pull request' }, { [wide]: 'main' });
+    const m = s.g.merge([s.r, s.d], { [wide]: 'both' });
+    const r = await check(s.g, m, [approval(s.r)]);
+    expect(r.state).toBe('failure');
+    expect(r.description.isWellFormed(), String(pad)).toBe(true);
+  }
 });
 
 /** A chain of clean merges of main after R, each bringing in one more commit of main. */
