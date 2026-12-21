@@ -302,7 +302,8 @@ test('a push-time check the archive commit stops is a refusal', () => {
   expect(originSubjects(repo)[0]).toBe('archive: refused a');
   atOrigin(repo);
   expect(isQueued(repo, 'a')).toBe(true);
-  expect(refusal(repo, 'a')?.reason).toMatch(/guard/);
+  // Refused for its cause: the same check ran to a result on the archive commit's parent.
+  expect(refusal(repo, 'a')?.reason).toMatch(/guard stops without a result on the archive commit and runs to a result on its parent/);
   const status = ivk(repo.dir, 'status', 'a');
   expect(status.stdout).toContain('Refused after the merge');
   expect(status.stdout).toMatch(/Next \(implementer\): .*new pull request.*--queue/);
