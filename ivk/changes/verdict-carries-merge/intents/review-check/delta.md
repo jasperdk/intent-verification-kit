@@ -46,33 +46,37 @@ carries the commit that verdict names.
 ## ADDED Outcomes
 
 ### Outcome: A verdict carries over a clean merge of main
-A head carries the reviewed commit R only when the base branch is the default branch, R
-is in the head's history, and every commit reachable from the head but not from R or the
-default branch is a clean merge of main. A clean merge of main has exactly two parents:
-R or the merge before it, and a commit of the default branch. No file is changed on both
-sides since the parents' merge base. Each file has the pull request side's content where
-that side changed it, and the default branch's content everywhere else. A rename changes
-both paths, and content includes the mode. A rebase, a squash or any other commit carries
-nothing. A carried verdict counts at the head in every rule of this check. *My call:* a
-file both sides changed carries nothing, even when git merges it without a conflict. Only
-the default branch, because each of its commits came through a reviewed pull request.
+A head carries the reviewed commit R only when the base branch is the default branch,
+R is in the head's history, and every commit reachable from the head but not from R or the default branch is a clean
+merge of main: two parents, R or the merge before it and a commit of the default branch;
+no file changed on both sides since their merge base, even where git merges it cleanly;
+each file with the pull request side's content where that side changed it, and the
+default branch's elsewhere. A rename changes both paths; content includes the mode. A
+rebase, a squash or any other commit carries nothing. A carried verdict counts at the
+head in every rule of this check.
+
+### Outcome: A zone both sides touch carries nothing
+A merge of main carries nothing when the pull request's changes since the merge base and
+main's merged changes each touch a file of the same zone, even different files. The zones
+are the `force_high` patterns of `ivk/config.yaml` on the default branch when the check
+runs, never the pull request's. Main's changes to a zone the pull request does not touch,
+or to the check itself, still carry. A zone list that cannot be read or parsed carries
+nothing. The failure names the zone.
 
 ### Outcome: A request for changes carries too
 "Changes requested" at R, as a verdict or a later first line, carries exactly as an
 approval does. Merging main never turns a request for changes into a pass.
 
 ### Outcome: Nothing written makes a change look like a merge
-The carry is decided only from commits, their parents and their files as GitHub returns
-them. Commit messages, authors, dates, branch names, pull request text and labels are not
-read, and neither is any review or comment text beyond the verdict and its commit. A
-"Merge branch 'main'" commit whose content differs from the clean merge carries nothing.
-Nor does a merge of a branch not on the default branch, or one with three parents.
+Only commits, their parents and their files as GitHub returns them decide the carry,
+never a commit message, author, date, branch name, pull request text, label, or review
+text beyond the verdict and its commit. A "Merge branch 'main'" commit that differs from
+the clean merge, a merge of another branch, or one with three parents carries nothing.
 
 ### Outcome: CI still judges the merged code
-A carried verdict decides only `review`. The tests, `validate`, `verify`, `replay`,
-`ledger --check` and the guard run at the new head, and nothing reads the
-carry or skips because of it. So a merge of main that changes how the reviewed code
-behaves, a test it breaks, or a gate another archive closes is caught there.
+A carried verdict decides only `review`. Every other check runs at the new head, and
+nothing reads the carry or skips because of it, so a merge of main that changes how the
+reviewed code behaves, breaks a test, or closes a gate is caught there.
 
 ### Outcome: The check says what it carried
 On a carried approval the description names the reviewed commit, the head and the
@@ -81,9 +85,8 @@ names every full hash. A verdict that does not carry gets today's failure plus t
 reason from a fixed list, naming the commit or file. A carried request for changes says so.
 
 ### Outcome: The documentation says when a verdict carries
-`docs/ci.md`, the README and `CLAUDE.md` give the rule. They say a rebase never carries,
-and a merge pushed with a fix needs a new verdict. They also say a carried approval
-means nobody reviewed the code together with main's new code: CI judges that.
+`docs/ci.md`, the README and `CLAUDE.md` give the rule, say a rebase or a merge pushed
+with a fix needs a new verdict, and say CI, not a reviewer, judged the code with main's.
 
 ## MODIFIED Constraints
 
@@ -98,7 +101,7 @@ latest verdict is decided as before.
 ### Constraint: Doubt carries nothing
 A failed or truncated API answer, an unreadable file, or more than 20 commits since R
 make no carry: the verdict counts only at its own commit, the description says so, and
-nothing becomes an error. *My call:* 20, above the longest range in the sample (13).
+nothing becomes an error. 20 is above the longest range in the sample (13).
 
 ### Constraint: The carry is bounded and quick
 Decided by the same base-branch script through GitHub's API, within constraints "Fast
@@ -106,10 +109,9 @@ enough not to race the merge" and "No pull request code runs", with no new right
 dependency.
 
 ### Constraint: The owner patches the check
-`scripts/review-check.mjs` is a `force_high` zone and decides a required check, so the
-change is at `high` risk. The build's changes to it, and to any workflow, are applied by
-the owner: the agent writes the tests, the documentation and the proposed patch. No
-workflow is meant to change.
+`scripts/review-check.mjs` is a `force_high` zone deciding a required check, hence
+`high` risk. The owner applies the build's changes to it and to any workflow; the agent
+writes the tests, the documentation and the patch. No workflow is meant to change.
 
 ## REPLACED Out of Scope
 

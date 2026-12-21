@@ -42,6 +42,34 @@ The check SHALL count a verdict at commit R as a verdict at the head when the he
 - THEN it fails, saying the base is not the default branch
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a base other than the default branch carries nothing"`
 
+### Criterion: A zone both sides touch carries nothing
+Serves: A zone both sides touch carries nothing
+For each merge of main, the check SHALL read the `force_high` patterns from `ivk/config.yaml` on the default branch, never from the pull request, and SHALL carry nothing when a file the pull request changed since the merge base and a file main's side changed match the same pattern. Main's changes to a zone the pull request does not touch SHALL still carry. A zone list that cannot be read or parsed SHALL carry nothing. The failure SHALL name the zone.
+
+#### Scenario: Both sides in one zone, different files
+- GIVEN an approval at R, a zone `src/guard/**` on the default branch, a pull request that changed `src/guard/a.ts`, then a clean merge of main that changed `src/guard/b.ts`
+- WHEN the check decides
+- THEN it fails, naming the zone
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a zone both sides touch carries nothing"`
+
+#### Scenario: Main alone touches a zone or the check
+- GIVEN an approval at R on a pull request that touches no zone, then a clean merge of main that changed a zoned file and the check's script
+- WHEN the check decides
+- THEN it passes
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a zone only main touches still carries"`
+
+#### Scenario: The zones come from the default branch
+- GIVEN the same as the first scenario, where the pull request's own `ivk/config.yaml` removes the zone
+- WHEN the check decides
+- THEN it fails, naming the zone the default branch holds
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "the zones are read from the default branch"`
+
+#### Scenario: Zones that cannot be read
+- GIVEN an approval at R and a clean merge of main, where the default branch's `ivk/config.yaml` cannot be read, and then cannot be parsed
+- WHEN the check decides each
+- THEN each fails, saying the carry could not be decided
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "zones that cannot be read carry nothing"`
+
 ### Criterion: A request for changes is carried
 Serves: A request for changes carries too
 A verdict of "changes requested" at R, and a later first line asking for changes at R, SHALL count at a head that carries R, exactly as an approval does.
