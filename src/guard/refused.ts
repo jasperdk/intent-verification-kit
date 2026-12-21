@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { REFUSAL_FILE } from '../archive/queue.js';
 import { agentNext } from '../hints.js';
@@ -22,24 +22,41 @@ import { fingerprint } from './fingerprint.js';
 const CHANGES = `${PROJECT_FOLDER}/changes`;
 const NAME = fold(REFUSAL_FILE);
 
-/** Every file under `ivk/changes` by its path; a folder named like the record counts by the files in it. */
+/**
+ * Every file under `ivk/changes` by its path; a folder named like the record counts by the files in it.
+ * A folder reached through a link is walked too, as the CLI reads a change through one; each real
+ * folder once, so a link back into the walk ends there.
+ */
 function changeFiles(root: string): string[] {
   const out: string[] = [];
+  const seen = new Set<string>();
   const walk = (rel: string) => {
     let entries;
     try {
+      const real = realpathSync(join(root, rel));
+      if (seen.has(real)) return;
+      seen.add(real);
       entries = readdirSync(join(root, rel), { withFileTypes: true });
     } catch {
       return;
     }
     for (const entry of entries) {
       const path = `${rel}/${entry.name}`;
-      if (entry.isDirectory()) walk(path);
+      if (entry.isDirectory() || (entry.isSymbolicLink() && isFolder(join(root, path)))) walk(path);
       else out.push(path);
     }
   };
   walk(CHANGES);
   return out;
+}
+
+/** Whether a path leads to a folder, following links. */
+function isFolder(abs: string): boolean {
+  try {
+    return statSync(abs).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** Whether a path is a refusal record of an open change, in any case or Unicode form of its name. */

@@ -19,7 +19,9 @@ the owner-step set: the label `owner-step` does not cover them, as for `loop.yam
 
 - **Which files count.** Every file under `ivk/changes/` (walked on both sides) whose fourth path
   segment folds to `refused.yaml` with `fold` from `doubles.ts` (Unicode NFC, then case). A folder
-  under that name counts by the files in it. Open changes are those whose third segment does not
+  under that name counts by the files in it. A folder reached through a link is walked too (each real folder
+  once), as the CLI reads a change through one: otherwise a change folder behind a link would
+  read as dropped. Open changes are those whose third segment does not
   fold to `archive`. The fold applies whether or not the base holds a record, which rule M
   (doubles) does not cover on its own: it reports a look-alike only of a name the base holds.
 - **Open changes.** For each such path on either side, a different `fingerprint` (bytes, or what

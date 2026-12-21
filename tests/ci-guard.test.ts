@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -393,6 +393,25 @@ test('a pull request that alters or removes refused.yaml is a finding the label 
   rmSync(join(repo.dir, 'ivk/changes/a/refused.yaml'));
   expect(refusalFinding(run(base, repo.dir), 'ivk/changes/a/refused.yaml')).toBeDefined();
 }, 60_000);
+
+test('a pull request that alters or removes refused.yaml is a finding the label does not cover: a change folder behind a link', () => {
+  for (const edit of ['alter', 'remove'] as const) {
+    const head = project({ ...flow2Files(ID), [REFUSED]: RECORD });
+    approveIntentAs(head, ID);
+    const base = baseOf(head);
+    // The change folder moves elsewhere and a link takes its place: the CLI reads the change through it.
+    mkdirSync(join(head, 'elsewhere'));
+    renameSync(join(head, DIR), join(head, 'elsewhere', ID));
+    const moved = join(head, 'elsewhere', ID, 'refused.yaml');
+    if (edit === 'alter') writeFileSync(moved, RECORD.replace('a check fails', 'nothing'));
+    else rmSync(moved);
+    symlinkSync(join('..', '..', 'elsewhere', ID), join(head, DIR));
+    for (const allowOwnerStep of [false, true]) {
+      const { violations } = guard({ base, head, allowOwnerStep });
+      expect(refusalFinding(violations, REFUSED), `${edit}, label ${allowOwnerStep}: ${violations.join('\n')}`).toBeDefined();
+    }
+  }
+});
 
 test('a pull request that adds refused.yaml is a finding', () => {
   // To a change with no record on the base, approved or not.
