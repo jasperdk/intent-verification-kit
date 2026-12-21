@@ -4,7 +4,7 @@
 
 ### Criterion: A verdict phrase at the start or after the commit reference
 Serves: A verdict after the commit reference counts
-The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase, `Verdict: approved` or `Verdict: changes requested` in any case, at the start of the line or with only a commit reference before it, and does not otherwise say "changes requested". A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally the word "commit", a commit hash, optionally one remark in parentheses, then optionally a full stop, colon or comma. A verdict phrase with any other words before it SHALL be none. A first line that holds `Verdict: approved` and also says "changes requested" SHALL be no verdict. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
+The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase that does not stand in code, `Verdict: approved` or `Verdict: changes requested` in any case, at the start of the line or with only a commit reference before it, and does not otherwise say "changes requested". A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally the word "commit", a commit hash, optionally one remark in parentheses, then optionally a full stop, colon or comma. A verdict phrase with any other words before it SHALL be none. A first line that holds `Verdict: approved` and also says "changes requested" SHALL be no verdict. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
 
 #### Scenario: A review that names the commit first
 - GIVEN a review at the head whose first line is "Review of 1c67f66f (base 88faefb8, merge of main 3c1d9a02). **Verdict: approved.** Ready to merge."
@@ -29,6 +29,12 @@ The check SHALL read a review or comment as a verdict when the first non-empty l
 - WHEN the check decides each
 - THEN each fails, saying there is no review verdict yet for the head
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase after words that are no commit reference is none"`
+
+#### Scenario: A verdict in code at the start of the line
+- GIVEN a comment that names the head in full and whose first line holds the approval phrase in code: a code span at the start, an indented code block, the info string of a fence of backticks or tildes, a code span that closes on a later line, the phrase split over two code spans, each also behind a loose phrase in the reference's remark, and an indented code block after a lone carriage return; each alone and after a request for changes at an older commit
+- WHEN the check decides each
+- THEN each fails: a verdict phrase in code is none, wherever it stands
+- CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase in code is none, also at the start of the line"`
 
 #### Scenario: A note that a verdict is still awaited
 - GIVEN a comment that names the head in full and says a verdict is still awaited, alone, after a request for changes at an older commit, and after a request for changes at the head
@@ -88,10 +94,16 @@ A first line says "changes requested" when it holds "change requested", "changes
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "an approval phrase beside changes requested is no approval"`
 
 #### Scenario: Every form of changes requested the check names
-- GIVEN an approval at the head, followed by a review or comment at the head whose first line says "changes requested" in each form the check names and the check read as an approval before: a verdict phrase followed by a question mark, "requesting changes", "change requested", "changes" and "requested" with more than one space between them; and a first line in the form "Requesting changes: …" after the approval
+- GIVEN an approval at the head, followed by a review or comment at the head whose first line says "changes requested" in each form the check names and the check read as an approval before: a verdict phrase followed by a question mark, "requesting changes", "change requested", "changes" and "requested" with more than one space between them, and with none once marks are taken out (as in GitHub's term with an underscore); a first line in the form "Requesting changes: …" after the approval; and a request for changes after a commit reference whose first line also holds code, or also mentions changes requested in a form only the wider spacing reads (as GitHub's state term), naming another commit, after the approval
 - WHEN the check decides each
 - THEN each fails, and none of them alone is an approval
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"`
+
+#### Scenario: No first line reads as less than the check read it
+- GIVEN a generated table of first lines (leading code marks or indents, commit references, every form of the verdict phrase and words after it), read by the check as it was before this change, as main had it after its first pull request, and as it is now
+- WHEN each line is read, alone and after an approval at the head, naming the head, another commit or none
+- THEN no line that the check read before or on main as a request for changes reads as anything else, no line main read as no approval reads as an approval, and no status passes where main's failed for a request for changes
+- CHECK: `npx vitest run tests/review-check/differential.test.ts -t "no first line that the check read as a request for changes, or as no approval, reads as one less now"`
 
 #### Scenario: No form of changes requested passes
 - GIVEN an approval at the head, followed by a review at the head whose first line asks for changes in each form the check reads: at the start, after the commit, without bold, and in words without the verdict phrase
