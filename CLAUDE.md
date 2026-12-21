@@ -60,7 +60,11 @@ branch and fails what the owner's decisions do not cover. Of a change's gates
 only `intent` counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns only the
 findings an owner step causes into notices (an added approval, acceptance or review, a
-verdict line, a gate that step closed); every other finding still fails. Only the
+verdict line, a gate that step closed); every other finding still fails. An override's
+pull request may also hold the change's `specs/`, `design.md` and `tasks.md` edits when the
+override alone closes the gate: when `ivk override` names criteria its edit leaves
+disagreeing with the intent, write the spec edit on a branch of your own and hand it to the
+owner, who pushes it to the override's branch; never push there yourself. Only the
 repository owner adds it, or the owner step (`approve`, `accept`, `verdict`,
 `override`) the owner runs, which opens its own pull request with
 that label. Never add it yourself. The guard binds only as a required check on the
@@ -316,6 +320,9 @@ not done.
   commit reference ("Review of", "Re-review of", "Re-review at" or "Reviewed commit", a
   hash, optionally a remark in parentheses), so a review at the head whose first line is
   `Re-review at 1c67f66f. **Verdict: approved.**` is an approval too. Any other words
-  before the phrase, two verdict phrases in the first line, or `Verdict: approved` beside
-  "changes requested" or "requesting changes" (as in "no changes requested"), are no
-  verdict, and a verdict on a later line is none: the `review` check stays red.
+  before the phrase, an approval in code (a code span, block or fence), two verdict phrases in
+  the first line, or `Verdict: approved` beside "changes requested" or "requesting
+  changes" (as in "no changes requested"), are no verdict, and a verdict on a later line
+  is none: the `review` check stays red. So an approval's first line never mentions a
+  request for changes, not an earlier round's ("the previous round was changes
+  requested") and not a negated one ("no changes requested"): put that on a later line.

@@ -105,7 +105,11 @@ and `ivk block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `ivk archive`. Of an open
 change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance or verdict has the label
-`owner-step`, which turns only the findings an owner step causes into notices. The guard
+`owner-step`, which turns only the findings an owner step causes into notices. An owner's
+`ivk override` may share its pull request with the change's spec edit (files under `specs/`,
+`design.md` and `tasks.md`): the agent hands the edit over and the owner pushes it to the
+override's branch, and the label covers the closed gate only when the override alone closes it
+([details](commands/guard.md#exit-codes-and-the-owners-label)). The guard
 workflow runs on `pull_request_target`, from the base branch: the pull request is
 judged by the base branch's guard and CLI build, not its own. It also runs when a pull
 request is `edited`, which is how GitHub reports a new target branch. A pull request from a fork is
@@ -119,7 +123,14 @@ push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)). F
 beside `contents: read`, and hands the job's token (`GH_TOKEN`) to the guard step only, which
 runs after the pull request is read and moved out of the judge's folder. The job can still
 write nothing. Without `owners` the workflow is as before. Run `ivk hooks install` again after
-naming owners, in the same owner step or after it.
+naming owners, in the same owner step or after it, but only where the base branch's kit
+already knows the workflow with that access. A kit from before owners were added does not:
+its guard reports the new workflow as changed (finding E, which the label `owner-step` does
+not cover), as with any new workflow text ([Updating the workflow](hooks.md)). So where one
+pull request updates the kit, `ivk hooks install` comes in a later one: update the kit and
+merge, then run `ivk hooks install` and merge. The owners may be named in either. Named in
+the first, they decide on the base branch while its workflow cannot yet ask GitHub, so the
+label counts for no owner step until the second is merged; that one needs no label.
 
 ## The review check
 
@@ -135,12 +146,17 @@ A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed c
 optionally the word "commit", a commit hash, optionally one remark in parentheses, then
 optionally a full stop, colon or comma. Case does not matter, and bold, italic and code marks
 are ignored. A verdict phrase with any other words before it is none: a quote, a negation or
-a note that a verdict is still awaited never counts. A first line with two verdict phrases,
+a note that a verdict is still awaited never counts. Nor does an approval in code, even at the start of the line: in a code span, an
+indented code block or a fence, also one that opens on the first line and closes on a later one.
+A request for changes in code stays one. A first line with two verdict phrases,
 the same or different, is no verdict, and so is one that holds `Verdict: approved` and also
 says "changes requested". A line says "changes requested" when it holds "change requested",
-"changes requested" or "requesting changes", in any case and spacing, or when its verdict
+"changes requested" or "requesting changes", in any case and spacing (also none, as in
+GitHub's `CHANGES_REQUESTED` once its underscore is taken out), or when its verdict
 phrase is followed by a question mark. A first line that starts with `Verdict: changes
-requested` is always a request for changes. A verdict phrase only on a later line is none, and
+requested` is always a request for changes, and a request for changes after a commit reference
+stays one when the rest of its line mentions changes requested without a space (as GitHub's
+term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
 or admin permission. A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit
@@ -211,8 +227,8 @@ on which `ivk validate` reports an error or a canonical check fails
 
 - `queued` lists the queued changes with the shell;
 - `results`, without any credential, builds the merged code and runs
-  `node scripts/archive-job.mjs retest` on the pushed commit: `npm test` with
-  `IVK_TEST_RESULTS` set, then that commit's own `node bin/ivk.js validate --json` and
+  `node scripts/archive-job.mjs retest` on the pushed commit: CI's test command
+  (`npm test -- --exclude 'tests/invariants/**'`) with `IVK_TEST_RESULTS` set, then that commit's own `node bin/ivk.js validate --json` and
   `node bin/ivk.js verify --results <reports> --json`, as `main`'s CI runs them. It uploads the
   reports and the **verdict** (`verdict.json`);
 - `prepare`, without any credential, runs `node scripts/archive-job.mjs prepare`. For each
@@ -242,8 +258,43 @@ on which `ivk validate` reports an error or a canonical check fails
 top of it, so they are not pushed either. The push starts the workflow again (a push with a
 deploy key starts workflows), and that run archives the later changes again on what was pushed,
 with their own pins, and tests them again: one change never holds up the others. A change
-whose archive commit was left out (a failing check, a `validate` error, or a guard, ledger or
-tool finding on it) is not archived or tested again until it is queued again.
+whose archive commit was left out (a failing check, a `validate` error, or a guard or ledger
+finding on it) is not archived or tested again until it is queued again.
+
+**The job's own environment refuses no change** (archive-job-environment). When the job pushes,
+it builds each pinned `ivk` again on its own runner and runs its guard and `ivk ledger --check`
+again. Some failures there are not the change's:
+
+- the pinned build does not build;
+- a check could not start, or a signal stopped it;
+- a check stops without a result (an exit code other than `0` or `1`, or a crash) on the
+  archive commit and on its parent alike.
+
+For these, the change is handled as it is when its verdict is missing. It stays queued, the job
+records no refusal and does not mark it left out, and the run fails naming what did not run.
+The next run archives it again without a new `--queue`. `ivk status <change>` shows it queued
+for the archive job and names no step for the implementer. The reason is only in the failed
+run's output. A failure that persists fails every run on `main`, and acting on it is the
+owner's step, since the job is the owner's.
+
+A check that stops without a result on the archive commit but runs to a result on its parent
+(the guard compares the parent with itself) is the commit's: a refusal that names the
+implementer's step. So is a finding of either check. `prepare` draws the same line.
+
+**An interrupted run leaves nothing half-done.** SIGINT or SIGTERM ends
+`scripts/archive-job.mjs` at once, with a non-zero exit, and it starts no push after the
+signal. A watcher the script starts undoes what the run left open: the worktree of an archive
+commit and its temporary folder, and a plan or verdict file not yet whole (they are written
+whole or not at all). It also puts back the archive commits and refusal records not yet
+pushed, so no refusal record is left uncommitted in the checkout. The next run starts as if
+the interrupted one had not run. A push already under way is git's to finish or abandon.
+
+**It tests as CI does.** `results` and `retest` run the tests as CI's `verify` job does in a
+run of code. That covers the checkout's whole history, the Node version, the test command with
+its arguments, and the environment of the test step and its job, as `retest` starts the tests.
+`tests/archive/workflow.test.ts` compares the two workflows both ways. A condition on one side
+only fails it, and so does a job it does not place as test-running or as named. The results
+path is set on both sides and may differ.
 
 **A failing test that is no canonical check** stops no archive: the job pushes no commit on
 which `validate` reports an error or a canonical check fails, and judges the archive commits on
@@ -271,9 +322,11 @@ What it refuses stays queued, and the job fails naming why:
 - a queuing commit that is **no merge commit** (a rebase or squash landing): its first parent
   could hold the pull request's own code. Merge pull requests that queue with a merge commit;
   the owner may restrict the ruleset to that merge method;
-- a queued change with no queuing commit on the first-parent chain, or whose pinned build fails;
+- a queued change with no queuing commit on the first-parent chain, or whose pinned build fails
+  (no refusal record: see the job's own environment, above);
 - what `archive` refuses (a named item another archive moved, a capability `main` published
-  meanwhile, a closed gate), and an archive commit the guard or `ivk ledger --check` fails;
+  meanwhile, a closed gate), and an archive commit on which the guard or `ivk ledger --check`
+  reports a finding, or stops without a result while it runs to one on the commit's parent;
 - an archive commit that is not sound: the refusal names each failing check (its test
   selection) or `validate` error, and the implementer's step;
 - an archive that waits for another open change (above).
