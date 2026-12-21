@@ -177,7 +177,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook, run by the harness: Claude Code, Codex, opencode ([no stop check](docs/hooks.md#opencode)) or Pi | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
-| [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
+| [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses, and name where it leaves intent and spec disagreeing; the agent's spec edit may share its pull request | a person |
 
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). With a remote `origin` a step first checks that git has an identity and `gh` is logged in, and asks and records nothing when it could not publish; where you are the only code owner, you merge its pull request as an administrator ([why](docs/commands.md#an-owner-step-opens-its-own-pull-request)). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
