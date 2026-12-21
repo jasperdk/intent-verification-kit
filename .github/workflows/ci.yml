@@ -45,7 +45,8 @@ jobs:
           if [ -n "$BASE_REF" ]; then base="origin/$BASE_REF"; else base="$BEFORE"; fi
           if mkdir -p "$JUDGE" && git archive --format=tar "$base" | tar -x -C "$JUDGE" \
             && (cd "$JUDGE" && npm ci --no-audit --no-fund && npm run build) > "$RUNNER_TEMP/ivk-judge.log" 2>&1 \
-            && node "$JUDGE/scripts/ci-scope.mjs" --event "$EVENT" --base "$base"; then
+            && node "$JUDGE/scripts/ci-scope.mjs" --event "$EVENT" --base "$base" \
+            && grep -q '^skip=' "$GITHUB_OUTPUT"; then
             exit 0
           fi
           tail -n 20 "$RUNNER_TEMP/ivk-judge.log" 2>/dev/null || true
