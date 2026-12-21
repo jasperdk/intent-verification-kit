@@ -1,6 +1,6 @@
 # Fidelity: hook-shell-spellings
 
-Verified: run 6 at 2026-12-21T21:33:11.724Z, 52 of 52 checks passed
+Verified: run 7 at 2026-12-21T21:41:15.078Z, 52 of 52 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -122,58 +122,58 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 6628 ms | 202 |
-| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 1319 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 4988 ms | 31 |
-| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 3023 ms | 5 |
-| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 1323 ms | 2 |
-| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 1020 ms | 1 |
-| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 1750 ms | 3 |
-| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 1512 ms | 9 |
-| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 930 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 754 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 695 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 1042 ms | 2 |
-| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 1744 ms | 3 |
-| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 863 ms | 5 |
-| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 837 ms | 3 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 990 ms | 19 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 920 ms | 23 |
-| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 822 ms | 3 |
-| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 841 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 1035 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 822 ms | 3 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 733 ms | 1 |
-| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 908 ms | 23 |
-| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 668 ms | 2 |
-| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 1176 ms | 2 |
-| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 1606 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 1522 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 1475 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 1445 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 1334 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: weakened by any means"` | passed | 0 | 55625 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"` | passed | 0 | 4707 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"` | passed | 0 | 2117 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: stopping while weakened"` | passed | 0 | 1166 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to compare with"` | passed | 0 | 1206 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the base's refusals hold"` | passed | 0 | 4486 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"` | passed | 0 | 5704 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the everyday set passes"` | passed | 0 | 14249 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: out of time is a refusal"` | passed | 0 | 1053 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"` | passed | 0 | 30620 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to reinstall"` | passed | 0 | 2029 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 619 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 986 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1456 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1243 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 962 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1391 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1170 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2146 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 5831 ms | 202 |
+| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 1350 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 5519 ms | 31 |
+| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 3197 ms | 5 |
+| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 1403 ms | 2 |
+| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 1025 ms | 1 |
+| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 1512 ms | 3 |
+| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 1591 ms | 9 |
+| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 801 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 744 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 744 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 960 ms | 2 |
+| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 1503 ms | 3 |
+| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 961 ms | 5 |
+| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 906 ms | 3 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 1044 ms | 19 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 935 ms | 23 |
+| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 788 ms | 3 |
+| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 838 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 891 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 847 ms | 3 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 715 ms | 23 |
+| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 599 ms | 2 |
+| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 1136 ms | 2 |
+| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 1737 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 1423 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 1424 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 1415 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 1278 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: weakened by any means"` | passed | 0 | 44042 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"` | passed | 0 | 4353 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"` | passed | 0 | 2266 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: stopping while weakened"` | passed | 0 | 1099 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to compare with"` | passed | 0 | 1224 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the base's refusals hold"` | passed | 0 | 4394 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"` | passed | 0 | 7677 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the everyday set passes"` | passed | 0 | 22484 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: out of time is a refusal"` | passed | 0 | 1440 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"` | passed | 0 | 57865 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"` | passed | 0 | 2182 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to reinstall"` | passed | 0 | 5256 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1383 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 2435 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 3437 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 2290 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 2292 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 3708 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 2229 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 4288 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1707 ms | 1 |
 
 ## Dropped checks
 
