@@ -1,0 +1,388 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 99d0c432cba956e03e5fa6884ee95dd9d73dd2df
+    clean: true
+    at: 2026-12-21T19:19:59.493Z
+    by: verify
+    intent: 049f069aa97e6b02a0127d4d3885941d4bb7d952df01159ee42ce9f38f4c10df
+    spec: 21383c6d1173d46965d0ede1b315190c82c08761085e8bebde9050276237b5d6
+    checks: 30
+    passed: 4
+    failed: 26
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          owner steps still refuse without a terminal with the route on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 11447
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          no command records an approval by review"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4166
+        tests: 1
+        not_red: passed
+      - command: "npx vitest run tests/approve-by-review.test.ts -t \"approve-by-review:
+          an owner's review that names the change opens the gate after the
+          merge\""
+        status: failed
+        exit_code: 1
+        duration_ms: 5778
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          an approving review that names no change records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4632
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          only the change the review names is approved"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4586
+        tests: 1
+      - command: "npx vitest run tests/approve-by-review.test.ts -t \"approve-by-review:
+          a pull request that does not show the change's intents records
+          nothing\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4679
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          the record holds what a terminal approval records"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4616
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a push that changes the intent after the review records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5082
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          every counted review must have seen the merged text"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4634
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a canonical change between the review and the merge records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3832
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          only the pull request merged into the default branch is judged"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3572
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          reviews that do not count record nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4000
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a later comment review does not undo an approval"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3818
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          an edited review text records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3796
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          the record names the review it came from"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3267
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          without the setting nothing is recorded"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3103
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a pull request cannot name its own reviewer or turn the route on"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3042
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a rebase merge records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3302
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a broken setting is an error with its line"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2440
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "turning the review route on
+          is an owner step"
+        status: failed
+        exit_code: 1
+        duration_ms: 3509
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          the documentation says what a review proves"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2192
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that changes
+          the review-approval workflow or its script fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 2781
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          the tool comes from the default branch before the merge"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2553
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          only the push holds a write credential"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1552
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          the workflow runs one at a time with the archive job"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1579
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a failed push records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2695
+        tests: 1
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          doubt records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1968
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "an added approval is still a
+          finding with the review route on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1662
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/approve-by-review.test.ts -t "approve-by-review:
+          a terminal approval works with the route on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1501
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/hooks/rules.test.ts -t "an approving review and
+          the recording script are refused and a comment review passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 1101
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: constraint
+        criterion: null
+        name: A person's act still needs a terminal
+        class: new
+        hash: b81d01d21c186e2e4f8bca445ee8cc397777cab2f0dedd4c84a2ef34cb19006a
+        red: false
+      - capability: decision-prompts
+        kind: constraint
+        criterion: null
+        name: Agents still never record a decision
+        class: new
+        hash: 5097540bdde8f0ea130cd9f932eaab66cc4345964fcc1fe64929eadd9405f946
+        red: false
+      - capability: owner-identities
+        kind: scenario
+        criterion: A review that names the change records its intent approval after the
+          merge
+        name: The owner approves the named change and the pull request is merged
+        class: new
+        hash: e6c70e2111a54f762cc26c78b5b19765e5be698c06375b1856fe9faf6f36cd98
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: A review that names the change records its intent approval after the
+          merge
+        name: An approving review without the line
+        class: new
+        hash: ab254afe975064ba1b98adbdc9e2095ff48d14fbc4e913be5dcee997b2a21920
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: A review that names the change records its intent approval after the
+          merge
+        name: Two changes, one named
+        class: new
+        hash: 02841e0750fdd6dc60fbcaa6091448ae1cae74e791ab93c57a2e714b0daff3ed
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: A review that names the change records its intent approval after the
+          merge
+        name: The named change's intents are not in the pull request
+        class: new
+        hash: 2f798ba86084018ac8f0c6a35105f3e7dc02dcfea55845f399780f356d77377f
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approval holds what the review saw
+        name: The values a terminal approval records
+        class: new
+        hash: f7db91807da2b2bec44ea024b02830fcadf11e2c27211b72f0c015a4bb5cdf93
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approval holds what the review saw
+        name: A push after the review changes the intent
+        class: new
+        hash: 6f3d7a1a1ead214c5f484ca6c48b4d35a4d2e72efa682396b115cacfd333ba17
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approval holds what the review saw
+        name: Two owners approve at different commits
+        class: new
+        hash: 58a5eded62a86e74dfeca4664426b544dacd513eb58d965f1c72c5064515a4d4
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approval holds what the review saw
+        name: The default branch moves an amended capability
+        class: new
+        hash: 8f4117f4aa3239f529dd78294ec9f9b3ecc9508c5c5fcbfc457692983f85fe26
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approval holds what the review saw
+        name: Pull requests that are not judged
+        class: new
+        hash: 21d995cb18482a5d0e42be1f86da0404319b1222ad2718d4c0b034e99e4dda55
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The counted reviews are each owner's latest decision
+        name: Reviews that do not count
+        class: new
+        hash: 07e3d244ead6439de7f8bec75bcfca3514a85b560b880428478b263e2fcc92d0
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The counted reviews are each owner's latest decision
+        name: A comment review after the approval
+        class: new
+        hash: 0fbfa4f0456e102a745f2c7a2933d46d01259f45f451e677b09ad48227838537
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The counted reviews are each owner's latest decision
+        name: Text edited by another
+        class: new
+        hash: c4604511852284261c8cbcd46b7a8c8610ad957ff1978e06c52f79d024c26b4e
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The record names the review
+        name: Reading a review approval
+        class: new
+        hash: 62ae9551c1c4eb16fda09dcfa58c87d97559e64fe11cbda057e84ccfa48a8666
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The setting is the owner's and read from before the merge
+        name: Off by default
+        class: new
+        hash: a37d3c6c61a8e6ee71d952b385b210d8424edc4e2cd9d24cc6af40379db085a8
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The setting is the owner's and read from before the merge
+        name: A pull request names its own reviewer or turns the route on
+        class: new
+        hash: 35cc769942ecffb1b11fdcc37136529a907c9f6a95d3b5f5ed062f721341e029
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The setting is the owner's and read from before the merge
+        name: A rebase merge
+        class: new
+        hash: 4b27ba2128c365eb99e3efd807c54fd013bf0f7aa715188c98b5971657488cce
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The setting is the owner's and read from before the merge
+        name: A broken value
+        class: new
+        hash: d3ca72ba7a567038a66450fad1701b6107ae1e167f8d1ec9ae336ada882a9530
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The setting is the owner's and read from before the merge
+        name: Turning the route on
+        class: new
+        hash: fd009be73236696f157f160c67126459a5cd4b015df31fc1461186a5c2d2e78c
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The documentation says what a review proves
+        name: The limits are stated
+        class: new
+        hash: c13b2a4481aa6ae28dfc4a331e33d67255a6b9a9a8d3ed76fb40381a13e9d131
+        red: true
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: The pull request cannot change its judge
+        class: new
+        hash: 56f450ff9ebee921a73226af44cf7307a7127ad27bcbd9ab6f3c4de3f0d14656
+        red: true
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: Doubt records nothing
+        class: new
+        hash: a48123204ebf5cf100c9fb41589be425f5621791c49eebe0e9c86d6bd3776804
+        red: true
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: Agents still record nothing
+        class: new
+        hash: 1343c7afb7a1e20b49c8bf01859f9231b6b96a9d78b4c2358845c6e17446cdf1
+        red: false
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: The other owner steps are unchanged
+        class: new
+        hash: 12d34a9d59e95e0b3326aed30ad238214908fe605d07eb16922163af4683434a
+        red: false
+      - capability: process-hooks
+        kind: scenario
+        criterion: The hook refuses an approving review and the recording script
+        name: An approving review, the recording script and a comment review
+        class: new
+        hash: 914d13c2b5d4233ec7248c7c77f4ddf63933a3e43ad79f5daf703dc9b03bb956
+        red: true

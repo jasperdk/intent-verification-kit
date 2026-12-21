@@ -154,6 +154,8 @@ Serves: What a review proves is written down
 
 ### Constraint: Agents still record nothing
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "an added approval is still a finding with the review route on"`
+- BASELINE: the guard already fails an added approval; the test holds that it still does with the route on
 
 ### Constraint: The other owner steps are unchanged
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a terminal approval works with the route on"`
+- BASELINE: ivk approve is unchanged; the test holds that it still works with the route on
