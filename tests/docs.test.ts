@@ -331,3 +331,36 @@ describe('the round budget (loop-rounds-default)', () => {
     }
   });
 });
+
+test('risk-policy-origin: the request key is documented', () => {
+  const readme = repoFile('README.md');
+  for (const text of ['risk.<class>.request', 'ivk-request']) expect(readme, `README.md: ${text}`).toContain(text);
+  for (const [path, texts] of [
+    // The key, what makes a request count, and the three limits.
+    [
+      'docs/workflow.md',
+      [
+        'risk.<class>.request: required',
+        'ivk-request',
+        'title starts with the change id and a colon',
+        'closed as not planned',
+        'not that the intent matches',
+        'the next pull request on the change',
+        'one GitHub account',
+      ],
+    ],
+    ['docs/file-formats.md', ['request:', 'risk.<class>.request', 'request: 12']],
+    // The findings.
+    [
+      'docs/commands/guard.md',
+      ['ivk-request', 'no issue of the base repository', 'title does not name the change', "the owner's labelling does not stand", 'closed as not planned', 'could not find out'],
+    ],
+    ['docs/commands/gate.md', ['risk.<class>.request', 'the guard checks']],
+    ['docs/commands/validate.md', ['request-invalid', 'request-twice']],
+    ['docs/ci.md', ['issues: read']],
+    ['docs/hooks.md', ['issues: read']],
+  ] as const) {
+    const page = repoFile(path);
+    for (const text of texts) expect(page, `${path}: ${text}`).toContain(text);
+  }
+});
