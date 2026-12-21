@@ -99,6 +99,12 @@ A first line says "changes requested" when it holds "change requested", "changes
 - THEN each fails, and none of them alone is an approval
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"`
 
+#### Scenario: No first line reads as less than the check read it
+- GIVEN a generated table of first lines (leading code marks or indents, commit references, every form of the verdict phrase and words after it), read by the check as it was before this change, as main had it after its first pull request, and as it is now
+- WHEN each line is read, alone and after an approval at the head, naming the head, another commit or none
+- THEN no line that the check read before or on main as a request for changes reads as anything else, no line main read as no approval reads as an approval, and no status passes where main's failed for a request for changes
+- CHECK: `npx vitest run tests/review-check/differential.test.ts -t "no first line that the check read as a request for changes, or as no approval, reads as one less now"`
+
 #### Scenario: No form of changes requested passes
 - GIVEN an approval at the head, followed by a review at the head whose first line asks for changes in each form the check reads: at the start, after the commit, without bold, and in words without the verdict phrase
 - WHEN the check decides each
