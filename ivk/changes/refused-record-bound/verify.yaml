@@ -786,3 +786,524 @@ runs:
         exit_code: 0
         duration_ms: 4339
         tests: 1
+  - n: 4
+    at: 2026-12-21T20:19:31.899Z
+    by: verify
+    intent: 5d3a05314967191cc3ef43244def1f36ac2c473693356bf9d9e3ca5e1b29b6ca
+    spec: 1e69750bdc44e9a4bdb826d196bb06c1f7c665de40e412323aca9135cf57f8c7
+    state: 5ae5bc5f4a86e12b3c0895ed396b59ae8fab868555f8d80934551a1507911ea2
+    decisions: 7f355f3cb80a4325007010028cd69ac12c3cd7847f62d3dd8a664b263131a764
+    checks: 89
+    passed: 89
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+          pull request asks for a fork's files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1075
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+          workflow is the one install writes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+          branch of the project is judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 4620
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+          out of date and updated in place"
+        status: passed
+        exit_code: 0
+        duration_ms: 1551
+        tests: 1
+      - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+          fetches, and gives the pull request nothing to run with"
+        status: passed
+        exit_code: 0
+        duration_ms: 1386
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+          own guard, CLI and workflow is judged by the base build"
+        status: passed
+        exit_code: 0
+        duration_ms: 3304
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+          change that is deleted is a finding the label covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 1812
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+          went stale still makes the deletion visible"
+        status: passed
+        exit_code: 0
+        duration_ms: 2040
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+          another name is reported as dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+          change can be deleted, and an archived one is not dropped"
+        status: passed
+        exit_code: 0
+        duration_ms: 1505
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+          beside each protected place"
+        status: passed
+        exit_code: 0
+        duration_ms: 825
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+          another Unicode form"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+          protected by its pattern"
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+          protected path"
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+          named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 4598
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a fact taken out of
+          a correction is named with both values"
+        status: passed
+        exit_code: 0
+        duration_ms: 3178
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+          worked out in their order"
+        status: passed
+        exit_code: 0
+        duration_ms: 3036
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+          agent's machine and unknown keys are left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1814
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+          archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 14145
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction with
+          decisions is worked out with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 1954
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a correction of an
+          archive in the same pull request is worked out"
+        status: passed
+        exit_code: 0
+        duration_ms: 2251
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a line that cannot
+          be worked out is a finding either way"
+        status: passed
+        exit_code: 0
+        duration_ms: 2757
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a missing base
+          ledger is empty and an unreadable one is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 1718
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+          gone or altered in the archive fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2399
+        tests: 1
+      - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+          grew, or never was, passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2121
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          through a package address is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 866
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+          owner-only command after it is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 825
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+          the runner's word hide nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+          is read"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+          is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+        status: passed
+        exit_code: 0
+        duration_ms: 805
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+          after a renamed program is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 948
+        tests: 1
+      - command: npx vitest run tests/hooks/runners.test.ts -t "a bare dot as the
+          package is an address"
+        status: passed
+        exit_code: 0
+        duration_ms: 1099
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "no filter of the machine
+          runs on the pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1860
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a separator before
+          the command"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "a program named
+          like a runner's word"
+        status: passed
+        exit_code: 0
+        duration_ms: 714
+        tests: 1
+      - command: npx vitest run tests/hooks/runner-lines.test.ts -t "what was refused
+          stays refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 844
+        tests: 1
+      - command: npx vitest run tests/guard/archive-line.test.ts -t "a queued correction
+          is judged with the base ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 2018
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that alters or
+          removes refused.yaml is a finding the label does not cover"
+        status: passed
+        exit_code: 0
+        duration_ms: 2410
+        tests: 3
+      - command: npx vitest run tests/ci-guard.test.ts -t "a pull request that adds
+          refused.yaml is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 1336
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml under a
+          look-alike name is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 1382
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged
+          by archive passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1763
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a
+          re-queue passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3165
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts -t "an archive that alters or
+          adds refused.yaml is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2878
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the guard pages name refused.yaml
+          as the archive job's"
+        status: passed
+        exit_code: 0
+        duration_ms: 1172
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts
+          tests/guard/archived-approvals.test.ts tests/lasting-decisions
+        status: passed
+        exit_code: 0
+        duration_ms: 89508
+        tests: 117
+      - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+          tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+          tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+          tests/guard/linked-files.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 15662
+        tests: 322
+      - command: npx vitest run tests/claude-hook.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 8070
+        tests: 203
+      - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+        status: passed
+        exit_code: 0
+        duration_ms: 1994
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 13548
+        tests: 39
+      - command: npx vitest run tests/commands/guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5541
+        tests: 5
+      - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+        status: passed
+        exit_code: 0
+        duration_ms: 2425
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1958
+        tests: 1
+      - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 3020
+        tests: 3
+      - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+        status: passed
+        exit_code: 0
+        duration_ms: 3840
+        tests: 9
+      - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 2093
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+        status: passed
+        exit_code: 0
+        duration_ms: 1782
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1255
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+        status: passed
+        exit_code: 0
+        duration_ms: 1305
+        tests: 2
+      - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+        status: passed
+        exit_code: 0
+        duration_ms: 2030
+        tests: 3
+      - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1600
+        tests: 5
+      - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 2538
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 1893
+        tests: 19
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1849
+        tests: 23
+      - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 1793
+        tests: 3
+      - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 2385
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+        status: passed
+        exit_code: 0
+        duration_ms: 1744
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+        status: passed
+        exit_code: 0
+        duration_ms: 1598
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+        status: passed
+        exit_code: 0
+        duration_ms: 1158
+        tests: 1
+      - command: npx vitest run tests/hooks/rules.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1217
+        tests: 23
+      - command: npx vitest run tests/loop/no-harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1416
+        tests: 2
+      - command: npx vitest run tests/hooks/harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2786
+        tests: 2
+      - command: npx vitest run tests/readme.test.ts -t "hooks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1528
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3544
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit of no fact is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2664
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+          edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4567
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+          changed on the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4627
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+          with no changes opens no pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4517
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited
+          by hand"
+        status: passed
+        exit_code: 0
+        duration_ms: 4035
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml
+          beside loop.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 2785
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 2172
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 3006
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4305
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2726
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3304
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 3272
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1479
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3426
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1320
+        tests: 1
