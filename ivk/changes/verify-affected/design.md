@@ -159,4 +159,6 @@ be read. A second test fails when a workflow under `.github/workflows/` or the a
 ## Limits
 
 - Test files of a configured runner (`verify.test_runners`) that no check names are not found:
-  the kit does not know such a runner's file names. The run says so in one line.
+  the kit does not know such a runner's file names. The run says so in one line. Accepted by
+  the owner on 22 Dec 2026 as a documented limit; a `test_files` patterns key per runner is a
+  follow-up issue.
