@@ -16,13 +16,16 @@ A contributor may not say a task is done before the whole test suite and the pro
 A changed file selects the checks of every affected rule that matches it. A changed file that no rule matches selects every check, and so does a change to `config.yaml`, the package manifest or the lockfile. A check that no rule names runs whenever anything changed. A project without rules gets a full run. When nothing changed, nothing runs and the output says so.
 
 ### Outcome: Doubt runs more
-When the changed files cannot be read (no git, an unknown `<ref>`, no merge base) or a rule cannot be read, the run selects every check and says why. A test-selection check also runs when its own test file changed, whatever the rules say.
+When the changed files cannot be read (no git, an unknown `<ref>`, no merge base) or a rule cannot be read, the run selects every check and says why. A test-selection check also runs when its own test file changed, whatever the rules say. Every test file under `verify.test_paths` that no canonical check names runs in every affected run, so no test is left to judgment.
+
+### Outcome: A wrong rule is found before CI
+In this repository a test fails when a test file a rule names reads a path outside that rule's paths. It uses the same mechanism as the rule of `ci-skips-unchanged-code` for the tests that read `ivk/`, and *My call:* this repository's rules reuse that rule. When CI's full run fails a check, its summary also says whether an affected run from the pull request's base would have left that check out.
 
 ### Outcome: The output says what did not run
 The first line names the run as affected, not full, with the base it compared against. Each check that ran says which changed path selected it. The checks left out are listed by capability and check, with their count. The summary reads `<passed> of <selected> selected checks passed; <n> not run`, never the full run's `<passed> of <checks> checks passed`. `--json` gives `"affected": true`, the base, the changed files, and every check left out.
 
 ### Outcome: The local done condition names it
-`CLAUDE.md`, `docs/development.md`, the README and `docs/commands/verify.md` say what a contributor runs locally: build, `validate`, the affected run and the tests no check names that the changed files reach. They also say that the full suite and the full `verify` are CI's, and that a pull request lists what its local run left out. *My call:* the done condition changes for this repository's contributors, agents included.
+`CLAUDE.md`, `docs/development.md`, the README and `docs/commands/verify.md` say what a contributor runs locally: build, `validate`, the affected run and, on a change being built, `verify <change>`. Nothing in it is chosen by hand. They also say that the full suite and the full `verify` are CI's, and that a pull request lists what its local run left out. *My call:* the done condition changes for this repository's contributors, agents included.
 
 ## Constraints
 
@@ -48,4 +51,4 @@ The closing pull request states the local wall time of a full and of an affected
 
 ## Ethical Considerations
 
-Owners and reviewers rely on a green local run. The harm to avoid is false confidence: a narrow run read as a full pass, or a rule that silently drops a check. So the run widens on doubt, is never recorded, and says what it left out. A wrong rule can still hide a failure locally; CI's full run is the backstop.
+Owners and reviewers rely on a green local run. The harm to avoid is false confidence: a narrow run read as a full pass, or a rule that silently drops a check. So the run widens on doubt, is never recorded, says what it left out, and its rules are tested. A pull request that CI runs in full still has CI as the backstop. A draft that `ci-skips-unchanged-code` skips in CI has no such backstop for the tests it skips; it changes no code.
