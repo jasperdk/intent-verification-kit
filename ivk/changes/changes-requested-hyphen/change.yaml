@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:58:28.748Z, digest: 441b91a1fe2d6566e4f7d631c794a0f74d72502cd430946cd1457b30710acb05, base: 856866b1d81e506628e460a421497dfc97b26da8ac7cf5ad4011e5aae63f18a1, bound: { 'review-check: Outcome "Changes requested never passes"': d04151119c06296642f894de5b3f8bec6df54d4d50b51cfed62904e9193a64b2, 'review-check: Outcome "The documented form follows the check"': fff1843742cf10f18f574750c4161512b3b1bd636e3738bfc88117fa41c6d250, 'review-check: Constraint "The owner applies the reading"': null }, bound_ids: { 'review-check: Outcome "Changes requested never passes"': O9, 'review-check: Outcome "The documented form follows the check"': O10 } } ]
