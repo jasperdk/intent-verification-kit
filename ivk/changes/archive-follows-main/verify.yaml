@@ -1,0 +1,199 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 36cb30b99c93f8ef54e7d9480ee83ccbdcb9fe5c
+    clean: true
+    at: 2026-12-21T23:47:53.089Z
+    by: verify
+    intent: 40a2eadd7ad433ebbc8d419324739021448447ee5a7dfe130ff9d49f7e91bec7
+    spec: 1928f188c224db9491be6f8a6f457d2c6a9a7c5655c9d6df637f68b0d32e18aa
+    checks: 14
+    passed: 0
+    failed: 14
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a run
+          follows a default branch that moved before the push"
+        status: failed
+        exit_code: 1
+        duration_ms: 41041
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a push
+          rejected as not a fast-forward is followed as a move"
+        status: failed
+        exit_code: 1
+        duration_ms: 23412
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "each attempt starts
+          on the default branch's tip at that moment"
+        status: failed
+        exit_code: 1
+        duration_ms: 4707
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a follow
+          reuses no verdict of another commit"
+        status: failed
+        exit_code: 1
+        duration_ms: 21414
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a run gives
+          up after three follows and names the tips and the queue"
+        status: failed
+        exit_code: 1
+        duration_ms: 25101
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a failed
+          run never lists an empty cause"
+        status: failed
+        exit_code: 1
+        duration_ms: 10977
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every failed run of
+          the archive job names a cause"
+        status: failed
+        exit_code: 1
+        duration_ms: 5349
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "changes
+          queued longest are archived first across follows and runs"
+        status: failed
+        exit_code: 1
+        duration_ms: 23509
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/docs.test.ts -t "the CI page
+          and the README say how the archive job follows a moving default
+          branch"
+        status: failed
+        exit_code: 1
+        duration_ms: 4099
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a followed
+          push pushes only commits with a sound verdict of their own"
+        status: failed
+        exit_code: 1
+        duration_ms: 31687
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "a newer run cancels
+          no run under way and a replaced run loses no change"
+        status: failed
+        exit_code: 1
+        duration_ms: 4013
+        tests: 1
+      - command: npx vitest run tests/archive-after-merge/follow.test.ts -t "a run after
+          one that followed and pushed archives no change twice"
+        status: failed
+        exit_code: 1
+        duration_ms: 27101
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: failed
+        exit_code: 1
+        duration_ms: 6860
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "the guard still fails
+          a pull request that changes the archive job"
+        status: failed
+        exit_code: 1
+        duration_ms: 7547
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A run that finds the branch moved archives on the new tip
+        name: Main moves once while the job runs
+        class: new
+        hash: e9b686ed59b093ca6e356d49849d52e09d5cbeccbb76efb9b03aac6cd2bf8315
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A run that finds the branch moved archives on the new tip
+        name: Main moves in the last moment
+        class: new
+        hash: a93c6f686b8fa56ef4f37718ab06f0482b5eb7d0416fc86a88064ee15848a058
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A run that finds the branch moved archives on the new tip
+        name: A run starts on the current tip
+        class: new
+        hash: 117edb1400dedcb108b3a4e2a7c99660419d8b6459fa2b40f4aa610092816dbe
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A run that finds the branch moved archives on the new tip
+        name: A tree equal to a tested one is tested again
+        class: new
+        hash: 8df5467a28b234976247c7077ce3ff2fd775ca6ba5fc412d7579283c79979bef
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A run gives up after three follows and says so
+        name: Main moves four times
+        class: new
+        hash: 3dc2d5fee31651a7567502bb09a3a00229e365cb64d1b35f4734e3d9be7a8b7f
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A failed run lists at least one cause
+        name: An unsound default branch with no named failure
+        class: new
+        hash: ddabf704c3f2eec022f1fc023d910417d21fa724caf75b31492e72b53bac2c34
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A failed run lists at least one cause
+        name: Every exit path names a cause
+        class: new
+        hash: ef1ad48becd8c70680a2c325f50a89fa484743228a690cfba690ec4402d959b0
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The order of the queue survives follows and runs
+        name: A change queued while the job follows
+        class: new
+        hash: 93d0bf7094d64c1961426803dc35f7c2e805f83a017826a3bc57bff08821c069
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The CI page describes following
+        name: The pages say it
+        class: new
+        hash: 83beb773c1d420267c6f248e2a2b84f9ac0483f7c7d65eb0c63e68a49eff19ef
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: A followed push keeps the default branch green
+        class: new
+        hash: 19122ed99ba2e5dcf57dfeb7dc2737d69ca1443661ba3cfbbdeede5b88e31c70
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: A newer run loses no work
+        class: new
+        hash: 4838eeb7a598f9183ad54295a3a2daeb8ff2a49dff6712ab19b748ad8fb97e88
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: A follow keeps write access away from merged code
+        class: new
+        hash: 00e1cf6b9d03f4da58a036ee538abd8f55ca9336463a78946b30eb5a04a3eb28
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: The job's edits come as a patch for the owner
+        class: new
+        hash: 1fbec415bdf3089aa85c1d6f75b7022424cd211433cefe1b55cb5c318453d550
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Follows are fixed stages of one run
+        class: decision
+        hash: 3ae2b338d26b1d13616d4305c5f74953716e27884200945e1424a2668ae7f59e
+        red: true
