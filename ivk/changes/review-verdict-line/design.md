@@ -8,23 +8,27 @@ non-empty line, `*`, `_` and backticks taken out) stays as it is. `verdictOf` ch
 
 1. Floor: a line that **starts** with `Verdict: changes requested` is a request for changes,
    whatever follows. That is how the check read it before this change.
-2. A code span of the line as written (`` `…` ``, any number of backticks) that holds
-   `verdict:` makes the line no verdict: a verdict in code never counts, also at the start
-   of the line, where taking the backticks out would otherwise leave the phrase first. The
-   floor (step 1) is read before this, so a request for changes in code stays one.
-3. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes\s*requested)\b`,
+2. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes\s*requested)\b`,
    case-insensitive. Anything but exactly one is no verdict.
-4. The text before the phrase is empty, or is exactly one commit reference (`REFERENCE`):
+3. The text before the phrase is empty, or is exactly one commit reference (`REFERENCE`):
    "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally "commit", a
    hash of 7 to 40 hexadecimal characters, optionally one remark in parentheses (no nested
    parentheses), then optionally `.`, `:` or `,`. Anything else before it is no verdict. It
    is an allow-list: a negation, a quote, a code span, a blockquote or a note that a verdict
    is still awaited is no verdict without being named.
-5. The line does not otherwise say "changes requested" (`saysChangesRequested`): "change
+4. The line does not otherwise say "changes requested" (`saysChangesRequested`): "change
    requested", "changes requested" or "requesting changes", any case and spacing, also none
    (GitHub's `CHANGES_REQUESTED` loses its underscore with the marks), or a
    verdict phrase followed by `?`. For an approval the whole line is tested; for a request
    for changes the line without its own phrase.
+5. An approval in code is none: a verdict in code never counts. The line as written is
+   read for code that holds or opens before the approval phrase: a code span that holds
+   `verdict:`, a backtick before the end of the phrase (a span that closes on a later
+   line, a fence's info string, a phrase split over two spans), a fence of tildes, or an
+   indent of four columns or more (an indented code block). A code span that holds only a
+   hash is no code here, so `` Review of `1c67f66f`. **Verdict: approved.** `` still reads.
+   Only an approval is tested this way: a request for changes stays one wherever code
+   stands, so the rule never turns a request for changes the check read into a pass.
 
 The objection rule (a counted first line asking for changes after the approval, at the head
 or naming no commit) uses the same `saysChangesRequested`, so it also sees "Requesting

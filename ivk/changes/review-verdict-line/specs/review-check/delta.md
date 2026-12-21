@@ -31,7 +31,7 @@ The check SHALL read a review or comment as a verdict when the first non-empty l
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase after words that are no commit reference is none"`
 
 #### Scenario: A verdict in code at the start of the line
-- GIVEN a comment that names the head in full and whose first line starts with a code span that holds the approval phrase, alone and after a request for changes at an older commit
+- GIVEN a comment that names the head in full and whose first line holds the approval phrase in code: a code span at the start, an indented code block, the info string of a fence of backticks or tildes, a code span that closes on a later line, and the phrase split over two code spans; each alone and after a request for changes at an older commit
 - WHEN the check decides each
 - THEN each fails: a verdict phrase in code is none, wherever it stands
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase in code is none, also at the start of the line"`
@@ -94,7 +94,7 @@ A first line says "changes requested" when it holds "change requested", "changes
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "an approval phrase beside changes requested is no approval"`
 
 #### Scenario: Every form of changes requested the check names
-- GIVEN an approval at the head, followed by a review or comment at the head whose first line says "changes requested" in each form the check names and the check read as an approval before: a verdict phrase followed by a question mark, "requesting changes", "change requested", "changes" and "requested" with more than one space between them, and with none once marks are taken out (as in GitHub's term with an underscore); and a first line in the form "Requesting changes: …" after the approval
+- GIVEN an approval at the head, followed by a review or comment at the head whose first line says "changes requested" in each form the check names and the check read as an approval before: a verdict phrase followed by a question mark, "requesting changes", "change requested", "changes" and "requested" with more than one space between them, and with none once marks are taken out (as in GitHub's term with an underscore); a first line in the form "Requesting changes: …" after the approval; and a request for changes after a commit reference whose first line also holds code, naming another commit, after the approval
 - WHEN the check decides each
 - THEN each fails, and none of them alone is an approval
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"`

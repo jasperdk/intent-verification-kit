@@ -157,6 +157,16 @@ test('a verdict phrase in code is none, also at the start of the line', () => {
     `\`Verdict: approved\` is what this pull request still needs at ${HEAD}.`,
     `\`\`Verdict: approved\`\` still needed at ${HEAD}.`,
     `\`**Verdict: approved.**\` at ${HEAD}, once the tests pass.`,
+    // An indented code block, by spaces or a tab.
+    `    Verdict: approved at ${HEAD} is the form`,
+    `\tVerdict: approved at ${HEAD}`,
+    // A fence whose info string holds the phrase, by backticks or tildes.
+    `\`\`\`Verdict: approved\n${HEAD}\n\`\`\``,
+    `~~~ Verdict: approved\n${HEAD}\n~~~`,
+    // A code span that opens on the first line and closes on a later one.
+    `\`Verdict: approved at ${HEAD}\nstill needed\``,
+    // The phrase split over two code spans.
+    `\`Verdict\`: \`approved\` is what it still needs at ${HEAD}`,
   ];
   for (const line of notes) {
     expect(verdictOf(line), line).toBeNull();
@@ -198,6 +208,13 @@ test('every form of changes requested the check names fails', () => {
   }
   // The verdict phrase in GitHub's term is a request for changes.
   for (const line of ['Verdict: CHANGES_REQUESTED', 'Re-review at 1c67f66f. Verdict: changes_requested.']) {
+    expect(verdictOf(line), line).toBe('changes requested');
+    expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
+    expect(run([review('**Verdict: approved.**'), comment(`${line} ${OLD}`)]).state, line).toBe('failure');
+  }
+  // A request for changes after a commit reference stays one when its first line holds code,
+  // also when it names another commit after an approval at the head.
+  for (const line of ['Re-review at 1c67f66f. **Verdict: changes requested.** `verdict:` parsing is broken.', 'Re-review at 1c67f66f. `Verdict: changes requested`']) {
     expect(verdictOf(line), line).toBe('changes requested');
     expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
     expect(run([review('**Verdict: approved.**'), comment(`${line} ${OLD}`)]).state, line).toBe('failure');
