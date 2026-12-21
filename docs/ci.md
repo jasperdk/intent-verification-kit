@@ -88,6 +88,8 @@ The duration of `verify`, measured on GitHub's runners:
 
 - Owner record, before: 7 min 8 s, 6 min 34 s of it the suite ([run 50240623787](https://github.com/jasperdk/intent-verification-kit/actions/runs/50240623787))
 - Draft, before: 8 min 6 s, the first of three rounds ([run 50251522267](https://github.com/jasperdk/intent-verification-kit/actions/runs/50251522267))
+- Owner record, after: pending, measured once the script is on `main`
+- Draft, after: pending, measured once the script is on `main`
 
 ## A pending hook reinstall
 

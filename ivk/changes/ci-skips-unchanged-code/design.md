@@ -127,4 +127,6 @@ only through `$GITHUB_ENV`, which is set only for an owner record or a draft. Th
 - A narrower test selection by what a test reads: the rule selects every test that reaches the
   root, the built program aside, including tests that only read documentation.
 - The durations "after" in `docs/ci.md` need real runs of an owner record and a draft with
-  this script on the base branch (see the pull request).
+  this script on `main`: task 2 of `tasks.md` adds them in a second pull request, which verifies
+  and queues the archive. Until `progress.md` lists task 2, the page states them as pending and
+  the test requires only the "before" figures.

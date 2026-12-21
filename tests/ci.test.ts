@@ -344,9 +344,14 @@ test('the page states the time an owner record saves', () => {
   const run = String.raw`\(\[run \d+\]\(https://github\.com/jasperdk/intent-verification-kit/actions/runs/\d+\)\)`;
   const duration = String.raw`\d+ min \d+ s`;
   const page = read('docs/ci.md');
+  // The "after" figures need real runs with the deciding script on main, so they come with task 2
+  // of the change's tasks.md: until progress.md lists it, the page states them as pending. Once
+  // the change is archived (its open folder gone) they are always required.
+  const progress = join(REPO, 'ivk/changes/ci-skips-unchanged-code/progress.md');
+  const pending = existsSync(progress) && !/^- 2\. /m.test(readFileSync(progress, 'utf8'));
   for (const kind of ['Owner record', 'Draft']) {
-    for (const when of ['before', 'after']) {
-      expect(page, `${kind}, ${when}`).toMatch(new RegExp(`^- ${kind}, ${when}: ${duration}\\b.* ${run}$`, 'm'));
-    }
+    expect(page, `${kind}, before`).toMatch(new RegExp(`^- ${kind}, before: ${duration}\\b.* ${run}$`, 'm'));
+    if (pending) expect(page, `${kind}, after`).toMatch(new RegExp(`^- ${kind}, after: pending, measured once the script is on \`main\`$`, 'm'));
+    else expect(page, `${kind}, after`).toMatch(new RegExp(`^- ${kind}, after: ${duration}\\b.* ${run}$`, 'm'));
   }
 });
