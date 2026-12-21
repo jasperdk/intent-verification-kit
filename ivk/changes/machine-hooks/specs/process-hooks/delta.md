@@ -70,13 +70,19 @@ For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of t
 
 ### Criterion: The project's ivk version judges
 Serves: The repository's ivk judges every call
-`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages.
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages.
 
 #### Scenario: Another version on the machine
 - GIVEN a project whose packages hold an `ivk` of another version than the one run
 - WHEN the hook is asked about a call that version refuses and the running one allows
 - THEN the answer is the project's version's
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: another version hands the call to the project's ivk"`
+
+#### Scenario: The same version with another build suffix
+- GIVEN a project whose packages hold an `ivk` of the running version with a build suffix, which refuses every call
+- WHEN the hook is asked about a call the running version allows
+- THEN the running version answers and the call passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a build suffix is not another version"`
 
 #### Scenario: The project's ivk not installed
 - GIVEN a project that lists `ivk` among its packages but has not installed them

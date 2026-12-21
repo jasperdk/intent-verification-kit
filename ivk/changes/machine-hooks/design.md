@@ -82,7 +82,7 @@ adapter's `projectRoot`. When that folder's `package.json` lists `ivk` among its
 - its `node_modules/ivk` is not there: the adapter's `withoutCli` answers, saying the hook
   failed and to run `npm ci`;
 - it is there, at another version than the running CLI's (`version` of the two
-  `package.json` files) and not this package itself: the call is handed to its `bin` with the
+  `package.json` files, compared without a build suffix: `0.1.0+<commit>` is `0.1.0`) and not this package itself: the call is handed to its `bin` with the
   same input, folder and environment, and its exit code, output and error are the answer;
 - otherwise the running CLI answers.
 

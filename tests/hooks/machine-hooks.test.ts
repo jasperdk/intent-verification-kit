@@ -210,6 +210,18 @@ describe("the project's ivk judges", () => {
     expect(r.stderr).toContain('Refused by the project ivk 9.9.9');
   });
 
+  test('machine-hooks: a build suffix is not another version', () => {
+    const own = (JSON.parse(readFileSync(join(BIN, '..', '..', 'package.json'), 'utf8')) as { version: string }).version.replace(/\+.*$/, '');
+    const root = fresh('version: 1\n', {
+      'package.json': JSON.stringify({ name: 'p', devDependencies: { ivk: own } }),
+      'node_modules/ivk/package.json': JSON.stringify({ name: 'ivk', version: `${own}+0123abc`, bin: { ivk: 'bin/ivk.js' } }),
+      'node_modules/ivk/bin/ivk.js': "process.stderr.write('Refused by the project ivk with a suffix\\n');\nprocess.exit(2);\n",
+    });
+    const r = ask(root, home(), 'Edit', { file_path: join(root, 'src/a.js'), old_string: '', new_string: 'x' });
+    expect(r.stderr).not.toContain('with a suffix');
+    expect(r.exitCode, r.stderr).toBe(0);
+  });
+
   test("machine-hooks: a project ivk not installed refuses all but npm ci", () => {
     const root = fresh('version: 1\n', { 'package.json': BRINGS_IVK });
     const at = home();
