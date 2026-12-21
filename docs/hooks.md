@@ -188,7 +188,8 @@ machine_hooks:
 - **Only the owner switches it on, or off.** The tool-call hook refuses an agent's edit that adds a
   harness to `machine_hooks` or takes one off it (while a harness is listed, the hook protects its
   entry on the machine; in git, a list in the last commit or the default branch counts too, so
-  moving the folder or checking out an older commit does not end it), and the guard reports a pull request that adds one; only the
+  moving the folder or checking out an older commit does not end it, and while the machine's
+  settings hold the installed entry the hook protects it whatever the list says), and the guard reports a pull request that adds one; only the
   owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
   may go by the base branch's list, the files are removed in a later pull request. Taking a
   harness off the list is no finding.

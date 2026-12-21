@@ -422,8 +422,9 @@ function committedMachineNames(root: string): string[] {
 
 /**
  * The adapters a project takes from the machine (machine-hooks): listed under machine_hooks in the
- * working tree's config.yaml, its last commit's or its default branch's. A list taken out of the
- * working tree, by an edit, a move or a checkout, still protects the machine's entry.
+ * working tree's config.yaml, its last commit's or its default branch's, or whose machine settings
+ * hold the installed entry. A list taken out of the working tree, by an edit, a move or a checkout,
+ * still protects the machine's entry, and an entry the machine holds protects itself.
  */
 function machineOfRoot(root: string): HarnessAdapter[] {
   let names: string[] = [];
@@ -431,7 +432,12 @@ function machineOfRoot(root: string): HarnessAdapter[] {
     names = machineNames(readConfig(root));
   } catch {}
   const all = new Set([...names, ...committedMachineNames(root)]);
-  return adapters().filter((a) => all.has(a.name) && a.machineFiles !== undefined);
+  return adapters().filter((a) => a.machineFiles !== undefined && (all.has(a.name) || holdsEntry(a)));
+}
+
+/** Whether the machine's settings of a harness hold the installed entry, in any state but missing. */
+function holdsEntry(harness: HarnessAdapter): boolean {
+  return (harness.machineSeen?.(readMachineFiles(harness), {}) ?? []).some((h) => h.state !== 'missing');
 }
 
 /** The machine's settings files of every harness a project takes from the machine. */

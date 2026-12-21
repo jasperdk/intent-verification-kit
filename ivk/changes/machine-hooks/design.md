@@ -69,7 +69,12 @@ Nothing under `src/` names a harness or a settings path.
 - Which harnesses are taken from the machine is read from the working tree's `config.yaml` and, by
   git, from that of the last commit and of the default branch (`origin/HEAD`, else `origin/main`),
   so moving the folder or checking out an older commit does not end the protection. The git part
-  is read once per hook process.
+  is read once per hook process. A harness whose machine settings hold the installed entry (any
+  state but missing, by the adapter's `machineSeen`) counts too, whatever any list says: the
+  entry protects itself, its settings and `node_modules/ivk`, because the refs and the folder are
+  an agent's to change. This goes past the intent's "for these harnesses" only, a deviation the
+  pull request lists: a project without the list, on a machine that holds the entry, gets the
+  machine-file and package protections as well.
 - In a project with `machine_hooks`, an edit, write or shell write of a file under
   `node_modules/ivk` is refused, its path normalised first, and so is a shell command that copies
   into, moves or removes `node_modules` itself: that package judges every call. A package install is a program
