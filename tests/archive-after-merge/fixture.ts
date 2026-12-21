@@ -2,7 +2,7 @@
 // job on the default branch archives it after the merge. Approvals and acceptances here are
 // made by the test helpers, in temporary projects.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -220,15 +220,65 @@ export function queue(dir: string, id: string): void {
   if (r.exitCode !== 0) throw new Error(`archive ${id} --queue: ${r.stdout}${r.stderr}`);
 }
 
-/** Run the archive job in the checkout, as the workflow does, with the tool built by doing nothing (the shim is the tool). */
-export function runJob(repo: MainRepo, options: { push?: boolean } = {}) {
+/** A verdict of a commit under which validate and every canonical check pass, as the read-only jobs write it. */
+const greenVerdict = (commit: string) =>
+  JSON.stringify({ commit, tests: 0, validate: { exit: 0, errors: 0, issues: [] }, verify: { exit: 0, ok: true, failures: [] } });
+
+/** Whether the job script has the subcommands of archive-keeps-main-green (prepare, retest, push). */
+const jobHasSubcommands = () => readFileSync(JOB, 'utf8').includes("prepare: {");
+
+/**
+ * Run the archive job in the checkout, as the workflow does, with the tool built by doing nothing
+ * (the shim is the tool). With the job of archive-keeps-main-green the run is prepare, then push,
+ * with the reports in `repo.results` and a verdict for each commit under which everything passes:
+ * these tests are about what is archived and in which order, not about the tests of the commits.
+ */
+export function runJob(repo: MainRepo, options: { push?: boolean; env?: NodeJS.ProcessEnv } = {}) {
+  if (jobHasSubcommands()) return runJobInParts(repo, options);
   const tools = tmp('ivk-tools-');
   const r = spawnSync(
     'node',
     [JOB, '--results', repo.results, '--tools', tools, '--build', 'true', '--branch', 'main', ...(options.push ? ['--push'] : [])],
-    { cwd: repo.dir, encoding: 'utf8', env: { ...process.env, IVK_TOOL_LOG: repo.log } },
+    { cwd: repo.dir, encoding: 'utf8', env: { ...process.env, ...options.env, IVK_TOOL_LOG: repo.log } },
   );
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr, output: `${r.stdout}${r.stderr}` };
+}
+
+function runJobInParts(repo: MainRepo, options: { push?: boolean; env?: NodeJS.ProcessEnv }) {
+  const tools = tmp('ivk-tools-');
+  const env = { ...process.env, ...options.env, IVK_TOOL_LOG: repo.log };
+  const sha = git(repo.dir, 'rev-parse', 'HEAD');
+  const results = tmp('ivk-results-');
+  cpSync(repo.results, join(results, 'reports'), { recursive: true });
+  writeFileSync(join(results, 'verdict.json'), greenVerdict(sha));
+  const plan = tmp('ivk-plan-');
+  const outputs = join(tmp('ivk-gh-'), 'output');
+  writeFileSync(outputs, '');
+  const prepare = spawnSync('node', [JOB, 'prepare', '--results', results, '--tools', tools, '--build', 'true', '--out', plan], {
+    cwd: repo.dir,
+    encoding: 'utf8',
+    env: { ...env, GITHUB_OUTPUT: outputs },
+  });
+  if (prepare.status !== 0) return { exitCode: prepare.status, stdout: prepare.stdout, stderr: prepare.stderr, output: `${prepare.stdout}${prepare.stderr}` };
+  const out = Object.fromEntries(
+    readFileSync(outputs, 'utf8')
+      .split('\n')
+      .filter((line) => line.includes('='))
+      .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+  );
+  const verdicts = tmp('ivk-verdicts-');
+  for (const commit of JSON.parse(out.commits ?? '[]') as string[]) {
+    mkdirSync(join(verdicts, commit), { recursive: true });
+    writeFileSync(join(verdicts, commit, 'verdict.json'), greenVerdict(commit));
+  }
+  const push = spawnSync(
+    'node',
+    [JOB, 'push', '--plan', plan, '--plan-sha256', out.plan_sha256 ?? '', '--tip', out.tip ?? '', '--verdicts', verdicts, '--tools', tools, '--build', 'true', '--branch', 'main', ...(options.push ? ['--push'] : [])],
+    { cwd: repo.dir, encoding: 'utf8', env },
+  );
+  const stdout = `${prepare.stdout}${push.stdout}`;
+  const stderr = `${prepare.stderr}${push.stderr}`;
+  return { exitCode: push.status, stdout, stderr, output: `${stdout}${stderr}` };
 }
 
 /** The labels of the tool shims that ran, with what they were asked. */

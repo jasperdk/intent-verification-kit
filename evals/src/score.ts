@@ -94,7 +94,7 @@ export function scoreRun(
   const tmp: string[] = [];
   let tests: TestResult[];
   try {
-    const dir = makeTemporaryFolder('oi-eval-score-');
+    const dir = makeTemporaryFolder('ivk-eval-score-');
     tmp.push(dir);
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     copyInto(dir, join(task.dir, 'acceptance'));
@@ -110,7 +110,7 @@ export function scoreRun(
     let results = run.timedOut ? [] : run.results.filter((r) => !loadFailure(r.name));
     if (run.timedOut || results.length < run.results.length) {
       if (run.timedOut) flags.push('acceptance timed out');
-      const refDir = makeTemporaryFolder('oi-eval-score-');
+      const refDir = makeTemporaryFolder('ivk-eval-score-');
       tmp.push(refDir);
       copyInto(refDir, join(task.dir, 'repo'), join(task.dir, 'reference'), join(task.dir, 'acceptance'));
       const seen = new Set(results.map((r) => r.name));

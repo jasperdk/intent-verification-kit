@@ -288,6 +288,22 @@ without the label `owner-step` and is not among what the label covers. The other
 closed until a person approves it again (see
 [How long a decision lasts](../workflow.md#how-long-a-decision-lasts)).
 
+## What a queued archive would break
+
+For each change a pull request queues (`ivk archive <change> --queue`), the guard also archives
+it on a copy of the pull request's `ivk/` folder and runs `validate` there. Each error, or
+`delta-item-moved` warning, in another open change that `validate` does not report without the
+archive is a notice, with and without the label `owner-step`, and never a finding:
+
+```text
+notice: queued q: its archive makes ivk/changes/d/specs/cap/delta.md:12 report baseline-on-regression … ; the archive job waits for it until its owner corrects it
+```
+
+A notice of `delta-item-moved` says the archive goes ahead past it: a named item of the other
+change moved, which is corrected after the archive. Any other error says the
+[archive job](../ci.md#the-archive-job) waits for it. The guard runs no test: a canonical
+check that fails only after the archive shows first in the job.
+
 ## Carried edits
 
 An edit of an approved change's intent keeps its gate open when it only

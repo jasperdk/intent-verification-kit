@@ -72,6 +72,19 @@ const full = (capability: string, id: string) => `${capability}#${id}`;
 const issue = (code: string, message: string): Issue => ({ level: 'error', code, message });
 
 /**
+ * The capabilities whose delta does not apply to the canonical text (an item it names is
+ * missing or already there, as after an archive moved it): that is reported on the delta itself,
+ * and what its merge would supersede or remove means nothing.
+ */
+function unappliedCapabilities(merged: MergedCapability[]): Set<string> {
+  return new Set(
+    merged
+      .filter((m) => m.intent.issues.some((i) => i.level === 'error' && (i.code === 'delta-item-missing' || i.code === 'delta-item-exists')))
+      .map((m) => m.capability),
+  );
+}
+
+/**
  * What is wrong with what the change supersedes and removes of its outcomes and constraints:
  * one not named under `items:` of its change.yaml (`item-unnamed`), a name there that is no
  * active item (`item-not-active`), and a name no item of the change supersedes or removes
@@ -95,7 +108,9 @@ export function itemIssues(change: Change, merged: MergedCapability[] = mergedCa
       }
     }
   }
+  const unapplied = unappliedCapabilities(merged);
   for (const plan of plans) {
+    if (unapplied.has(plan.capability)) continue;
     for (const s of plan.superseded.filter((s) => intentItem(s.kind))) {
       if (!supersedes.has(full(plan.capability, s.id))) {
         out.push(
@@ -173,7 +188,9 @@ export function itemSummaryLines(change: Change): string[] {
 
 /** The `Items:` line of `status`: what the change proposes, revises, supersedes and removes; null when it touches no item. */
 export function itemStatusLine(change: Change): string | null {
-  const plans = itemPlans(change);
+  const merged = mergedCapabilities(change);
+  const unapplied = unappliedCapabilities(merged);
+  const plans = itemPlans(change, merged).filter((p) => !unapplied.has(p.capability));
   const proposed = plans.reduce((n, p) => n + p.proposed.length, 0);
   const list = (refs: Array<{ capability: string; id: string }>) => refs.map((r) => full(r.capability, r.id)).join(', ');
   const of = <T extends { id: string }>(pick: (p: ItemPlan) => T[]) => plans.flatMap((p) => pick(p).map((r) => ({ capability: p.capability, id: r.id })));

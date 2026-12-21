@@ -137,7 +137,7 @@ export function prepareWorkspace(
   options: { approve?: boolean; setting?: string } = {},
 ): Workspace {
   const approve = options.approve ?? true;
-  const root = makeTemporaryFolder('oi-eval-ws-');
+  const root = makeTemporaryFolder('ivk-eval-ws-');
   try {
     if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
     cpSync(join(task.dir, 'repo'), root, { recursive: true });

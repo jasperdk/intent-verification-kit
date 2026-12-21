@@ -748,7 +748,19 @@ When the archive job cannot archive a queued change whose queuing commit it know
 ```yaml
 queued_at: "<queuing commit>"   # the commit the job took its tool from
 reason: "<the refusal, as archive, the guard or the job printed it>"
+check: "<test selection>"       # optional: the canonical check that fails on the archive commit
+left_out: true                  # optional: its archive commit was made, tested and left out
+waits_for: "<change>"           # optional: the open change the archive waits for
+error: "<file>:<line> <code> <message>"   # with waits_for: the error the archive would cause there
 ```
+
+`check` names the canonical check that fails once the change is archived. `left_out` marks a
+refusal of an archive commit the job made and then left out (a failing check, a `validate`
+error, or a guard, ledger or tool finding on that commit): the job does not archive or test the
+change again until it is queued again, so it holds up no change queued after it. `waits_for` marks an archive
+that waits for another open change (archive-keeps-main-green): the archive would make that change
+report `error`, which its owner can correct first. The job tries a waiting change again on
+every run, and `ivk status` of the other change says that it holds the archive back.
 
 It is a file of its own, never a key of `queued.yaml`: the job's commit must never be the
 newest one that changed `queued.yaml`, or the pin would move past the pull request that queued

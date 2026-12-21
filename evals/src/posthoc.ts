@@ -43,7 +43,7 @@ function cleanup(dir: string): void {
 
 /** A copy of a workspace folder with `layers` laid over it, in a new temporary folder. */
 function copyWith(workspaceDir: string, ...layers: string[]): string {
-  const dir = makeTemporaryFolder('oi-eval-posthoc-');
+  const dir = makeTemporaryFolder('ivk-eval-posthoc-');
   cpSync(workspaceDir, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
   copyInto(dir, ...layers);
   return dir;
