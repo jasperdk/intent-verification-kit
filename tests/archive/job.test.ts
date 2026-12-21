@@ -1,10 +1,12 @@
 // The change archive-keeps-main-green (#618): the archive job pushes no archive commit on which
 // `validate` reports an error or a canonical check fails. The job runs as the workflow runs it,
 // job by job (`main-green.ts`).
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
+import { BIN } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import {
   approveAndVerify,
@@ -215,4 +217,180 @@ test('an archive waits for the draft it breaks', () => {
   const second = runFlow(repo, { push: true });
   expect(second.exitCode, second.output).toBe(0);
   expect(originSubjects(repo)).toContain('archive: q');
+});
+
+// The change archive-job-environment (#666): what the job's own environment does, and not the
+// change it archives, decides no refusal. The push job builds its tools on a runner of its own, so
+// these runs build them again at push time (`pushBuild`).
+
+const tmp = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+
+/** A build command that installs `text` as the tool's `bin/ivk.js`, as a tool that builds into it would. */
+function buildingTool(text: string): string {
+  const file = join(tmp('ivk-tool-src-'), 'ivk.js');
+  writeFileSync(file, text);
+  return `cp '${file}' bin/ivk.js`;
+}
+
+/**
+ * A tool whose `guard` stops without a result (exit 2): always, or only on a project that holds
+ * `file`. Every other command is the built CLI.
+ */
+function guardStops(file?: string): string {
+  const when = file === undefined ? 'true' : `existsSync(join(process.argv[process.argv.indexOf('--head') + 1], ${JSON.stringify(file)}))`;
+  return buildingTool(
+    "import { existsSync } from 'node:fs';\nimport { join } from 'node:path';\n" +
+      `if (process.argv[2] === 'guard' && ${when}) { console.error('guard: stopped'); process.exit(2); }\n` +
+      `await import(${JSON.stringify(BIN)});\n`,
+  );
+}
+
+const atOrigin = (repo: MainRepo) => {
+  git(repo.dir, 'fetch', '-q', 'origin', 'main');
+  git(repo.dir, 'reset', '-q', '--hard', 'origin/main');
+};
+
+/** `ivk status` of a change shows it queued for the job and names no step for the implementer. */
+function keptQueued(repo: MainRepo, id: string) {
+  expect(isQueued(repo, id)).toBe(true);
+  expect(refusal(repo, id)).toBeNull();
+  const status = ivk(repo.dir, 'status', id);
+  expect(status.stdout).toContain(`Queued: ivk/changes/${id}/queued.yaml`);
+  expect(status.stdout).not.toContain('Refused after the merge');
+  expect(status.stdout).not.toMatch(/Next \(implementer\): (?!nothing)/);
+}
+
+function oneQueued(): MainRepo {
+  const repo = ready({ ...CANONICAL_CAP, ...changeFiles('a') }, ['a'], runner([...CANONICAL_TESTS, ...testsOf('cap-a')]));
+  land(repo, 'queue-a', [queuing('a')]);
+  return repo;
+}
+
+test('a tool that does not build at push time leaves the change queued', () => {
+  const repo = oneQueued();
+  const before = git(repo.origin, 'rev-parse', 'main');
+
+  const r = runFlow(repo, { push: true, pushBuild: 'false' });
+  expect(r.exitCode, r.output).toBe(1);
+  expect(r.jobs.push).toMatch(/did not build/);
+  expect(r.jobs.push).not.toMatch(/new pull request/);
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
+  atOrigin(repo);
+  keptQueued(repo, 'a');
+});
+
+test('a push-time check that does not run leaves the change queued', () => {
+  const repo = oneQueued();
+  const before = git(repo.origin, 'rev-parse', 'main');
+
+  const r = runFlow(repo, { push: true, pushBuild: guardStops() });
+  expect(r.exitCode, r.output).toBe(1);
+  expect(r.jobs.push).toMatch(/guard/);
+  expect(r.jobs.push).toMatch(/parent/);
+  expect(r.jobs.push).not.toMatch(/new pull request/);
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
+  atOrigin(repo);
+  keptQueued(repo, 'a');
+});
+
+test('a push-time check the archive commit stops is a refusal', () => {
+  const repo = oneQueued();
+
+  const r = runFlow(repo, { push: true, pushBuild: guardStops('ivk/intents/cap-a/intent.md') });
+  expect(r.exitCode, r.output).toBe(1);
+  expect(originSubjects(repo)).not.toContain('archive: a');
+  expect(originSubjects(repo)[0]).toBe('archive: refused a');
+  atOrigin(repo);
+  expect(isQueued(repo, 'a')).toBe(true);
+  expect(refusal(repo, 'a')?.reason).toMatch(/guard/);
+  const status = ivk(repo.dir, 'status', 'a');
+  expect(status.stdout).toContain('Refused after the merge');
+  expect(status.stdout).toMatch(/Next \(implementer\): .*new pull request.*--queue/);
+});
+
+test('a change kept queued for a failed build is archived by the next run', () => {
+  const repo = oneQueued();
+  const kept = runFlow(repo, { push: true, pushBuild: 'false' });
+  expect(kept.exitCode, kept.output).toBe(1);
+  atOrigin(repo);
+  keptQueued(repo, 'a');
+
+  const next = runFlow(repo, { push: true });
+  expect(next.exitCode, next.output).toBe(0);
+  expect(originSubjects(repo)).toContain('archive: a');
+  atOrigin(repo);
+  expect(isQueued(repo, 'a')).toBe(false);
+});
+
+// The signal reaches the job at a named point through its test-only seam, so these tests do not
+// depend on timing. What the job leaves is undone after it ends, so they wait for it.
+const STOP = 'IVK_ARCHIVE_JOB_STOP';
+const settled = (check: () => void) => vi.waitFor(check, { timeout: 20_000, interval: 50 });
+
+/** The worktrees git lists for a repository, the main one included. */
+const worktrees = (dir: string) => git(dir, 'worktree', 'list', '--porcelain').split('\n').filter((line) => line.startsWith('worktree '));
+
+/** A file the job writes is whole (it reads as JSON) or absent, and no part-written copy is left beside it. */
+function wholeOrAbsent(dir: string, name: string) {
+  if (!existsSync(dir)) return;
+  expect(readdirSync(dir).filter((entry) => entry !== name && entry.startsWith(name)), dir).toEqual([]);
+  const path = join(dir, name);
+  if (existsSync(path)) expect(() => JSON.parse(readFileSync(path, 'utf8')), path).not.toThrow();
+}
+
+test('an interrupted job removes its worktree and pushes nothing', async () => {
+  const repo = oneQueued();
+  const before = git(repo.origin, 'rev-parse', 'main');
+  const start = git(repo.dir, 'rev-parse', 'HEAD');
+  const temp = tmp('ivk-job-temp-');
+
+  const r = runFlow(repo, { push: true, env: { push: { [STOP]: 'worktree:SIGTERM', TMPDIR: temp } } });
+  expect(r.signal ?? r.exitCode, r.output).not.toBe(0);
+  expect(r.exitCode).not.toBe(0);
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
+  await settled(() => {
+    expect(worktrees(repo.dir)).toHaveLength(1);
+    expect(readdirSync(temp)).toEqual([]);
+    expect(git(repo.dir, 'status', '--porcelain')).toBe('');
+    expect(git(repo.dir, 'rev-parse', 'HEAD')).toBe(start);
+  });
+  // The next run starts as if the interrupted one had not run.
+  const next = runFlow(repo, { push: true });
+  expect(next.exitCode, next.output).toBe(0);
+  expect(originSubjects(repo)).toContain('archive: a');
+});
+
+test('an interrupted job leaves no partial record', async () => {
+  // A change whose archive commit fails a check, so the job writes a refusal record.
+  const repo = ready({ ...CANONICAL_CAP, ...changeFiles('a') }, ['a'], runner([...CANONICAL_TESTS, ...testsOf('cap-a')], [readsArchiveOf('cap-a')]));
+  land(repo, 'queue-a', [queuing('a')]);
+  const before = git(repo.origin, 'rev-parse', 'main');
+  const start = git(repo.dir, 'rev-parse', 'HEAD');
+  const clean = () => {
+    expect(worktrees(repo.dir)).toHaveLength(1);
+    expect(git(repo.dir, 'status', '--porcelain', '--untracked-files=all')).toBe('');
+    expect(git(repo.dir, 'rev-parse', 'HEAD')).toBe(start);
+  };
+
+  // While prepare writes the plan.
+  const plan = runFlow(repo, { env: { prepare: { [STOP]: 'plan:SIGINT' } } });
+  expect(plan.signal, plan.output).toBe('SIGINT');
+  await settled(() => {
+    wholeOrAbsent(plan.dirs.plan, 'plan.json');
+    clean();
+  });
+
+  // While retest writes an archive commit's verdict.
+  const verdict = runFlow(repo, { env: { retest: { [STOP]: 'verdict:SIGINT' } } });
+  const commits = existsSync(verdict.dirs.verdicts) ? readdirSync(verdict.dirs.verdicts) : [];
+  expect(commits.length, verdict.output).toBeGreaterThan(0);
+  await settled(() => {
+    for (const commit of commits) wholeOrAbsent(join(verdict.dirs.verdicts, commit), 'verdict.json');
+  });
+
+  // While push writes the refusal record.
+  const record = runFlow(repo, { push: true, env: { push: { [STOP]: 'record:SIGINT' } } });
+  expect(record.signal, record.output).toBe('SIGINT');
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
+  await settled(clean);
 });
