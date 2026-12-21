@@ -138,6 +138,9 @@ While the hook's built code is missing, the wrapper that stands in for it refuse
 ### Outcome: The limits say what is left
 The hooks documentation and the README say what the hooks still do not cover after this change: settings outside the project, which an agent's edit can reach where its harness lets it; a second hook or plugin added in a pull request; a second hook, plugin or extension an agent adds in a harness other than Claude Code; a hook that a skill or a subagent declares for itself, outside the settings files; and the Windows forms no test shows. *My call:* the hook does not refuse edits of Claude Code's user settings; Claude Code asks the person before it writes them, and the documentation says so.
 
+### Outcome: The override names the spec it leaves behind
+Before it asks `Write it`, `ivk override` says when the edit leaves the change's intent and spec disagreeing, and names each item: a criterion serving an outcome or constraint the edit removes or renames, and an outcome or constraint the edit adds that no criterion serves. The pull request it opens says the same, and that the agent hands the spec edit to the owner, who pushes it to that pull request's branch. *My call:* the override writes no spec file and takes no second file: the spec stays the agent's work, and the owner's step records only the owner's edit.
+
 ## Constraints
 
 ### Constraint: No new runtime dependency
