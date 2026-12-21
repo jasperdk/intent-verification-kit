@@ -84,10 +84,10 @@ The recording step SHALL record no approver answer when it cannot find out who r
 
 ### Criterion: The documentation states the limits
 Serves: What is not proven is said
-`README.md` and the documentation page for `config.yaml` SHALL say what an approver record proves (which account reviewed, and that it did nothing else in the repository) and what it does not: who holds the approver's credentials, that it judged at all, that its approving review may count toward the hosting service's required reviews (with the advice that the approver's role should not), that it treated the intent text the builder wrote as data, asks that never reached a pull request, and, where builders push as an owner's account, who named the approver or turned the setting on; and that any person-approved change a pull request builds covers a protected path or a zone for the whole pull request; and SHALL say to keep the approver's credentials where no event a builder controls reaches them.
+`README.md` and the documentation page for `config.yaml` SHALL say what an approver record proves (which account reviewed, and that it did nothing else in the repository) and what it does not: who holds the approver's credentials, that it judged at all, that its approving review may count toward the hosting service's required reviews (with the advice that the approver's role should not), that it treated the intent text the builder wrote as data, asks that never reached a pull request, and, where builders push as an owner's account, who named the approver or turned the setting on; and that any person-approved change a pull request builds covers a protected path or a zone for the whole pull request; and SHALL say to keep the approver's credentials where no event a builder controls reaches them, never as a secret a workflow of the repository can read, since a workflow outside the protected paths is one a builder may add or change.
 
 #### Scenario: The limits are stated
 - GIVEN the README and the documentation pages
 - WHEN they are read
-- THEN each limit above is stated, with the advice on credentials
+- THEN each limit above is stated, with the advice on credentials, including that they are never a secret a repository workflow can read
 - CHECK: `npx vitest run tests/docs.test.ts -t "ai-approver: the documentation says what an approver record proves and what it does not"`
