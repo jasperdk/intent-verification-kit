@@ -769,6 +769,13 @@ commits nothing new. `ivk status` shows the record only while `queued_at` is the
 current queuing commit. `archive` moves both files with the change folder. Neither is an
 approved file.
 
+`refused.yaml` is the archive job's alone: the [guard](commands/guard.md) fails a pull request
+that adds, alters or removes it, in any letter case or Unicode form of its name, and the label
+`owner-step` does not cover that finding; an archive that moves it unchanged passes. The
+Claude Code hook refuses an agent's edit of it. A refused change is corrected and queued again,
+which leaves the record as it is: it stops counting once `queued_at` is no longer the current
+queuing commit.
+
 ### `loop.yaml`
 
 `loop.yaml` keeps what happened in a change's loop, in order. It is written only by

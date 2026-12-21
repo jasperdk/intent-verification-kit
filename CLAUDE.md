@@ -47,7 +47,8 @@ own judge. Locally run `node bin/ivk.js guard origin/main` (also
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:` (also
 of a change it archives),
 adds a verdict line to the ledger, removes or alters an event in a change's
-`loop.yaml`, touches the ledger, a canonical intent or spec,
+`loop.yaml`, adds, alters or removes a change's `refused.yaml` (the archive job's
+refusal record, in any letter case; `ivk archive` moves it unchanged), touches the ledger, a canonical intent or spec,
 or the archive other than through `ivk archive`, archives what the owner's approval
 or acceptance does not cover or that `ivk archive` would refuse (judged again from the base
 branch), writes an archive line whose facts differ from what the archive gives, adds a path that differs from a protected
@@ -97,8 +98,10 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
 4. **Never edit by hand:** `ivk/ledger.jsonl`, `ivk/intents/**` and `ivk/contexts/**` (canonical
    intents, specs and context files are written only by `ivk archive`), `ivk/README.md` (the
    project overview, written only by `ivk init` and `ivk archive`),
-   `ivk/changes/archive/**` and `ivk/changes/<id>/loop.yaml` (the record
-   of a change's loop, written only by `ivk loop` and `ivk block`).
+   `ivk/changes/archive/**`, `ivk/changes/<id>/loop.yaml` (the record
+   of a change's loop, written only by `ivk loop` and `ivk block`) and
+   `ivk/changes/<id>/refused.yaml` (the archive job's refusal record, written only by the
+   archive job on `main`; a refused change is corrected and queued again).
 5. **Where a change has a `design.md` and a task description differs from it, the
    design wins.** Do it the design's way and list the difference in the pull request.
 
@@ -118,7 +121,7 @@ lets exactly the recovery commands through and refuses every other call: `git st
 in `adapters/`. It refuses
 `ivk approve`, `ivk accept`, `ivk verdict`, `ivk override` (and two commands only
 [older versions](docs/earlier-workflow.md#commands-that-are-gone) have), and edits or writes to the ledger, canonical intents,
-the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
+the archive, a change's `loop.yaml` and `refused.yaml` and the approved files (rule 2) of a change that
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
 themselves (`.claude/settings*.json`, `.github/workflows/ivk-guard.yml`, the

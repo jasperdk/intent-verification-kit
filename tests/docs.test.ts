@@ -358,7 +358,10 @@ describe('the refusal record (refused-record-bound)', () => {
       ];
       for (const [name, text] of pages) {
         // Every rule that names the loop record as one the agent never edits names the refusal record too.
-        const rules = paragraphs(text).filter((p) => p.includes('loop.yaml') && /never edit|by hand|edits of|refuses/i.test(p));
+        // A table (the code layout) states no rule.
+        const rules = paragraphs(text).filter(
+          (p) => !p.trimStart().startsWith('|') && p.includes('loop.yaml') && /never edit|no edit of|by hand|edits of|refuses/i.test(p),
+        );
         expect(rules.length, name).toBeGreaterThan(0);
         for (const rule of rules) expect(rule, name).toContain('refused.yaml');
       }

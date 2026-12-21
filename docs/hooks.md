@@ -2,7 +2,7 @@
 
 The rules an agent never breaks (no approval, acceptance, review or verdict
 recorded by an agent; no edit of an approved file, the ledger, a canonical intent or
-spec, the archive or a `loop.yaml`) hold only where something checks them. Intent Verification Kit
+spec, the archive, a `loop.yaml` or a `refused.yaml`) hold only where something checks them. Intent Verification Kit
 ships the checks, and one command puts them in a project:
 
 | Hook | Where | What it does |

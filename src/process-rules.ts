@@ -37,7 +37,8 @@ export const PROCESS_RULES: readonly string[] = [
     'so closed its `intent` gate (`canonical changed`), correct its `intents/` to fit; a person approves again.',
   '**Check the gate before implementing.** `ivk gate <change> intent` must exit 0. If it does not, stop.',
   '**Never edit by hand** `ivk/ledger.jsonl`, `ivk/intents/**`, ' +
-    "`ivk/changes/archive/**` or a change's `loop.yaml`. The CLI writes them.",
+    "`ivk/changes/archive/**`, a change's `loop.yaml` or its `refused.yaml`. The CLI writes them; " +
+    "`refused.yaml` only the archive job writes, on the default branch.",
 ];
 
 /** The start of the begin marker, by which init finds the block. */
