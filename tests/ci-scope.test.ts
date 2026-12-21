@@ -182,6 +182,24 @@ test('an edit that opens a gate is code', () => {
   expect(notice(d)).toMatch(/open in the pull request/);
 });
 
+test('a gate is read from the commit, not as git exports it', () => {
+  // Attributes in a change folder that change what an export holds (line ends, left-out files)
+  // must not hide a gate the commit opens: the files are read as committed.
+  for (const attributes of ['*.md text eol=crlf\n', 'intents/** export-ignore\n', '* export-subst\n']) {
+    const r = repo(flow2Files(ID));
+    approve(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: `${INTENT_OK}edited\n` });
+    branch(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: INTENT_OK, [`${CHANGE}/.gitattributes`]: attributes });
+    expectClass(decide(r), 'code');
+  }
+  // An attributes file is code wherever it is, and a link in a change folder too.
+  const r = repo(flow2Files(ID));
+  branch(r);
+  r.commit({ [`${CHANGE}/specs/.gitattributes`]: '* text\n' });
+  expectClass(decide(r), 'code', `${CHANGE}/specs/.gitattributes`);
+});
+
 test('a gate that cannot be read is code', () => {
   const r = repo({ ...flow2Files(ID), [`${CHANGE}/change.yaml`]: 'id: sample\nflow: 2\nrisk: [standard\n' });
   branch(r);

@@ -52,6 +52,12 @@ commit is missing, all zeros, or not an ancestor of the pushed commit.
 - THEN it is code, because the gate is open at the head
 - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is code"`
 
+#### Scenario: A gate is read from the commit as committed
+- GIVEN a pull request that opens an intent gate at the head and adds, in the change's folder, git attributes that change what an export of the files holds
+- WHEN the class is decided
+- THEN it is code, because the gate is read from the committed files, and an attributes file is code wherever it is
+- CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate is read from the commit, not as git exports it"`
+
 #### Scenario: A gate that cannot be read is code
 - GIVEN a pull request that only edits a change whose `change.yaml` the base branch's build cannot load
 - WHEN the class is decided
