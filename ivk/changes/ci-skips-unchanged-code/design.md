@@ -93,7 +93,8 @@ its text names it:
   built program is code, which an owner record or a draft does not change).
 
 The rule follows imports to a fixed point; the tests it selects are the `*.test.ts` files
-that reach the root, outside `tests/invariants/` (which the suite leaves out in every class).
+that reach the root; the test step's `--exclude 'tests/invariants/**'` leaves out the invariant
+tests in every class, as vitest applies it before the file filters.
 `tests/ci-scope.test.ts` fails when any test file reaches the root by another form
 (`import.meta.dirname`, `import.meta.filename`, `__dirname`, or a relative path given to a
 `node:fs` call) without the rule selecting it. The selection is passed as file filters:

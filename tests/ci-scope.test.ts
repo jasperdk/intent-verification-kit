@@ -399,7 +399,10 @@ test('every test that reads the repository is selected', async () => {
   expect(selected).toContain('tests/ci.test.ts');
   expect(selected).toContain('tests/self.test.ts');
   expect(selected).toContain('tests/ci-scope.test.ts');
-  expect(selected.every((path) => /^tests\/[A-Za-z0-9._/-]+\.test\.ts$/.test(path) && !path.startsWith('tests/invariants/'))).toBe(true);
+  expect(selected.every((path) => /^tests\/[A-Za-z0-9._/-]+\.test\.ts$/.test(path))).toBe(true);
+  // The suite's exclude, before the selection, leaves out the invariant tests in every class.
+  const steps = parse(readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')).jobs.verify.steps as Array<{ run?: string }>;
+  expect(steps.some((s) => s.run === "npm test -- --exclude 'tests/invariants/**' $IVK_CI_TESTS")).toBe(true);
   // A file that reaches the root by any other form is one the rule does not see.
   expect(otherReaches(REPO)).toEqual([]);
   // The detector sees the other forms.

@@ -115,12 +115,12 @@ function reachingFiles(root) {
 }
 
 /**
- * The rule: the test files of the suite (outside tests/invariants/, which every class leaves out)
- * that reach this repository's root, by naming it or by importing something other than the built
- * program from a file that does.
+ * The rule: the test files that reach this repository's root, by naming it or by importing
+ * something other than the built program from a file that does. The test step's own exclude
+ * leaves out the folder the suite never runs, in every class.
  */
 export function selectedTests(root = JUDGE) {
-  return [...reachingFiles(root).reaches].filter((f) => f.endsWith('.test.ts') && !f.startsWith('tests/invariants/')).sort();
+  return [...reachingFiles(root).reaches].filter((f) => f.endsWith('.test.ts')).sort();
 }
 
 /** A call of node:fs whose path is a relative literal, so read from the working folder: the root. */

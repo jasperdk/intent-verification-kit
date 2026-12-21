@@ -71,11 +71,12 @@ code and every step runs. The script is a `force_high` zone, as the workflows ar
 first path that made it code and why, and for the other two the skipped steps.
 
 **The tests that read this repository** are chosen by one rule, `selectedTests` in the script,
-not a list: every test file under `tests/` (outside `tests/invariants/`) that names the
+not a list: every test file under `tests/` that names the
 repository's root (`REPO`, `ROOT`, `process.cwd()`, its own folder with `import.meta.dirname` or
 `__dirname`, or a `new URL(..., import.meta.url)` that leaves `tests/`), or imports anything but
 the built program (`BIN`) from a file that does. The step passes them to the suite in
-`IVK_CI_TESTS`; for code the variable is empty and the command is the one above. A test in
+`IVK_CI_TESTS`, after the suite's own `--exclude`, which still leaves out the invariant tests;
+for code the variable is empty and the command is the one above. A test in
 `tests/ci-scope.test.ts` fails when a test file reaches the root another way, such as a relative
 path given to `node:fs`, so a new test cannot be left out unseen.
 
