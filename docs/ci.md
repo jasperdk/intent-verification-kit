@@ -105,7 +105,11 @@ and `ivk block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `ivk archive`. Of an open
 change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance or verdict has the label
-`owner-step`, which turns only the findings an owner step causes into notices. The guard
+`owner-step`, which turns only the findings an owner step causes into notices. An owner's
+`ivk override` may share its pull request with the change's spec edit (files under `specs/`,
+`design.md` and `tasks.md`): the agent hands the edit over and the owner pushes it to the
+override's branch, and the label covers the closed gate only when the override alone closes it
+([details](commands/guard.md#exit-codes-and-the-owners-label)). The guard
 workflow runs on `pull_request_target`, from the base branch: the pull request is
 judged by the base branch's guard and CLI build, not its own. It also runs when a pull
 request is `edited`, which is how GitHub reports a new target branch. A pull request from a fork is
