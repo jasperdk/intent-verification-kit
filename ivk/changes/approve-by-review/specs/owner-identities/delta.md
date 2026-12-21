@@ -32,7 +32,7 @@ Where the route is on, the review-approval step SHALL record an intent approval 
 
 ### Criterion: The approval holds what the review saw
 Serves: Only what the review saw is approved
-The step SHALL record only when the change's digest, `base` and bound items at the reviewed commit equal those at the merge, recording the values `ivk approve` records for the same files; SHALL judge only the pull request GitHub reports as merged into the default branch at the merge commit; and SHALL record nothing for an intent the pull request did not add or change.
+The step SHALL record only when the change's digest, `base` and bound items at the commit of every owner's counted review naming the change equal those at the merge, recording the values `ivk approve` records for the same files; SHALL judge only the pull request GitHub reports as merged into the default branch at the merge commit; and SHALL record nothing for an intent the pull request did not add or change.
 
 #### Scenario: The values a terminal approval records
 - GIVEN an owner-approved merged pull request whose approved files did not change after the review
@@ -45,6 +45,12 @@ The step SHALL record only when the change's digest, `base` and bound items at t
 - WHEN the review-approval step runs
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a push that changes the intent after the review records nothing"`
+
+#### Scenario: Two owners approve at different commits
+- GIVEN two owners whose approvals name the change, one given before and one after a commit that changes an intent file of the change, then the merge
+- WHEN the review-approval step runs
+- THEN nothing is recorded
+- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: every counted review must have seen the merged text"`
 
 #### Scenario: The default branch moves an amended capability
 - GIVEN an owner's approval at a commit behind the default branch, and a default branch whose canonical intent of a capability the change amends changed before the merge
@@ -92,7 +98,7 @@ The approval entry SHALL hold every key `ivk approve` writes, with `by` the owne
 
 ### Criterion: The setting is the owner's and read from before the merge
 Serves: The route is an owner's setting, off by default
-The step SHALL read the route setting and `owners` from the first parent of the merge, a missing setting meaning off; `ivk validate` SHALL report a value that is not a boolean as an error with its line; and the guard SHALL report a change of the setting as a finding that only the owner's label turns into a notice.
+The step SHALL read the route setting, `owners` and its tool from the default branch's tip before the push that merged the pull request, a missing setting meaning off, and SHALL record nothing when that tip is not the merge's first parent; `ivk validate` SHALL report a value that is not a boolean as an error with its line; and the guard SHALL report a change of the setting as a finding that only the owner's label turns into a notice.
 
 #### Scenario: Off by default
 - GIVEN a first parent without the setting, and one with the route on and no `owners`
@@ -105,6 +111,12 @@ The step SHALL read the route setting and `owners` from the first parent of the 
 - WHEN the review-approval step runs
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a pull request cannot name its own reviewer or turn the route on"`
+
+#### Scenario: A rebase merge
+- GIVEN an owner-approved pull request naming the change, merged by rebase so that the merge's first parent is a commit of the pull request
+- WHEN the review-approval step runs
+- THEN nothing is recorded and the run's log says that the pull request was not merged onto the default branch's tip
+- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a rebase merge records nothing"`
 
 #### Scenario: A broken value
 - GIVEN a config whose route setting is not a boolean
@@ -120,19 +132,19 @@ The step SHALL read the route setting and `owners` from the first parent of the 
 
 ### Criterion: The documentation says what a review proves
 Serves: What a review proves is written down
-`README.md` and the documentation page for `config.yaml` SHALL say that an approval by review proves a named owner's login gave it at that commit, that where agents act through an owner's account it proves no more than the `owner-step` label and only the tool-call hook stands in the way, and that agents should have their own identity before the route is turned on.
+`README.md` and the documentation page for `config.yaml` SHALL say that an approval by review proves a named owner's login gave it at that commit, that it also covers the change's `change.yaml` and `contexts/` the diff may not show, that where agents act through an owner's account it proves no more than the `owner-step` label and only the tool-call hook stands in the way, and that agents should have their own identity before the route is turned on.
 
 #### Scenario: The limits are stated
 - GIVEN the README and the documentation pages
 - WHEN they are read
-- THEN they state what an approval by review proves, what it does not on a single-account project, and that the hook is then the only check
+- THEN they state what an approval by review proves and covers, what it does not prove on a single-account project, and that the hook is then the only check
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: the documentation says what a review proves"`
 
 ## ADDED Constraint Checks
 
 ### Constraint: The pull request cannot change its judge
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "a pull request that changes the review-approval workflow or its script fails"`
-- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: the tool comes from the first parent of the merge"`
+- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: the tool comes from the default branch before the merge"`
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: only the push holds a write credential"`
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: the workflow runs one at a time with the archive job"`
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a failed push records nothing"`
