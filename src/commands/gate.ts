@@ -1,6 +1,7 @@
 import { flowGates, FLOW2_STEPS, type Gate2, isStep2, type Step2, type VerifyRun } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { type Change, EarlierChangeError, loadChange } from '../change/load.js';
+import { zonesIn } from '../guard/zones.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { readRuns } from '../verify/record.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -55,13 +56,28 @@ export function gateHint(id: string, step: Step2, gates: Record<Step2, Gate2>): 
   return accept(gates.accept);
 }
 
+/** The line of an `intent` gate the policy opened below `high` in a project with zones (gate-zone-raise). */
+export const ZONE_LINE = 'a zone path needs a change of risk high (force_high in ivk/config.yaml): gate cannot see which paths a change touches, and the guard reports a pull request that touches a zone without one';
+
+/**
+ * Where the policy opened the `intent` gate of a change whose own risk is below `high`, in a
+ * project with zones: the zone raise is the guard's, since `gate` cannot know the paths a change
+ * will touch, so `gate` says what the guard asks. Null elsewhere.
+ */
+export function zoneLine(change: Change, step: Step2, gate: Gate2): string | null {
+  if (step !== 'intent' || !gate.open || gate.policy === undefined || change.risk === 'high') return null;
+  return zonesIn(change.root).patterns.length > 0 ? ZONE_LINE : null;
+}
+
 function render(change: Change, step: Step2, gate: Gate2, json: boolean | undefined, hint: string): string {
+  const zones = zoneLine(change, step, gate);
   if (json) {
     const { open, ...rest } = gate;
-    return JSON.stringify({ change: change.id, step, open, ...rest, ...(open ? {} : { hint }) }, null, 2);
+    return JSON.stringify({ change: change.id, step, open, ...rest, ...(open ? {} : { hint }), ...(zones === null ? {} : { zones }) }, null, 2);
   }
   if (!gate.open) return `${change.id} ${step}: closed (${gate.reason})\n${hint}`;
-  return `${change.id} ${step}: open (${gate.note ?? `approved by ${gate.by} at ${gate.at}`})`;
+  const line = `${change.id} ${step}: open (${gate.note ?? `approved by ${gate.by} at ${gate.at}`})`;
+  return zones === null ? line : `${line}\nNote: ${zones}.`;
 }
 
 /** Exit 0 if the step is open, 1 if not. */

@@ -31,6 +31,20 @@ or a checkout whose `config.yaml` weakens the default branch's, stays closed wit
 `not opened by policy <key>: <why>`, and so does one whose intent does not validate yet. A person's
 approval opens the gate as before.
 
+**A zone path.** The policy reads no zone: `gate` cannot know which paths a change will touch,
+so a zone raise is the [guard's](guard.md) (a pull request that touches a `force_high` zone
+needs a covering change of risk `high`). Where the policy opens the `intent` gate of a change
+whose own `risk` is below `high` in a project with zones, `gate` says so in a second line:
+
+```
+$ ivk gate tidy-logs intent
+tidy-logs intent: open (by policy risk.standard.intent: policy at 3f2a9c1e0b7d)
+Note: a zone path needs a change of risk high (force_high in ivk/config.yaml): gate cannot see which paths a change touches, and the guard reports a pull request that touches a zone without one.
+```
+
+A change of risk `high`, a gate a person's approval opened and a project without zones get
+no such line.
+
 **A request.** Where `risk.<class>.request: required` at the change's class
 ([only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)), the policy opens
 the gate only for a change whose `change.yaml` names a request (`request: 12`) that no other
@@ -48,9 +62,10 @@ on it. See [How long a decision lasts](../workflow.md#how-long-a-decision-lasts)
 only when no file has changed since it was made, and otherwise runs the checks again
 itself.
 
-`--json` prints `{ "change", "step", "open": true, "by", "at", "note"?, "carried"?, "policy"? }` or
+`--json` prints `{ "change", "step", "open": true, "by", "at", "note"?, "carried"?, "policy"?, "zones"? }` or
 `{ "change", "step", "open": false, "reason", "hint" }`. `carried` lists each carried edit
 of an `intent` gate kept that way: `{ "from", "capability", "item", "removed", "added" }`,
 where `from` is the archived change and `item` is `Outcome "<name>"`, `Constraint "<name>"`
 or `intent.md` for a complete intent. `policy` is the record of a gate the risk policy opened:
-`{ "step", "key", "value", "commit" }`, as `verify` writes it to `change.yaml`.
+`{ "step", "key", "value", "commit" }`, as `verify` writes it to `change.yaml`. `zones` is the
+text of the zone line above, where `gate` prints one.
