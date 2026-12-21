@@ -360,3 +360,357 @@ runs:
         class: baseline
         hash: 00aa3ceb8a5a72cba3bb5b02115e2b5fc5cdbb644843a1ee99175303942e6319
         red: true
+  - n: 2
+    kind: red
+    commit: a1f6f1c0f253d9f9053ec0b2b24576f29489f91a
+    clean: true
+    at: 2026-12-21T23:10:27.158Z
+    by: verify
+    intent: 96ddc7e3bf5241226bacd808c6511dcde8122cdd1b6147508c1e12eb425215b0
+    spec: 415f0c975113479d77bcf9661f3dddbbad73dde0089b5a0220f90b2c962318f6
+    checks: 26
+    passed: 3
+    failed: 23
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an approval carries
+          over a clean merge of main"
+        status: failed
+        exit_code: 1
+        duration_ms: 4788
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an approval carries
+          over two merges of main"
+        status: failed
+        exit_code: 1
+        duration_ms: 4176
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a file both sides
+          changed carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3687
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "any other commit
+          since the verdict carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 4370
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a rebase carries
+          nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 5162
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a base other than
+          the default branch carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 4120
+        tests: 1
+      - command: 'npx vitest run tests/review-check/carry.test.ts -t "every path counts:
+          added, deleted, renamed and mode-only files"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3923
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the parent order of
+          a merge does not matter"
+        status: failed
+        exit_code: 1
+        duration_ms: 3623
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a zone both sides
+          touch carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 45480
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a zone only main
+          touches still carries"
+        status: failed
+        exit_code: 1
+        duration_ms: 5314
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a change of main to
+          the check carries only when the pull request touches none of its zone"
+        status: failed
+        exit_code: 1
+        duration_ms: 5385
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the zones are read
+          from the default branch"
+        status: failed
+        exit_code: 1
+        duration_ms: 5817
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "zones that cannot
+          be read carry nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 6501
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a request for
+          changes carries over a merge of main"
+        status: failed
+        exit_code: 1
+        duration_ms: 6778
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an objection at a
+          carried commit still blocks"
+        status: failed
+        exit_code: 1
+        duration_ms: 8605
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a merge with a
+          change of its own carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 7404
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a merge of another
+          branch or of three parents carries nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 7200
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "messages, names and
+          pull request text do not change the carry"
+        status: failed
+        exit_code: 1
+        duration_ms: 6407
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "no other
+          workflow reads the review check"
+        status: passed
+        exit_code: 0
+        duration_ms: 6775
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a carried approval
+          names its commit, the head and the merges"
+        status: failed
+        exit_code: 1
+        duration_ms: 6034
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a failed carry
+          names its first reason"
+        status: failed
+        exit_code: 1
+        duration_ms: 6087
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation says when a verdict carries"
+        status: failed
+        exit_code: 1
+        duration_ms: 5487
+        tests: 1
+      - command: 'npx vitest run tests/review-check/carry.test.ts -t "a carry that
+          cannot be decided is no carry: a failed call, a truncated list, an
+          unreadable file, more than 20 commits"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5511
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the carry walks at
+          most 20 commits and reads only the API"
+        status: failed
+        exit_code: 1
+        duration_ms: 5171
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "without a merge of
+          main since the latest verdict every decision is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 5081
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review
+          check's files are a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 4777
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: One clean merge of main
+        class: new
+        hash: 09ee85b5cd6207f6106e7cf6bb280e0175b20db408f501341f3b83fa37dc6111
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: Two merges of main in a row
+        class: new
+        hash: 9cf52066efbd9e688dde3a838e319e6385647630a75ccf32c6950743bec0b6aa
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: A file both sides changed
+        class: new
+        hash: 42da759327532fd550904d198a49a7282a55f2b6a8d8f7c5f15f9058a07f97a7
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: A commit besides the merge
+        class: new
+        hash: 5287e37686f43372f7f036968f800e7f3122ad15d56e8175090d16d4449e5d06
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: A rebase
+        class: new
+        hash: 33935720f0013b8b527ccc7e2c1cfcda2c1a5028ddd9c0e57c9bb3b5212567d9
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: Another base branch
+        class: new
+        hash: 6b9cf0e5df281cd1613dab48060663ef32070a59b9cbfd226f50b75c4d44a0e4
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: Every path counts
+        class: new
+        hash: e46a7ea3625ebef2b41b9094c21df281ecd3e58a0c3b81d5595125de31b713cf
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A carried verdict counts at the head
+        name: The parent order of a merge
+        class: new
+        hash: c3bb09913baf7e093328886579b7d3faedbcc7359e117bd6c472b58b4597bd13
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A zone both sides touch carries nothing
+        name: Both sides in one zone, different files
+        class: new
+        hash: c8de4cc6cb9abfd474022ab7ffd225edd39f4d8487a4f544d636e7f9eec123ca
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A zone both sides touch carries nothing
+        name: Main alone touches a zone or the check
+        class: new
+        hash: 649d5653b63950b694987fa518b4c624d5f9b1494a5ed9505fce38aed8870fbb
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A zone both sides touch carries nothing
+        name: The check's own zone
+        class: new
+        hash: 6fcff26a1e243489b7cf67b11e84b9c91560f2c8d24ff12af3ced5474a58685a
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A zone both sides touch carries nothing
+        name: The zones come from the default branch
+        class: new
+        hash: 4aa421e1146f2f4e48b443e7d1eed517b8c7b558603a71ba632f3e452b6e9243
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A zone both sides touch carries nothing
+        name: Zones that cannot be read
+        class: new
+        hash: 766e80f16dccddfc78bd7a76dfc8b00653b2eebac5c478a5f7a78c4c28ced355
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A request for changes is carried
+        name: Changes requested, then a merge of main
+        class: new
+        hash: 19c9f53592daff2192c9be0016c1251d0f015fb3f7b448c6aa2c2f7b3090d8a5
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A request for changes is carried
+        name: An objection after the approval
+        class: new
+        hash: 04dd8982e425df975771eede966544fecc98a19071e4a85f3f476312167bae78
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only content decides the carry
+        name: A merge that keeps a change of its own
+        class: new
+        hash: 9ee6dc2ed275ddf62a991a8462718d685daff845db84caadb567bdad6299e4b6
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only content decides the carry
+        name: Merges that are not of main
+        class: new
+        hash: 7eb3bbf9065f6af6c043d66fd8f64cc1dcd91a3b29831b75ebfd30a4ba2765c5
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only content decides the carry
+        name: Words change nothing
+        class: new
+        hash: d4a9fc07b1a3b0e424671cd3c552e14c1461e5b8a525f9c4b9cd0e6e7495a332
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: CI does not read the carry
+        name: The workflows
+        class: baseline
+        hash: 63b3a69bf3ed805309373aed7791549466fb355498e6b6d3c3b0b9aec52b4692
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The description names what was carried
+        name: A carried approval
+        class: new
+        hash: 6d337dee80fccd9bcae5881873d9f93d4d71c67d84e4fe7546321ad6e3f26b5e
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The description names what was carried
+        name: A carry that fails
+        class: new
+        hash: 4cc2cae6bfa4eabf5df5ed5378ab9295f38af916194ef523eef1a6dce3850940
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation gives the rule
+        name: The pages
+        class: new
+        hash: 32f5a87794c39c730addd971452c6146e29f649a0c1d7ee56ab85f25e8e05832
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: Doubt carries nothing
+        class: new
+        hash: 829e6f154ec51df0b64ef0d17913467055dca2accfb8bfd58b0b4b15b227e4f7
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: The carry is bounded and quick
+        class: new
+        hash: 7bbac332b8640d6e333621a2aa62b35ee86259e1b2f56d3dcf7a61c7c3d4f1bf
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: Nothing else changes
+        class: baseline
+        hash: 1789ca10c4678266425b79e8b623ef991c788d4f6ad6409e46110121188a5a7b
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: The owner patches the check
+        class: baseline
+        hash: 00aa3ceb8a5a72cba3bb5b02115e2b5fc5cdbb644843a1ee99175303942e6319
+        red: true
