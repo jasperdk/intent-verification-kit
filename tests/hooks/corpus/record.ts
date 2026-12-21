@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 /** The test files whose commands the corpus holds: the hook tests and each adapter's. */
@@ -42,10 +42,25 @@ export function extractTestCommands(repo: string): string[] {
   return [...found];
 }
 
+const isRepository = (dir: string) => spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir']).status === 0;
+
+/**
+ * The git repository that holds the commits: this checkout, or, where the tests run in a copy that
+ * is no repository (a replay's checkout of the code at red), the checkout its packages come from.
+ */
+function repositoryOf(repo: string): string {
+  if (isRepository(repo)) return repo;
+  try {
+    const from = dirname(dirname(realpathSync(join(repo, 'node_modules', '.bin'))));
+    if (isRepository(from)) return from;
+  } catch {}
+  throw new Error(`neither ${repo} nor the checkout its packages come from is a git repository`);
+}
+
 /** A build of a commit in a temporary folder, with this checkout's packages: its folder. */
 export function buildCommit(repo: string, commit: string): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-recorded-')));
-  const archive = spawnSync('git', ['-C', repo, 'archive', '--format=tar', commit], { maxBuffer: 1 << 30 });
+  const archive = spawnSync('git', ['-C', repositoryOf(repo), 'archive', '--format=tar', commit], { maxBuffer: 1 << 30 });
   if (archive.status !== 0) throw new Error(`git archive ${commit} failed: ${archive.stderr}`);
   const tar = spawnSync('tar', ['-x', '-C', dir], { input: archive.stdout });
   if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
