@@ -57,6 +57,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0 # a test reads the commit that moved the project folder (full-rename), as in CI
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -126,6 +127,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0 # a test reads the commit that moved the project folder (full-rename), as in CI
       - uses: actions/setup-node@v7
         with:
           node-version: 26

@@ -65,3 +65,26 @@ test('the archive commits are tested without the credential', () => {
   expect(push).toContain('${{ needs.prepare.outputs.tip }}');
   expect(push).toContain('--push');
 });
+
+// Run 50781991441: the job's test runners checked out one commit, while CI fetches the whole
+// history ("a test reads the commit that moved the project folder"), so a canonical check that
+// passed in CI failed in the job and main was judged not sound. The job tests as CI does.
+const runsTests = (job: Job) => runsOf(job).some((run) => /\bnpm (test|run test)\b|vitest|archive-job\.mjs retest/.test(run));
+const checkoutsOf = (job: Job) => job.steps.filter((step) => step.uses?.startsWith('actions/checkout'));
+const workflowAt = (path: string) => parse(readFileSync(join(REPO, path), 'utf8')) as { jobs: Record<string, Job> };
+
+test('every job of the archive workflow that runs the tests checks out the whole history, as CI does', () => {
+  // CI, the reference: its job that runs the tests fetches the whole history.
+  const ci = Object.entries(workflowAt('.github/workflows/ci.yml').jobs).filter(([, job]) => runsTests(job));
+  expect(ci.map(([name]) => name)).toContain('verify');
+  for (const [name, job] of ci) {
+    for (const step of checkoutsOf(job)) expect(step.with?.['fetch-depth'], `ci.yml ${name}`).toBe(0);
+  }
+
+  const testers = Object.entries(workflow().jobs).filter(([, job]) => runsTests(job));
+  expect(testers.map(([name]) => name).sort()).toEqual(['results', 'retest']);
+  for (const [name, job] of testers) {
+    expect(checkoutsOf(job).length, name).toBeGreaterThan(0);
+    for (const step of checkoutsOf(job)) expect(step.with?.['fetch-depth'], `archive.yml ${name}: a test reads the history`).toBe(0);
+  }
+});
