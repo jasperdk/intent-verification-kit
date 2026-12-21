@@ -152,6 +152,23 @@ test('a verdict phrase after words that are no commit reference is none', () => 
   }
 });
 
+test('a verdict phrase in code is none, also at the start of the line', () => {
+  const notes = [
+    `\`Verdict: approved\` is what this pull request still needs at ${HEAD}.`,
+    `\`\`Verdict: approved\`\` still needed at ${HEAD}.`,
+    `\`**Verdict: approved.**\` at ${HEAD}, once the tests pass.`,
+  ];
+  for (const line of notes) {
+    expect(verdictOf(line), line).toBeNull();
+    expect(run([comment(line)]).state, line).toBe('failure');
+    expect(run([review('**Verdict: changes requested.**', OLD), comment(line)]).state, line).toBe('failure');
+  }
+  // A request for changes in code at the start stays one, as the check read it before.
+  expect(verdictOf('`Verdict: changes requested` at the head.')).toBe('changes requested');
+  // A hash in code is no verdict in code: the commit reference still reads.
+  expect(verdictOf('Review of `1c67f66f` (base `88faefb8`). **Verdict: approved.**')).toBe('approved');
+});
+
 test('a note that a verdict is awaited never passes', () => {
   const waiting = comment(`Pushed ${HEAD}; waiting for Verdict: approved.`);
   expect(run([waiting]).state).toBe('failure');
@@ -169,12 +186,21 @@ test('every form of changes requested the check names fails', () => {
     'Verdict: approved — change requested: fix tests',
     'Verdict: approved. Changes  requested in the tests.',
     'Re-review at 1c67f66f. **Verdict: approved?** Not yet.',
+    // GitHub's term: its underscore is a mark the check takes out, leaving no space.
+    'Verdict: approved. CHANGES_REQUESTED',
+    'Verdict: approved, ChangesRequested in round 2 are open.',
   ];
   for (const line of forms) {
     expect(verdictOf(line), line).toBeNull();
     expect(run([review(line)]).state, line).toBe('failure');
     expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
     expect(run([review('**Verdict: approved.**'), comment(line)]).state, line).toBe('failure');
+  }
+  // The verdict phrase in GitHub's term is a request for changes.
+  for (const line of ['Verdict: CHANGES_REQUESTED', 'Re-review at 1c67f66f. Verdict: changes_requested.']) {
+    expect(verdictOf(line), line).toBe('changes requested');
+    expect(run([review('**Verdict: approved.**'), review(line)]).state, line).toBe('failure');
+    expect(run([review('**Verdict: approved.**'), comment(`${line} ${OLD}`)]).state, line).toBe('failure');
   }
   // A request for changes in its own words, after the approval.
   expect(run([review('**Verdict: approved.**'), comment('Requesting changes: the job name.')]).state).toBe('failure');
