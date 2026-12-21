@@ -187,7 +187,8 @@ machine_hooks:
   the guard still reports any change to them.
 - **Only the owner switches it on, or off.** The tool-call hook refuses an agent's edit that adds a
   harness to `machine_hooks` or takes one off it (while a harness is listed, the hook protects its
-  entry on the machine), and the guard reports a pull request that adds one; only the
+  entry on the machine; in git, a list in the last commit or the default branch counts too, so
+  moving the folder or checking out an older commit does not end it), and the guard reports a pull request that adds one; only the
   owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
   may go by the base branch's list, the files are removed in a later pull request. Taking a
   harness off the list is no finding.
@@ -204,8 +205,8 @@ machine_hooks:
   project's own is not installed, every call is refused except `npm ci`, and a project `ivk`
   that fails to answer refuses the call. The machine needs an `ivk` of this version or later for
   this: an older one has no hand-over and judges by its own rules. With `machine_hooks`, the
-  tool-call hook refuses an agent's edit or shell write of a file under `node_modules/ivk`; a
-  package install that replaces it (`npm i`) is a program the hook does not see, and the guard
+  tool-call hook refuses an agent's edit or shell write of a file under `node_modules/ivk`, and a
+  shell command that copies into, moves or removes `node_modules` itself; a package install that replaces it (`npm i`) is a program the hook does not see, and the guard
   judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,
   `hooks status` and `validate` (`machine-hooks-no-package`) say so.
 - **The project's settings cannot undo the machine's hook.** An edit of the project's own
@@ -218,8 +219,11 @@ machine_hooks:
   the folder that holds it, by its path, under `~` or through a variable of the hook's
   environment. Other edits of it pass. As for project files, a shell command that names the file
   only relative to a folder it moves into, or through a variable of its own, is not seen.
-- **What the hooks do not judge.** The `env` setting of the project's settings, which Claude Code
-  may apply to the commands it runs, hooks included, is not judged by the hook or the guard. On
+- **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's,
+  which Claude Code may apply to the commands it runs, hooks included, is not judged by the hook or
+  the guard. Nor is the machine's own install of `ivk`, which judges where the project's is of the
+  same version; removing a folder above the machine's settings folder; or an archive tool that
+  unpacks into `node_modules`. On
   the machine, `hooks status` reads an entry with any command prefix but the project's launcher as
   current: it cannot tell `ivk` from another program of that name.
 

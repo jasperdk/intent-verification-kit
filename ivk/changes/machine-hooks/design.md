@@ -66,8 +66,13 @@ Nothing under `src/` names a harness or a settings path.
   `checkCommand` refuses a shell write, removal, move or in-place edit of such a file or the folder
   that holds it, named by its absolute path, under `~`, or through any variable of the hook's
   environment (`$NAME`, `${NAME}`), so `src/` names no harness's variable.
+- Which harnesses are taken from the machine is read from the working tree's `config.yaml` and, by
+  git, from that of the last commit and of the default branch (`origin/HEAD`, else `origin/main`),
+  so moving the folder or checking out an older commit does not end the protection. The git part
+  is read once per hook process.
 - In a project with `machine_hooks`, an edit, write or shell write of a file under
-  `node_modules/ivk` is refused: that package judges every call. A package install is a program
+  `node_modules/ivk` is refused, its path normalised first, and so is a shell command that copies
+  into, moves or removes `node_modules` itself: that package judges every call. A package install is a program
   the hook does not see.
 - The environment is the hook process's, which the harness gives it; an agent's own variables
   do not reach it.

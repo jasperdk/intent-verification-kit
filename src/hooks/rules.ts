@@ -1,8 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
-import { adapters, type HarnessAdapter, machineAdapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
+import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
@@ -11,7 +12,7 @@ import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runne
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
-import { MOVE, PROJECT_FOLDER } from '../project.js';
+import { MOVE, PROJECT_FOLDER, readConfig } from '../project.js';
 import { README_PATH } from '../readme/render.js';
 
 /**
@@ -396,9 +397,41 @@ function checkMachine(root: string, path: string, after: string | null | undefin
   return null;
 }
 
-/** The chosen-or-not adapters a project lists under machine_hooks (machine-hooks). */
+/** The names under machine_hooks in the config.yaml of the project's last commit and of its default branch, by git; memoized per project. */
+const committedLists = new Map<string, string[]>();
+function committedMachineNames(root: string): string[] {
+  const known = committedLists.get(root);
+  if (known !== undefined) return known;
+  const git = (args: string[]) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  const names = new Set<string>();
+  const inside = git(['rev-parse', '--show-prefix']);
+  if (!inside.error && inside.status === 0) {
+    // The project folder's path in the repository, for a project below its top.
+    const prefix = inside.stdout.trim();
+    const origin = git(['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).stdout.trim();
+    for (const ref of ['HEAD', origin, 'refs/remotes/origin/main', 'refs/remotes/origin/master']) {
+      if (ref === '') continue;
+      const shown = git(['show', `${ref}:${prefix}${PROJECT_FOLDER}/config.yaml`]);
+      if (!shown.error && shown.status === 0) for (const name of machineOf(shown.stdout) ?? []) names.add(name);
+    }
+  }
+  const list = [...names];
+  committedLists.set(root, list);
+  return list;
+}
+
+/**
+ * The adapters a project takes from the machine (machine-hooks): listed under machine_hooks in the
+ * working tree's config.yaml, its last commit's or its default branch's. A list taken out of the
+ * working tree, by an edit, a move or a checkout, still protects the machine's entry.
+ */
 function machineOfRoot(root: string): HarnessAdapter[] {
-  return machineAdapters(root, adapters());
+  let names: string[] = [];
+  try {
+    names = machineNames(readConfig(root));
+  } catch {}
+  const all = new Set([...names, ...committedMachineNames(root)]);
+  return adapters().filter((a) => all.has(a.name) && a.machineFiles !== undefined);
 }
 
 /** The machine's settings files of every harness a project takes from the machine. */
@@ -431,10 +464,13 @@ function namesMachineFile(word: string, files: string[]): boolean {
 /** The project's own CLI package, which judges every call where the project lists it (machine-hooks). */
 const PROJECT_IVK = /^node_modules\/ivk(?:\/|$)/i;
 
-/** Whether a shell word names a file under the project's `node_modules/ivk`. */
+/**
+ * Whether a shell word names a file under the project's `node_modules/ivk`, however its segments
+ * are spelt, or `node_modules` itself, which a copy or a move into it would change.
+ */
 function namesProjectIvk(word: string): boolean {
-  const w = word.replace(/\\/g, '/').replace(/^\.\//, '');
-  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
+  const w = posix.normalize(word.replace(/\\/g, '/')).replace(/^\.\//, '').replace(/\/+$/, '');
+  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w) || /(?:^|\/)node_modules$/i.test(w);
 }
 
 const PROJECT_IVK_REFUSAL = (what: string) =>
