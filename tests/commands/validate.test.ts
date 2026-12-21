@@ -905,6 +905,45 @@ test('force_high: a pattern that matches no file is a warning naming it', () => 
   expect(issues[0].message).toContain('src/gates/**');
 });
 
+test("force_high: a zone that matches no file is the agent's step to go on", () => {
+  const root = zoned('force_high:\n  - "src/guard/**"\n  - "src/gates/**"\n', { 'src/guard/guard.ts': 'x' });
+  const { exitCode, issues } = configIssues(root);
+  expect(exitCode).toBe(0);
+  expect(issues).toHaveLength(1);
+  const [issue] = issues as { level: string; code: string; message: string; hint: string }[];
+  // The code, level and message it has always had: a typo stays in sight.
+  expect(issue).toMatchObject({
+    level: 'warning',
+    code: 'force-high-no-match',
+    message: 'force_high: the zone "src/gates/**" matches no file of the project',
+  });
+  // The agent's step: go on, name the zone, change nothing, create no file to make it match.
+  expect(issue.hint).toMatch(/^Next \(agent\): go on with the work/);
+  expect(issue.hint).not.toContain('An agent stops');
+  expect(issue.hint).not.toContain('Next (owner)');
+  for (const text of ['name the zone in your report or pull request', 'change nothing in `force_high`', 'create no file only to make the zone match', 'a guard finding for the owner']) {
+    expect(issue.hint, text).toContain(text);
+  }
+  // The human output gives the same warning and hint, and exits 0.
+  const human = runValidate({ cwd: root });
+  expect(human.exitCode).toBe(0);
+  expect(human.stdout).toContain(`${CONFIG} warning force-high-no-match force_high: the zone "src/gates/**" matches no file of the project`);
+  expect(human.stdout).toContain(issue.hint);
+  expect(human.stdout).not.toContain('An agent stops');
+});
+
+test("intent_exempt: a pattern that matches no file stays the owner's step", () => {
+  const root = zoned('require_intent: true\nintent_exempt:\n  - "nowhere/**"\n', { 'src/a.ts': 'x' });
+  const { issues } = configIssues(root);
+  const issue = (issues as { code: string; hint: string }[]).find((i) => i.code === 'intent-exempt-no-match');
+  expect(issue, JSON.stringify(issues)).toBeDefined();
+  expect(issue!.hint).toMatch(/^Next \(owner\): /);
+  expect(issue!.hint).toContain('An agent stops here and says so.');
+  // force-high-invalid keeps the owner's step too: only the no-match warning of a zone moves.
+  const invalid = configIssues(zoned('force_high:\n  - "/abs"\n')).issues as { code: string; hint: string }[];
+  expect(invalid.find((i) => i.code === 'force-high-invalid')!.hint).toContain('An agent stops here and says so.');
+});
+
 test.each([
   ['no key', ''],
   ['an empty value', 'force_high:\n'],

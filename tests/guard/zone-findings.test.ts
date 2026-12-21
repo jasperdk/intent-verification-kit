@@ -231,3 +231,51 @@ test('the same diff always gives the same findings', () => {
   write(head, { 'src/guard/c.ts': 'c\n' });
   expect(run(base, head)).toEqual(run(base, head));
 });
+
+/** A base with a single-file zone, a folder zone and a zone that matches nothing, and a covering change at high risk. */
+function emptiable(): { base: string; head: string } {
+  const head = zoned(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT }), list('src/guard/**', 'docs/x.md', 'src/gates/**'));
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  // The pull request works on the covering change.
+  append(head, `${DIR}/specs/cap/spec.md`, '\n');
+  return { base, head };
+}
+
+const emptied = (zone: string) => `${CONFIG}: the zone "${zone}" matched files on the base and matches none on the head`;
+
+test('emptying a zone: removing its single file or moving every file of its folder is a finding', () => {
+  // One pull request removes the single zoned file.
+  const removed = emptiable();
+  rmSync(join(removed.head, 'docs/x.md'));
+  const first = guard({ base: removed.base, head: removed.head });
+  expect(first.violations).toHaveLength(1);
+  expect(first.violations[0]).toContain(emptied('docs/x.md'));
+  expect(first.violations[0]).toContain('owner-step');
+  // Another moves every file of the folder zone elsewhere.
+  const moved = emptiable();
+  for (const name of ['a.ts', 'b.ts']) {
+    write(moved.head, { [`src/moved/${name}`]: readFileSync(join(moved.head, `src/guard/${name}`), 'utf8') });
+    rmSync(join(moved.head, `src/guard/${name}`));
+  }
+  const second = guard({ base: moved.base, head: moved.head });
+  expect(second.violations).toHaveLength(1);
+  expect(second.violations[0]).toContain(emptied('src/guard/**'));
+  expect(second.violations[0]).toContain('owner-step');
+  // The zone that matched no file on the base is no finding in either.
+  for (const result of [first, second]) {
+    expect([...result.violations, ...result.notices].join('\n')).not.toContain('src/gates/**');
+  }
+  // A zone only partly emptied is no finding.
+  const partly = emptiable();
+  rmSync(join(partly.head, 'src/guard/a.ts'));
+  expect(guard({ base: partly.base, head: partly.head }).violations).toEqual([]);
+});
+
+test('an emptied zone with the owner label is a notice, and the guard passes', () => {
+  const { base, head } = emptiable();
+  rmSync(join(head, 'docs/x.md'));
+  const owner = guard({ base, head, allowOwnerStep: true });
+  expect(owner.violations).toEqual([]);
+  expect(owner.notices).toEqual([expect.stringContaining(emptied('docs/x.md'))]);
+});

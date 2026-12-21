@@ -403,3 +403,27 @@ describe('the refusal record (refused-record-bound)', () => {
     }
   });
 });
+
+test("zone-no-match: a zone that matches no file is documented as the agent's step to go on", () => {
+  // The issue-code table of validate shows the agent's step for force-high-no-match.
+  const row = repoFile('docs/commands/validate.md')
+    .split('\n')
+    .find((line) => line.startsWith('| `force-high-no-match` |'));
+  expect(row).toBeDefined();
+  const hint = row!.split(' | ').at(-1)!;
+  expect(hint).toMatch(/^go on with the work/);
+  expect(hint).toContain('name the zone in your report or pull request');
+  expect(hint).not.toMatch(/take it out of `force_high`/);
+  // The zones section of the workflow page: a zone may protect a path before it exists.
+  const zones = section(repoFile('docs/workflow.md'), '## Zones: the Autonomy Boundary');
+  expect(zones).not.toBe('');
+  expect(zones).toContain('a path that does not exist yet');
+  expect(zones).toMatch(/the agent goes on[^.]*names the zone/);
+  // The guard page: the emptied-zone finding, the owner's label and its limits.
+  const guardPage = repoFile('docs/commands/guard.md');
+  const item = guardPage.split('\n- **').find((entry) => entry.startsWith('G2.**'));
+  expect(item, 'a G2 finding on the guard page').toBeDefined();
+  for (const text of ['matched at least one file on the base and matches none on the head', 'owner-step', 'partly emptied', 'content moves']) {
+    expect(item, text).toContain(text);
+  }
+});
