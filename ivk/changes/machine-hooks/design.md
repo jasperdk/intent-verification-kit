@@ -78,7 +78,10 @@ Nothing under `src/` names a harness or a settings path.
   installed entry (`machineOfRoot`), an edit, write or shell write of a file under
   `node_modules/ivk` is refused, its path normalised first, and so is one whose real path lies in
   the folder `node_modules/ivk` links to or in that of its `bin` (`linkedIvk`: pnpm's layout, a
-  `file:` install; review round 6), and so is a shell command that copies,
+  `file:` install; review round 6), or in the folder of a package it imports at run time, read
+  from the installed package's own `dependencies` and theirs, each found as Node finds it from the
+  importing package's folder (review round 7; anchored on the installed package, not the
+  project's `package.json`), and so is a shell command that copies,
   moves or links into `node_modules` itself (also with its target folder by option: `-t`,
   `--target-directory`): that package judges every call where `package.json` lists `ivk`, and
   `package.json` is an agent's to edit, so its protection does not depend on what `package.json`

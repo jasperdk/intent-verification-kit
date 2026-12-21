@@ -210,10 +210,17 @@ machine_hooks:
   this: an older one has no hand-over and judges by its own rules. In a project with
   `machine_hooks`, and in every folder on a machine whose settings hold the installed entry,
   whatever `package.json` lists, the tool-call hook refuses an agent's edit or shell write of a
-  file under `node_modules/ivk`, or under the folder it links to (pnpm's layout, a `file:`
-  install) and that of its `bin`, and a shell command that copies, moves or links into
-  `node_modules` itself (also with `-t` or `--target-directory`), so what the hand-over would run
-  is not an agent's to write. Removing `node_modules`, or moving it away, is refused only in a
+  file in these folders, and a shell command that copies, moves or links into `node_modules`
+  itself (also with `-t` or `--target-directory`):
+
+  - `node_modules/ivk`, and the folder it links to (pnpm's layout, a `file:` install);
+  - the folder of that package's `bin`;
+  - the folder of each package it imports at run time: the `dependencies` of the installed
+    package's own `package.json`, found from its folder as Node finds them, and theirs.
+
+  With the machine's settings and their entry (below), that is the whole list. Anything else the
+  run loads, such as the Node.js runtime itself and environment keys, is not protected: a limit
+  taken up by follow-up #729. Removing `node_modules`, or moving it away, is refused only in a
   project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
   also a folder with no `ivk/`, may do that as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
   judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,

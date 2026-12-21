@@ -527,8 +527,10 @@ function namesIvkPackage(word: string): boolean {
 }
 
 /**
- * The real folders the project's `node_modules/ivk` stands for when it is a link, as in pnpm's
- * layout or a `file:` install: the package's folder and that of its `bin`, wherever they are.
+ * The real folders of what the project's `node_modules/ivk` runs: the package's folder, also when
+ * it is a link (pnpm's layout, a `file:` install), that of its `bin`, and those of the packages it
+ * imports at run time, read from the installed package's own `dependencies` and theirs, each found
+ * as Node finds it, in the `node_modules` folders from the importing package's folder up.
  */
 function linkedIvk(root: string): string[] {
   const blind = caseBlind(root);
@@ -544,7 +546,27 @@ function linkedIvk(root: string): string[] {
   const pkg = packageOf(join(folder, 'package.json'));
   const bin = typeof pkg?.bin === 'string' ? pkg.bin : (pkg?.bin as Record<string, unknown> | undefined)?.ivk;
   const file = typeof bin === 'string' ? real(resolve(folder, bin)) : null;
-  return [folder, ...(file === null ? [] : [dirname(file)])];
+  const found = new Set([folder, ...(file === null ? [] : [dirname(file)])]);
+  const resolveFrom = (from: string, name: string): string | null => {
+    for (let dir = from; ; dir = dirname(dir)) {
+      const hit = real(join(dir, 'node_modules', name));
+      if (hit !== null) return hit;
+      if (dirname(dir) === dir) return null;
+    }
+  };
+  const queue: Array<[string, Record<string, unknown> | null]> = [[folder, pkg]];
+  while (queue.length > 0) {
+    const [from, manifest] = queue.shift()!;
+    const deps = manifest?.dependencies;
+    if (typeof deps !== 'object' || deps === null) continue;
+    for (const name of Object.keys(deps)) {
+      const dep = resolveFrom(from, name);
+      if (dep === null || found.has(dep)) continue;
+      found.add(dep);
+      queue.push([dep, packageOf(join(dep, 'package.json'))]);
+    }
+  }
+  return [...found];
 }
 
 /** Whether a path, its links resolved, lies in one of these folders. */
