@@ -11,7 +11,7 @@
 // whether to skip (GITHUB_OUTPUT). Exit 0 whenever a class is decided, code included; any
 // other exit means the class could not be decided, which the workflow treats as code.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -328,10 +328,13 @@ export async function decide({ event, base }) {
   }
   if (entries.length === 0) return { kind: 'code', why: 'no path changed' };
 
-  const temp = mkdtempSync(join(tmpdir(), 'ivk-ci-scope-'));
+  const temp = mkdtempSync(join(tmpdir(), 'ivk-scope-'));
   try {
-    const baseDir = extract(mergeBase, mkdtempSync(join(temp, 'base-')));
-    const headDir = extract('HEAD', mkdtempSync(join(temp, 'head-')));
+    const baseDir = join(temp, 'base');
+    const headDir = join(temp, 'head');
+    for (const dir of [baseDir, headDir]) mkdirSync(dir);
+    extract(mergeBase, baseDir);
+    extract('HEAD', headDir);
     const { runGate } = await import(new URL('../dist/commands/gate.js', import.meta.url).href);
     const gate = gateReader(runGate, baseDir, headDir);
 

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
@@ -236,6 +236,22 @@ test('everything else is code', () => {
     r.commit({ [path]: `${path === 'ivk/config.yaml' ? 'version: 1\ndefault_risk: standard\n' : ''}# changed\n` });
     expectClass(decide(r), 'code', path);
   }
+});
+
+test('the deciding script leaves nothing in the temp folder', () => {
+  const r = repo(flow2Files(ID));
+  branch(r);
+  approve(r);
+  const temp = join(r.dir, '..', `${r.dir.split('/').pop()}-temp`);
+  mkdirSync(temp);
+  const run = spawnSync('node', [SCRIPT, '--event', 'pull_request', '--base', 'main'], {
+    cwd: r.dir,
+    encoding: 'utf8',
+    env: { ...process.env, TMPDIR: temp, TMP: temp, TEMP: temp, GITHUB_OUTPUT: '', GITHUB_ENV: '', GITHUB_STEP_SUMMARY: '' },
+  });
+  expect(run.stdout, run.stderr).toContain('::notice title=CI class::owner record');
+  expect(readdirSync(temp)).toEqual([]);
+  rmSync(temp, { recursive: true, force: true });
 });
 
 test('a rewritten ledger line is code', () => {
