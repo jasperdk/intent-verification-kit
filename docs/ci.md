@@ -154,7 +154,9 @@ says "changes requested". A line says "changes requested" when it holds "change 
 "changes requested" or "requesting changes", in any case and spacing (also none, as in
 GitHub's `CHANGES_REQUESTED` once its underscore is taken out), or when its verdict
 phrase is followed by a question mark. A first line that starts with `Verdict: changes
-requested` is always a request for changes. A verdict phrase only on a later line is none, and
+requested` is always a request for changes, and a request for changes after a commit reference
+stays one when the rest of its line mentions changes requested without a space (as GitHub's
+term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
 or admin permission. A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit
