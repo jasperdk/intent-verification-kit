@@ -125,6 +125,10 @@ Serves: The documentation says when a verdict carries
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "the carry walks at most 20 commits and reads only the API"`
 - CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs only base branch code with one write right"`
 
-### Constraint: Only the carry changes
+### Constraint: Nothing else changes
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"`
 - BASELINE: the check already decides these pull requests; the check keeps the carry from changing any of them
+
+### Constraint: The owner patches the check
+- CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the review check's files are a zone"`
+- BASELINE: the script is already a zone; the check keeps it one, so a change to it stays at high risk

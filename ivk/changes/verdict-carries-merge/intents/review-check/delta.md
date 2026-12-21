@@ -1,5 +1,34 @@
 # Delta: review-check
 
+## REPLACED Intent
+
+The rule that a pull request merges only once the latest review verdict on it says
+approved at its head commit is written down, but nothing checks it. On 15 and 16
+December 2026, eleven pull requests merged without that verdict (#479, #480, #482,
+#488, #489, #505, #511, #520, #531, #534, #536). #488, for one, merged at `7e0856db`;
+its last verdict was "changes requested", at `8071840a`.
+
+Success is that this repository's `main` refuses such a merge by accident. One required
+check says whether the head has the approval, and its result never comes from code in
+the pull request.
+
+Once the check was live, it failed honest approvals. About half of the reviewer's
+approvals named the commit before the verdict, as in "Re-review at 1c67f66f.
+**Verdict: approved.**", and the check read a verdict only at the start of the first
+line. Success is also that such an approval passes, while a line that only mentions a
+verdict, such as a quote or a note that one is still missing, gives none, and a request
+for changes, in any form, still never passes.
+
+Every push after a verdict still needs a new one, also a merge of `main` that git made
+on its own and that leaves the pull request's own changes as they were reviewed. #688
+needed five verdicts, and #650, #667, #686 and #687 three each. Measured on the last 80
+merged pull requests, 1 of 60 re-reviews at a new head (#601) differed from the reviewed
+head only by such a merge; in 32 more a merge of `main` came together with a fix, which
+still needs a review. Success is that the merge-only re-review is not asked again, while
+what must never weaken holds: a verdict carries over only when the new head differs from
+the reviewed head by merges of the default branch, with no hand-resolved conflict and no
+other commit. Anything else needs a fresh review.
+
 ## MODIFIED Outcomes
 
 ### Outcome: The check passes only on an approval at the head
@@ -41,41 +70,46 @@ Nor does a merge of a branch not on the default branch, or one with three parent
 
 ### Outcome: CI still judges the merged code
 A carried verdict decides only `review`. The tests, `validate`, `verify`, `replay`,
-`ledger --check` and the guard run at the new head as at any head, and nothing reads the
+`ledger --check` and the guard run at the new head, and nothing reads the
 carry or skips because of it. So a merge of main that changes how the reviewed code
 behaves, a test it breaks, or a gate another archive closes is caught there.
 
 ### Outcome: The check says what it carried
 On a carried approval the description names the reviewed commit, the head and the
-number of merges, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of
-main`. The job's log names every full hash. When the latest verdict's commit is not
-carried, the description is today's failure plus the first reason from a fixed list.
-For example, a commit that is no merge of main, or a file changed on both sides, each
-named. A carried request for changes says it was carried.
+merges, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of main`; the log
+names every full hash. A verdict that does not carry gets today's failure plus the first
+reason from a fixed list, naming the commit or file. A carried request for changes says so.
 
 ### Outcome: The documentation says when a verdict carries
 `docs/ci.md`, the README and `CLAUDE.md` give the rule. They say a rebase never carries,
 and a merge pushed with a fix needs a new verdict. They also say a carried approval
 means nobody reviewed the code together with main's new code: CI judges that.
 
+## MODIFIED Constraints
+
+### Constraint: Nothing else changes
+Who may give a verdict, how a first line is read, how an owner-step pull request passes,
+which events decide the check, that a lookup which fails counts for nothing, and what
+code the check runs all stay as they are. A pull request with no merge of main since its
+latest verdict is decided as before.
+
 ## ADDED Constraints
 
 ### Constraint: Doubt carries nothing
-A failed or truncated API answer, a file that cannot be compared, or more than 20
-commits since R make no carry. The verdict counts only at its own commit, and the
-description says the carry could not be decided. A carry never turns a failure into an
-error. *My call:* 20 commits, more than any range between two verdicts in the last 80
-merged pull requests (at most 13).
+A failed or truncated API answer, an unreadable file, or more than 20 commits since R
+make no carry: the verdict counts only at its own commit, the description says so, and
+nothing becomes an error. *My call:* 20, above the longest range in the sample (13).
 
 ### Constraint: The carry is bounded and quick
-It is decided by the same base-branch script through GitHub's API, within constraint
-"Fast enough not to race the merge" and constraint "No pull request code runs". It adds
-no right and no runtime dependency.
+Decided by the same base-branch script through GitHub's API, within constraints "Fast
+enough not to race the merge" and "No pull request code runs", with no new right or
+dependency.
 
-### Constraint: Only the carry changes
-Who may give a verdict, how a first line is read, how an owner-step pull request passes,
-which events decide the check, and how a verdict at the head is judged stay as they are.
-A pull request with no merge of main since its latest verdict is decided as before.
+### Constraint: The owner patches the check
+`scripts/review-check.mjs` is a `force_high` zone and decides a required check, so the
+change is at `high` risk. The build's changes to it, and to any workflow, are applied by
+the owner: the agent writes the tests, the documentation and the proposed patch. No
+workflow is meant to change.
 
 ## REPLACED Out of Scope
 
