@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T12:40:50.558Z, digest: 0f96cb5967001f49ccd3eb862133c1918f195c5ce9fb2a686abd3040f2cc6584, base: 2d66a6c57c8cc201b8614cb3272eb0e7775a3ed80ab91025bc0d38f822580e66, bound: { "guard-coverage: Outcome \"The job's refusal record is the job's\"": null, "guard-coverage: Constraint \"The job's own moves still pass\"": null, "process-hooks: Outcome \"The hook keeps the refusal record the job's\"": null }, bound_ids: {} } ]
