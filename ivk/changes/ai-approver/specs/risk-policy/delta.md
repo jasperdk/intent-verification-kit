@@ -37,15 +37,15 @@ At a class whose `intent` is `approver`, or whose `accept_by` is `approver` wher
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: removing the login closes the gates it opened"`
 
 #### Scenario: Queued or archived on a record the base does not hold
-- GIVEN a pull request that queues or archives a change whose gate rests on an approver record the base branch does not hold, or holds from a login it no longer names
+- GIVEN a pull request that queues or archives a change whose gate rests on an approver record the base branch does not hold, holds from a login it no longer names, or holds while GitHub shows no review with the record's id, a review from another account id, a review whose state differs from the recorded answer, or a review at a commit whose digest differs
 - WHEN the guard runs, and the archive job runs on the queued change
-- THEN both refuse and name the record
+- THEN both refuse and name the record and what did not match
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: queuing or archiving on a record the base does not hold fails"`
 
 #### Scenario: No approver for a high intent
-- GIVEN a config with `risk.high.intent: approver`
-- WHEN `validate` runs
-- THEN it exits 1 and names the line
+- GIVEN a config with `risk.high.intent: approver`, and one with `risk.standard.intent: approver` and a standard change raised to `high` by a zone
+- WHEN `validate` runs on the first, and the approver's review of the second is merged and recorded
+- THEN `validate` exits 1 and names the line, and nothing is recorded for the second
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a high intent cannot go to the approver"`
 
 ### Criterion: The approver record has one shape
@@ -72,7 +72,7 @@ An approver's answer SHALL be written only under `approver:` with exactly the st
 
 ### Criterion: A refusal hands the step to a person
 Serves: A refusal goes to the owner with its reason
-The recording step SHALL record a refusal from the approver's latest review that asks for changes when its pull request is merged or closed, and SHALL record no later approver yes for a step of a change while GitHub shows an approver's refusal of that step on any pull request, open, closed, merged or dismissed; after a recorded refusal `status`, `gate` and `loop` SHALL name the reason and the person's command and `loop` SHALL exit 0; a person's `approve` or `accept` SHALL open the gate; and the guard SHALL report a pull request that drops a change holding an approver record as a finding only the owner's label covers.
+The recording step SHALL record a refusal from the approver's latest review that asks for changes when its pull request is merged or closed, and SHALL record no later approver yes for a step of a change while GitHub shows an approver's refusal, or an owner's counted refusal, of that step on any pull request, open, closed, merged or dismissed; after a recorded refusal `status`, `gate` and `loop` SHALL name the reason and the person's command and `loop` SHALL exit 0; a person's `approve` or `accept` SHALL open the gate; and the guard SHALL report a pull request that drops a change holding an approver record as a finding only the owner's label covers.
 
 #### Scenario: A refused intent
 - GIVEN a pull request adding a change whose intent the approver asked changes to, with a reason, then closed unmerged
@@ -81,9 +81,9 @@ The recording step SHALL record a refusal from the approver's latest review that
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal goes to the owner"`
 
 #### Scenario: Asking again after a refusal
-- GIVEN an approver's refusal of a change's intent on one pull request, left open, then dismissed
-- WHEN a second pull request with a reworded intent gets the approver's yes and is merged
-- THEN the recording step records no yes and names the earlier refusal
+- GIVEN an approver's refusal of a change's intent on one pull request, left open, then dismissed, and for another change an owner's review asking for changes beside the approver's yes
+- WHEN a second pull request with a reworded intent gets the approver's yes and is merged, and the other change's pull request is merged
+- THEN the recording step records no yes for either and names the refusal
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal anywhere blocks a later yes"`
 
 #### Scenario: A person after a refusal
@@ -129,16 +129,27 @@ Without `approver` or `accept_by: approver`, every command, the recording step a
 
 ### Criterion: The approver's yes covers no protected pull request
 Serves: What the approver never decides
-While the default branch hands any step to the approver, the guard SHALL fail a pull request that changes a file under `.github/`, `ivk/config.yaml`, the hook configuration, a zone or the dependency entry or lockfile entry that supplies Intent Verification Kit, unless it carries a change whose intent gate a person's approval opened, whether or not the pull request touches a change folder; and the recording step SHALL record no approver yes for a change with a risk statement, a risk below `default_risk` or a person's `revise-intent` answer.
+While the default branch hands any step to the approver, the guard SHALL fail a pull request that changes a file under `.github/`, `ivk/config.yaml`, the hook configuration, a zone or the dependency entry or lockfile entry that supplies Intent Verification Kit, unless a change the pull request builds, whose intent gate a person's approval opened, covers it, whether or not the pull request touches a change folder; a pull request that carries an approver-opened change SHALL get no cover from another change, and the guard's notice SHALL name the covering change; and the recording step SHALL record no approver yes for a change with a risk statement, a risk below `default_risk` or a person's `revise-intent` answer.
 
 #### Scenario: A protected path
 - GIVEN a default branch that hands `standard` intents to the approver
 - WHEN pull requests change a workflow under `.github/`, `ivk/config.yaml`, `.claude/settings.json`, a zone, and the package's dependency entry, each once with no change folder, once with a change the approver approved and once with a change a person approved
-- THEN the guard fails the first two of each with a finding that a person's approval is needed, and passes the third
+- THEN the guard fails the first two of each with a finding that a person's approval is needed, and passes the third with a notice naming that change
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: the approver's yes covers no protected path"`
+
+#### Scenario: Borrowed cover
+- GIVEN a default branch that hands `standard` intents to the approver, an approver-opened change and a person-approved change
+- WHEN a pull request for the approver-opened change edits a workflow under `.github/` and one line of the person-approved change's `design.md`
+- THEN the guard fails it with a finding that a person's approval is needed
+- CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: another change lends no cover"`
 
 #### Scenario: A step that stays a person's
 - GIVEN a change with a risk statement, one with a risk below `default_risk`, and one with a person's `revise-intent` answer, at a class handed to the approver, each approved by the approver and merged
 - WHEN the recording step runs
 - THEN it records nothing for each and names why
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: steps that stay a person's"`
+
+## ADDED Constraint Checks
+
+### Constraint: Built after approve-by-review
+- CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: approver reviews are recorded by the one review-recording workflow"`

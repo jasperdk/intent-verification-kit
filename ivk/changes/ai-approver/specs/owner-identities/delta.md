@@ -42,13 +42,19 @@ The recording step SHALL write an approve record only from the latest review bef
 
 ### Criterion: An approver has done nothing else in the repository
 Serves: The approver did not build the change
-The recording step SHALL record nothing from an approver account that GitHub says opened, pushed to or authored a commit in any pull request of the repository, or that is the account the repository's workflows act as, and SHALL name the account and what it did.
+The recording step SHALL record nothing from an approver account that GitHub says opened a pull request in the repository, pushed to any of its branches or authored a commit in one, or that is the account the repository's workflows act as, and SHALL name the account and what it did. A commit whose author names the approver falsely SHALL only ever stop the approver's record, never pass one.
 
 #### Scenario: The approver wrote code elsewhere
 - GIVEN an approver account that opened a pull request touching no change folder, and a later pull request it approved
 - WHEN the recording step runs
 - THEN nothing is recorded and the run names the account and that pull request
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: an approver that built anything is refused"`
+
+#### Scenario: A direct push and a forged author
+- GIVEN an approver account that pushed straight to a branch with no pull request, and another approver named as author of a builder's commit it never pushed
+- WHEN a review by each is merged and the recording step runs
+- THEN nothing is recorded for either, and the run names what it found
+- CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a direct push counts and a forged author fails safe"`
 
 #### Scenario: The workflow account and a shared identity
 - GIVEN the workflow token's account named as approver, and a project whose builders and approver push as one app account
@@ -78,7 +84,7 @@ The recording step SHALL record no approver answer when it cannot find out who r
 
 ### Criterion: The documentation states the limits
 Serves: What is not proven is said
-`README.md` and the documentation page for `config.yaml` SHALL say what an approver record proves (which account reviewed, and that it did nothing else in the repository) and what it does not: who holds the approver's credentials, that it judged at all, that it treated the intent text the builder wrote as data, asks that never reached a pull request, and, where builders push as an owner's account, who named the approver or turned the setting on; and SHALL say to keep the approver's credentials where no event a builder controls reaches them.
+`README.md` and the documentation page for `config.yaml` SHALL say what an approver record proves (which account reviewed, and that it did nothing else in the repository) and what it does not: who holds the approver's credentials, that it judged at all, that its approving review may count toward the hosting service's required reviews (with the advice that the approver's role should not), that it treated the intent text the builder wrote as data, asks that never reached a pull request, and, where builders push as an owner's account, who named the approver or turned the setting on; and that any person-approved change a pull request builds covers a protected path or a zone for the whole pull request; and SHALL say to keep the approver's credentials where no event a builder controls reaches them.
 
 #### Scenario: The limits are stated
 - GIVEN the README and the documentation pages
