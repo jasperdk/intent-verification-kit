@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { movedRefusal } from '../change/moved-items.js';
 import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
 import { coverageRefusals } from '../change/coverage.js';
 import { flowGates } from '../change/gates.js';
@@ -139,6 +140,8 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
   const refusal = refusalOf(change, merged);
   if (refusal !== undefined) return { ...none, refusal, hint: specsHint(change.id) };
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  const moved = movedRefusal(change.id, reports);
+  if (moved !== undefined) return { ...none, ...moved };
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ...none, issues };
 
@@ -253,6 +256,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   if (refusal !== undefined) return refused(refusal, specsHint(change.id));
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  const moved = movedRefusal(change.id, reports);
+  if (moved !== undefined) return refused(moved.refusal, moved.hint);
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ok: false, issues, ...NOTHING };
   const decisionIssues = decisionRefusals(change);

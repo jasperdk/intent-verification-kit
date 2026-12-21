@@ -147,7 +147,7 @@ export function copyInto(dest: string, ...sources: string[]): void {
 
 /** A temporary project: `repo/`, then `layer`, then the acceptance tests. */
 function project(task: Task, layer: string): string {
-  const dir = makeTemporaryFolder('oi-eval-check-');
+  const dir = makeTemporaryFolder('ivk-eval-check-');
   copyInto(dir, join(task.dir, 'repo'), layer, join(task.dir, 'acceptance'));
   return dir;
 }
@@ -174,7 +174,7 @@ export function checkTask(task: Task): string[] {
   const tmp: string[] = [];
   try {
     // The harness arm's stop rule reads the summary line of this command in the starting repo.
-    const start = makeTemporaryFolder('oi-eval-check-');
+    const start = makeTemporaryFolder('ivk-eval-check-');
     tmp.push(start);
     copyInto(start, join(task.dir, 'repo'));
     if (testsRun(runCommand(start, task.testCommand, 120_000).stdout) === null) {

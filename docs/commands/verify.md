@@ -23,7 +23,12 @@ The CLI checks the files before it runs any commands.
    has no criterion that serves it and no constraint check for it`, each followed by where the spec belongs. No
    command is run and nothing is written. See [Change coverage](../intents-and-specs.md#change-coverage).
 3. The change's intents and specs are validated as `validate` does. An error exits `1`
-   with the issues listed; **no command is run** and nothing is written.
+   with the issues listed; **no command is run** and nothing is written. So does the warning
+   `delta-item-moved` ([validate](validate.md)): the delta names an item an archive moved, so it
+   no longer applies to the canonical text (`<change>: its delta names an item an archive moved,
+   so it no longer applies to the canonical text; no check was run`), and the next step is the
+   owner's: the change's `intents/` corrected to fit, then `ivk approve <change>`. `--red` and
+   `--replay` refuse it the same way.
 4. Every distinct `CHECK` command of the merged spec of every capability the change
    touches runs once, one at a time, from the project root, through the shell. For a
    change that uses deltas that is the whole merged spec, so a regression in a

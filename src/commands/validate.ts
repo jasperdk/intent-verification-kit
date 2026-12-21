@@ -9,6 +9,7 @@ import { capabilityRules, changeRuleSets, contextAfter, possibleRuleSets, projec
 import { isRuleSetName, ruleSetDir, ruleSetOfPath } from '../rules/sets.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
+import { withMovedItems } from '../change/moved-items.js';
 import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import { intentApproved } from '../change/gates.js';
@@ -248,7 +249,7 @@ function whyNotAFile(file: string): string {
   }
 }
 
-function projectIntentFiles(root: string): string[] {
+export function projectIntentFiles(root: string): string[] {
   const files = [null, ...contextNames(root)].flatMap((context) => intentFilesUnder(placeDir(root, context)));
   // The rule sets: the project's and each context's (inherited-rules).
   for (const set of possibleRuleSets(root)) files.push(...intentFilesUnder(ruleSetDir(root, set)!));
@@ -712,7 +713,7 @@ function changeFileReport(
         ...merged(validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability), capability.capability), fileRisk), MERGED_SPEC),
       );
     }
-    return { path, risk: fileRisk, issues };
+    return { path, risk: fileRisk, issues: place.name === DELTA_FILE ? withMovedItems(change.root, change.id, place.capability, 'intents', text, issues) : issues };
   }
 
   // The spec. The intent's issues are reported here when the change has no intent file.
@@ -741,7 +742,7 @@ function changeFileReport(
   } else if (spec.text !== null && !hasErrors(fileIssues)) {
     issues.push(...deltaBaselineIssues(capability, text, MERGED_SPEC));
   }
-  return { path, risk: fileRisk, issues };
+  return { path, risk: fileRisk, issues: place.name === DELTA_FILE ? withMovedItems(change.root, change.id, place.capability, 'specs', text, issues) : issues };
 }
 
 /**

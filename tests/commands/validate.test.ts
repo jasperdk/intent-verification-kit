@@ -12,6 +12,8 @@ import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verifyTimeoutMs } from '../../src/project.js';
 import { earlierFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
+import { runArchive } from '../../src/commands/archive.js';
+import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { agentNext, ISSUE_FIXES } from '../../src/hints.js';
 
 /** validate, with a current project README (project-readme): the issues are those of the files each test is about. */
@@ -1026,4 +1028,73 @@ test('config: only a project-wide validate reports the config', () => {
   const r = runValidate({ cwd: badRisk, path });
   expect(r.exitCode).toBe(2);
   expect(withoutHint(r.stderr)).toBe('Invalid risk "hgh" in ivk/config.yaml: use low, standard or high');
+});
+
+// archive-keeps-main-green (#618): an error an archive causes on a named item of an open draft
+// is corrected after the archive, so validate reports it as a warning, when the archive is dated
+// on or after the draft's `created`.
+const MOVED_INTENT =
+  '# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: O\nSomething is true.\n' +
+  '### Outcome: X\nSomething else is true.\n## Constraints\n### Constraint: A\nx\n';
+const MOVED_SPEC = `${SPEC_OK.split('## Constraint Checks')[0]}### Criterion: CX\nServes: X\nIt SHALL also work.\n#### Scenario: SX\n- GIVEN a\n- WHEN b\n- THEN x\n- CHECK: \`check-x\`\n## Constraint Checks${SPEC_OK.split('## Constraint Checks')[1]}`;
+const draftYaml = (id: string, created: string) =>
+  `id: ${id}\nflow: 2\nrisk: standard\nimplementer: agent:test\ncreated: "${created}"\nperformers:\n  intent: human\n  spec: agent:test\n  implement: agent:test\n`;
+
+/** A project whose change `q` (with these deltas) is archived on `archivedOn`, and an open draft `d` created on `created`. */
+function movedProject(q: { intent: string; spec: string }, d: { intent: string; spec?: string }, archivedOn: string, created: string, canonical = INTENT_OK, canonicalSpec = SPEC_OK) {
+  const root = helperProject({
+    'ivk/intents/cap/intent.md': canonical,
+    'ivk/intents/cap/spec.md': canonicalSpec,
+    'ivk/intents/cap/capability.yaml': 'risk: standard\n',
+    'ivk/changes/q/change.yaml': `${draftYaml('q', '2026-01-01')}${q.intent.includes('## REMOVED') ? 'items:\n  remove: [cap#O2]\n' : ''}`,
+    'ivk/changes/q/intents/cap/delta.md': q.intent,
+    'ivk/changes/q/specs/cap/delta.md': q.spec,
+  });
+  makeVerified(root, 'q');
+  const archived = runArchive({ cwd: root, change: 'q', runner: passingRunner, now: new Date(`${archivedOn}T12:00:00Z`) });
+  expect(archived.exitCode, `${archived.stdout}${archived.stderr}`).toBe(0);
+  write(root, {
+    'ivk/changes/d/change.yaml': draftYaml('d', created),
+    'ivk/changes/d/intents/cap/delta.md': d.intent,
+    ...(d.spec === undefined ? {} : { 'ivk/changes/d/specs/cap/delta.md': d.spec }),
+  });
+  return root;
+}
+
+const ADDS_X = {
+  intent: '# Delta: cap\n## ADDED Outcomes\n### Outcome: X\nSomething else is true.\n',
+  spec: '# Spec delta: cap\n## ADDED Criteria\n### Criterion: CX\nServes: X\nIt SHALL also work.\n#### Scenario: SX\n- GIVEN a\n- WHEN b\n- THEN x\n- CHECK: `check-x`\n',
+};
+
+test('an item an archive added after the draft is a warning', () => {
+  const draft = {
+    intent: '# Delta: cap\n## ADDED Outcomes\n### Outcome: X\nIn the draft\'s words.\n',
+    spec: '# Spec delta: cap\n## ADDED Criteria\n### Criterion: DX\nServes: X\nIt SHALL hold.\n#### Scenario: SD\n- GIVEN a\n- WHEN b\n- THEN d\n- CHECK: `check-d`\n',
+  };
+  const root = movedProject(ADDS_X, draft, '2026-06-01', '2026-05-01');
+
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode, r.stdout).toBe(0);
+  expect(r.stdout).toMatch(/0 error\(s\)/);
+  const warning = r.stdout.split('\n').find((line) => line.includes('delta-item-moved'));
+  expect(warning, r.stdout).toBeDefined();
+  expect(warning).toContain('ivk/changes/d/intents/cap/delta.md');
+  expect(warning).toContain('warning');
+  expect(warning).toContain('"X"');
+  expect(warning).toContain('q');
+  expect(r.stdout).toMatch(/Next \(owner\): .*ivk approve d/);
+});
+
+test('an item moved before the draft was created stays an error', () => {
+  const removesX = {
+    intent: '# Delta: cap\n## REMOVED Outcomes\n### Outcome: X\nNo longer wanted.\n',
+    spec: '# Spec delta: cap\n## REMOVED Criteria\n### Criterion: CX\nIts outcome is removed.\n',
+  };
+  const draft = { intent: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: X\nSomething else is true, and more.\n' };
+  const root = movedProject(removesX, draft, '2026-06-01', '2026-07-01', MOVED_INTENT, MOVED_SPEC);
+
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).toContain('delta-item-missing');
+  expect(r.stdout).not.toContain('delta-item-moved');
+  expect(r.stdout).toMatch(/[1-9]\d* error\(s\)/);
 });
