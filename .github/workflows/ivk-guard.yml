@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # owner-identities: who opened the pull request, added the label and pushed
 
 concurrency:
   group: guard-${{ github.event.pull_request.number }}
@@ -50,4 +51,5 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: ${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
+          GH_TOKEN: ${{ github.token }} # read-only: contents and pull requests
         run: npm run build --silent && node bin/ivk.js guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"
