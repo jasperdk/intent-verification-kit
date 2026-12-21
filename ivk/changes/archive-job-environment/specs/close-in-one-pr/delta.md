@@ -2,15 +2,21 @@
 
 ## ADDED Criteria
 
-### Criterion: A push-time build failure is no refusal
+### Criterion: The job's own failure at push time is no refusal
 Serves: A tool that does not build leaves the change queued
-When the tool from before a queuing merge does not build at push time, the job SHALL leave the change queued without a refusal record or a left-out mark, SHALL fail naming the build, and SHALL archive the change in a later run without a new `--queue`.
+When, at push time, the tool from before a queuing merge does not build, or the guard or `ivk ledger --check` on an archive commit does not run to a result, the job SHALL leave the change queued without a refusal record or a left-out mark, SHALL fail naming what did not run, and SHALL archive the change in a later run without a new `--queue`; a finding the guard or the ledger check reports SHALL stay a refusal.
 
 #### Scenario: The tool does not build at push time
 - GIVEN a queued change whose archive commit was made and tested
 - WHEN the tool from before its queuing merge does not build when the job pushes
-- THEN the job pushes no archive of that change, writes no `refused.yaml` for it, exits `1` naming the build, and `ivk status` of the change names no step for the implementer
+- THEN the job pushes no archive of that change, writes no refusal record for it, exits `1` naming the build, and `ivk status` of the change shows it queued for the archive job and names no step for the implementer
 - CHECK: `npx vitest run tests/archive/job.test.ts -t "a tool that does not build at push time leaves the change queued"`
+
+#### Scenario: A check that does not run to a result
+- GIVEN the same change
+- WHEN the guard on its archive commit stops without a result at push time
+- THEN the change stays queued without a refusal record, as for a failed build
+- CHECK: `npx vitest run tests/archive/job.test.ts -t "a push-time check that does not run leaves the change queued"`
 
 #### Scenario: The next run archives it
 - GIVEN that change after such a run
@@ -20,17 +26,17 @@ When the tool from before a queuing merge does not build at push time, the job S
 
 ### Criterion: A signal leaves nothing half-done
 Serves: An interrupted job leaves nothing half-done
-On SIGINT or SIGTERM in any step, the job SHALL exit non-zero after removing every temporary folder and worktree it created, SHALL leave no uncommitted refusal record and no partly written plan or verdict file, and SHALL push nothing it had not pushed before the signal.
+On SIGINT or SIGTERM during `retest`, `prepare` or `push`, `scripts/archive-job.mjs` SHALL exit non-zero, SHALL start no push after the signal, and SHALL leave no worktree registered, no uncommitted refusal record and no partly written plan or verdict file. The tests MAY deliver the signal at a named point through a seam of the script that only the tests set, so that they do not depend on timing.
 
 #### Scenario: Interrupted while it checks an archive commit
 - GIVEN a job that holds a temporary worktree of an archive commit
 - WHEN it receives SIGTERM
-- THEN it exits non-zero, the folder is gone, git lists no worktree for it, and nothing is pushed
+- THEN it exits non-zero, git lists no worktree of it, and nothing is pushed
 - CHECK: `npx vitest run tests/archive/job.test.ts -t "an interrupted job removes its worktree and pushes nothing"`
 
 #### Scenario: Interrupted while it writes its records
-- GIVEN a job that is writing a plan, a verdict or a refusal record
-- WHEN it receives SIGINT
+- GIVEN a job stopped at the point where it writes a plan, a verdict or a refusal record
+- WHEN it receives SIGINT there
 - THEN each such file is whole or absent, and no refusal record is left uncommitted in the checkout
 - CHECK: `npx vitest run tests/archive/job.test.ts -t "an interrupted job leaves no partial record"`
 
@@ -38,3 +44,5 @@ On SIGINT or SIGTERM in any step, the job SHALL exit non-zero after removing eve
 
 ### Constraint: The job tests as CI does
 - CHECK: `npx vitest run tests/archive/workflow.test.ts -t "every test-running job of the archive workflow tests as CI does"`
+- CHECK: `npx vitest run tests/archive/workflow.test.ts -t "a test condition on only one side of the comparison fails it"`
+- CHECK: `npx vitest run tests/archive/workflow.test.ts -t "a job the rule does not place as test-running or named fails the comparison"`
