@@ -204,12 +204,17 @@ A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed c
 optionally the word "commit", a commit hash, optionally one remark in parentheses, then
 optionally a full stop, colon or comma. Case does not matter, and bold, italic and code marks
 are ignored. A verdict phrase with any other words before it is none: a quote, a negation or
-a note that a verdict is still awaited never counts. A first line with two verdict phrases,
+a note that a verdict is still awaited never counts. Nor does an approval in code, even at the start of the line: in a code span, an
+indented code block or a fence, also one that opens on the first line and closes on a later one.
+A request for changes in code stays one. A first line with two verdict phrases,
 the same or different, is no verdict, and so is one that holds `Verdict: approved` and also
 says "changes requested". A line says "changes requested" when it holds "change requested",
-"changes requested" or "requesting changes", in any case and spacing, or when its verdict
+"changes requested" or "requesting changes", in any case and spacing (also none, as in
+GitHub's `CHANGES_REQUESTED` once its underscore is taken out), or when its verdict
 phrase is followed by a question mark. A first line that starts with `Verdict: changes
-requested` is always a request for changes. A verdict phrase only on a later line is none, and
+requested` is always a request for changes, and a request for changes after a commit reference
+stays one when the rest of its line mentions changes requested without a space (as GitHub's
+term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
 or admin permission. A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit
