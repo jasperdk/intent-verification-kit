@@ -40,6 +40,19 @@ The guard SHALL fail, with or without the label, when the pull request makes the
 - THEN the guard reports no link finding, and `validate` on the head reports the linked change folder
 - CHECK: `npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link the base already holds is left to validate"`
 
+## MODIFIED Criteria
+
+### Criterion: Honest history passes
+Serves: Honest work passes as before
+The new rules SHALL report nothing for any pull request merged into this repository's default branch before this change, the finding for a link in the project folder included.
+
+#### Scenario: Every merged pull request
+- GIVEN every merge on the default branch's first-parent line, with the commit it started from and the tip it was merged into
+- WHEN the new rules judge each: the tip's zones, commands, publish route, hooks and defaults, links (also links inside the project in the project folder), submodules and package folders, and the characters a prompt marks in each version of the project folder's text
+- THEN none of them reports anything
+- BASELINE: these pull requests were merged with no finding
+- CHECK: `npx vitest run tests/untrusted/history.test.ts -t "no pull request merged before gets a new finding"`
+
 ## ADDED Constraint Checks
 
 ### Constraint: Findings behind a link stay

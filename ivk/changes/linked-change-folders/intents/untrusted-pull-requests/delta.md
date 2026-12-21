@@ -6,7 +6,7 @@ Once the repository is public, anyone can open a pull request. A security check 
 
 Success is that a green guard and a prompt mean what the owner reads in them.
 
-A change folder that a pull request turns into a link inside the project is no finding today, and the tool does not agree on what such a folder is. The guard counts it as an open change; `ivk status`, `ivk verify`, `ivk validate` and the request check (`risk-policy`, "One request, one change") skip it; `ivk gate` and every command that names the change read through it. The reviews of `refused-record-bound` and `risk-policy-origin` found no way around a rule through this, but each new rule must handle links again. Success is also one answer, everywhere: a change folder is a plain folder, and nothing in the project folder is a link a pull request adds.
+The reviews of `refused-record-bound` and `risk-policy-origin` found that a change folder a pull request turned into a link inside the project was no finding, and that the tool's lists of changes did not agree on such a folder: some counted it as an open change, others left it out. They found no way around a rule through this, but each new rule had to handle links again. Success is also one answer, everywhere: a change folder is a plain folder, and nothing in the project folder is a link a pull request adds.
 
 ## ADDED Outcomes
 
