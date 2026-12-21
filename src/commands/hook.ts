@@ -27,13 +27,13 @@ export function runHook(opts: HookOptions): CommandResult {
   const toolCall = opts.event === 'pre-tool-use';
   if (toolCall) {
     const bytes = Buffer.byteLength(opts.input, 'utf8');
-    if (bytes > MAX_INPUT) return { exitCode: 2, stdout: '', stderr: tooLarge(bytes) };
+    if (bytes > MAX_INPUT) return usage(tooLarge(bytes), agentNext('split the command into smaller calls, or write long text to a file with an edit first'));
     startBudget();
   }
   try {
     return answer(opts);
   } catch (error) {
-    if (isOutOfTime(error)) return { exitCode: 2, stdout: '', stderr: outOfTime(error) };
+    if (isOutOfTime(error)) return usage(outOfTime(error), agentNext('split the command into smaller calls, or write long text to a file with an edit first'));
     // A hook that cannot do its job refuses: exit 2, which harnesses read as a refusal.
     // Marked, so that the repository's hook script can let its recovery commands through.
     const message =

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { agentNext } from '../hints.js';
 import { OutOfTime, spend, timeLeft } from './budget.js';
 import { adapters, chosenAdapters } from './harness.js';
-import { EARLIER_WORKFLOW_ID, hookConfigFiles, ownedHookFile, WORKFLOW, WORKFLOW_ID, weakened } from './installed.js';
+import { EARLIER_WORKFLOW_ID, hookConfigFiles, ownedHookFile, WORKFLOW, WORKFLOW_ID, weakened, workflowPrefix, workflowText } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 
 /**
@@ -111,6 +111,12 @@ function chosen(root: string): string[] {
   }
 }
 
+/** Whether a guard workflow text is what install writes, with or without the owners' read access. */
+function currentWorkflow(text: string | null): boolean {
+  const prefix = text === null ? null : workflowPrefix(text);
+  return prefix !== null && [false, true].some((owners) => text === workflowText(prefix, { owners }));
+}
+
 /** The files a hook lives in, among these paths. */
 function filesOf(id: string, paths: string[]): string[] {
   if (id === WORKFLOW_ID) return [WORKFLOW];
@@ -131,11 +137,14 @@ export function weakerFiles(
   );
   const paths = Object.keys(disk);
   const files = new Set<string>();
-  for (const h of found) {
+  // The guard workflow moved from its earlier name to its present one, and current there, is a rename (as the guard reads it).
+  const moved = disk[EARLIER_WORKFLOW] === null && currentWorkflow(disk[WORKFLOW] ?? null);
+  for (const h of found.filter((f) => !(moved && f.id === EARLIER_WORKFLOW_ID))) {
     const changed = filesOf(h.id, paths).filter((p) => baseline[p] !== disk[p]);
     for (const p of changed.length > 0 ? changed : [h.file]) files.add(p);
   }
-  return { hooks: [...new Set(found.map((h) => h.id))], files: [...files].sort() };
+  const kept = found.filter((f) => !(moved && f.id === EARLIER_WORKFLOW_ID));
+  return { hooks: [...new Set(kept.map((h) => h.id))], files: [...files].sort() };
 }
 
 /**
