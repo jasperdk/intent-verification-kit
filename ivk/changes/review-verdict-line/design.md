@@ -6,60 +6,80 @@ Only how `scripts/review-check.mjs` reads a first line changes. `firstLine` (the
 non-empty line, `*`, `_` and backticks taken out) stays as it is. `verdictOf` changes from
 "the line starts with a verdict phrase" to:
 
-1. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes requested)\b`,
-   case-insensitive, anywhere.
-2. Exactly one phrase, `approved`, and the line nowhere says "changes requested" (the same
-   `/changes requested/i` the objection rule uses): an approval.
-3. Exactly one phrase, `changes requested`: a request for changes.
-4. Anything else (no phrase, two or more phrases, an approval phrase beside "changes
-   requested"): no verdict.
-5. Floor: a line that **starts** with `Verdict: changes requested` is a request for changes,
+1. Floor: a line that **starts** with `Verdict: changes requested` is a request for changes,
    whatever follows. That is how the check read it before this change.
+2. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes\s+requested)\b`,
+   case-insensitive. Anything but exactly one is no verdict.
+3. The text before the phrase is empty, or is exactly one commit reference (`REFERENCE`):
+   "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally "commit", a
+   hash of 7 to 40 hexadecimal characters, optionally one remark in parentheses (no nested
+   parentheses), then optionally `.`, `:` or `,`. Anything else before it is no verdict. It
+   is an allow-list: a negation, a quote, a code span, a blockquote or a note that a verdict
+   is still awaited is no verdict without being named.
+4. The line does not otherwise say "changes requested" (`saysChangesRequested`): "change
+   requested", "changes requested" or "requesting changes", any case and spacing, or a
+   verdict phrase followed by `?`. For an approval the whole line is tested; for a request
+   for changes the line without its own phrase.
 
-`decide`, `commitOf`, the objection rule, the permission lookup, the owner-step rule, `run`
-and the workflows are untouched. The commit a verdict names is still the first full hash
-in the whole text (comments) or GitHub's `commit_id` (reviews, none when the text's first
-full hash is another commit); a short hash still matches nothing, so it names no commit
-and contradicts none.
+The objection rule (a counted first line asking for changes after the approval, at the head
+or naming no commit) uses the same `saysChangesRequested`, so it also sees "Requesting
+changes: …" and the other forms the check names.
 
-### Why the floor (step 5)
+`decide`, `commitOf`, the permission lookup, the owner-step rule, `run` and the workflows are
+untouched. The commit a verdict names is still the first full hash in the whole text
+(comments) or GitHub's `commit_id` (reviews, none when the text's first full hash is another
+commit); a short hash still matches nothing, so it names no commit and contradicts none.
 
-The spec says a first line with two phrases, or with "changes requested" beside its one
-phrase, is no verdict. Read literally for a line that starts with `Verdict: changes
-requested`, that would turn a request for changes the old check read into no verdict. In
-one case that changes the result from fail to pass: an approval at the head, then a
-comment that names another commit in full and starts "Verdict: changes requested ...
-Verdict: approved". As the latest verdict (old reading) it failed `review`; as no verdict
+### Why the floor (step 1)
+
+Without it a line that starts with `Verdict: changes requested` and also holds a second
+phrase or says "changes requested" again would be no verdict. In one case that turns a fail
+into a pass: an approval at the head, then a comment that names another commit in full and
+starts that way. As the latest verdict (the old reading) it failed `review`; as no verdict
 it is ignored, because the objection rule counts only a first line at the head or naming no
-commit. The intent says reading more first lines can turn a missed approval into a pass,
-never a request for changes, so the floor keeps every line the old check read as a request
-for changes a request for changes. The step only matters for lines that start with the
-phrase; "Round 1: Verdict: changes requested. Round 2: **Verdict: approved.**" is still no
-verdict, as the spec's scenario says. This is listed as a difference in the pull request.
+commit. The intent says a line the check read before as a request for changes stays one.
 
-Why the loosening cannot otherwise turn a refusal into a pass: a line the old check read
-as `approved` started with `Verdict: approved`; the new reading of it is `approved` or no
-verdict, never a pass where it failed, since dropping an approval can only fail more. A
-line the old check read as `changes requested` stays one (step 5). A line the old check
-read as no verdict and the new one reads as `changes requested` fails more. Only lines
-the old check read as no verdict and the new one reads as `approved` can newly pass, and
-those say `Verdict: approved` once and never "changes requested".
+### What reading more lines can and cannot pass
+
+Compared with the check before this change, by how the old check read a line:
+
+- **A request for changes** stays one (step 1). The old check read nothing else as one.
+- **No verdict.** The new reading is no verdict, a request for changes (fails more), or an
+  approval. An approval needs the phrase at the start or after a commit reference, once, and
+  no "changes requested" in any form the check names. These are the approvals the change
+  sets out to read.
+- **An approval** (the line started with `Verdict: approved`). The new reading is an
+  approval or no verdict. Dropping it to no verdict can change a result two ways: an earlier
+  request for changes becomes the latest verdict (fails more), or an earlier verdict that
+  was an approval at the head becomes the latest again. The second can pass where the old
+  check failed: an approval at the head, then a comment `Verdict: approved. The changes
+  requested at <X in full> are fixed.` that names another commit X. The old check read it as
+  an approval at X and failed; the new one reads no verdict, not an objection (it names X),
+  and the approval at the head decides. That pass rests on a real approval at the head, and
+  the dropped line is no request for changes, so the intent's rule holds: no request for
+  changes turns into a pass.
+
+The limit, as the intent's Out of Scope says: a request for changes in other words ("please
+fix first", "not approved"), or a remark in a commit reference's parentheses that takes the
+verdict back, is not recognised.
 
 ## Files
 
-- `scripts/review-check.mjs`: `verdictOf` and its comment. A `force_high` zone; this change
-  is `high` with an approved intent.
-- `tests/review-check/decide.test.ts`: the spec's scenarios, plus the first lines reviewers
-  wrote on this repository's pull requests (read with `gh api`, quoted as written) with the
-  reading each gets.
+- `scripts/review-check.mjs`: `verdictOf`, `REFERENCE`, `saysChangesRequested`, and
+  `asksForChanges`, which now uses `saysChangesRequested`. A `force_high` zone; this change is
+  `high` with an approved intent.
+- `tests/review-check/decide.test.ts`: the spec's scenarios; the first lines reviewers wrote
+  on this repository's pull requests (read with `gh api`, quoted as written) with the
+  reading each gets; and the cases a review of the first build found, by category.
 - `tests/review-check/workflow.test.ts`: the documentation scenario; the test that read the
   counter-example in CLAUDE.md as no verdict now reads it as an approval.
-- `docs/ci.md` (The review check) and `CLAUDE.md` (Writing a review verdict): the verdict
-  phrase counts anywhere in the first line, `Re-review at 1c67f66f. **Verdict:
-  approved.**` is an approval, and the advice to start with the verdict stays.
+- `docs/ci.md` (The review check) and `CLAUDE.md` (Writing a review verdict): where the
+  phrase is read, the commit reference, the forms of "changes requested", and the advice to
+  start with the verdict.
 
 ## Out of scope
 
 The workflows (`review.yml`, `review-event.yml`) and everything `decide` does after
-reading the line. Phrases other than `Verdict: …` ("**approved**", "Requesting changes")
-stay no verdict, as the intent's domain context defines a verdict phrase.
+reading the line. Phrases other than `Verdict: …` ("**approved**", "Requesting changes" as
+an approval's opposite) are no verdict, as the intent's domain context defines a verdict
+phrase; "requesting changes" still counts as an objection after an approval.
