@@ -1,0 +1,9 @@
+id: "archive-job-environment"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: []
