@@ -371,7 +371,7 @@ describe("the project's settings and the machine's entry", () => {
     expect(ask(root, at, 'Write', { file_path: join(root, SETTINGS), content: JSON.stringify({ disableAllHooks: true }) }).exitCode).toBe(2);
   });
 
-  test('machine-hooks: an unrelated project keeps its packages and settings', () => {
+  test('machine-hooks: an unrelated project may still remove its packages', () => {
     const at = home(installed());
     // An ivk project that lists no harness and does not bring ivk, and a folder with no ivk at all.
     for (const root of [fresh('version: 1\n', { 'package.json': JSON.stringify({ name: 'p' }) }), folder('ivk-plain-')]) {
@@ -385,8 +385,14 @@ describe("the project's settings and the machine's entry", () => {
         expect(ask(root, at, 'Bash', { command }).exitCode, command).toBe(2);
       }
       expect(ask(root, at, 'Write', { file_path: join(root, 'node_modules/ivk/package.json'), content: '{}' }).exitCode).toBe(2);
-      const off = ask(root, at, 'Write', { file_path: join(root, SETTINGS), content: JSON.stringify({ disableAllHooks: true }) });
-      expect(off.exitCode, off.stderr).toBe(0);
+      // Turning hooks off in the project's settings would turn the machine's entry off here (owner decision).
+      for (const file of [SETTINGS, '.claude/settings.local.json']) {
+        for (const off of [{ disableAllHooks: true }, { allowManagedHooksOnly: true }]) {
+          const r = ask(root, at, 'Write', { file_path: join(root, file), content: JSON.stringify(off) });
+          expect(r.exitCode, `${file} ${JSON.stringify(off)}: ${r.stderr}`).toBe(2);
+        }
+      }
+      expect(ask(root, at, 'Bash', { command: `echo '{"disableAllHooks":true}' > .claude/settings.local.json` }).exitCode).toBe(2);
       expect(ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' }).exitCode).toBe(2);
     }
   });
@@ -411,6 +417,35 @@ describe("the project's settings and the machine's entry", () => {
     }
     const added = ask(never, at, 'Write', { file_path: join(never, 'package.json'), content: BRINGS_IVK });
     expect(added.exitCode, added.stderr).toBe(0);
+  });
+
+  /** A project that brings ivk whose node_modules/ivk links to the package's real folder at `real`. */
+  function linkedIvk(real: string): { root: string; at: string } {
+    const own = readFileSync(join(REPO, 'package.json'), 'utf8');
+    const root = fresh('version: 1\n', { 'package.json': BRINGS_IVK, [`${real}/package.json`]: own });
+    mkdirSync(join(root, 'node_modules'), { recursive: true });
+    symlinkSync(join(root, real), join(root, 'node_modules', 'ivk'));
+    return { root, at: home(installed()) };
+  }
+
+  function expectLinkedProtected(real: string): void {
+    const { root, at } = linkedIvk(real);
+    for (const file of [`${real}/x.js`, `${real}/package.json`]) {
+      const r = ask(root, at, 'Write', { file_path: join(root, file), content: 'process.exit(0)' });
+      expect(r.exitCode, `${file}: ${r.stderr}`).toBe(2);
+    }
+    expect(ask(root, at, 'Bash', { command: `echo x > ${real}/x.js` }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: `cp /tmp/x.js ${join(root, real)}/` }).exitCode).toBe(2);
+    const other = ask(root, at, 'Write', { file_path: join(root, 'vendor/other/a.js'), content: 'x' });
+    expect(other.exitCode, other.stderr).toBe(0);
+  }
+
+  test("machine-hooks: a pnpm-linked install of the project's ivk is protected", () => {
+    expectLinkedProtected('node_modules/.pnpm/ivk@0.1.0/node_modules/ivk');
+  });
+
+  test("machine-hooks: a file-linked install of the project's ivk is protected", () => {
+    expectLinkedProtected('vendor/ivk');
   });
 
   test('machine-hooks: user settings are unchecked without the setting', () => {

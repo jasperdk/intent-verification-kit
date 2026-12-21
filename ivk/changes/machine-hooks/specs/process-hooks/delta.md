@@ -76,7 +76,7 @@ For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of t
 
 ### Criterion: The project's ivk version judges
 Serves: The repository's ivk judges every call
-`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, and in every folder on a machine whose settings hold the installed entry, whatever the project's `package.json` lists, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, and a shell command that copies, moves or links into `node_modules` itself, also with its target folder given by option, with a refusal that does not name `machine_hooks` where the project lists none. In a project with `machine_hooks`, or one that lists `ivk` among its packages on such a machine, it SHALL also refuse a shell command that removes or moves away `node_modules`; in any other project it SHALL let that through.
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, and in every folder on a machine whose settings hold the installed entry, whatever the project's `package.json` lists, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, or under the folder it links to, and a shell command that copies, moves or links into `node_modules` itself, also with its target folder given by option, with a refusal that does not name `machine_hooks` where the project lists none. In a project with `machine_hooks`, or one that lists `ivk` among its packages on such a machine, it SHALL also refuse a shell command that removes or moves away `node_modules`; in any other project it SHALL let that through.
 
 #### Scenario: Another version on the machine
 - GIVEN a project whose packages hold an `ivk` of another version than the one run
@@ -116,7 +116,7 @@ Serves: The repository's ivk judges every call
 
 ### Criterion: Project settings stay checked beside the machine's hook
 Serves: Project settings cannot undo the machine's hook
-For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guard` SHALL report, an edit of that harness's project settings that turns hooks off (the tool-call hook also in a project that lists `ivk` among its packages on a machine whose settings hold the installed entry, and in no other project), and the tool-call hook SHALL refuse one that adds a tool-call hook there, as for a second hook beside an installed one.
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guard` SHALL report, an edit of that harness's project settings that turns hooks off (the tool-call hook also in every folder on a machine whose settings hold the installed entry, in the project's settings and local settings and by a shell write, with or without the list, `ivk` among the packages or `ivk/`), and the tool-call hook SHALL refuse one that adds a tool-call hook there, as for a second hook beside an installed one.
 
 #### Scenario: Turning hooks off or adding a hook in the project
 - GIVEN a project that names Claude Code under `machine_hooks` and has a `.claude/settings.json` without hooks
@@ -140,11 +140,23 @@ For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its la
 - THEN each is refused, and no refusal names `machine_hooks`: the machine's entry, which only a person installs, needs no list to be protected, and the project's `ivk` judges its calls
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the installed entry protects itself"`
 
-#### Scenario: An unrelated project keeps its packages and settings
+#### Scenario: An unrelated project may still remove its packages
 - GIVEN a home folder whose settings hold the installed entry, an ivk project that lists no harness under `machine_hooks` and does not list `ivk` among its packages, and a folder with no `ivk/`
-- WHEN, in each, shell commands remove `node_modules` or move it away, an agent's edit of the project settings sets `disableAllHooks`, shell commands copy or move into `node_modules` or write under `node_modules/ivk`, an agent's write changes a file under `node_modules/ivk`, and an agent's edit writes the home folder's settings without the entry
-- THEN the removal, the move away and the settings edit pass, and the copies, the writes under `node_modules/ivk` and the edit of the home folder's settings are refused
-- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: an unrelated project keeps its packages and settings"`
+- WHEN, in each, shell commands remove `node_modules` or move it away, shell commands copy or move into `node_modules` or write under `node_modules/ivk`, an agent's write changes a file under `node_modules/ivk`, agent's edits of the project's settings and local settings set `disableAllHooks` or `allowManagedHooksOnly`, a shell command writes the local settings, and an agent's edit writes the home folder's settings without the entry
+- THEN the removal and the move away pass, and everything else is refused: turning hooks off in the project would turn the machine's entry off there
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: an unrelated project may still remove its packages"`
+
+#### Scenario: A pnpm-linked install of the project's ivk
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages whose `node_modules/ivk` links to the package's folder under `node_modules/.pnpm`, as pnpm's layout does
+- WHEN an agent's write changes a file in that folder, and shell commands write or copy into it
+- THEN each is refused, while a write elsewhere in the project passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a pnpm-linked install of the project's ivk is protected"`
+
+#### Scenario: A file-linked install of the project's ivk
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages whose `node_modules/ivk` links to a folder of the project outside `node_modules`, as an npm `file:` install does
+- WHEN an agent's write changes a file in that folder, and shell commands write or copy into it
+- THEN each is refused, while a write elsewhere in the project passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a file-linked install of the project's ivk is protected"`
 
 #### Scenario: Changing package.json first does not open the project's ivk
 - GIVEN a home folder whose settings hold the installed entry, a project that lists no harness and does not list `ivk` among its packages, and one that lists `ivk` and has it installed
