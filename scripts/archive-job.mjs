@@ -39,21 +39,34 @@
 //     test and no command a check names. The changes after a left-out archive stay queued: the push
 //     starts the next run, which archives them again on what was pushed and tests them again.
 //
+// What the job's own environment does is no refusal (archive-job-environment). A pinned tool that
+// does not build, a check that could not start or was stopped by a signal, and a check that stops
+// without a result (an exit code other than 0 or 1, or a crash) on the archive commit and on its
+// parent alike keep the change queued with no refusal record: the run fails naming it, and the next
+// run archives the change again. A finding, or a check that stops without a result on the archive
+// commit but runs to one on its parent, is the commit's: a refusal naming the implementer's step.
+//
+// SIGINT and SIGTERM end the script at once. A watcher it starts undoes what the run left open:
+// worktrees, temporary folders, part-written plans and verdicts, and commits and refusal records
+// not yet pushed. Nothing is pushed after the signal.
+//
 // --tools  a folder outside the checkout: each pinned tool is built in <tools>/<commit>
 // --build  how a tool is built in its folder (default: npm ci && npm run build)
 // --push   push to origin. When the branch has moved past the checked-out commit, nothing is
 //          pushed and the changes stay queued for the run of the newer push
 //
 // Exit 0: nothing refused (a change that only waits for the owner's acceptance stays queued).
-// Exit 1: a change was refused or waits for another change, or a canonical check fails on the
-// default branch before any archive; each is named, and a refusal is recorded in its refused.yaml
-// when the job knows its queuing commit. Exit 2: wrong usage, a checkout the job cannot work in, or
-// a plan or commit that is not what prepare made.
-import { spawnSync } from 'node:child_process';
+// Exit 1: a change was refused or waits for another change, a change stays queued for the job's
+// own environment, or a canonical check fails on the default branch before any archive; each is
+// named, and a refusal is recorded in its refused.yaml when the job knows its queuing commit.
+// Exit 2: wrong usage, a checkout the job cannot work in, or a plan or commit that is not what
+// prepare made. Ended by a signal: the signal's exit.
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const CHANGES = 'ivk/changes';
 const QUEUE_FILE = 'queued.yaml';
@@ -92,12 +105,137 @@ function options(argv) {
   return opts;
 }
 
-const opts = options(process.argv.slice(2));
+// ---- an interrupted run leaves nothing half-done ----
+//
+// SIGINT and SIGTERM end this script at once, as SIGKILL does: no listener of it would run while
+// it waits in spawnSync, and none runs for SIGKILL. So what a run would leave half-done is written
+// to a journal before it is made, and a watcher, a detached process this script starts, undoes
+// what is still open once the script's process has ended. A run that ends by itself (exit 0, 1 or
+// 2) undoes it in an exit handler. The kinds:
+//   worktree  a worktree of the checkout: removed, and git's record of it pruned
+//   head      the checkout moved from a commit by commits not yet pushed: reset to it, and the files
+//             under ivk/ that are untracked now and were not when it was opened removed
+//   rm        a temporary folder, or a file not yet whole: removed
+// Plans and verdicts are written whole or not at all: to a part file, then renamed.
+
+/** How the script starts its watcher: never typed, not a subcommand. */
+const WATCH = '--undo-after-exit';
+
+/** Undo what the journal holds open, in the checkout `cwd`. Never throws. */
+function undo(file, cwd) {
+  let entries;
+  try {
+    entries = readFileSync(file, 'utf8')
+      .split('\n')
+      .flatMap((line) => {
+        try {
+          return [JSON.parse(line)];
+        } catch {
+          return []; // an empty line, or one the end cut short
+        }
+      });
+  } catch {
+    return;
+  }
+  const open = new Map();
+  for (const entry of entries) {
+    const key = `${entry.kind}\u0000${entry.path}`;
+    if (entry.done === true) open.delete(key);
+    else open.set(key, entry);
+  }
+  const items = [...open.values()];
+  const quiet = (...args) => spawnSync('git', args, { cwd, stdio: 'ignore' });
+  const remove = (path) => {
+    try {
+      rmSync(path, { recursive: true, force: true });
+    } catch {
+      // nothing more can be done here
+    }
+  };
+  for (const item of items.filter((i) => i.kind === 'worktree')) {
+    quiet('worktree', 'remove', '--force', item.path);
+    remove(item.path);
+  }
+  if (items.some((i) => i.kind === 'worktree')) quiet('worktree', 'prune');
+  for (const item of items.filter((i) => i.kind === 'head')) {
+    quiet('reset', '-q', '--hard', item.path);
+    for (const path of untrackedUnderIvk(cwd)) if (!(item.keep ?? []).includes(path)) remove(join(cwd, path));
+  }
+  for (const item of items.filter((i) => i.kind === 'rm')) remove(item.path);
+}
+
+/** The untracked files under ivk/ of a checkout, as git names them. */
+function untrackedUnderIvk(cwd) {
+  const r = spawnSync('git', ['ls-files', '--others', '-z', '--', 'ivk'], { cwd, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.split('\u0000').filter(Boolean) : [];
+}
+
+/** The watcher: once the process `parent` has ended, undo what its journal holds open. */
+function watch(file, parent) {
+  const timer = setInterval(() => {
+    if (process.ppid === parent) return;
+    clearInterval(timer);
+    undo(file, process.cwd());
+    rmSync(dirname(file), { recursive: true, force: true });
+  }, 50);
+}
+
+let journal = null;
+
+/** Start the journal and its watcher; a run without them still runs, as before. */
+function startJournal(cwd) {
+  try {
+    const folder = mkdtempSync(join(tmpdir(), 'ivk-archive-job-'));
+    journal = join(folder, 'journal');
+    writeFileSync(journal, '');
+    const watcher = spawn(process.execPath, [fileURLToPath(import.meta.url), WATCH, journal, String(process.pid)], { cwd, detached: true, stdio: 'ignore' });
+    watcher.on('error', () => {});
+    watcher.unref();
+  } catch {
+    journal = null;
+  }
+  process.on('exit', () => {
+    if (journal === null) return;
+    undo(journal, cwd);
+    rmSync(dirname(journal), { recursive: true, force: true });
+  });
+}
+
+const note = (entry) => {
+  if (journal !== null) appendFileSync(journal, `${JSON.stringify(entry)}\n`);
+};
+/** Something an interrupted run would leave: undone unless it is closed first. */
+const opened = (kind, path, extra = {}) => note({ kind, path, ...extra });
+const closed = (kind, path) => note({ kind, path, done: true });
+
+/**
+ * For the tests only: end this process with a signal at a named point, as a signal arriving there
+ * would. IVK_ARCHIVE_JOB_STOP=<point>:<signal>, where <point> is worktree (a worktree of a commit
+ * is held), plan or verdict (the file is being written) or record (a refusal record is written
+ * and not yet committed). The workflow never sets it.
+ */
+function stopPoint(point) {
+  const [at, signal] = (process.env.IVK_ARCHIVE_JOB_STOP ?? '').split(':');
+  if (at === point) process.kill(process.pid, signal || 'SIGTERM');
+}
+
+/** Write a file whole or not at all. */
+function writeWhole(path, text, point) {
+  const part = `${path}.part-${process.pid}`;
+  opened('rm', part);
+  writeFileSync(part, text);
+  stopPoint(point);
+  renameSync(part, path);
+  closed('rm', part);
+}
+
+const watching = process.argv[2] === WATCH;
+const opts = watching ? null : options(process.argv.slice(2));
 const root = process.cwd();
 
 function run(command, args, cwd = root, env = process.env) {
   const r = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  return { ok: r.status === 0, status: r.status, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
+  return { ok: r.status === 0, status: r.status, signal: r.signal ?? null, error: r.error ?? null, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
 /** git in the checkout, as the job's committer where none is configured. */
@@ -163,7 +301,7 @@ function retest() {
   })();
   mkdirSync(opts.out, { recursive: true });
   const verdict = { commit: must('rev-parse', 'HEAD'), tests: tests.status, validate: validated, verify: verified };
-  writeFileSync(join(opts.out, VERDICT_FILE), `${JSON.stringify(verdict, null, 2)}\n`);
+  writeWhole(join(opts.out, VERDICT_FILE), `${JSON.stringify(verdict, null, 2)}\n`, 'verdict');
   process.stdout.write(
     `archive job: ${verdict.commit.slice(0, 12)}: validate ${validated.errors === 0 ? 'has no error' : `reports ${validated.errors ?? 'an unreadable result'} error(s)`}; ` +
       `${verified.ok ? 'every canonical check passes' : `${verified.failures.length || 'some'} canonical check(s) fail`}\n`,
@@ -233,27 +371,81 @@ function stageArchive(id) {
   must('add', '-A', '--', `${CHANGES}/${id}`, `${CHANGES}/archive`);
 }
 
-/** The guard and the ledger check of a pin on an archive commit, as a project of its own; null when both pass. */
-function checkCommit(bin, before, commit) {
+/** `fn` on a detached worktree of a commit in a temporary folder of its own, which is removed again. */
+function inTree(commit, fn) {
   const folder = mkdtempSync(join(tmpdir(), 'ivk-archive-commit-'));
   const tree = join(folder, 'head');
+  opened('rm', folder);
+  opened('worktree', tree);
   const added = git('worktree', 'add', '-q', '--detach', tree, commit);
-  if (!added.ok) {
-    // usage() exits the process, which runs no finally: remove the folder first.
-    rmSync(folder, { recursive: true, force: true });
-    usage(`git worktree add ${commit} failed: ${added.err || added.out}`);
-  }
+  // usage() exits the process, which runs no finally: the exit handler removes what is open.
+  if (!added.ok) usage(`git worktree add ${commit} failed: ${added.err || added.out}`);
+  stopPoint('worktree');
   try {
-    const guard = ivk(bin, ['guard', before, '--head', tree]);
-    if (!guard.ok) return `the guard fails on the archive commit:\n${guard.out}\n${guard.err}`.trim();
-    const ledger = ivk(bin, ['ledger', '--check'], tree);
-    if (!ledger.ok) return `ivk ledger --check fails on the archive commit:\n${ledger.out}\n${ledger.err}`.trim();
-    return null;
+    return fn(tree);
   } finally {
     // The worktree, and the temporary folder that holds it.
     if (existsSync(tree)) git('worktree', 'remove', '--force', tree);
     rmSync(folder, { recursive: true, force: true });
+    closed('worktree', tree);
+    closed('rm', folder);
   }
+}
+
+/** Node's own last line after an uncaught error: a crash, not a finding. */
+const CRASH = /^Node\.js v\d/m;
+
+/**
+ * How a check of a pinned tool ended: `pass`, `finding` (exit 1, no crash), `unrun` (it could not
+ * start, or a signal stopped it) or `stopped` (it ended without a result: another exit code, or a crash).
+ */
+function ending(r) {
+  if (r.error !== null || r.signal !== null) return 'unrun';
+  if (r.status === 0) return 'pass';
+  if (r.status === 1 && !CRASH.test(r.err)) return 'finding';
+  return 'stopped';
+}
+
+/** The checks of a pin on an archive commit. The guard compares with `base`; on a parent, the parent with itself. */
+const CHECKS = [
+  { name: 'the guard', run: (bin, base, tree) => ivk(bin, ['guard', base, '--head', tree]) },
+  { name: 'ivk ledger --check', run: (bin, _base, tree) => ivk(bin, ['ledger', '--check'], tree) },
+];
+
+const said = (r) => `${r.out}\n${r.err}`.trim();
+const lastLines = (text) => text.split('\n').slice(-5).join(' / ');
+
+/**
+ * The guard and the ledger check of a pin on an archive commit, as a project of its own: null when
+ * both pass. Otherwise `refused` when the commit is the cause (a finding, or a check that stops
+ * without a result on the commit and runs to one on its parent), and `kept` when it is not (a check
+ * that could not start or was stopped by a signal, or stops without a result on the parent alike).
+ */
+function checkCommit(bin, before, commit) {
+  const ran = inTree(commit, (tree) => {
+    for (const check of CHECKS) {
+      const r = check.run(bin, before, tree);
+      if (ending(r) !== 'pass') return { check, r };
+    }
+    return null;
+  });
+  if (ran === null) return null;
+  const { check, r } = ran;
+  const end = ending(r);
+  if (end === 'finding') return { kind: 'refused', text: `${check.name} fails on the archive commit:\n${said(r)}` };
+  if (end === 'unrun') {
+    return { kind: 'kept', text: `${check.name} did not run on the archive commit ${commit.slice(0, 12)}: ${r.error?.message ?? `stopped by ${r.signal}`}` };
+  }
+  // It stopped without a result: the commit's when the same check runs to a result on its parent.
+  const onParent = inTree(before, (tree) => check.run(bin, before, tree));
+  const parentEnd = ending(onParent);
+  if (parentEnd === 'pass' || parentEnd === 'finding') {
+    return { kind: 'refused', text: `${check.name} stops without a result on the archive commit and runs to a result on its parent ${before.slice(0, 12)}:\n${said(r)}` };
+  }
+  return {
+    kind: 'kept',
+    text: `${check.name} stops without a result on the archive commit ${commit.slice(0, 12)} and on its parent ${before.slice(0, 12)} alike: ${lastLines(said(r))}`,
+  };
 }
 
 /** The refusal of an archive as ivk printed it: its refusals from the JSON, else what it wrote. */
@@ -317,15 +509,18 @@ const STEP = (id) =>
 function prepare() {
   if (git('status', '--porcelain', '--untracked-files=no').out !== '') usage('the checkout has uncommitted changes');
   const start = must('rev-parse', 'HEAD');
+  // The archive commits move the checkout; an interrupted run is put back where it was.
+  opened('head', start, { keep: untrackedUnderIvk(root) });
   mkdirSync(opts.out, { recursive: true });
   const plan = { sha: start, base_red: null, entries: [], refusals: [], failures: [], lines: [] };
   const finish = () => {
     if (plan.entries.length > 0) must('bundle', 'create', '-q', join(opts.out, BUNDLE_FILE), 'HEAD', `^${start}`);
-    writeFileSync(join(opts.out, PLAN_FILE), `${JSON.stringify(plan, null, 2)}\n`);
+    writeWhole(join(opts.out, PLAN_FILE), `${JSON.stringify(plan, null, 2)}\n`, 'plan');
     output('commits', JSON.stringify(plan.entries.map((e) => e.commit)));
     output('tip', plan.entries.length > 0 ? plan.entries[plan.entries.length - 1].commit : start);
     output('plan_sha256', sha256(join(opts.out, PLAN_FILE)));
     must('reset', '-q', '--hard', start);
+    closed('head', start);
     for (const line of plan.lines) process.stdout.write(`${line}\n`);
     process.stdout.write(`archive job: ${plan.entries.length} archive commit(s) to test, ${plan.refusals.length} refusal(s)\n`);
   };
@@ -386,10 +581,11 @@ function prepare() {
     stageArchive(id);
     must('commit', '-q', '-m', `archive: ${id}`);
     const commit = must('rev-parse', 'HEAD');
-    const finding = checkCommit(tool.bin, before, commit);
-    if (finding !== null) {
+    const checked = checkCommit(tool.bin, before, commit);
+    if (checked !== null) {
       resetTo(before, id);
-      refuse(finding);
+      if (checked.kind === 'kept') plan.failures.push(`${id}: ${checked.text}; not the change's, so it stays queued`);
+      else refuse(checked.text);
       continue;
     }
     // An error the archive causes in another open change: the archive waits for that change's correction.
@@ -427,6 +623,9 @@ function push() {
   if (plan.sha !== start) usage(`push: the plan is of ${plan.sha}, the checkout is at ${start}; nothing is pushed`);
   const branch = opts.branch ?? must('rev-parse', '--abbrev-ref', 'HEAD');
   if (branch === 'HEAD') usage('the checkout is detached: give --branch <name>');
+  // Until the push starts, an interrupted run is put back where it was: no commit and no refusal
+  // record of it is left in the checkout.
+  opened('head', start, { keep: untrackedUnderIvk(root) });
 
   const failures = [...plan.failures];
   const lines = [...plan.lines.filter((line) => !line.includes(', to be tested'))];
@@ -458,18 +657,25 @@ function push() {
     }
 
     for (const [i, entry] of plan.entries.entries()) {
+      // A tool that does not build here, on the runner of this job, is the job's environment, not the change.
       const tool = toolAt(entry.pin);
-      const finding = tool.error !== undefined ? `the tool from ${entry.pin} did not build: ${tool.error}` : checkCommit(tool.bin, entry.parent, entry.commit);
-      if (finding !== null) {
+      const checked =
+        tool.error !== undefined
+          ? { kind: 'kept', text: `the tool from ${entry.pin.slice(0, 12)} (before ${entry.queuedBy.slice(0, 12)}) did not build at push time: ${tool.error}` }
+          : checkCommit(tool.bin, entry.parent, entry.commit);
+      if (checked !== null) {
         sound = i;
-        left = { entry, reason: `${finding}\n${STEP(entry.id)}` };
+        left =
+          checked.kind === 'kept'
+            ? { entry, reason: null, kept: `${checked.text}. Not the change's: it stays queued, and the next run archives it again` }
+            : { entry, reason: `${checked.text}\n${STEP(entry.id)}` };
         break;
       }
       const verdict = readJson(join(opts.verdicts, entry.commit, VERDICT_FILE));
       const { sound: ok, reasons, checks } = judged(verdict);
       if (verdict === null || verdict.commit !== entry.commit) {
         sound = i;
-        left = { entry, reason: null, missing: `no test verdict of the archive commit ${entry.commit.slice(0, 12)}; it stays queued for the next run` };
+        left = { entry, reason: null, kept: `no test verdict of the archive commit ${entry.commit.slice(0, 12)}; it stays queued for the next run` };
         break;
       }
       if (!ok) {
@@ -492,7 +698,7 @@ function push() {
   if (left !== null && left.reason !== null) {
     refusals.push({ id: left.entry.id, queuedBy: left.entry.queuedBy, order: left.entry.order, reason: left.reason, left_out: true, ...(left.check === undefined ? {} : { check: left.check }) });
   }
-  if (left?.missing !== undefined) failures.push(`${left.entry.id}: ${left.missing}`);
+  if (left?.kept !== undefined) failures.push(`${left.entry.id}: ${left.kept}`);
   if (left !== null) {
     const later = plan.entries.slice(sound + 1).map((e) => e.id);
     if (later.length > 0) lines.push(`${later.join(', ')}: made on top of ${left.entry.id}, so not pushed; the next run archives them again on what this run pushed`);
@@ -503,9 +709,12 @@ function push() {
     const text = recordText(refusal);
     if (existsSync(path) && readFileSync(path, 'utf8') === text) continue;
     writeFileSync(path, text);
+    stopPoint('record');
     must('add', '--', `${CHANGES}/${refusal.id}/${REFUSAL_FILE}`);
     must('commit', '-q', '-m', `archive: refused ${refusal.id}`);
   }
+  // Every commit is made: from here the checkout stays as it is, pushed or not.
+  closed('head', start);
 
   if (opts.push && must('rev-parse', 'HEAD') !== start) {
     const pushed = git('push', '-q', 'origin', `HEAD:${branch}`);
@@ -532,6 +741,10 @@ function push() {
   }
 }
 
-if (opts.command === 'retest') retest();
-else if (opts.command === 'prepare') prepare();
-else push();
+if (watching) watch(process.argv[3], Number(process.argv[4]));
+else {
+  startJournal(root);
+  if (opts.command === 'retest') retest();
+  else if (opts.command === 'prepare') prepare();
+  else push();
+}
