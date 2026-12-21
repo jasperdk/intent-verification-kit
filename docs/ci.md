@@ -13,7 +13,9 @@ the suite step left out, and answers every other canonical check from the report
 It also runs when the tests failed, so a failed check is named with its capability.
 With the variable set, the test `project: this repository verifies`, which runs the
 whole `verify` from inside the suite, is skipped: the verify step answers it. Locally
-nothing changes: `npm test` runs every test and `verify` runs every check.
+nothing changes: `npm test` runs every test and `verify` runs every check. A pull request that
+changes no code, an owner record or a draft, runs fewer of these steps: see
+[The class of a run](#the-class-of-a-run).
 
 The suite step also sets `VITEST_MAX_WORKERS: 2`. The runner has two cores, and
 Vitest's default of one worker fewer than the cores would run the test files one after
@@ -36,6 +38,62 @@ second time, on other code than the first job does. It is in this workflow and n
 pull request's code. This repository's test side is `tests/**`, and its setup command
 links the installed packages one by one, so that the build stamps its tests keep in
 `node_modules/.cache` stay those of the checkout.
+
+## The class of a run
+
+Not every pull request changes code. The first step of `verify` after `setup-node`,
+`decide the class`, sorts each run into one of three classes, from the paths the pull request
+changes against its merge base (on a push to `main`, against the commit `main` pointed at before
+the push):
+
+| Class | When | What `verify` runs |
+|---|---|---|
+| owner record | it only adds entries under `approvals:` or `reviews:` (acceptances) of an open change's `change.yaml`, or appends lines to `ivk/ledger.jsonl` | install, build, the pending hook reinstall, the tests that read this repository, `validate`, `ledger --check` |
+| draft | every changed path is in the folder of an open change whose intent gate is closed on the base branch and in the pull request, and is none of its `queued.yaml`, `refused.yaml`, `verify.yaml`, `fidelity.md` and `loop.yaml` | the same |
+| code | anything else: documentation, a workflow, a test, an edit of a change with an open intent gate, a queued change | every step |
+
+An owner record or a draft skips the rest of the suite and `verify --results` (with the
+invariant-tests budget check): such a run answers no canonical check, passes none and fails
+none, and the base branch's answers stand. It changes no code, test, canonical file or change
+with an open gate, so a full run would give the same answers, save that an added approval may
+make a failing check pending. A gate opened by the risk policy counts as open.
+
+**Who decides.** The class is decided by `scripts/ci-scope.mjs` and the `ivk` build of the
+base branch (the judge), never by the pull request's copy: the step extracts the base branch's
+tree with `git archive` into a folder of its own, installs and builds it there (a few seconds
+with the npm cache), and runs that script in the pull request's checkout. It reads each intent
+gate as the guard does, with the base branch's risk policy. A change whose folder is absent on
+one side counts as closed there. When the paths or a gate cannot be read, the commit before a
+push is unknown or no ancestor, the judge cannot be built, or the script fails, the class is
+code and every step runs. The script is a `force_high` zone, as the workflows are.
+
+**What it says.** The step prints a notice and writes the job summary: the class, for code the
+first path that made it code and why, and for the other two the skipped steps.
+
+**The tests that read this repository** are chosen by one rule, `selectedTests` in the script,
+not a list: every test file under `tests/` that names the
+repository's root (`REPO`, `ROOT`, `process.cwd()`, its own folder with `import.meta.dirname` or
+`__dirname`, or a `new URL(..., import.meta.url)` that leaves `tests/`), or imports anything but
+the built program (`BIN`) from a file that does. Imports are followed out of `tests/` into the
+modules beside it (`evals/`, `scripts/`, `site/`), each of which reaches the root when it names its
+own location or the working folder; the product (`src/`, `adapters/`) takes its project folder
+as an argument and is not followed. The step passes them to the suite in
+`IVK_CI_TESTS`, after the suite's own `--exclude`, which still leaves out the invariant tests;
+for code the variable is empty and the command is the one above. A test in
+`tests/ci-scope.test.ts` fails when a test file reaches the root another way, such as a relative
+path given to `node:fs`, so a new test cannot be left out unseen.
+
+**The required checks still report.** No workflow has a `paths` or `paths-ignore` filter and no
+job's condition reads the class: `verify`, `replay` and `guard` start on every pull request and
+report a result. Only steps inside `verify` are skipped, so a pull request that changes no code
+is never left with a skipped required check.
+
+The duration of `verify`, measured on GitHub's runners:
+
+- Owner record, before: 7 min 8 s, 6 min 34 s of it the suite ([run 50240623787](https://github.com/jasperdk/intent-verification-kit/actions/runs/50240623787))
+- Draft, before: 8 min 6 s, the first of three rounds ([run 50251522267](https://github.com/jasperdk/intent-verification-kit/actions/runs/50251522267))
+- Owner record, after: pending, measured once the script is on `main`
+- Draft, after: pending, measured once the script is on `main`
 
 ## A pending hook reinstall
 
@@ -101,7 +159,9 @@ bin/ivk.js guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"` (see
 [`ivk guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or acceptances, archives what those do not cover, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`
-and `ivk block` do, passes), or edits the ledger, a canonical intent or
+and `ivk block` do, passes), adds, alters or removes a change's
+[`refused.yaml`](file-formats.md#queuedyaml-and-refusedyaml), which only the archive job
+writes (with or without the label; `ivk archive` moves it unchanged), or edits the ledger, a canonical intent or
 spec, or the archive other than through `ivk archive`. Of an open
 change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance or verdict has the label
@@ -338,6 +398,8 @@ For a refusal of a known queuing commit the job commits `ivk/changes/<change>/re
 (`archive: refused <change>`, [format](file-formats.md#queuedyaml-and-refusedyaml)) and still pushes
 the other archives. `ivk status <change>` shows the reason and the agent's step: correct the
 change in a new pull request that verifies and runs `--queue` again, which moves the pin. The
+record is the archive job's: the guard fails a pull request that adds, alters or removes it
+([T](commands/guard.md)), so the re-queue leaves it as it is. The
 same refusal again commits and pushes nothing. A change whose only refusal is the owner's
 missing acceptance (as `--queue` reads it) is left queued without a refusal and without
 failing the job; the first run after `ivk accept` is on `main` archives it.

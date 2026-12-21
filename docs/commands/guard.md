@@ -22,6 +22,14 @@ project exits `2`. The findings:
 - **D.** an event in the `loop.yaml` of an open change was removed or altered, or the loop
   record in the archive of a change the pull request archives does not start with every
   event the base has for it, unaltered (also when the record is gone);
+- **T.** a change's [`refused.yaml`](../file-formats.md#queuedyaml-and-refusedyaml) was
+  added, altered or removed. Only the [archive job](../ci.md#the-archive-job) writes that
+  refusal record, on the default branch, so the guard fails the pull request with or without
+  the label `owner-step`. The name counts in any letter case or Unicode form, also where the
+  base holds no record. `ivk archive` moves the record with its change folder: that passes
+  when the archive holds it exactly as the base does, and fails when the record was altered,
+  dropped or added on the way. A re-queue leaves the record as it is; a change folder dropped
+  as a whole is judged by the other rules;
 - **E.** an installed hook (the two Claude Code entries or the guard workflow) was
   removed, changed or turned off, including a change of only its command prefix (a
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).

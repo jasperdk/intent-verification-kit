@@ -561,6 +561,7 @@ describe('a run leaves the temp folder as it found it', () => {
       'src/owner-step.ts': 'owner steps',
       'scripts/prepublish.mjs': 'the scripts',
       'scripts/archive-job.mjs': 'the scripts',
+      'scripts/ci-scope.mjs': 'the deciding script of CI, in tests/ci-scope.test.ts',
       'evals/src/tools.ts': 'the eval runner, every entry point',
       'evals/src/workspace.ts': 'the eval runner, every entry point',
       'evals/src/task.ts': 'the eval runner, every entry point (check-tasks)',

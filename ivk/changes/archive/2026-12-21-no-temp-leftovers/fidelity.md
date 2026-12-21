@@ -1,6 +1,6 @@
 # Fidelity: no-temp-leftovers
 
-Verified: run 4 at 2026-12-21T09:55:54.180Z, 58 of 58 checks passed
+Verified: run 5 at 2026-12-21T21:15:44.107Z, 58 of 58 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -101,64 +101,64 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 1022 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 7442 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 561 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 649 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 714 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 897 ms | 110 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 23443 ms | 3 |
-| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 1095 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 1301 ms | 8 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 932 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 1034 ms | 11 |
-| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 2347 ms | 2 |
-| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 627 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 538 ms | 3 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 675 ms | 3 |
-| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 1054 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 562 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 542 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop typo exits 2"` | passed | 0 | 766 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser errors exit 2"` | passed | 0 | 1309 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json help version"` | passed | 0 | 995 ms | 1 |
-| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage exit documented"` | passed | 0 | 551 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: guard passes, fails, moves an item and is misused, and leaves nothing"` | passed | 0 | 3043 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: verify passes, fails, reads reports, replays and is misused, and leaves nothing"` | passed | 0 | 12202 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a thrown error after the folder was made leaves nothing"` | passed | 0 | 714 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3009 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a verify killed with SIGKILL is cleaned up by its watcher"` | passed | 0 | 1574 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: owner steps leave nothing but the copy they print"` | passed | 0 | 2348 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive job and prepublish leave nothing"` | passed | 0 | 5431 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every eval runner entry point leaves nothing"` | passed | 0 | 20961 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval run stopped by SIGINT or SIGTERM leaves nothing"` | passed | 0 | 1382 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval workspace that cannot be removed is named"` | passed | 0 | 4240 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every file that creates under the temp folder is covered and names it ivk-"` | passed | 0 | 597 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the documentation states the promise and its limit"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: an old ivk folder is removed"` | passed | 0 | 1358 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a fresh folder and the folder of a long run are kept"` | passed | 0 | 3879 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: another user's entry and another prefix are kept"` | passed | 0 | 593 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a link is not followed"` | passed | 0 | 593 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: the owner step's copy is never swept"` | passed | 0 | 1037 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a failure to remove and a full temp folder do not change the command"` | passed | 0 | 2499 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: hooks and commands that create no temp folder do not sweep"` | passed | 0 | 1457 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 548 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 550 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 542 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 550 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote or with --no-pr"` | passed | 0 | 2214 ms | 2 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 2082 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5208 ms | 2 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 816 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1187 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 880 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 710 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 997 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 655 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 1788 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 586 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 0 ms | 110 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 0 ms | 8 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 0 ms | 11 |
+| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: loop typo exits 2"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: parser errors exit 2"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: json help version"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/newcomer-fixes.test.ts -t "newcomer-fixes: usage exit documented"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: guard passes, fails, moves an item and is misused, and leaves nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: verify passes, fails, reads reports, replays and is misused, and leaves nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a thrown error after the folder was made leaves nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: a verify killed with SIGKILL is cleaned up by its watcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: owner steps leave nothing but the copy they print"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the archive job and prepublish leave nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every eval runner entry point leaves nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval run stopped by SIGINT or SIGTERM leaves nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: an eval workspace that cannot be removed is named"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: every file that creates under the temp folder is covered and names it ivk-"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: the documentation states the promise and its limit"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: an old ivk folder is removed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a fresh folder and the folder of a long run are kept"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: another user's entry and another prefix are kept"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a link is not followed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: the owner step's copy is never swept"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: a failure to remove and a full temp folder do not change the command"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "sweep: hooks and commands that create no temp folder do not sweep"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote or with --no-pr"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 

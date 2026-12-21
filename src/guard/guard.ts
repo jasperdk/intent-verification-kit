@@ -25,6 +25,7 @@ import { loadChange } from '../change/load.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
+import { refusalFindings } from './refused.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { policyRecordsProblem } from '../change/policy.js';
 import { readRiskStatements } from '../change/risk-statements.js';
@@ -51,6 +52,8 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `ivk loop` and `ivk block` do, and passes; or
+ *   T. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
+ *      in any case or Unicode form of its name; an archive moves it unchanged (see `refused.ts`); or
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `ivk hooks install` writes, passes; or
@@ -755,6 +758,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         agentNext(`take the archive back with ivk archive ${id} --undo, put ${CHANGES}/${id}/loop.yaml back as it is on the base branch, and archive again`),
     );
   }
+
+  // T. The archive job's refusal record (refused-record-bound): no owner step writes it.
+  found.push(...refusalFindings({ base, head, archived }));
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
   const added: string[] = [];

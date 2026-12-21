@@ -566,7 +566,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'the same and stop. Nobody may be there to answer; the block is the record that the work needs a person, ' +
         'and "ivk status" shows it waiting for one.',
       'The round budget is in change.yaml, which the owner approved: an edit closes the intent gate, ' +
-        'and "ivk loop" then says stop. Never edit loop.yaml: the CLI writes it.',
+        'and "ivk loop" then says stop. Never edit loop.yaml: the CLI writes it. Never edit refused.yaml either: ' +
+        'only the archive job writes it.',
       'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +
         'the owner needs to run.',
       'The closing pull request of a change ends with "ivk archive <change> --queue": the one that completes ' +
