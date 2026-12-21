@@ -4,7 +4,7 @@
 
 ### Criterion: The job's own failure at push time is no refusal
 Serves: A tool that does not build leaves the change queued
-When, at push time, the tool from before a queuing merge does not build, or the guard or `ivk ledger --check` on an archive commit does not run to a result, the job SHALL leave the change queued without a refusal record or a left-out mark, SHALL fail naming what did not run, and SHALL archive the change in a later run without a new `--queue`; a finding the guard or the ledger check reports SHALL stay a refusal.
+When, at push time, the tool from before a queuing merge does not build, a process cannot start or is stopped by a signal, or the guard or `ivk ledger --check` stops without a result on an archive commit and on its parent alike, the job SHALL leave the change queued without a refusal record or a left-out mark, SHALL fail naming what did not run, and SHALL archive the change in a later run without a new `--queue`. A check that stops without a result on the archive commit but runs to a result on its parent, and a finding either check reports, SHALL be a refusal naming the implementer's step.
 
 #### Scenario: The tool does not build at push time
 - GIVEN a queued change whose archive commit was made and tested
@@ -14,9 +14,15 @@ When, at push time, the tool from before a queuing merge does not build, or the 
 
 #### Scenario: A check that does not run to a result
 - GIVEN the same change
-- WHEN the guard on its archive commit stops without a result at push time
+- WHEN the guard stops without a result at push time on its archive commit and on that commit's parent alike
 - THEN the change stays queued without a refusal record, as for a failed build
 - CHECK: `npx vitest run tests/archive/job.test.ts -t "a push-time check that does not run leaves the change queued"`
+
+#### Scenario: A check the archive commit stops
+- GIVEN the same change
+- WHEN the guard stops without a result at push time on its archive commit but runs to a result on that commit's parent
+- THEN the change is refused and left out, and `ivk status` of the change names the implementer's step
+- CHECK: `npx vitest run tests/archive/job.test.ts -t "a push-time check the archive commit stops is a refusal"`
 
 #### Scenario: The next run archives it
 - GIVEN that change after such a run
