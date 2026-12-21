@@ -293,6 +293,26 @@ test('a push-time check that does not run leaves the change queued', () => {
   keptQueued(repo, 'a');
 });
 
+/** A tool whose `guard` is stopped by a signal, as a runner that ends the process would. */
+const guardSignalled = () =>
+  buildingTool(
+    "if (process.argv[2] === 'guard') process.kill(process.pid, 'SIGTERM');\n" + `await import(${JSON.stringify(BIN)});\n`,
+  );
+
+test('a push-time check stopped by a signal leaves the change queued', () => {
+  const repo = oneQueued();
+  const before = git(repo.origin, 'rev-parse', 'main');
+
+  const r = runFlow(repo, { push: true, pushBuild: guardSignalled() });
+  expect(r.exitCode, r.output).toBe(1);
+  expect(r.jobs.push).toMatch(/guard did not run on the archive commit/);
+  expect(r.jobs.push).toMatch(/SIGTERM/);
+  expect(r.jobs.push).not.toMatch(/new pull request/);
+  expect(git(repo.origin, 'rev-parse', 'main')).toBe(before);
+  atOrigin(repo);
+  keptQueued(repo, 'a');
+});
+
 test('a push-time check the archive commit stops is a refusal', () => {
   const repo = oneQueued();
 
