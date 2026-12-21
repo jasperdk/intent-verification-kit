@@ -319,4 +319,6 @@ not done.
   before the phrase, a verdict phrase in code (between backticks), two verdict phrases in
   the first line, or `Verdict: approved` beside "changes requested" or "requesting
   changes" (as in "no changes requested"), are no verdict, and a verdict on a later line
-  is none: the `review` check stays red.
+  is none: the `review` check stays red. So an approval's first line never mentions a
+  request for changes, not an earlier round's ("the previous round was changes
+  requested") and not a negated one ("no changes requested"): put that on a later line.
