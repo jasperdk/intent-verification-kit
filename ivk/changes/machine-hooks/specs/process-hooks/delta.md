@@ -76,7 +76,7 @@ For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of t
 
 ### Criterion: The project's ivk version judges
 Serves: The repository's ivk judges every call
-`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages.
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`.
 
 #### Scenario: Another version on the machine
 - GIVEN a project whose packages hold an `ivk` of another version than the one run
@@ -89,6 +89,18 @@ Serves: The repository's ivk judges every call
 - WHEN the hook is asked about a call the running version allows
 - THEN the running version answers and the call passes
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a build suffix is not another version"`
+
+#### Scenario: A project ivk that fails
+- GIVEN a project whose packages hold an `ivk` of another version that ends with exit `1`
+- WHEN the hook is asked about a call
+- THEN it exits `2`
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk that fails refuses"`
+
+#### Scenario: An agent's edit of the project's ivk
+- GIVEN a project that names Claude Code under `machine_hooks` and has its `ivk` installed
+- WHEN an agent's edit, a write and a shell redirect change a file under `node_modules/ivk`
+- THEN each is refused, while an edit elsewhere under `node_modules` passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the project's ivk is not an agent's to edit"`
 
 #### Scenario: The project's ivk not installed
 - GIVEN a project that lists `ivk` among its packages but has not installed them
@@ -114,11 +126,11 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guar
 
 ### Criterion: The machine's entry is protected
 Serves: The machine's entry is protected like a project's
-For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, and SHALL let other edits of it through.
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
 
 #### Scenario: Edits of the machine's settings
 - GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
-- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, adds another `PreToolUse` hook beside it, or adds a permission, and a shell command overwrites the file
+- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, adds another `PreToolUse` hook beside it, or adds a permission, a shell command overwrites the file by its path, under the home folder or through the variable that names the settings folder, and shell commands remove or move that folder
 - THEN all but the permission are refused
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"`
 

@@ -1,14 +1,14 @@
 // machine-hooks: a project takes a harness's hooks from the machine (machine_hooks in
 // ivk/config.yaml). The machine is a temporary home folder given to the built CLI through HOME.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import { preToolUseEntry, stopEntry } from '../../adapters/claude-code/index.mjs';
 import { guard } from '../../src/guard/guard.js';
 import { checkWrite } from '../../src/hooks/rules.js';
-import { BIN } from '../helpers/build.js';
+import { BIN, REPO } from '../helpers/build.js';
 import { repoFile } from '../helpers/docs.js';
 import { project, write } from '../helpers/project.js';
 import { temporaryFolder } from '../helpers/temp-root.js';
@@ -49,17 +49,18 @@ function home(settings?: unknown): string {
 const installed = (prefix = 'ivk') => ({ hooks: { PreToolUse: [preToolUseEntry(prefix)], Stop: [stopEntry(prefix)] } });
 
 /** The built CLI with this home folder as the machine's. */
-function run(root: string, args: string[], at: string, input = '') {
+function run(root: string, args: string[], at: string, input = '', extra: NodeJS.ProcessEnv = {}) {
   const env: NodeJS.ProcessEnv = { ...process.env, ...temporaryFolder(), HOME: at, CLAUDE_PROJECT_DIR: root };
   delete env.CLAUDE_CONFIG_DIR;
   delete env.IVK_CHANGE;
+  Object.assign(env, extra);
   const r = spawnSync(process.execPath, [BIN, ...args], { cwd: root, input, encoding: 'utf8', env });
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
 /** Claude Code asking the tool-call hook about one call. */
-const ask = (root: string, at: string, tool: string, input: Record<string, unknown>) =>
-  run(root, ['hook', 'claude-code', 'pre-tool-use'], at, JSON.stringify({ tool_name: tool, tool_input: input, cwd: root }));
+const ask = (root: string, at: string, tool: string, input: Record<string, unknown>, extra: NodeJS.ProcessEnv = {}) =>
+  run(root, ['hook', 'claude-code', 'pre-tool-use'], at, JSON.stringify({ tool_name: tool, tool_input: input, cwd: root }), extra);
 
 const status = (root: string, at: string) => {
   const r = run(root, ['hooks', 'status', '--json'], at);
@@ -235,6 +236,29 @@ describe("the project's ivk judges", () => {
     expect(r.exitCode, r.stderr).toBe(0);
   });
 
+  test('machine-hooks: a project ivk that fails refuses', () => {
+    const root = fresh('version: 1\n', {
+      'package.json': JSON.stringify({ name: 'p', devDependencies: { ivk: '9.9.9' } }),
+      'node_modules/ivk/package.json': JSON.stringify({ name: 'ivk', version: '9.9.9', bin: { ivk: 'bin/ivk.js' } }),
+      'node_modules/ivk/bin/ivk.js': 'process.exit(1);\n',
+    });
+    const r = ask(root, home(), 'Edit', { file_path: join(root, 'src/a.js'), old_string: '', new_string: 'x' });
+    expect(r.exitCode).toBe(2);
+  });
+
+  test("machine-hooks: the project's ivk is not an agent's to edit", () => {
+    const root = fresh(MACHINE, { 'package.json': BRINGS_IVK });
+    mkdirSync(join(root, 'node_modules'), { recursive: true });
+    symlinkSync(REPO, join(root, 'node_modules', 'ivk'));
+    const at = home(installed());
+    const pkg = join(root, 'node_modules/ivk/package.json');
+    expect(ask(root, at, 'Write', { file_path: pkg, content: '{}' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Edit', { file_path: join(root, 'node_modules/ivk/bin/ivk.js'), old_string: 'a', new_string: 'b' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'echo {} > node_modules/ivk/package.json' }).exitCode).toBe(2);
+    const other = ask(root, at, 'Write', { file_path: join(root, 'node_modules/other/index.js'), content: 'x' });
+    expect(other.exitCode, other.stderr).toBe(0);
+  });
+
   test("machine-hooks: a project ivk not installed refuses all but npm ci", () => {
     const root = fresh('version: 1\n', { 'package.json': BRINGS_IVK });
     const at = home();
@@ -289,6 +313,21 @@ describe("the project's settings and the machine's entry", () => {
     expect(ask(root, at, 'Bash', { command: 'echo {} > ~/.claude/settings.json' }).exitCode).toBe(2);
     expect(ask(root, at, 'Bash', { command: 'rm "$HOME/.claude/settings.json"' }).exitCode).toBe(2);
     expect(ask(root, at, 'Bash', { command: 'cat ~/.claude/settings.json' }).exitCode).toBe(0);
+
+    // A settings folder of another name, through the variable that names it: no older rule matches it.
+    const config = join(at, 'cfg');
+    write(config, { 'settings.json': JSON.stringify(installed(), null, 2) });
+    const env = { CLAUDE_CONFIG_DIR: config };
+    for (const command of [
+      `echo {} > ${join(config, 'settings.json')}`,
+      'echo {} > "$CLAUDE_CONFIG_DIR/settings.json"',
+      'rm ${CLAUDE_CONFIG_DIR}/settings.json',
+      `rm -rf ${config}`,
+      'mv "$CLAUDE_CONFIG_DIR" /tmp/elsewhere',
+    ]) {
+      expect(ask(root, at, 'Bash', { command }, env).exitCode, command).toBe(2);
+    }
+    expect(ask(root, at, 'Bash', { command: 'cat "$CLAUDE_CONFIG_DIR/settings.json"' }, env).exitCode).toBe(0);
   });
 
   test('machine-hooks: user settings are unchecked without the setting', () => {
