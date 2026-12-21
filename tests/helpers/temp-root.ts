@@ -28,6 +28,22 @@ function running(pid: number): boolean {
   }
 }
 
+/**
+ * Whether the run whose pid file is `file` has ended: the file does not exist (the run died
+ * before it wrote one), or it names a process that is not running. A file that cannot be
+ * read for another reason, or that names no process, says nothing: the run may be going.
+ */
+function ended(file: string): boolean {
+  let text: string;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
+  const pid = Number(text.trim());
+  return Number.isInteger(pid) && pid > 0 && !running(pid);
+}
+
 /** Remove `path` and everything in it, also folders a test made read-only. */
 export function removeTree(path: string): void {
   try {
@@ -75,13 +91,7 @@ export function sweep(parent: string, now = Date.now(), staleMs = STALE_MS): str
       if (!stat.isDirectory()) continue;
       if (uid !== undefined && stat.uid !== uid) continue;
       if (now - stat.mtimeMs < staleMs) continue;
-      let pid = Number.NaN;
-      try {
-        pid = Number(readFileSync(join(path, PID_FILE), 'utf8').trim());
-      } catch {
-        // no pid file: the run died before it wrote one
-      }
-      if (running(pid)) continue;
+      if (!ended(join(path, PID_FILE))) continue;
       removeTree(path);
       removed.push(path);
     } catch {

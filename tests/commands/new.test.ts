@@ -385,8 +385,8 @@ describe('the round budget of a new change', () => {
   test('new writes the budget from the config or the default', () => {
     const plain = project();
     expect(runNew({ cwd: plain, id: 'x', capabilities: ['c'], now: NOW }).exitCode).toBe(0);
-    expect(yamlOf(plain, 'x')).toContain('flow: 2\nloop:\n  max_rounds: 20\n');
-    expect(loadChange(plain, 'x').maxRounds).toBe(20);
+    expect(yamlOf(plain, 'x')).toContain('flow: 2\nloop:\n  max_rounds: 3\n');
+    expect(loadChange(plain, 'x').maxRounds).toBe(3);
 
     const configured = project({}, 'version: 1\ndefault_risk: standard\nloop:\n  max_rounds: 5\n');
     expect(runNew({ cwd: configured, id: 'x', capabilities: ['c'], now: NOW }).exitCode).toBe(0);
@@ -402,6 +402,16 @@ describe('the round budget of a new change', () => {
     expect(r.exitCode).toBe(0);
     expect(loadChange(root, 'y').maxRounds).toBe(12);
   }, 30_000);
+
+  test('the max-rounds help gives the default 3', () => {
+    const r = cli(project(), ['new', '--help']);
+    expect(r.exitCode).toBe(0);
+    const help = r.stdout.replace(/\s+/g, ' ');
+    const option = help.slice(help.indexOf('--max-rounds'), help.indexOf('--', help.indexOf('--max-rounds') + 2));
+    expect(option).toContain('loop.max_rounds in config.yaml');
+    expect(option).toMatch(/\b3\b/);
+    expect(option).not.toMatch(/\b20\b/);
+  });
 
   test('a budget that is not a positive integer creates nothing', () => {
     for (const maxRounds of ['0', 'x', '-1', '2.5', '', ' 3', '1e2']) {

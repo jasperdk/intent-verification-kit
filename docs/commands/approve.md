@@ -196,7 +196,10 @@ hash the approval recorded. When it cannot be found, the prompt says so and name
 [How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
 
 For a change with a round budget the prompt also says
-*The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
+*The agent may loop for up to 3 rounds (loop.max_rounds in ivk/changes/<change>/change.yaml).*:
+the budget is part of what you approve, and the line names where it is set. Another number
+is written there before you approve; the default and the other places are in
+[Loops](../loops.md).
 
 Before it asks your name, the prompt says what follows the approval on this project's
 route: *After you approve, a pull request opens. Merge it and pull: then the agent can
@@ -219,8 +222,8 @@ block stands, or the loop stopped for no progress, `approve` asks again, and the
 the latest verify run as `status` prints it:
 
 ```text
-The agent may loop for up to 20 rounds.
-The loop stopped: budget (20 of 20 rounds used).
+The agent may loop for up to 3 rounds (loop.max_rounds in ivk/changes/shift-handover/change.yaml).
+The loop stopped: budget (3 of 3 rounds used).
 Run 7: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
 Approving again grants the rounds anew.
 ```

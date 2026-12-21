@@ -152,10 +152,10 @@ describe('the rule and the canonical intents name the documentation', () => {
     for (const name of named) expect(helpers, name).toMatch(new RegExp(`export (function|const) ${name}\\b`));
   });
 
-  // An item names the README when it says README outside the other READMEs: the walkthrough's,
-  // the evals' and ivk/README.md, the project overview ivk writes, not the user-facing README.
-  const namesTheReadme = (body: string): boolean =>
-    /README/.test(body.replace(/examples\/handover\/README\.md|evals\/README\.md|ivk\/README\.md/g, ''));
+  // The README is the README.md at the repository root. An item names it when it says README
+  // outside a path with a folder before README.md: such a path (ivk/README.md, the project
+  // overview ivk writes, examples/handover/README.md, evals/README.md or any other) is another file.
+  const namesTheReadme = (body: string): boolean => /README/.test(body.replace(/[\w.-]+\/(?:[\w.-]+\/)*README\.md/g, ''));
 
   test('an item that names README.md still names the README; one that names only ivk/README.md or another README does not', () => {
     expect(namesTheReadme('The README says how to start.')).toBe(true);
@@ -163,6 +163,7 @@ describe('the rule and the canonical intents name the documentation', () => {
     expect(namesTheReadme('Read the capabilities in `ivk/README.md` and the README.')).toBe(true);
     expect(namesTheReadme('Read the capabilities in `ivk/README.md`.')).toBe(false);
     expect(namesTheReadme('See `examples/handover/README.md` and `evals/README.md`.')).toBe(false);
+    expect(namesTheReadme('The page has its own `site/README.md`.')).toBe(false);
   });
 
   test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
@@ -188,9 +189,15 @@ describe('the rule and the canonical intents name the documentation', () => {
         .filter((d) => existsSync(join(REPO, archive, d, 'intents', capability)) || existsSync(join(REPO, archive, d, 'specs', capability)))
         .map((d) => d.slice(0, 10))
         .at(-1) ?? '';
-    const unmet: string[] = [];
     const root = join(REPO, 'ivk/intents');
-    for (const file of readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'))) {
+    const intentFiles = readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'));
+    // Not counting a path to another file named README: every such path the canonical intents
+    // mention, whatever its folder, is not the README.
+    const otherReadmes = new Set(intentFiles.flatMap((f) => [...repoFile(`ivk/intents/${f}`).matchAll(/[\w.-]+\/(?:[\w.-]+\/)*README\.md/g)].map((m) => m[0])));
+    expect(otherReadmes.size).toBeGreaterThan(0);
+    expect([...otherReadmes].filter((path) => namesTheReadme(`See \`${path}\`.`))).toEqual([]);
+    const unmet: string[] = [];
+    for (const file of intentFiles) {
       const capability = file.replace(/[\\/]intent\.md$/, '').split('\\').join('/');
       const text = repoFile(`ivk/intents/${file}`);
       if (!/^## Outcomes$/m.test(text)) continue; // the old format cannot take a delta
@@ -297,5 +304,30 @@ describe('checks follow the text', () => {
         .map((alternative) => `${spec}: ${alternative}`),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+describe('the round budget (loop-rounds-default)', () => {
+  test('the round budget default is 3 and where to set it', () => {
+    // docs/loops.md: one paragraph gives the default and the three places to set another number.
+    const paragraphs = repoFile('docs/loops.md').split(/\n\s*\n/);
+    const budget = paragraphs.find((p) => p.includes('loop.max_rounds') && /default/i.test(p));
+    expect(budget, 'a paragraph of docs/loops.md that gives the default of loop.max_rounds').toBeDefined();
+    expect(budget).toMatch(/\b3\b/);
+    for (const place of ['config.yaml', 'ivk new --max-rounds', 'change.yaml']) expect(budget).toContain(place);
+    // No page gives 20 as the default, or shows it as the budget a change gets.
+    const twenty = [
+      /default[^.\n]*\b20\b/i,
+      /\b20\b[^.\n]*(by default|when omitted)/i,
+      /\bor 20\b/i,
+      /round \d+ of 20\b/,
+      /\b20 of 20\b/,
+      /up to 20 rounds/,
+      /max_rounds"?:\s*20\b/,
+    ];
+    for (const page of [...docPages(), 'README.md', 'examples/handover/README.md']) {
+      const text = repoFile(page);
+      for (const pattern of twenty) expect(text, `${page} matches ${pattern}`).not.toMatch(pattern);
+    }
   });
 });

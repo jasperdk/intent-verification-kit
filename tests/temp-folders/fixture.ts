@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { temporaryRoots } from '../../src/temp.js';
 import { BIN } from '../helpers/build.js';
 
 /** A new empty folder to serve as a command's temporary folder. */
@@ -14,6 +15,18 @@ export const withTemp = (temp: string, env: NodeJS.ProcessEnv = process.env): No
 
 /** What is in `temp`, at any depth below its first level not read. */
 export const left = (temp: string): string[] => readdirSync(temp);
+
+/**
+ * What is in `temp` after a command ran in this process: as `left`, but without this process's
+ * own roots (`src/temp.ts`) while they are empty, as they stay until the process exits.
+ */
+export function leftInProcess(temp: string): string[] {
+  const own = new Set(temporaryRoots().paths);
+  return left(temp).filter((name) => {
+    const path = join(realpathSync(temp), name);
+    return !(own.has(path) && readdirSync(path).length === 0);
+  });
+}
 
 /** Run the built CLI in `cwd` with its temporary folder in `temp`. */
 export function ivk(cwd: string, temp: string, ...args: string[]) {

@@ -13,7 +13,7 @@ shift-handover (risk high, flow 2)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Accept: asked: 1 row(s) not shown by any check
 Classes: 1 new, 0 baseline, 0 regression
-Loop: round 4 of 20
+Loop: round 2 of 3
 Tasks done: 2
 Next (owner): ivk accept shift-handover
 ```
@@ -28,7 +28,7 @@ Opened by policy, not by a person:
 ```
 
 A change blocked with `ivk block` whose gate the policy opened says
-`Loop: round 2 of 20; blocked, waiting for a person`: a block stands under any policy.
+`Loop: round 2 of 3; blocked, waiting for a person`: a block stands under any policy.
 
 An `intent` gate kept open by [carried edits](../workflow.md#carried-edits) says
 `open (approved by <name> at <time>; kept: carried edits from <ids>)`, and one line per
@@ -66,16 +66,19 @@ The output is the three gates, the last verify run, the accept line, the loop, t
 statement) the next step is the implementer's: write its intent, then `ivk validate`; it
 is never an approval. A change queued with [`archive --queue`](archive.md#queueing-the-archive---queue)
 shows `Queued: ivk/changes/<change>/queued.yaml; …`, and its next step is the archive job's
-unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
+(`nothing: the archive job archives <change> after the merge that queued it`, on which
+[`loop`](loop.md) answers `stop (queued)`) unless a gate asks someone first. When the [archive job](../ci.md#the-archive-job) recorded a
 refusal for the commit that queued it now, status shows `Refused after the merge (queued by
 <commit>); the change stays queued:` with the reason, and the implementer's next step is a new
-pull request that corrects the change and runs `--queue` again. The `Tasks done:` line is shown only when the change has a
+pull request that corrects the change and runs `--queue` again, unless a standing block, a gate
+that waits for the owner, or a spent budget or no progress makes it the owner's, as for any
+change. A `refused.yaml` that does not read as a refusal exits `2` naming the file. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](loop.md) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one
-(`Loop: round 4` without), followed by `; blocked` while a block stands,
+(`Loop: round 2` without), followed by `; blocked` while a block stands,
 `; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
-while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
+while the loop is stopped for no progress. It is `Loop: round 0 of 3` before the
 first round. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with

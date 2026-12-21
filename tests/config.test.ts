@@ -63,14 +63,14 @@ test('force_high is a read key: valid zones give no config issue', () => {
 }, 30_000);
 
 test.each([
-  ['no keys', '', { risk: 'standard', timeout: 600_000, rounds: 20, noProgress: 3 }],
+  ['no keys', '', { risk: 'standard', timeout: 600_000, rounds: 3, noProgress: 3 }],
   [
     'every read key',
     'version: 1\nproject: x\ndefault_risk: high\nverify:\n  timeout_seconds: 30\nloop:\n  max_rounds: 7\n  no_progress_rounds: 2\nforce_high: []\n',
     { risk: 'high', timeout: 30_000, rounds: 7, noProgress: 2 },
   ],
-  ['the short form verify: 30', 'verify: 30\n', { risk: 'standard', timeout: 30_000, rounds: 20, noProgress: 3 }],
-  ['empty verify and loop', 'verify:\nloop:\n', { risk: 'standard', timeout: 600_000, rounds: 20, noProgress: 3 }],
+  ['the short form verify: 30', 'verify: 30\n', { risk: 'standard', timeout: 30_000, rounds: 3, noProgress: 3 }],
+  ['empty verify and loop', 'verify:\nloop:\n', { risk: 'standard', timeout: 600_000, rounds: 3, noProgress: 3 }],
 ])('valid configs (%s): no error and the same settings', (_name, config, settings) => {
   const root = project(config);
   expect(configIssues(config, CONFIG_KEYS).filter((i) => i.level === 'error')).toEqual([]);

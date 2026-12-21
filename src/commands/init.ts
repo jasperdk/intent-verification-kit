@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { EARLIER_BLOCK_BEGIN, EARLIER_BLOCK_END } from '../earlier-names.js';
 import { BLOCK_BEGIN_MARK, BLOCK_END, instructionsBlock } from '../process-rules.js';
 import { resolvedNames } from '../hooks/harness.js';
-import { type CommandResult, CONFIG_PATH, findProjectRoot, readConfig, RISKS, usageGuard, UsageError } from '../project.js';
+import { type CommandResult, CONFIG_PATH, DEFAULT_MAX_ROUNDS, findProjectRoot, readConfig, RISKS, usageGuard, UsageError } from '../project.js';
 import { agentNext, refused } from '../hints.js';
 import { MERGE_LINE, README_PATH, readmeState, renderReadme } from '../readme/render.js';
 
@@ -140,6 +140,15 @@ interface Plan {
   notes: string[];
 }
 
+/**
+ * The round budget a new `config.yaml` holds (loop-rounds-default): the default, written
+ * where the project's other settings are, with the other places to set it.
+ */
+const LOOP_BLOCK =
+  "# The round budget ivk new gives a change. Set another number here, with\n" +
+  "# ivk new --max-rounds, or in a change's change.yaml before the owner approves it.\n" +
+  `loop:\n  max_rounds: ${DEFAULT_MAX_ROUNDS}\n`;
+
 function planInit(opts: InitOptions): Plan {
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
     throw new UsageError(`Invalid risk "${opts.risk}": use low, standard or high`, agentNext('run ivk init --risk with low, standard or high'));
@@ -154,7 +163,7 @@ function planInit(opts: InitOptions): Plan {
     if (opts.risk !== undefined) notes.push(`${CONFIG_PATH} exists and was kept: --risk was not applied.`);
   } else {
     const risk = opts.risk ?? 'standard';
-    steps.push({ path: CONFIG_PATH, action: 'create', content: `version: 1\ndefault_risk: ${risk}\n`, says: `default risk: ${risk}` });
+    steps.push({ path: CONFIG_PATH, action: 'create', content: `version: 1\ndefault_risk: ${risk}\n${LOOP_BLOCK}`, says: `default risk: ${risk}` });
   }
   if (!exists('ivk/ledger.jsonl')) steps.push({ path: 'ivk/ledger.jsonl', action: 'create', content: '', says: '' });
   for (const dir of ['ivk/intents', 'ivk/changes']) {

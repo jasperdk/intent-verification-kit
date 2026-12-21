@@ -20,18 +20,41 @@ function script(body: string): string {
 
 const run = (file: string, temp: string) => spawnSync(process.execPath, [file], { encoding: 'utf8', env: withTemp(temp) });
 
-test('a folder is removed when its user is done, and its root folder with it', () => {
+test('a folder is removed when its user is done; its root folder stays, empty, until the process exits', () => {
   const temp = emptyTemp();
   const r = run(
     script(
       "const fs = await import('node:fs');\n" +
-        "temp.withTemporaryFolder('ivk-x-', (dir) => { if (!dir.includes('/ivk-run-')) process.exit(3); });\n" +
-        `if (fs.readdirSync(${JSON.stringify(temp)}).length !== 0) process.exit(4);\n` +
+        "const path = await import('node:path');\n" +
+        "const root = temp.withTemporaryFolder('ivk-x-', (dir) => { if (!dir.includes('/ivk-run-')) process.exit(3); return path.dirname(dir); });\n" +
+        `const names = fs.readdirSync(${JSON.stringify(temp)});\n` +
+        "if (names.length !== 1 || path.join(fs.realpathSync(" + JSON.stringify(temp) + "), names[0]) !== root || fs.readdirSync(root).length !== 0) process.exit(4);\n" +
         'setTimeout(() => {}, 200);',
     ),
     temp,
   );
   expect(r.status, r.stderr).toBe(0);
+  expect(left(temp)).toEqual([]);
+});
+
+test('no other folder can be made at the path of a root that emptied, so the process never removes one', () => {
+  const temp = emptyTemp();
+  const r = run(
+    script(
+      "const fs = await import('node:fs');\n" +
+        "const path = await import('node:path');\n" +
+        "const root = temp.withTemporaryFolder('ivk-x-', (dir) => path.dirname(dir));\n" +
+        // Another process of this user making a folder at that path, as mkdtemp could.
+        'let taken = true;\n' +
+        "try { fs.mkdirSync(root); fs.writeFileSync(path.join(root, 'theirs'), 'x'); } catch (error) { if (error.code !== 'EEXIST') throw error; taken = false; }\n" +
+        "temp.withTemporaryFolder('ivk-y-', () => {});\n" +
+        'process.stdout.write(JSON.stringify({ root, taken }));',
+    ),
+    temp,
+  );
+  expect(r.status, r.stderr).toBe(0);
+  const seen = JSON.parse(r.stdout) as { root: string; taken: boolean };
+  expect(seen.taken).toBe(false);
   expect(left(temp)).toEqual([]);
 });
 
@@ -43,7 +66,7 @@ test('folders made one after another share one root path and one watcher', () =>
         'const roots = new Set();\n' +
         'for (let i = 0; i < 25; i++) {\n' +
         "  temp.withTemporaryFolder('ivk-report-', (dir) => { roots.add(dir.slice(0, dir.lastIndexOf('/'))); });\n" +
-        `  if (fs.readdirSync(${JSON.stringify(temp)}).length !== 0) process.exit(4);\n` +
+        `  if (fs.readdirSync(${JSON.stringify(temp)}).length !== 1) process.exit(4);\n` +
         '}\n' +
         'process.stdout.write(JSON.stringify({ roots: roots.size, ...temp.temporaryRoots() }));',
     ),

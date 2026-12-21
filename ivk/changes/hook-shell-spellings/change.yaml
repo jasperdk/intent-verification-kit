@@ -1,0 +1,9 @@
+id: "hook-shell-spellings"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-19"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-20T10:22:39.863Z, digest: 933c1c9f243d546f31ac8218a8f8faf979200ddcef404651d0c04da2bb9ac821, base: d9ab2c7a7e041490e8bf58670b508110fdb9e1003846a579e6a2c6d15444e0fb, bound: { "process-hooks: Outcome \"A weakened hook file stops the agent's next call\"": null, 'process-hooks: Outcome "No command the default branch refuses is allowed"': null, 'process-hooks: Outcome "Everyday commands keep passing"': null, 'process-hooks: Outcome "Every hook call answers within one budget"': null, 'process-hooks: Outcome "The documentation says what is not promised"': null, 'process-hooks: Constraint "The installed hooks stay as they are"': null }, bound_ids: {} } ]

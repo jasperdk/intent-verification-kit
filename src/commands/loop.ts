@@ -31,7 +31,9 @@ function nextPart(next: Next): string {
  * before it is given: a round on continue, a stop on stop unless the previous event
  * is the same stop. A round also records what the latest run failed and on which spec
  * (`roundFacts`), from which a loop without progress is judged. An archived change
- * stops and writes nothing.
+ * stops and writes nothing, and so does a change queued for the archive job with
+ * nothing left (`stop (queued)`): its queue record is the record, and the closing pull
+ * request stays as the agent committed it.
  */
 export function runLoop(opts: LoopOptions): CommandResult {
   return usageGuard(() => {
@@ -70,6 +72,15 @@ export function runLoop(opts: LoopOptions): CommandResult {
         : { exitCode: 1, stdout: '', stderr: line };
     }
 
+    if (answer.reason === 'queued') {
+      return {
+        exitCode: 0,
+        stdout: opts.json
+          ? json({ change: id, answer: 'stop', reason: 'queued', round, max_rounds: maxRounds, next: nextJson(next) })
+          : `${id}: stop (queued). ${nextPart(next)}`,
+        stderr: '',
+      };
+    }
     const last = events.at(-1);
     if (!(last?.type === 'stop' && last.reason === answer.reason)) {
       appendEvent(change.dir, { at, type: 'stop', reason: answer.reason });
