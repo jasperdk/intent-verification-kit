@@ -1,0 +1,625 @@
+runs:
+  - n: 1
+    kind: red
+    commit: dbe75a6ac5bb226534d2b3aa23d3af1b2eed28aa
+    clean: true
+    at: 2026-12-21T19:17:44.249Z
+    by: verify
+    intent: 6b6bb97c1928115cf3f63adf56efae53a948f6ef2f6df8ca8248ab8434325278
+    spec: 0def99ed8a261ed983cea2dc7561d749fc792cd3f11f5cee16bd3c7adbb26280
+    checks: 23
+    passed: 2
+    failed: 21
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          the workflow for a request key reads issues and nothing more"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3607
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          a request the guard cannot read fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4451
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          no file or environment variable makes a request count"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4484
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change with a request opens by the policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5991
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change without a request waits for a person"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4702
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: a person's step still waits with a request\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3492
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: validate reports a request key that cannot work"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4201
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an issue an owner marked counts"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4618
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an item that is no issue of the base repository
+          is no request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4975
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request that does not count is a finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3960
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: only a title that starts with the id names the
+          change"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3683
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: only the owner's latest labelling under that
+          name counts\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3206
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a reopened request counts by its current state"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3228
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: the guard judges the head's request on the
+          change's pull requests only\""
+        status: failed
+        exit_code: 1
+        duration_ms: 2926
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request named twice"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4036
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: an owner's later edit is a notice\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3073
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the instructions ask to quote the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3119
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the record names the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3926
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: dropping the request is a weaker policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5952
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the hook refuses dropping the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5037
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request
+          key is documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4646
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: without the request key nothing changes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5242
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/self.test.ts -t "risk-policy-origin: this
+          repository requires no request and opens no gate by policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3741
+        tests: 1
+        not_red: passed
+    items:
+      - capability: owner-identities
+        kind: scenario
+        criterion: The guard asks GitHub about a request with read access only
+        name: The workflow for a request key
+        class: new
+        hash: 8a51d6e6f368f08dd4fa6874673c779c7745c4d36f9ed28a1b472f84d09376b3
+        red: true
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: Not knowing a request fails
+        class: new
+        hash: 2dc37ed0f12982080506304e9bcc5eb9efe4418b511cd91e55f2ea23f8c3b987
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A change with a request
+        class: new
+        hash: 1ff2d7517875f33bc4de1cb44d8064702b39c68964c845665d085aa13f6287da
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A change without a request
+        class: new
+        hash: 84cda19860781ea42f7721b4cef67afece35f10241a869193e7ad35ffce529c8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A step that stays a person's
+        class: new
+        hash: e3feb1f73df1d02def89ac5d536aa57fcee065197b72958b58ca9f484f896288
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A request key that cannot work
+        class: new
+        hash: b61a962f643c3a8243e18454f32c32e2c7d6e2e64396f5e69771cad5613d6076
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: An issue an owner marked
+        class: new
+        hash: 9895c7131c94e334615ee891e5965280f5d6c59df19a904caf3676349ccf7e38
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: An item that is not an issue of the base repository
+        class: new
+        hash: 46bac01c16cb7bfa72188c4882ce0a416b30eeb4b8c9b35d7d81d22696a1e6e4
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A request that does not count
+        class: new
+        hash: fbf7eb525b8ef0cfa9d79aefa63e789f918bacca33f726d3dc66bf0bae13ec5b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A title that does not name the change
+        class: new
+        hash: 767e9f10c164dd88a1ce54c44fc24cb7e4a47d8897a29e9637ddea0acd781cfc
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A label that is not the owner's latest
+        class: new
+        hash: a33ae96a83227206cb988d6dba00ced6fd82e9c00ddacf2eb5f8db3c4cc6019f
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: Closed as not planned, then reopened
+        class: new
+        hash: bbec235492ff74c48c00ad4d0e4d4f4e7a3c3659d3fe34a064dadfbce94e12af
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A swapped request and a pull request beside the change
+        class: new
+        hash: 21b6a4bf9a2b7b7754c2d80a0385f4b72cc7fc1aab7fa1269c941322fe6bf9eb
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A request serves one change
+        name: A request named twice
+        class: new
+        hash: 932e8d436d5a92aca894d7cc6ecb57136eb5d223671314a84ec52ebfff83c707
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: An owner's later edit is a notice
+        name: The owner edits the request
+        class: new
+        hash: e6816d9ae2d1a16f0931244c75459fa5fe23165e0cada47afbe593e49032602d
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The instructions ask to quote the request
+        name: The intent instructions
+        class: new
+        hash: 9074be20ca090ae7d5403e956b3c11b4d48fb4e8d8b7651680d21a8ad81e3474
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The record names the request
+        name: From gate to ledger
+        class: new
+        hash: 7bee2bcae03e76acf70020174c9e8f12f88bc27a359cef621f962166dd7a3fce
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Dropping the request is a weaker policy
+        name: Adding and dropping
+        class: new
+        hash: 6c81feaa5804a5f4f731461c86ea2c1919fb6a265dd77fca7cbcfe34f1b2676a
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Dropping the request is a weaker policy
+        name: The hook refuses dropping it
+        class: new
+        hash: f7e6b1c1cd999f5bf104bf03c9f07c78ab19b65e327ff48a42fd91f64ef53066
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The documentation describes the request key
+        name: The pages
+        class: new
+        hash: 73e5610f2d3f3671d034b54336cd9af0025e54d3afc0c4a59cde333c1d7bd99a
+        red: true
+      - capability: risk-policy
+        kind: constraint
+        criterion: null
+        name: Without the request key, nothing changes
+        class: new
+        hash: 597d0f0f4f0bcff7b293f17c36f2ca334819deb19f9a89a31709a3d159c0db5e
+        red: false
+      - capability: risk-policy
+        kind: constraint
+        criterion: null
+        name: Off here until agents have their own identity
+        class: new
+        hash: 8369d45bbd9ae28f2ed987834aaed4d422f38c192b1ccdf338cd1cf35d73e455
+        red: false
+  - n: 2
+    kind: red
+    commit: c34174d3967295227452fedcea25b52b448c9ac0
+    clean: true
+    at: 2026-12-21T19:19:35.101Z
+    by: verify
+    intent: 6b6bb97c1928115cf3f63adf56efae53a948f6ef2f6df8ca8248ab8434325278
+    spec: b7b57e4e056006bf401a76b0151ec5776a8486314baff927cb2fdcb55acab87b
+    checks: 23
+    passed: 2
+    failed: 21
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          the workflow for a request key reads issues and nothing more"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3950
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          a request the guard cannot read fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4056
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin:
+          no file or environment variable makes a request count"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4453
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change with a request opens by the policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4149
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change without a request waits for a person"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4178
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: a person's step still waits with a request\""
+        status: failed
+        exit_code: 1
+        duration_ms: 5064
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: validate reports a request key that cannot work"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3573
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an issue an owner marked counts"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4772
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an item that is no issue of the base repository
+          is no request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3790
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request that does not count is a finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4798
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: only a title that starts with the id names the
+          change"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4508
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: only the owner's latest labelling under that
+          name counts\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4690
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a reopened request counts by its current state"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4153
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: the guard judges the head's request on the
+          change's pull requests only\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3894
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request named twice"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4897
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: an owner's later edit is a notice\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4540
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the instructions ask to quote the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3557
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the record names the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3808
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: dropping the request is a weaker policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4321
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the hook refuses dropping the request"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4018
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request
+          key is documented"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3389
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: without the request key nothing changes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3541
+        tests: 1
+      - command: 'npx vitest run tests/self.test.ts -t "risk-policy-origin: this
+          repository requires no request and opens no gate by policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2607
+        tests: 1
+    items:
+      - capability: owner-identities
+        kind: scenario
+        criterion: The guard asks GitHub about a request with read access only
+        name: The workflow for a request key
+        class: new
+        hash: 8a51d6e6f368f08dd4fa6874673c779c7745c4d36f9ed28a1b472f84d09376b3
+        red: true
+      - capability: owner-identities
+        kind: constraint
+        criterion: null
+        name: Not knowing a request fails
+        class: new
+        hash: 2dc37ed0f12982080506304e9bcc5eb9efe4418b511cd91e55f2ea23f8c3b987
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A change with a request
+        class: new
+        hash: 1ff2d7517875f33bc4de1cb44d8064702b39c68964c845665d085aa13f6287da
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A change without a request
+        class: new
+        hash: 84cda19860781ea42f7721b4cef67afece35f10241a869193e7ad35ffce529c8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A step that stays a person's
+        class: new
+        hash: e3feb1f73df1d02def89ac5d536aa57fcee065197b72958b58ca9f484f896288
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The request key limits every opener but a person
+        name: A request key that cannot work
+        class: new
+        hash: b61a962f643c3a8243e18454f32c32e2c7d6e2e64396f5e69771cad5613d6076
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: An issue an owner marked
+        class: new
+        hash: 9895c7131c94e334615ee891e5965280f5d6c59df19a904caf3676349ccf7e38
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: An item that is not an issue of the base repository
+        class: new
+        hash: 46bac01c16cb7bfa72188c4882ce0a416b30eeb4b8c9b35d7d81d22696a1e6e4
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A request that does not count
+        class: new
+        hash: fbf7eb525b8ef0cfa9d79aefa63e789f918bacca33f726d3dc66bf0bae13ec5b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A title that does not name the change
+        class: new
+        hash: 767e9f10c164dd88a1ce54c44fc24cb7e4a47d8897a29e9637ddea0acd781cfc
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A label that is not the owner's latest
+        class: new
+        hash: a33ae96a83227206cb988d6dba00ced6fd82e9c00ddacf2eb5f8db3c4cc6019f
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: Closed as not planned, then reopened
+        class: new
+        hash: bbec235492ff74c48c00ad4d0e4d4f4e7a3c3659d3fe34a064dadfbce94e12af
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The guard counts a request by its kind, its label and its history
+        name: A swapped request and a pull request beside the change
+        class: new
+        hash: 21b6a4bf9a2b7b7754c2d80a0385f4b72cc7fc1aab7fa1269c941322fe6bf9eb
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A request serves one change
+        name: A request named twice
+        class: new
+        hash: 932e8d436d5a92aca894d7cc6ecb57136eb5d223671314a84ec52ebfff83c707
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: An owner's later edit is a notice
+        name: The owner edits the request
+        class: new
+        hash: e6816d9ae2d1a16f0931244c75459fa5fe23165e0cada47afbe593e49032602d
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The instructions ask to quote the request
+        name: The intent instructions
+        class: new
+        hash: 9074be20ca090ae7d5403e956b3c11b4d48fb4e8d8b7651680d21a8ad81e3474
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The record names the request
+        name: From gate to ledger
+        class: new
+        hash: 7bee2bcae03e76acf70020174c9e8f12f88bc27a359cef621f962166dd7a3fce
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Dropping the request is a weaker policy
+        name: Adding and dropping
+        class: new
+        hash: 6c81feaa5804a5f4f731461c86ea2c1919fb6a265dd77fca7cbcfe34f1b2676a
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Dropping the request is a weaker policy
+        name: The hook refuses dropping it
+        class: new
+        hash: f7e6b1c1cd999f5bf104bf03c9f07c78ab19b65e327ff48a42fd91f64ef53066
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The documentation describes the request key
+        name: The pages
+        class: new
+        hash: 73e5610f2d3f3671d034b54336cd9af0025e54d3afc0c4a59cde333c1d7bd99a
+        red: true
+      - capability: risk-policy
+        kind: constraint
+        criterion: null
+        name: Without the request key, nothing changes
+        class: baseline
+        hash: 597d0f0f4f0bcff7b293f17c36f2ca334819deb19f9a89a31709a3d159c0db5e
+        red: true
+      - capability: risk-policy
+        kind: constraint
+        criterion: null
+        name: Off here until agents have their own identity
+        class: baseline
+        hash: 8369d45bbd9ae28f2ed987834aaed4d422f38c192b1ccdf338cd1cf35d73e455
+        red: true
