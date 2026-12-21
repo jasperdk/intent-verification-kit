@@ -158,8 +158,9 @@ All the work of one tool-call hook call (reading it, the shell rules and the hoo
 shares one budget of 2 seconds, well under the shortest installed hook timeout (Claude Code's
 10 seconds). A call that does not fit in it is refused with a message that says the hook ran
 out of time: it is never let through and never judged in part. The hook reads its input
-whole, up to 1 MiB; a larger input is refused as too large, not cut. Split a long command into
-smaller calls, or write long text to a file with an edit first.
+whole, up to 1 MiB; a larger input is refused as too large, not cut. An edit's input counts too,
+whatever file it writes. Split a long command into smaller calls; write a large file in parts, or
+long text to a file with an edit before a command reads it.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a

@@ -33,7 +33,7 @@ export function outOfTime(error: unknown): string {
 export function tooLarge(bytes: number): string {
   return (
     `Refused: this call's hook input is too large (${bytes} bytes; the hook reads inputs up to ${MAX_INPUT} bytes, 1 MiB), ` +
-    'so it is refused whole rather than judged in part. Split the command into smaller calls, or write long text to a file with an edit first.'
+    "so it is refused whole rather than judged in part. An edit's input counts too. Split the command, or the text an edit writes, into smaller calls."
   );
 }
 

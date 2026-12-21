@@ -127,7 +127,7 @@ fails.
 - **One budget.** A `pre-tool-use` call has 2 seconds for all its work. A call that does not fit
   is exit `2` with a refusal that says the hook ran out of time; it is not marked as a hook
   failure, so the repository's wrapper lets no recovery command through for it. An input larger
-  than 1 MiB is exit `2` as too large, before it is read as a call.
+  than 1 MiB, a command's or an edit's, is exit `2` as too large, before it is read as a call.
 
 The tool-call hook refuses:
 

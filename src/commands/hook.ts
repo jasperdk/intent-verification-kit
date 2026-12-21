@@ -27,7 +27,7 @@ export function runHook(opts: HookOptions): CommandResult {
   const toolCall = opts.event === 'pre-tool-use';
   if (toolCall) {
     const bytes = Buffer.byteLength(opts.input, 'utf8');
-    if (bytes > MAX_INPUT) return usage(tooLarge(bytes), agentNext('split the command into smaller calls, or write long text to a file with an edit first'));
+    if (bytes > MAX_INPUT) return usage(tooLarge(bytes), agentNext('split the command, or the text an edit writes, into smaller calls'));
     startBudget();
   }
   try {
