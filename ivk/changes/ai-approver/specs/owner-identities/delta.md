@@ -26,7 +26,7 @@ Serves: A project names its approvers
 
 ### Criterion: Only a named approver's latest review is recorded
 Serves: Only a named approver's review counts
-The recording step SHALL write an approve record only from the latest review before the merge by a named approver, not dismissed, bound to the digest at the reviewed commit (for an acceptance, to the verify run of the closing pull request), and the guard SHALL fail a pull request that adds, changes or removes an `approver:` record, with the label as without.
+The recording step SHALL write an approve record only from the latest review before the merge by a named approver, not dismissed, whose text names the change and the step as `approve-by-review` requires, with the setting and `approvers` read from the merge's first parent and the change's base and bound items unchanged between the review and the merge, bound to the digest at the reviewed commit (for an acceptance, to the verify run of the closing pull request), and the guard SHALL fail a pull request that adds, changes or removes an `approver:` record, with the label as without.
 
 #### Scenario: Reviews that do not count
 - GIVEN a merged pull request approved by a login not named, by a named approver who later asked for changes, by a named approver whose review was dismissed, and by a named approver only after the merge

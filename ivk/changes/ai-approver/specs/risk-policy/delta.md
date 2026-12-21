@@ -4,7 +4,7 @@
 
 ### Criterion: The approver's review opens the gate it is given
 Serves: An approver can take a person step, An approver's answer counts from the default branch
-At a class whose `intent` is `approver`, or whose `accept_by` is `approver` where an acceptance is asked, the gate SHALL open only when the default branch holds an approver record the recording step wrote after the merge, for the files as they stand, from a login the default branch still names under `approvers`; `validate` SHALL report `risk.high.intent: approver` as an error with its line.
+At a class whose `intent` is `approver`, or whose `accept_by` is `approver` where an acceptance is asked, the gate SHALL open only when the default branch holds an approver record the recording step wrote after the merge, for the files as they stand, from a login the default branch still names under `approvers`; at `high` the approver SHALL take a step only where `risk.high` names `approver` for that step, never by another class's setting, and a change raised to `high` by a zone SHALL stay a person's.
 
 #### Scenario: A recorded review
 - GIVEN a project with owners and approvers named and `risk.standard.intent: approver`, and a merged pull request adding a standard change that the approver approved at its head
@@ -42,11 +42,11 @@ At a class whose `intent` is `approver`, or whose `accept_by` is `approver` wher
 - THEN both refuse and name the record and what did not match
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: queuing or archiving on a record the base does not hold fails"`
 
-#### Scenario: No approver for a high intent
-- GIVEN a config with `risk.high.intent: approver`, and one with `risk.standard.intent: approver` and a standard change raised to `high` by a zone
-- WHEN `validate` runs on the first, and the approver's review of the second is merged and recorded
-- THEN `validate` exits 1 and names the line, and nothing is recorded for the second
-- CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a high intent cannot go to the approver"`
+#### Scenario: High only where named
+- GIVEN a config with `risk.standard.intent: approver` and none for `high`, one that also names `risk.high.intent: approver`, and under the second a standard change raised to `high` by a zone
+- WHEN the approver's review of a high change is merged under each, and of the raised change under the second
+- THEN the first records nothing, the second records the yes, and nothing is recorded for the raised change
+- CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: high only where named"`
 
 ### Criterion: The approver record has one shape
 Serves: The record names the approver
@@ -129,17 +129,17 @@ Without `approver` or `accept_by: approver`, every command, the recording step a
 
 ### Criterion: The approver's yes covers no protected pull request
 Serves: What the approver never decides
-While the default branch hands any step to the approver, the guard SHALL fail a pull request that changes a file under `.github/`, `ivk/config.yaml`, the hook configuration, a zone or the dependency entry or lockfile entry that supplies Intent Verification Kit, unless a change the pull request builds, whose intent gate a person's approval opened, covers it, whether or not the pull request touches a change folder; a pull request that carries an approver-opened change SHALL get no cover from another change, and the guard's notice SHALL name the covering change; and the recording step SHALL record no approver yes for a change with a risk statement, a risk below `default_risk` or a person's `revise-intent` answer.
+While the default branch hands any step to the approver, the guard SHALL fail a pull request that changes anything the guard treats as owner-only or as a `force_high` zone, a file that records or judges approvals (the review-recording workflow and its script, the review check, the dependency and lockfile entry that supplies Intent Verification Kit) or an agent instruction file (the rules and skills the project's harnesses read), unless a change the pull request builds, whose intent gate a person's approval opened, covers it, whether or not the pull request touches a change folder; a pull request that carries an approver-opened change SHALL get no cover from another change, and the guard's notice SHALL name the covering change; and the recording step SHALL record no approver yes for a change with a risk statement, a risk below `default_risk` or a person's `revise-intent` answer.
 
 #### Scenario: A protected path
 - GIVEN a default branch that hands `standard` intents to the approver
-- WHEN pull requests change a workflow under `.github/`, `ivk/config.yaml`, `.claude/settings.json`, a zone, and the package's dependency entry, each once with no change folder, once with a change the approver approved and once with a change a person approved
+- WHEN pull requests change the guard workflow, `ivk/config.yaml`, `.claude/settings.json`, a zone, the review-recording workflow, the review check, the package's dependency entry, and the project's agent instruction file, each once with no change folder, once with a change the approver approved and once with a change a person approved
 - THEN the guard fails the first two of each with a finding that a person's approval is needed, and passes the third with a notice naming that change
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: the approver's yes covers no protected path"`
 
 #### Scenario: Borrowed cover
 - GIVEN a default branch that hands `standard` intents to the approver, an approver-opened change and a person-approved change
-- WHEN a pull request for the approver-opened change edits a workflow under `.github/` and one line of the person-approved change's `design.md`
+- WHEN a pull request for the approver-opened change edits the guard workflow and one line of the person-approved change's `design.md`
 - THEN the guard fails it with a finding that a person's approval is needed
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: another change lends no cover"`
 
