@@ -7,10 +7,12 @@
 not have, an outcome no criterion serves at `standard` and `high`, a criterion
 without a scenario, a scenario without a check, and a constraint that is neither
 served by a criterion nor listed under Constraint Checks. One exception, the intent-only
-state: while an open change has no spec file of its own (`spec.md` or `delta.md`
-under `specs/<capability>/`) for a capability, `validate` reports no outcome and no
-constraint that the change adds or modifies there as unserved, so an intent alone can
-be reviewed and approved, for a delta as for a new capability. The intent-only state of that
+state: while an open change has no spec file of its own (under
+`specs/<capability>/`) for a capability, `validate` reports no outcome and no
+constraint that the change adds or modifies there as unserved, so an intent that adds
+or modifies items can be reviewed and approved alone, for a delta as for a new
+capability. A delta that removes an item the canonical spec serves or checks still
+needs a spec delta that removes that criterion or check. The intent-only state of that
 capability ends when the change writes the spec file; from then on every rule above
 applies as today. *My call:* it is read from the files, not a key in `change.yaml`, which is approved by
 hash.
