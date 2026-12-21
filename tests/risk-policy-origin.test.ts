@@ -393,3 +393,29 @@ test('risk-policy-origin: without the request key nothing changes', () => {
   expect(workflow.permissions).toEqual({ contents: 'read', 'pull-requests': 'read' });
   rmSync(hooked, { recursive: true, force: true });
 });
+
+test('risk-policy-origin: an archived change of the same id holds its request', () => {
+  const root = project(withRequest('c1'), REQUIRED);
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
+  expect(runArchive({ cwd: root, change: 'c1', now: NOW, runner: passingRunner }).exitCode).toBe(0);
+  // A change folder written by hand under the archived change's id, naming the same request.
+  const head = copyOf(root);
+  write(head, flow2Files('c1', { extra: 'request: 12\n', capability: 'cap4' }));
+  const g = gate(head, 'c1');
+  expect(g.exitCode, g.stdout).toBe(1);
+  expect(g.stdout).toContain('archived');
+  expect(g.stdout).toContain('ivk approve c1');
+  const r = guard({ base: root, head, askRequest: () => marked('c1', { state: 'CLOSED', stateReason: 'COMPLETED' }) } as Parameters<typeof guard>[0]);
+  expect(requestFindings(r.violations).join('\n')).toContain('archived');
+  withCurrentReadme(head);
+  const v = runValidate({ cwd: head });
+  expect(v.exitCode).toBe(1);
+  expect(v.stdout).toContain('request-twice');
+  // The change's own archive is no second holder: the pull request that archives it passes.
+  const open = project(withRequest('c1'), REQUIRED);
+  expect(runVerify({ cwd: open, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
+  const archiving = copyOf(open);
+  expect(runArchive({ cwd: archiving, change: 'c1', now: NOW, runner: passingRunner }).exitCode).toBe(0);
+  const a = guard({ base: open, head: archiving, askRequest: () => marked('c1') } as Parameters<typeof guard>[0]);
+  expect(requestFindings(a.violations)).toEqual([]);
+});

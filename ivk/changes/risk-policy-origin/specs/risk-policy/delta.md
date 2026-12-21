@@ -86,6 +86,12 @@ Serves: One request, one change
 - THEN `gate` exits 1 naming the first change, the guard fails naming it, and `validate` exits 1
 - CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request named twice"`
 
+#### Scenario: A new change under an archived change's id
+- GIVEN an archived change `c1` that named `request: 12`, and a new change written under the same id `c1` that names `request: 12` again
+- WHEN `ivk gate` runs, a pull request adds it, and `validate` runs
+- THEN the archived change counts as another change: `gate` exits 1, the guard fails naming the archive, and `validate` exits 1
+- CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an archived change of the same id holds its request"`
+
 ### Criterion: An owner's later edit is a notice
 Serves: A later edit of the request
 The guard SHALL report an owner's edit of a request made after the label was last added, by GitHub's times, as a notice, and SHALL count the request as before.
