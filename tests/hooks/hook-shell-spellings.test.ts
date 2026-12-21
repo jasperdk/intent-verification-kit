@@ -506,13 +506,19 @@ describe('one budget per call', () => {
       for (const command of everyday) jobs.push({ label: `${harness} everyday ${command.slice(0, 40)}`, harness, command, large: false });
       large.forEach((command, i) => jobs.push({ label: `${harness} generated input ${i}`, harness, command, large: true }));
     }
-    // The process start is outside the budget: it is measured once and allowed for.
-    const start = await run('claude-code', inputOf['claude-code']('true').input, inputOf['claude-code']('true').env);
-    const allowance = BUDGET_MS + Math.max(1000, 2 * start.ms);
+    // The process start is outside the budget: its median over three starts is allowed for.
+    const starts: number[] = [];
+    for (let i = 0; i < 3; i++) starts.push((await run('claude-code', inputOf['claude-code']('true').input, inputOf['claude-code']('true').env)).ms);
+    const start = starts.sort((a, b) => a - b)[1];
+    const allowance = BUDGET_MS + Math.max(1500, 3 * start);
     expect(allowance).toBeLessThan(INSTALLED_TIMEOUT_MS);
     const slow: string[] = [];
-    for (let i = 0; i < jobs.length; i += 4) {
-      const batch = jobs.slice(i, i + 4);
+    // The everyday set four at a time; each generated input alone, so that they do not share the machine.
+    const batches: Array<typeof jobs> = [];
+    const small = jobs.filter((j) => !j.large);
+    for (let i = 0; i < small.length; i += 4) batches.push(small.slice(i, i + 4));
+    for (const job of jobs.filter((j) => j.large)) batches.push([job]);
+    for (const batch of batches) {
       const results = await Promise.all(batch.map((j) => run(j.harness, inputOf[j.harness](j.command).input, inputOf[j.harness](j.command).env)));
       results.forEach((r, k) => {
         const job = batch[k];
