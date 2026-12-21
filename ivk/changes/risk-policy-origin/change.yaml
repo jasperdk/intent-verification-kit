@@ -1,0 +1,9 @@
+id: "risk-policy-origin"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T18:30:10.799Z, digest: fac29f7a014710d5f456e2aaee8d0662df39fb62f8e06f2f49b9f36c3e90238e, base: aad1d83b286b948fb95bd1386e1755528762d24704769a9405c3f5770238f637, bound: { 'owner-identities: Outcome "GitHub says who marked a request"': null, 'owner-identities: Constraint "Not knowing a request fails"': null, "risk-policy: Outcome \"The policy can require an owner's request\"": null, 'risk-policy: Outcome "A request is an issue an owner marked"': null, 'risk-policy: Outcome "One request, one change"': null, 'risk-policy: Outcome "A later edit of the request"': null, 'risk-policy: Outcome "gate holds the form, the guard holds who"': null, 'risk-policy: Outcome "The intent quotes its request"': null, 'risk-policy: Outcome "The record names the request"': null, 'risk-policy: Outcome "Dropping the request is a weaker policy"': null, 'risk-policy: Outcome "The documentation says what a request proves"': null, 'risk-policy: Constraint "Without the request key, nothing changes"': null, 'risk-policy: Constraint "A person needs no request"': null, 'risk-policy: Constraint "Off here until agents have their own identity"': null }, bound_ids: {} } ]

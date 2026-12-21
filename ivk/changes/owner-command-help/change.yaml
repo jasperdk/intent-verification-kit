@@ -1,0 +1,9 @@
+id: "owner-command-help"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T18:29:58.267Z, digest: e8263a69d88b1222ee5f1f10397807fa1422cfd808270dffbb46c58573a9cf87, base: d9ab2c7a7e041490e8bf58670b508110fdb9e1003846a579e6a2c6d15444e0fb, bound: { "process-hooks: Outcome \"An owner command's help passes\"": null, 'process-hooks: Outcome "The refusal names the help"': null, 'process-hooks: Outcome "The rules say the help may be read"': null, 'process-hooks: Constraint "The help records nothing"': null, 'process-hooks: Constraint "Nothing else passes"': null }, bound_ids: {} } ]

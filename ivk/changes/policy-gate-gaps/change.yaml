@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-19"
-corrects: ["configurable-gates"]
-approvals: []
+corrects: [ "configurable-gates" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T16:33:56.375Z, digest: c4c6b85ef53651f799bce41b8180f59e96c979b0ccde3a87498da3207474da71, base: aad1d83b286b948fb95bd1386e1755528762d24704769a9405c3f5770238f637, bound: { 'owner-identities: Outcome "This repository names its owners"': null, 'risk-policy: Outcome "The setting counts from the default branch"': 0d3e1374c03908d4fe7bfe361d2f4a05d620c688f550d3f5313602b1e8f4a68d, 'risk-policy: Outcome "Open changes follow a new setting"': 84a034a24ff79e7e9d9a3a614eecf3a9dffec83f936f51a296ce94d0db221da5, 'risk-policy: Outcome "The record says a policy opened it"': 3d8623e3e55f2b98037e912d616f2f1e69f4528d3e845021e6ddd6a89fd81a61 }, bound_ids: { 'risk-policy: Outcome "The setting counts from the default branch"': O11, 'risk-policy: Outcome "Open changes follow a new setting"': O12, 'risk-policy: Outcome "The record says a policy opened it"': O10 } } ]

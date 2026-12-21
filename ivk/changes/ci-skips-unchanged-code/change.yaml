@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T16:34:08.822Z, digest: 3142b1ad8855bd76817e017a206b7902aa05bf5e702c898fc11b6509a479889f, base: 3add9c3bebc3777f66ed50d58cdab7c37e3e0e1fa114ab30ac1a7950812c78db, bound: { 'ci: Outcome "A pull request that changes no code skips the suite"': null, 'ci: Outcome "The tests that read ivk/ are chosen by a rule"': null, 'ci: Outcome "The required checks still report"': null, 'ci: Outcome "The run says what it skipped"': null, 'ci: Outcome "Doubt runs everything"': null, 'ci: Constraint "No check is skipped unseen"': 71bd292559cfe6e3883427b6e465f446e373fe655f825170d11042ed0f253839, 'ci: Constraint "The archive job is unchanged"': null, 'ci: Constraint "Only the owner changes the workflow"': null }, bound_ids: { 'ci: Constraint "No check is skipped unseen"': C3 } } ]

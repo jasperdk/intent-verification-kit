@@ -27,6 +27,7 @@ The shared rules SHALL, on a file system that does not tell letter case apart, t
 - WHEN the rules judge an edit of a file that differs from a protected file only in letter case
 - THEN it is allowed, as before
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: case-aware"`
+- BASELINE: the rules compare paths exactly today; this change must leave that as it is where case is told apart
 
 ### Criterion: Every shell tool is matched and checked
 Serves: Every Claude Code tool that runs a shell command is checked
@@ -59,6 +60,7 @@ Serves: Claude Code settings it would skip read as turned off
 - WHEN `ivk hooks status` runs, the hook is asked about the edit that writes it, and the guard compares a branch that adds it
 - THEN status reports the hooks as current, the hook exits `0`, and the guard reports nothing for the hooks
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unknown setting"`
+- BASELINE: an unknown setting reads as current today; this change must keep it so
 
 ### Criterion: A second tool-call hook is refused
 Serves: A second tool-call hook cannot change a call after ours
@@ -75,6 +77,7 @@ The Claude Code hook SHALL exit `2` for an edit or a shell command that, in `.cl
 - WHEN the hook is asked about edits that add a permission, remove the other entry and turn the plugin off, and the guard compares a branch that adds a sibling hook
 - THEN each edit exits `0`, and the guard reports nothing for the hooks
 - CHECK: `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: other settings edits"`
+- BASELINE: these edits pass and the guard reports no sibling today; this change must keep both
 
 ### Criterion: The unbuilt wrapper reads paths as the hook does
 Serves: Before a build, the same paths are protected
