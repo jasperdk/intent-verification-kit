@@ -52,8 +52,14 @@ export function validateFailsShim(path: string): string {
 
 const tmp = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 
+/**
+ * Run the job script as a step of the workflow. The workflow sets IVK_TEST_RESULTS only for a
+ * retest, to `<out>/reports`; the one of the test run that starts this test is never passed on.
+ */
 function node(args: string[], cwd: string, env: Record<string, string> = {}) {
-  const r = spawnSync('node', [JOB, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 });
+  const full: NodeJS.ProcessEnv = { ...process.env, ...env };
+  if (env.IVK_TEST_RESULTS === undefined) delete full.IVK_TEST_RESULTS;
+  const r = spawnSync('node', [JOB, ...args], { cwd, encoding: 'utf8', env: full, maxBuffer: 64 * 1024 * 1024 });
   return { exitCode: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
 
@@ -95,7 +101,10 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
   const tools = tmp('ivk-tools-');
 
   const base = tmp('ivk-results-');
-  const results = node(['retest', '--commit', sha, '--test', TEST_COMMAND, '--out', base], checkoutOf(repo, sha), { IVK_TOOL_LOG: repo.log });
+  const results = node(['retest', '--commit', sha, '--test', TEST_COMMAND, '--out', base], checkoutOf(repo, sha), {
+    IVK_TOOL_LOG: repo.log,
+    IVK_TEST_RESULTS: join(base, 'reports'),
+  });
   jobs.results = results.output;
   if (results.exitCode !== 0) return { exitCode: results.exitCode, output: results.output, jobs };
 
@@ -114,7 +123,10 @@ export function runFlow(repo: MainRepo, options: { push?: boolean } = {}): FlowR
   const commits = JSON.parse(outputs.commits ?? '[]') as string[];
   for (const commit of commits) {
     const dir = checkoutOf(repo, sha);
-    const r = node(['retest', '--plan', out, '--commit', commit, '--test', TEST_COMMAND, '--out', join(verdicts, commit)], dir, { IVK_TOOL_LOG: repo.log });
+    const r = node(['retest', '--plan', out, '--commit', commit, '--test', TEST_COMMAND, '--out', join(verdicts, commit)], dir, {
+      IVK_TOOL_LOG: repo.log,
+      IVK_TEST_RESULTS: join(verdicts, commit, 'reports'),
+    });
     jobs[`retest ${commit.slice(0, 12)}`] = r.output;
   }
 
