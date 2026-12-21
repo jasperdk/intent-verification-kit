@@ -340,7 +340,18 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
-  unchanged, as `ivk override` writes it;
+  unchanged, as `ivk override` writes it. Beside an override the pull request may also change
+  the change's companion files: files under `specs/`, its `design.md` and its `tasks.md`, and
+  no other. The label then covers the closed gate only when the override alone closes it: the pull
+  request archives no change, the base branch's `change.yaml` of the change says `flow: 2`, the companion files leave the
+  capabilities the change touches and its effective risk as they are, and with the companion
+  files as on the base branch the gate is closed for the same reason. Otherwise the closed gate
+  fails, as it does beside a second approved file, changed approvals or reviews, or any other
+  file of the change. This is how an override that leaves intent and spec disagreeing lands
+  with the spec edit that makes them agree again: the agent writes the spec edit and hands it
+  to the owner (a branch, say), and the owner pushes it to the override's branch. An agent's
+  push there ends the owner's step as for any owner step
+  ([Owners](#owners-who-may-make-an-owner-step));
 - the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
   owner-event finding **I**, the publish finding **J**, the coverage findings **P** and
   **Q** and the owners finding **R**, which only the owner's label waives.
@@ -387,7 +398,10 @@ no recorded push of the commit judged), or the names on the base branch do not r
 label does not count either
 (`the label "owner-step" does not count: the guard could not find out who opened the pull request, added the label and pushed to it (…). …`).
 `ivk hooks install` writes the workflow with the read access this needs where the project
-names owners (see [CI](../ci.md)).
+names owners (see [CI](../ci.md)). Where the base branch's kit does not know that workflow
+text yet, as when the same pull request updates the kit, its guard reports the new workflow
+as changed (finding **E**, which the label does not cover): run `ivk hooks install` in a later
+pull request, after the kit update is merged.
 
 Without `owners` on the base branch, or with an empty list or a key with no value, nothing
 changes: GitHub is not asked and the label counts as before. `validate` warns about a key with no
