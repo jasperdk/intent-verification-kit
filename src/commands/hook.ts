@@ -97,7 +97,9 @@ function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | n
     return harness.withoutCli?.(opts.event, opts.input, message) ?? usage(`Refused: ${message}`, agentNext('run npm ci'));
   }
   const ours = packageOf(join(OWN, 'package.json'));
-  if (real(folder) === real(OWN) || theirs.version === ours?.version) return null;
+  // The plain versions are compared: a build suffix (`+<commit>` of a packed kit) is the same version.
+  const plain = (version: unknown) => (typeof version === 'string' ? version.replace(/\+.*$/, '') : version);
+  if (real(folder) === real(OWN) || plain(theirs.version) === plain(ours?.version)) return null;
   const bin = typeof theirs.bin === 'string' ? theirs.bin : typeof theirs.bin === 'object' && theirs.bin !== null ? (theirs.bin as Record<string, unknown>).ivk : undefined;
   if (typeof bin !== 'string' || !existsSync(join(folder, bin))) {
     const message = `the project's ivk ${String(theirs.version)} names no CLI to run, so the hook cannot check this call with it: the hook is failing, not a rule. Run "npm ci".`;

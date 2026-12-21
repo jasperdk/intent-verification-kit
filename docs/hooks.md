@@ -199,7 +199,7 @@ machine_hooks:
   about a machine's hook, so it answers the same on every machine and in CI.
 - **The repository's `ivk` judges every call.** `ivk hook`, in a project that lists `ivk` among
   its packages, hands each call to the version the project installed when it is another version
-  than its own, so the machine's `ivk` never judges by rules the repository does not have. Where
+  than its own (compared without a build suffix: `0.1.0+<commit>` is `0.1.0`), so the machine's `ivk` never judges by rules the repository does not have. Where
   the project's own is not installed, every call is refused except `npm ci`. With
   `machine_hooks` and no `ivk` in `package.json`, `hooks status` and `validate`
   (`machine-hooks-no-package`) say so.
