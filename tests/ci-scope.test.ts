@@ -6,7 +6,6 @@ import { parse } from 'yaml';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs } from './helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from './helpers/project.js';
-import { otherReaches, selectedTests } from '../scripts/ci-scope.mjs';
 
 /**
  * ci-skips-unchanged-code: the class of a run (owner record, draft or code) is decided from
@@ -15,6 +14,9 @@ import { otherReaches, selectedTests } from '../scripts/ci-scope.mjs';
  */
 
 const SCRIPT = join(REPO, 'scripts/ci-scope.mjs');
+/** The rule of the deciding script, loaded when a test needs it. */
+const rule = async (): Promise<{ selectedTests: (root: string) => string[]; otherReaches: (root: string) => string[] }> =>
+  import(/* @vite-ignore */ SCRIPT);
 const ID = 'sample';
 const CHANGE = `ivk/changes/${ID}`;
 const POLICY = 'version: 1\ndefault_risk: standard\nrisk:\n  standard:\n    intent: policy\n';
@@ -277,7 +279,7 @@ test('an unknown commit before the push is code', () => {
   }
 });
 
-test('the notice names the class and what was skipped', () => {
+test('the notice names the class and what was skipped', async () => {
   const r = repo(flow2Files(ID));
   branch(r);
   approve(r);
@@ -289,7 +291,7 @@ test('the notice names the class and what was skipped', () => {
   }
   expect(d.summary).toContain('### CI class: owner record');
   // The tests that read this repository are named for the test step.
-  expect(d.env.IVK_CI_TESTS?.split(' ')).toEqual(selectedTests(REPO));
+  expect(d.env.IVK_CI_TESTS?.split(' ')).toEqual((await rule()).selectedTests(REPO));
 });
 
 test('code names the path that made it code', () => {
@@ -374,8 +376,9 @@ test('a pull request cannot make itself count as changing no code', () => {
   for (const e of expressions) expect(['github.base_ref', 'github.event.before', 'github.event_name', 'runner.temp']).toContain(e);
 });
 
-test('every test that reads the repository is selected', () => {
-  const selected: string[] = selectedTests(REPO);
+test('every test that reads the repository is selected', async () => {
+  const { otherReaches, selectedTests } = await rule();
+  const selected = selectedTests(REPO);
   // The rule selects files, not a list: a test of the CI workflow and of the self checks are in it.
   expect(selected).toContain('tests/ci.test.ts');
   expect(selected).toContain('tests/self.test.ts');
