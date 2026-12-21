@@ -14,12 +14,12 @@ The tool-call hooks SHALL let an agent's file edit of any `ivk/config.yaml` othe
 
 ### Criterion: A shell write passes only where it writes to an absolute fixture path
 Serves: A shell write to an absolute fixture path passes
-In every harness that shares the rules, a shell command that writes, overwrites, edits in place, moves, links, copies, removes or checks out a file SHALL be judged by each place it writes, a folder destination counting as that folder joined with each source's file name. It SHALL pass only when each such place is given by an absolute path that resolves, symlinks resolved, outside the project's own `ivk/config.yaml`. A relative path, and a destination the hook cannot tell, SHALL get the refusal of today with a line naming an absolute path as a way that passes.
+In every harness that shares the rules, a shell command of a writer the rules know that writes, overwrites, edits in place, moves, links, copies, removes or checks out a file SHALL be judged by each place it writes, a folder destination counting as that folder joined with each source's file name. A place whose file is not named `config.yaml` SHALL stay outside this rule. A write to a place named `config.yaml` SHALL pass only when the place is given by an absolute path that resolves, symlinks resolved, outside the project's own `ivk/config.yaml`. Such a write by a relative path, and a destination the hook cannot tell, SHALL get the refusal of today with a line naming an absolute path as a way that passes.
 
 #### Scenario: Shell writes to a fixture by an absolute path
 - GIVEN a project and a fixture repository in a temporary folder and inside the project
 - WHEN an agent's shell command writes, edits in place, copies to and removes the fixture's `config.yaml` by its absolute path, in each harness and each shell tool
-- THEN each passes
+- THEN each passes, and so does a relative write to a file of another name
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a fixture's config.yaml by an absolute path passes"`
 
 #### Scenario: A folder destination that is the project's
