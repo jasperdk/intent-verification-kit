@@ -40,8 +40,10 @@ A project or folder on a machine whose settings do not hold ivk's entry is judge
 - Refusing the commands an agent uses in ordinary work, such as git commands, to keep
   something inside the project unchanged.
 - Making it impossible for an agent with shell access to break a rule. A hook sees an
-  agent's tool calls, not every file a program it starts writes; the pre-push hook and
-  CI catch those afterwards.
+  agent's tool calls, not every file a program it starts writes. The pre-push hook and
+  CI catch afterwards what such a program changes among the files the guard judges, but
+  not a plugin or a second hook it adds, which the guard does not report, nor a file
+  outside the repository.
 - Branch protection and required checks on the hosting service; the README says to
   require the guard check.
 - An `init` command that sets up a whole project.
