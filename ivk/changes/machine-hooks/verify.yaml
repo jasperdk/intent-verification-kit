@@ -5280,3 +5280,451 @@ runs:
         class: new
         hash: f28ff9511e886881736c0755a8d185eaf533a7e8575b75ba5bd8f0088c9a5f7c
         red: false
+  - n: 18
+    at: 2026-12-21T21:39:46.219Z
+    by: verify
+    intent: f2806ee334075e412c5bceb2f89114c0c99efbca4d731836079aff881ddbde79
+    spec: b6713aee9aba0a17308f6cdba2a538f8fba5bfe54a61b58faccad43761d4db8b
+    state: bbb42526580f1bf56175f32f2992957e0853ce3902e4d973859164bdd6f611ee
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 77
+    passed: 77
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/claude-hook.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5151
+        tests: 203
+      - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+        status: passed
+        exit_code: 0
+        duration_ms: 1272
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 7544
+        tests: 42
+      - command: npx vitest run tests/commands/guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2736
+        tests: 5
+      - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+        status: passed
+        exit_code: 0
+        duration_ms: 1192
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 938
+        tests: 1
+      - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1172
+        tests: 3
+      - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+        status: passed
+        exit_code: 0
+        duration_ms: 1391
+        tests: 9
+      - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 2
+      - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+        status: passed
+        exit_code: 0
+        duration_ms: 1352
+        tests: 3
+      - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+        status: passed
+        exit_code: 0
+        duration_ms: 868
+        tests: 5
+      - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 830
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 1256
+        tests: 19
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1097
+        tests: 23
+      - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 828
+        tests: 3
+      - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+        status: passed
+        exit_code: 0
+        duration_ms: 870
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+        status: passed
+        exit_code: 0
+        duration_ms: 792
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 1
+      - command: npx vitest run tests/hooks/rules.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 23
+      - command: npx vitest run tests/loop/no-harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 587
+        tests: 2
+      - command: npx vitest run tests/hooks/harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1084
+        tests: 2
+      - command: npx vitest run tests/readme.test.ts -t "hooks"
+        status: passed
+        exit_code: 0
+        duration_ms: 590
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1630
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit of no fact is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1402
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+          edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1497
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+          changed on the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1414
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+          with no changes opens no pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1390
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: edit spellings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1720
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: case-blind"'
+        status: passed
+        exit_code: 0
+        duration_ms: 811
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: case-aware"'
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: shell tools"'
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: stale matcher"'
+        status: passed
+        exit_code: 0
+        duration_ms: 785
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: skipped settings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1380
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unknown setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 854
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: sibling hook"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1115
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: other settings edits"'
+        status: passed
+        exit_code: 0
+        duration_ms: 918
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unbuilt spellings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 13378
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unbuilt shell"'
+        status: passed
+        exit_code: 0
+        duration_ms: 28573
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: documented limits"'
+        status: passed
+        exit_code: 0
+        duration_ms: 874
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names the spec
+          criteria an edit leaves without their outcome"
+        status: passed
+        exit_code: 0
+        duration_ms: 962
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names an added
+          outcome no criterion serves"
+        status: passed
+        exit_code: 0
+        duration_ms: 801
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "says nothing of the
+          spec when intent and spec still agree"
+        status: passed
+        exit_code: 0
+        duration_ms: 826
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          install writes no file of a machine harness"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1053
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          the guard does not report a machine harness's files removed\""
+        status: passed
+        exit_code: 0
+        duration_ms: 955
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the guard workflow stays protected"'
+        status: passed
+        exit_code: 0
+        duration_ms: 927
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          validate refuses a value that is not a list of chosen harnesses"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1464
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the hook refuses an agent switching it on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 845
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          taking it off first does not open the machine's entry\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1722
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the guard reports switching it on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          status reports the machine's hook as current\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1159
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          status reports a machine without the hook"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1595
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          validate does not depend on the machine"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1268
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          another version hands the call to the project's ivk\""
+        status: passed
+        exit_code: 0
+        duration_ms: 997
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          build suffix is not another version"'
+        status: passed
+        exit_code: 0
+        duration_ms: 982
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          project ivk that fails refuses"'
+        status: passed
+        exit_code: 0
+        duration_ms: 999
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          the project's ivk is not an agent's to edit\""
+        status: passed
+        exit_code: 0
+        duration_ms: 2279
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          project ivk not installed refuses all but npm ci"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1153
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a
+          project that does not bring ivk is reported"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1219
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          project settings cannot undo the machine's hook\""
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 1
+      - command: "npx vitest run tests/hooks/machine-hooks.test.ts -t \"machine-hooks:
+          the machine's entry is protected\""
+        status: passed
+        exit_code: 0
+        duration_ms: 2986
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the installed entry protects itself"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1149
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          user settings are unchecked without the setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 1
+      - command: 'npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks:
+          the documentation describes the setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 601
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1177
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1464
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3070
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 821
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1155
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 763
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2037
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
