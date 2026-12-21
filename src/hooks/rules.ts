@@ -2,10 +2,10 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
-import { adapters, resolvedNames } from './harness.js';
+import { adapters, type HarnessAdapter, machineAdapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
-import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
+import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
@@ -60,6 +60,8 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
+  /** The project folder: where it takes hooks from the machine, a shell write to the machine's settings is refused (machine-hooks). */
+  root?: string;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -304,6 +306,11 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
+    if (opts.root !== undefined) {
+      const files = machineFilesOf(opts.root);
+      const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
+      if (machine) return HOOKS_REFUSAL(machine);
+    }
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
@@ -342,6 +349,82 @@ function checkChoice(root: string, path: string, after: string | null | undefine
   return dropped.length === 0
     ? null
     : CHOICE_REFUSAL(`this edit of ${path} takes ${dropped.map((name) => `"${name}"`).join(', ')} out of the harnesses chosen`);
+}
+
+/** The names config.yaml text lists under machine_hooks; null when the text does not parse. */
+function machineOf(text: string | null): string[] | null {
+  if (text === null) return [];
+  try {
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length > 0) return null;
+    return machineNames(YAML.isMap(doc.contents) ? (doc.toJS() as Record<string, unknown>) : {});
+  } catch {
+    return null;
+  }
+}
+
+/** The refusal for an edit of config.yaml that adds a harness to machine_hooks: the owner's step (machine-hooks). */
+function checkMachine(root: string, path: string, after: string | null | undefined): string | null {
+  if (after === undefined || after === null) return null;
+  const abs = join(root, path);
+  const before = machineOf(existsSync(abs) ? readFileSync(abs, 'utf8') : null) ?? [];
+  const added = (machineOf(after) ?? []).filter((name) => !before.includes(name));
+  if (added.length === 0) return null;
+  return (
+    `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
+    "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
+    `it on, with the label "owner-step". ${STOP} ` +
+    ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+  );
+}
+
+/** The chosen-or-not adapters a project lists under machine_hooks (machine-hooks). */
+function machineOfRoot(root: string): HarnessAdapter[] {
+  return machineAdapters(root, adapters());
+}
+
+/** The machine's settings files of every harness a project takes from the machine. */
+function machineFilesOf(root: string): string[] {
+  return machineOfRoot(root).flatMap((a) => a.machineFiles?.(process.env) ?? []);
+}
+
+/** The home folder a shell word may start with: `~`, `$HOME` or `${HOME}`. */
+const HOME_WORD = /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/;
+
+/** Whether a shell word names one of these absolute files: as written, or under the home folder. */
+function namesMachineFile(word: string, files: string[]): boolean {
+  const home = process.env.HOME ?? '';
+  const w = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(/\\/g, '/');
+  if (!isAbsolute(w)) return false;
+  const blind = process.platform === 'darwin' || process.platform === 'win32';
+  const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
+  return files.some((file) => same(resolve(w), resolve(file)));
+}
+
+/** The harness whose machine settings this file is, for a project that takes it from the machine. */
+function machineTarget(root: string, file: string): { harness: HarnessAdapter; path: string } | null {
+  const abs = isAbsolute(file) ? file : resolve(root, file);
+  const blind = caseBlind(root);
+  const real = destination(abs, blind);
+  const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
+  for (const harness of machineOfRoot(root)) {
+    for (const path of harness.machineFiles?.(process.env) ?? []) {
+      if (same(abs, path) || same(real, destination(path, blind))) return { harness, path };
+    }
+  }
+  return null;
+}
+
+/** The refusal for an edit of a machine's settings that removes, alters or turns off an installed entry (machine-hooks). */
+function checkMachineWrite(root: string, target: { harness: HarnessAdapter; path: string }, after: string | null | undefined): string | null {
+  if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${target.path}`);
+  const project = readHookFiles(root, false).files;
+  const before = readMachineFiles(target.harness);
+  const seen = (files: Record<string, string | null>) => target.harness.machineSeen?.(files, project) ?? [];
+  const found = weakenedIn(seen(before), seen({ ...before, [target.path]: after }));
+  return found.length === 0
+    ? null
+    : HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
 }
 
 /**
@@ -517,7 +600,11 @@ const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/
  * a hook, or an open change's change.yaml. An adapter works that text out for these.
  */
 export function needsText(root: string, file: string): boolean {
-  return isHookConfig(root, file) || [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p) || PROJECT_CONFIG.test(p));
+  return (
+    isHookConfig(root, file) ||
+    machineTarget(root, file) !== null ||
+    [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p) || PROJECT_CONFIG.test(p))
+  );
 }
 
 /**
@@ -562,6 +649,11 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
   const found = weakened(before, next);
+  // Where the machine provides a harness's hooks, the project's files must not turn them off (machine-hooks).
+  const off = machineOfRoot(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
+  if (off.length > 0) {
+    return HOOKS_REFUSAL(`this edit of ${target.shown} would turn off the ${off.map((a) => a.name).join(', ')} hooks the machine provides`);
+  }
   if (found.length === 0) {
     const added = adapters().flatMap((adapter) => adapter.widens?.(before.files, next.files) ?? []);
     return added.length === 0 ? null : WIDENS_REFUSAL(target.shown, added);
@@ -589,9 +681,12 @@ export function checkWrite(root: string, file: string, after?: string | null, op
   }
   for (const path of paths) {
     if (!PROJECT_CONFIG.test(path)) continue;
-    const refusal = checkChoice(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
+    const refusal =
+      checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
+  const machine = machineTarget(root, file);
+  if (machine !== null) return checkMachineWrite(root, machine, after);
   const target = hookTarget(root, file);
   return target === null ? null : checkHookWrite(root, target, after);
 }

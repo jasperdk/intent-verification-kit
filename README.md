@@ -51,7 +51,7 @@ ivk init
 ```
 
 `init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
-The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses).
+The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses). Where the machine the agents run on provides the hooks, the owner names the harness under `machine_hooks:` instead: see [Hooks from the machine](docs/hooks.md#hooks-from-the-machine), and what the guard then cannot see.
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
 **capability**). In a terminal, `new` asks for the intent one question at a time. It probes answers that leave something open, and without `--capability` it first shows the project's capabilities and helps you choose. After setup, commands work from any

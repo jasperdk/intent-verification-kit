@@ -159,7 +159,64 @@ workflow and the pre-push hook are the same whatever the choice.
 
 The choice is made only in `config.yaml`; no command option names a harness. It does not
 find out which harnesses are installed on a machine, and it does not read settings outside
-the project.
+the project, except for the harnesses under `machine_hooks` below.
+
+## Hooks from the machine
+
+Where agents run on a managed machine, a harness's hooks can be installed once on the machine,
+in the harness's own settings outside the project, for every repository it works in. A project
+says so under `machine_hooks` in `ivk/config.yaml`, by adapter name; each must be a chosen
+harness whose adapter reads a machine's settings (today Claude Code):
+
+```yaml
+machine_hooks:
+  - claude-code
+```
+
+- **What changes.** `hooks install` writes no hook file of these harnesses into the project and
+  prints the entry to put on the machine. For Claude Code that is, in `~/.claude/settings.json`
+  (or `$CLAUDE_CONFIG_DIR/settings.json`), or better in its managed settings, outside an agent's
+  reach:
+
+  ```json
+  {"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"ivk hook claude-code pre-tool-use","timeout":10}]}],"Stop":[{"hooks":[{"type":"command","command":"ivk hook claude-code stop"}]}]}}
+  ```
+
+  The guard no longer reports their hook files in the project as missing or removed, judged by
+  the base branch's list. The CI guard workflow and the pre-push hook stay the project's, and
+  the guard still reports any change to them.
+- **Only the owner switches it on.** The tool-call hook refuses an agent's edit that adds a
+  harness to `machine_hooks`, and the guard reports a pull request that adds one; only the
+  owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
+  may go by the base branch's list, the files are removed in a later pull request. Taking a
+  harness off the list is no finding.
+- **`hooks status` reads the machine.** It reports each hook of such a harness from the
+  machine's settings, as current, out of date, missing or turned off, with the exit code a
+  project hook in that state gets, and `--json` gives each hook's `place` (`project` or
+  `machine`). On a machine without the hook, such as a teammate's own, it says that the project
+  expects the hook from the machine, that agents there are checked only by the guard on their
+  pull request, and the entry to put where. `validate` reads no machine: it gives no warning
+  about a machine's hook, so it answers the same on every machine and in CI.
+- **The repository's `ivk` judges every call.** `ivk hook`, in a project that lists `ivk` among
+  its packages, hands each call to the version the project installed when it is another version
+  than its own, so the machine's `ivk` never judges by rules the repository does not have. Where
+  the project's own is not installed, every call is refused except `npm ci`. With
+  `machine_hooks` and no `ivk` in `package.json`, `hooks status` and `validate`
+  (`machine-hooks-no-package`) say so.
+- **The project's settings cannot undo the machine's hook.** An edit of the project's own
+  settings that turns hooks off (`disableAllHooks`, `allowManagedHooksOnly`) is refused by the
+  tool-call hook and reported by the guard, and a tool-call hook added there is refused as a
+  second hook.
+- **The machine's entry is protected.** For these harnesses the tool-call hook refuses an
+  agent's edit of the machine's settings that removes, changes or turns off the installed entry,
+  and a shell command that writes or removes that file. Other edits of it pass.
+
+**What is given up.** The guard cannot see a machine. Nothing in the repository shows that an
+agent's machine had the hook, had it current, or had it on, and an agent on a machine without it
+works unchecked until the guard judges its pull request. What stands in: the guard in CI, which
+judges every pull request whatever ran on the machine and must stay a required check;
+`hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step
+to switch the setting on.
 
 ## Codex
 
@@ -348,7 +405,8 @@ from the README's install steps reaches only your own machine, not CI.
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
-  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own.
+  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own,
+  except for a harness under [`machine_hooks`](#hooks-from-the-machine), whose machine settings it reads and the hook protects.
   The hooks do not refuse an agent's edit of them where its harness lets it write them;
   Claude Code asks the person before it writes its user settings.
 - **A second hook or plugin in a pull request is not a finding.** The Claude Code hook

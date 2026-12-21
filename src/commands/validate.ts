@@ -20,7 +20,8 @@ import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { intentRuleIn } from '../intent-rule.js';
 import { guidanceIssues } from '../guidance.js';
-import { adapters, resolvedNames } from '../hooks/harness.js';
+import { adapters, machineNames, resolvedNames } from '../hooks/harness.js';
+import { localOnly, MACHINE_NO_PACKAGE } from './hooks.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { DEFAULT_POLICY, policyIssues, type RiskPolicy, riskPolicy, sectionKey } from '../risk-policy.js';
@@ -84,10 +85,15 @@ export function hookReports(root: string): FileReport[] {
   try {
     config = readConfig(root);
   } catch {}
-  const names = resolvedNames(config);
+  // A harness the machine provides is left out: validate reads no machine, so it answers the same everywhere (machine-hooks).
+  const machine = machineNames(config);
+  const names = resolvedNames(config).filter((name) => !machine.includes(name));
   const hooks = hookStates(root, adapters().filter((a) => names.includes(a.name)));
-  if (hooks.every((h) => h.state === 'missing')) return [];
   const byFile = new Map<string, Issue[]>();
+  if (machine.length > 0 && localOnly(root)) {
+    byFile.set('ivk/config.yaml', [{ level: 'warning', code: 'machine-hooks-no-package', message: MACHINE_NO_PACKAGE }]);
+  }
+  if (hooks.every((h) => h.state === 'missing')) return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
   for (const hook of hooks) {
     if (hook.state === 'current' || (hook.id === 'git pre-push' && hook.state === 'missing')) continue;
     const message =
