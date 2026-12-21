@@ -1,6 +1,6 @@
 import { archiveWritesRecord, recordPathOf } from '../decision/protect.js';
 import { ruleSetOfPath } from '../rules/sets.js';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
@@ -18,6 +18,9 @@ import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { queuedBreakNotices } from './queued-validate.js';
+import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
+import { loadChange } from '../change/load.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
@@ -260,17 +263,24 @@ function rest(root: string, id: string): string {
 /**
  * True when every file this pull request changed in a change folder is one an owner
  * step writes, so a gate it closes was closed by that step:
- *   - an override: exactly one approved file, approvals and reviews unchanged;
+ *   - an override: exactly one approved file, approvals and reviews unchanged, and beside it
+ *     only companion files (`COMPANIONS`) for which `alone` says the override alone closed
+ *     the gate (override-with-spec-edits);
  *   - an acceptance (`accept`): at least one added to `reviews:`, and nothing
  *     else changed but `fidelity.md`, files added under `reviews/`, and a change.yaml
  *     whose approvals and reviews only grew.
  */
-function ownerStepEdit(base: string, head: string, id: string): boolean {
+function ownerStepEdit(base: string, head: string, id: string, alone: () => boolean = () => false): boolean {
   const dir = `${CHANGES}/${id}`;
   const before = files(base, dir);
   const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
   const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
-  if (paths.length === 1 && /^(change\.yaml|intents\/.+|contexts\/.+)$/.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  const approved = paths.filter((p) => /^(change\.yaml|intents\/.+|contexts\/.+)$/.test(p));
+  if (approved.length === 1 && same('approvals') && same('reviews')) {
+    const companions = paths.filter((p) => p !== approved[0]);
+    if (companions.length === 0) return true;
+    if (companions.every(isCompanion) && flowOnBase(base, id) === 2 && alone()) return true;
+  }
   if (!grew(base, head, id, 'reviews')) return false;
   return paths.every(
     (p) =>
@@ -278,6 +288,51 @@ function ownerStepEdit(base: string, head: string, id: string): boolean {
       (p.startsWith('reviews/') && !before.has(`${dir}/${p}`)) ||
       (p === 'change.yaml' && rest(base, id) === rest(head, id) && (same('approvals') || grew(base, head, id, 'approvals'))),
   );
+}
+
+/**
+ * The companion files of an override (override-with-spec-edits): the change's files under
+ * `specs/`, its `design.md` and its `tasks.md`, and no other. No intent gate hashes them.
+ */
+const COMPANIONS = ['specs', 'design.md', 'tasks.md'];
+const isCompanion = (path: string) => path === 'design.md' || path === 'tasks.md' || path.startsWith('specs/');
+
+/** The `flow:` of a change's change.yaml on the base branch: an override may be of the head's. */
+function flowOnBase(base: string, id: string): unknown {
+  try {
+    return (parse(read(base, `${CHANGES}/${id}/change.yaml`)) as Record<string, unknown> | null)?.flow;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether an override alone closed the intent gate of change `id`, whose companion files changed
+ * beside it (the caller also asks that the pull request archives no change, as an override's never
+ * does, so that a gate an archive closed or helped close stays a finding): on a copy of the head's project folder with the companion files as on the base
+ * branch, the change touches the same capabilities, has the same effective risk, and its intent
+ * gate is closed for the same `reason`. Anything that cannot be worked out is false: fails closed.
+ */
+function overrideAlone(base: string, head: string, id: string, reason: string, policyFrom: string[]): boolean {
+  const copy = makeTemporaryFolder('ivk-guard-');
+  try {
+    cpSync(join(head, PROJECT_FOLDER), join(copy, PROJECT_FOLDER), { recursive: true });
+    const dir = `${CHANGES}/${id}`;
+    for (const name of COMPANIONS) {
+      rmSync(join(copy, dir, name), { recursive: true, force: true });
+      if (existsSync(join(base, dir, name))) cpSync(join(base, dir, name), join(copy, dir, name), { recursive: true });
+    }
+    const without = loadChange(copy, id);
+    const withThem = loadChange(head, id);
+    if (JSON.stringify(touchedCapabilities(without)) !== JSON.stringify(touchedCapabilities(withThem))) return false;
+    if (effectiveRisk(without) !== effectiveRisk(withThem)) return false;
+    const closed = gate(copy, id, 'intent', base, policyFrom);
+    return !closed.open && closed.reason === reason;
+  } catch {
+    return false;
+  } finally {
+    removeTemporaryFolder(copy);
+  }
 }
 
 /** What a verdict line says, for the notice: the verdict and its date. */
@@ -482,7 +537,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     // A gate the head's config alone closed, by weakening the base's policy, zones or default risk:
     // that is the owner's policy step (rule H), which only the owner's label waives (configurable-gates).
     const byConfig = gate(head, id, 'intent', base, policyFrom, base).open;
-    (ownerStepEdit(base, head, id) || byConfig ? byOwner : (f: string) => found.push(f))(
+    (ownerStepEdit(base, head, id, () => archived.size === 0 && overrideAlone(base, head, id, now.reason, policyFrom)) || byConfig ? byOwner : (f: string) => found.push(f))(
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),

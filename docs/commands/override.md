@@ -25,3 +25,14 @@ approves nothing: the gates the edit closes stay closed until
 is refused. It stores no permission anywhere: there is no flag, variable or file an
 agent can set to let an edit through. Applying the edit in your own shell, outside the
 agent's harness, works too.
+
+**When the edit leaves intent and spec disagreeing.** Before it asks, the override runs
+`validate` on a copy of the project with the edit in place and lists what it would report
+that it does not report now: each spec criterion that serves an outcome or constraint the
+edit removes or renames (`unknown-serves`), and each outcome or constraint the edit adds that
+no criterion serves (`outcome-not-served`, `constraint-not-covered`). A rename shows as both.
+The pull request it opens says the same. The override writes no spec file and takes no
+second file: the spec edit is the agent's. The agent writes it and hands it to the owner, and
+the owner pushes it to the override's branch, where the [guard](guard.md#exit-codes-and-the-owners-label)
+lets it share the pull request so that `validate` passes there. An agent's push to that
+branch ends the owner's step. When intent and spec still agree, it says nothing of the spec.
