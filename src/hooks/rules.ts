@@ -157,14 +157,8 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
   if (COPIERS.includes(program)) {
     const target = rest.filter((a) => !a.startsWith('-')).at(-1);
     if (target && names(target)) return `"${program}" would overwrite ${target}`;
-    // cp and install also take the target folder by option: -t <dir>, -t<dir>, --target-directory[=]<dir>.
-    if (program !== 'rsync') {
-      const option = rest.flatMap((a, i) =>
-        a === '-t' || a === '--target-directory' ? [rest[i + 1] ?? ''] : a.startsWith('--target-directory=') ? [a.slice(19)] : /^-t./.test(a) ? [a.slice(2)] : []
-      );
-      const named = option.find((dir) => dir !== '' && names(dir));
-      if (named) return `"${program}" would overwrite ${named}`;
-    }
+    const named = program === 'rsync' ? undefined : optionTargets(rest).find(names);
+    if (named) return `"${program}" would overwrite ${named}`;
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
     const named = rest.find(names);
@@ -179,6 +173,27 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
     }
   }
   return null;
+}
+
+/** The target folders a copy, move or link names by option: -t <dir>, -t<dir>, --target-directory[=]<dir>. */
+function optionTargets(rest: string[]): string[] {
+  return rest
+    .flatMap((a, i) =>
+      a === '-t' || a === '--target-directory' ? [rest[i + 1] ?? ''] : a.startsWith('--target-directory=') ? [a.slice(19)] : /^-t./.test(a) ? [a.slice(2)] : []
+    )
+    .filter((dir) => dir !== '');
+}
+
+/** What a simple command copies, moves or links into a folder the predicate names, or null. */
+function writesInto(words: string[], names: (word: string) => boolean): string | null {
+  const w = commandWords(words);
+  const program = basename(w[0] ?? '');
+  const rest = w.slice(1);
+  if (![...COPIERS, 'mv', 'ln'].includes(program)) return null;
+  const last = rest.filter((a) => !a.startsWith('-')).at(-1);
+  const targets = [...(last === undefined ? [] : [last]), ...(program === 'rsync' ? [] : optionTargets(rest))];
+  const named = targets.find(names);
+  return named === undefined ? null : `"${program}" would write into ${named}`;
 }
 
 /** Whether a shell word names the project's config.yaml, under either name of the folder. */
@@ -320,8 +335,12 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
       if (machine) return HOOKS_REFUSAL(machine);
-      const ivk = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesProjectIvk);
+      // Wherever the machine holds the entry, what the hand-over would run stays out of reach, whatever package.json lists.
+      const ivk = files.length === 0 ? null : (writesTo(words, namesIvkPackage) ?? writesInto(words, namesModules));
       if (ivk) return PROJECT_IVK_REFUSAL(ivk);
+      // Removing node_modules only where the project lists the harness or brings ivk (owner decision A2).
+      const modules = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesModules);
+      if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
@@ -495,18 +514,23 @@ function namesMachineFile(word: string, files: string[]): boolean {
 /** The project's own CLI package, which judges every call where the project lists it (machine-hooks). */
 const PROJECT_IVK = /^node_modules\/ivk(?:\/|$)/i;
 
-/**
- * Whether a shell word names a file under the project's `node_modules/ivk`, however its segments
- * are spelt, or `node_modules` itself, which a copy or a move into it would change.
- */
-function namesProjectIvk(word: string): boolean {
-  const w = posix.normalize(word.replace(/\\/g, '/')).replace(/^\.\//, '').replace(/\/+$/, '');
-  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w) || /(?:^|\/)node_modules$/i.test(w);
+/** A shell word as a posix path, normalised, without a leading `./` or a trailing `/`. */
+const shellPath = (word: string) => posix.normalize(word.replace(/\\/g, '/')).replace(/^\.\//, '').replace(/\/+$/, '');
+
+/** Whether a shell word names a file under the project's `node_modules/ivk`, however its segments are spelt. */
+function namesIvkPackage(word: string): boolean {
+  const w = shellPath(word);
+  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
+}
+
+/** Whether a shell word names `node_modules` itself, which a copy or a move into it would change. */
+function namesModules(word: string): boolean {
+  return /(?:^|\/)node_modules$/i.test(shellPath(word));
 }
 
 const PROJECT_IVK_REFUSAL = (what: string) =>
   `Refused: ${what}. This project's tool-call hook comes from the machine's settings, and the project's own ivk in node_modules/ivk ` +
-  `judges every call, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
+  `judges every call wherever package.json lists ivk, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
   agentNext('run npm ci when the project\'s ivk is missing or another version than package.json asks for');
 
 /** The harness whose machine settings this file is, for a project that takes it from the machine. */
@@ -803,7 +827,7 @@ export function checkWrite(root: string, file: string, after?: string | null, op
       checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
-  if (projectMachineOf(root).length > 0) {
+  if (machineOfRoot(root).length > 0) {
     const ivk = [...paths].find((path) => PROJECT_IVK.test(path));
     if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
   }

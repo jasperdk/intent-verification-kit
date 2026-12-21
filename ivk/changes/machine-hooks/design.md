@@ -74,14 +74,17 @@ Nothing under `src/` names a harness or a settings path.
   whatever any list says and in every folder on that machine: the entry protects itself, because
   the refs and the folder are an agent's to change. This goes past the intent's "for a harness on
   the list", a deviation the owner accepted (decision A2) and the pull request lists.
-- In a project with `machine_hooks`, or one whose `package.json` lists `ivk` on a machine whose
-  settings hold the installed entry (`projectMachineOf`; `listsIvk` in `src/hooks/package.ts`,
-  shared with the hand-over), an edit, write or shell write of a file under
-  `node_modules/ivk` is refused, its path normalised first, and so is a shell command that copies
-  into (also with its target folder by option: `-t`, `--target-directory`), moves or removes
-  `node_modules` itself: that package judges every call. The same scope holds for a project
-  settings edit that turns hooks off. Any other project keeps its `node_modules` and settings as
-  before, since there the hand-over never uses `node_modules/ivk`. The refusal names the
+- In a project with `machine_hooks`, and in every folder on a machine whose settings hold the
+  installed entry (`machineOfRoot`), an edit, write or shell write of a file under
+  `node_modules/ivk` is refused, its path normalised first, and so is a shell command that copies,
+  moves or links into `node_modules` itself (also with its target folder by option: `-t`,
+  `--target-directory`): that package judges every call where `package.json` lists `ivk`, and
+  `package.json` is an agent's to edit, so its protection does not depend on what `package.json`
+  lists (review round 5). Removing `node_modules` or moving it away, and a project settings edit
+  that turns hooks off, are refused only in a project with `machine_hooks` or one whose
+  `package.json` lists `ivk` on such a machine (`projectMachineOf`; `listsIvk` in
+  `src/hooks/package.ts`, shared with the hand-over): any other project keeps them as before
+  (owner decision A2). A removed `node_modules/ivk` makes the hand-over refuse all but `npm ci`. The refusal names the
   machine's settings, not `machine_hooks`, which such a project may not list. A package install is a program
   the hook does not see.
 - The environment is the hook process's, which the harness gives it; an agent's own variables

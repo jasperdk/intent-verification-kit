@@ -208,11 +208,13 @@ machine_hooks:
   project's own is not installed, every call is refused except `npm ci`, and a project `ivk`
   that fails to answer refuses the call. The machine needs an `ivk` of this version or later for
   this: an older one has no hand-over and judges by its own rules. In a project with
-  `machine_hooks`, and in one that lists `ivk` among its packages on a machine whose settings hold
-  the installed entry, the tool-call hook refuses an agent's edit or shell write of a file under
-  `node_modules/ivk`, and a shell command that copies into (also with `-t` or
-  `--target-directory`), moves or removes `node_modules` itself. Any other project, also a folder
-  with no `ivk/` on such a machine, keeps its `node_modules` as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
+  `machine_hooks`, and in every folder on a machine whose settings hold the installed entry,
+  whatever `package.json` lists, the tool-call hook refuses an agent's edit or shell write of a
+  file under `node_modules/ivk`, and a shell command that copies, moves or links into
+  `node_modules` itself (also with `-t` or `--target-directory`), so what the hand-over would run
+  is not an agent's to write. Removing `node_modules`, or moving it away, is refused only in a
+  project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
+  also a folder with no `ivk/`, may do that as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
   judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,
   `hooks status` and `validate` (`machine-hooks-no-package`) say so.
 - **The project's settings cannot undo the machine's hook.** For a harness under `machine_hooks`,
@@ -229,9 +231,9 @@ machine_hooks:
   the folder that holds it, by its path, under `~` or through a variable of the hook's
   environment. Other edits of it pass. As for project files, a shell command that names the file
   only relative to a folder it moves into, or through a variable of its own, is not seen. The
-  entry, which only a person installs, protects itself: no list, commit or folder an agent can
-  change ends this, and an agent on such a machine cannot add its own hook beside the entry in
-  any folder either. This reaches past the harnesses on the list, by the owner's decision.
+  entry, which only a person installs, protects itself whatever the project lists, in its working
+  tree or in git, and wherever the hook runs on such a machine an agent cannot add its own hook
+  beside the entry either. This reaches past the harnesses on the list, by the owner's decision.
 - **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's,
   which Claude Code may apply to the commands it runs, hooks included, is not judged by the hook or
   the guard. Nor is the machine's own install of `ivk`, which judges where the project's is of the
