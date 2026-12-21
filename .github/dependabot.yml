@@ -13,3 +13,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # fast-check 5 makes the runner async and drops fc.check, which the invariant
+      # harness (tests/invariants/support/run.ts) is built on. Moving to it is a change
+      # of its own; until then only 4.x minor and patch updates come in.
+      - dependency-name: fast-check
+        update-types: ["version-update:semver-major"]
