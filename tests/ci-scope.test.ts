@@ -193,11 +193,49 @@ test('a gate is read from the commit, not as git exports it', () => {
     r.commit({ [`${CHANGE}/intents/cap/intent.md`]: INTENT_OK, [`${CHANGE}/.gitattributes`]: attributes });
     expectClass(decide(r), 'code');
   }
-  // An attributes file is code wherever it is, and a link in a change folder too.
-  const r = repo(flow2Files(ID));
-  branch(r);
-  r.commit({ [`${CHANGE}/specs/.gitattributes`]: '* text\n' });
-  expectClass(decide(r), 'code', `${CHANGE}/specs/.gitattributes`);
+  // Attributes in a subfolder of the change, from the pull request.
+  {
+    const r = repo(flow2Files(ID));
+    approve(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: `${INTENT_OK}edited\n` });
+    branch(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: INTENT_OK, [`${CHANGE}/intents/.gitattributes`]: '** export-ignore\n' });
+    expectClass(decide(r), 'code');
+  }
+  // Attributes already on the base, in the change folder or at the root: the pull request changes
+  // no attributes file, so only reading the committed files finds the gate it opens.
+  for (const [path, attributes] of [
+    [`${CHANGE}/.gitattributes`, 'intents/** export-ignore\n'],
+    ['.gitattributes', 'ivk/changes/** export-ignore\n'],
+    ['.gitattributes', '*.md text eol=crlf\n'],
+  ]) {
+    const r = repo(flow2Files(ID));
+    approve(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: `${INTENT_OK}edited\n`, [path]: attributes });
+    branch(r);
+    r.commit({ [`${CHANGE}/intents/cap/intent.md`]: INTENT_OK });
+    const d = decide(r);
+    expectClass(d, 'code', `${CHANGE}/intents/cap/intent.md`);
+    expect(notice(d), path).toMatch(/open in the pull request/);
+  }
+  // An attributes file is code wherever it is.
+  {
+    const r = repo(flow2Files(ID));
+    branch(r);
+    r.commit({ [`${CHANGE}/specs/.gitattributes`]: '* text\n' });
+    expectClass(decide(r), 'code', `${CHANGE}/specs/.gitattributes`);
+  }
+  // A link already in a change folder makes its gate one that cannot be read, which runs everything.
+  {
+    const r = repo(flow2Files(ID));
+    spawnSync('ln', ['-s', 'intent.md', join(r.dir, CHANGE, 'intents/cap/link.md')]);
+    r.commit({});
+    branch(r);
+    r.commit({ [`${CHANGE}/specs/cap/spec.md`]: `${SPEC_OK}more\n` });
+    const d = decide(r);
+    expectClass(d, 'code', `change ${ID}`);
+    expect(notice(d)).toContain('could not be read');
+  }
 });
 
 test('a gate that cannot be read is code', () => {
