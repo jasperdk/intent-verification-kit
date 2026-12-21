@@ -11,10 +11,11 @@ The tool-call hooks SHALL let an agent's file edit of any `ivk/config.yaml` but 
 - WHEN an agent's file edit drops a harness, widens an exemption and weakens the risk policy in each fixture's `config.yaml`, and a pull request commits the second
 - THEN each edit passes, the guard reports nothing for the fixture, and the project's gates are what they were
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's config.yaml is not the project's"`
+- BASELINE: the hooks judge a file edit of the project's own `ivk/config.yaml` only, and the guard and the gates read only that file; this change keeps that and the documentation states it
 
 ### Criterion: Only a shell write inside the temporary folder passes
 Serves: A shell write inside the temporary folder passes
-In every harness that shares the rules, a shell command of a writer the rules know SHALL pass the `config.yaml` rule only when every place named `config.yaml`, in any case, that it writes, edits, removes or checks out, every move's source and every link's original, a folder destination joined with each source's file name, is given by an absolute path inside the system temporary folder the hook's process reports, real path resolved, and is not the same file as the project's `config.yaml` by identity. A place whose identity cannot be told SHALL count as the same. Every other such write SHALL get today's refusal, with an added line naming this case.
+In every harness that shares the rules, a shell command of a writer the rules know SHALL pass the `config.yaml` rule only when every place named `config.yaml`, in any case, that it writes, edits, removes or checks out, every move's or copy's source and every link's original, a folder destination joined with each source's file name, and every other word of the command that names a `config.yaml`, is given by an absolute path inside the system temporary folder the hook's process reports, real path resolved, and is not the same file as the project's `config.yaml` by identity. Every other place such a command writes, removes or checks out SHALL meet the same test and hold no folder with the project's `config.yaml` in it, and an option the rule cannot place (a target folder, a script file) SHALL leave the command refused. A place whose identity cannot be told SHALL count as the same. Every other such write SHALL get today's refusal, with an added line naming this case.
 
 #### Scenario: Writes inside the temporary folder
 - GIVEN a project and a fixture in the system temporary folder

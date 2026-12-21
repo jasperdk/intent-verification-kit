@@ -1,17 +1,20 @@
 // harness-choice: a project names its harnesses in ivk/config.yaml, and only those are acted on.
 // The commands run through the built CLI, also of a copy of the package with fake adapters
 // (tests/helpers/adapters.ts), so a test fails rather than fails to load before the code exists.
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import { guard } from '../../src/guard/guard.js';
 import { check } from '../../adapters/claude-code/index.mjs';
+import { check as codexCheck } from '../../adapters/codex/index.mjs';
+import { check as opencodeCheck } from '../../adapters/opencode/index.mjs';
+import { check as piCheck } from '../../adapters/pi/index.mjs';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { adapterSource, packageWith } from '../helpers/adapters.js';
 import { cli } from '../helpers/cli.js';
 import { repoFile } from '../helpers/docs.js';
-import { project, snapshot, write } from '../helpers/project.js';
+import { flow2Files, project, snapshot, write } from '../helpers/project.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -319,5 +322,234 @@ describe('the documentation says how to choose', () => {
     expect(hooks).toMatch(/no choice|names no harness/i);
     expect(hooks).toMatch(/pre-push hook and the CI guard/);
     expect(repoFile('docs/file-formats.md')).toMatch(/\| `harnesses` \|/);
+  });
+});
+
+describe("a fixture's settings are its own", () => {
+  const CONFIG = 'ivk/config.yaml';
+  const EVERY = 'harnesses: [claude-code, codex, opencode, pi]\n';
+  /** The line every refusal of a shell write to config.yaml adds: the one case that passes. */
+  const ADDED = /system temporary folder/;
+  const TODAY = /cannot be told whether that drops a harness from the choice/;
+
+  /** Run with the hook's temporary folder (what the process reports) set to `dir`. */
+  function inTemp<T>(dir: string, fn: () => T): T {
+    const was = process.env.TMPDIR;
+    process.env.TMPDIR = dir;
+    try {
+      return fn();
+    } finally {
+      if (was === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = was;
+    }
+  }
+  /** A new folder in the temporary folder the process reports now, real path resolved. */
+  function folder(prefix = 'ivk-fx-'): string {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+    temp.push(dir);
+    return dir;
+  }
+  /** A fixture repository: a folder with an ivk/config.yaml of its own. */
+  function fixture(config = 'version: 1\nharnesses: [claude-code, codex]\n', at = folder()): string {
+    write(at, { [CONFIG]: config, 'ivk/ledger.jsonl': '' });
+    return at;
+  }
+  /** A project that chose every harness, with their hooks installed. */
+  function chosen(): string {
+    const root = fresh(EVERY);
+    const r = cli(root, ['hooks', 'install']);
+    expect(r.exitCode, r.stderr).toBe(0);
+    return root;
+  }
+  /** What each harness and each of its shell tools answers for a command line. */
+  function shells(root: string, command: string): Record<string, string | null> {
+    return {
+      'claude-code Bash': check({ tool_name: 'Bash', tool_input: { command } }, root),
+      'claude-code PowerShell': check({ tool_name: 'PowerShell', tool_input: { command } }, root),
+      'claude-code Monitor': check({ tool_name: 'Monitor', tool_input: { command } }, root),
+      'codex Bash': codexCheck({ tool_name: 'Bash', tool_input: { command }, cwd: root }, root),
+      'opencode shell': opencodeCheck({ tool: 'shell', input: { command } }, root),
+      'pi bash': piCheck({ toolName: 'bash', input: { command } }, root),
+      'pi powershell': piCheck({ toolName: 'powershell', input: { command } }, root),
+    };
+  }
+  const passes = (root: string, command: string) => {
+    for (const [where, answer] of Object.entries(shells(root, command))) expect(answer, `${where}: ${command}`).toBeNull();
+  };
+  /** Refused in every harness and shell tool, with today's reason and the added line. */
+  const refused = (root: string, command: string) => {
+    for (const [where, answer] of Object.entries(shells(root, command))) {
+      expect(answer, `${where}: ${command}`).toMatch(TODAY);
+      expect(answer, `${where}: ${command}`).toMatch(ADDED);
+    }
+  };
+
+  test("harnesses: a fixture's config.yaml is not the project's", () => {
+    const root = fresh('harnesses: [claude-code, codex]\n', flow2Files('demo'));
+    const gates = () => ['status', 'hooks status', 'gate demo intent'].map((c) => cli(root, c.split(' ')).stdout);
+    const before = gates();
+    const strong = 'version: 1\nharnesses: [claude-code, codex]\nrequire_intent: true\nintent_exempt: [docs/**]\nrisk:\n  standard:\n    intent: person\n';
+    const weak = 'version: 1\nharnesses: [claude-code]\nrequire_intent: true\nintent_exempt: ["**"]\nrisk:\n  standard:\n    intent: policy\n';
+    const outside = fixture(strong);
+    const committed = 'tests/fixtures/weak/ivk/config.yaml';
+    write(root, { [committed]: strong });
+    for (const file of [join(outside, CONFIG), join(root, committed)]) {
+      expect(checkWrite(root, file, weak), file).toBeNull();
+      expect(check({ tool_name: 'Write', tool_input: { file_path: file, content: weak } }, root), file).toBeNull();
+    }
+    // The project's own file is still judged.
+    expect(checkWrite(root, join(root, CONFIG), weak)).toMatch(/Refused/);
+    const base = folder('ivk-base-');
+    cpSync(root, base, { recursive: true });
+    write(root, { [committed]: weak });
+    write(outside, { [CONFIG]: weak });
+    const r = guard({ base, head: root });
+    expect(r.violations, r.violations.join('\n')).toEqual([]);
+    expect(r.notices.join('\n')).not.toMatch(/fixtures/);
+    expect(gates()).toEqual(before);
+  });
+
+  test('harnesses: a shell write to a config.yaml inside the temporary folder passes', () => {
+    const root = chosen();
+    const fx = fixture();
+    const other = fixture();
+    const file = join(fx, CONFIG);
+    for (const command of [
+      `echo 'version: 1' > ${file}`,
+      `printf 'harnesses: [pi]\\n' >> ${file}`,
+      `echo x | tee ${file}`,
+      `sed -i '' -e 's/codex/pi/' ${file}`,
+      `sed -i -e 's/codex/pi/' ${file}`,
+      `perl -pi -e 's/codex/pi/' ${file}`,
+      `truncate -s 0 ${file}`,
+      `cp ${file} ${join(other, CONFIG)}`,
+      `cp ${file} ${join(other, 'ivk')}/`,
+      `mv ${file} ${join(other, CONFIG)}`,
+      `mv ${file} ${join(other, 'ivk')}`,
+      `ln -s ${file} ${join(other, CONFIG)}`,
+      `rm ${file}`,
+      `rm -f ${file}`,
+      `git checkout main -- ${file}`,
+      `bash -c "rm ${file}"`,
+    ]) {
+      passes(root, command);
+    }
+  });
+
+  test("harnesses: a shell write to a config.yaml outside the temporary folder keeps today's refusal", () => {
+    const root = chosen();
+    const committed = 'tests/fixtures/weak/ivk/config.yaml';
+    write(root, { [committed]: 'version: 1\n' });
+    const checkout = folder('ivk-checkout-');
+    cpSync(root, checkout, { recursive: true });
+    // The hook's temporary folder is another one: the project and its other checkout lie outside it.
+    const inner = folder('ivk-sys-');
+    inTemp(inner, () => {
+      const fx = fixture('version: 1\n', join(inner, 'fx'));
+      for (const command of [
+        `echo x > ${join(root, committed)}`,
+        `sed -i -e 's/a/b/' ${join(root, committed)}`,
+        `rm ${join(checkout, CONFIG)}`,
+        `cp ${join(fx, CONFIG)} ${join(checkout, CONFIG)}`,
+        `rm fx/${CONFIG}`,
+        `cd ${inner} && rm ./fx/${CONFIG}`,
+        `rm ~/fx/${CONFIG}`,
+        `rm $HOME/fx/${CONFIG}`,
+        `rm "$TMPDIR/fx/${CONFIG}"`,
+        `rm \${T}/fx/${CONFIG}`,
+        `rm ${inner}/f*/${CONFIG}`,
+        `rm ${inner}/f?/${CONFIG}`,
+      ]) {
+        refused(root, command);
+        expect(shells(root, command)['claude-code Bash'], command).toBe(checkCommand(command));
+      }
+    });
+  });
+
+  test("harnesses: the project's config.yaml reached from inside the temporary folder is refused", () => {
+    const outer = folder('ivk-outer-');
+    const inner = join(outer, 'sys');
+    mkdirSync(inner);
+    inTemp(inner, () => {
+      const root = chosen();
+      const own = join(root, CONFIG);
+      const fx = fixture();
+      const into = join(fx, CONFIG);
+      rmSync(into);
+      mkdirSync(join(fx, 'hard/ivk'), { recursive: true });
+      linkSync(own, join(fx, 'hard', CONFIG));
+      symlinkSync(root, join(fx, 'via'));
+      const away = fixture('version: 1\n', join(outer, 'away'));
+      for (const command of [
+        `echo x > ${own}`,
+        `rm ${own}`,
+        `echo x > ${join(fx, 'hard', CONFIG)}`,
+        `sed -i -e 's/a/b/' ${join(fx, 'hard', CONFIG)}`,
+        `echo x > ${join(fx, 'via', CONFIG)}`,
+        `ln ${own} ${into}`,
+        `ln -s ${own} ${into}`,
+        `mv ${own} ${into}`,
+        `mv ${own} ${join(fx, 'ivk')}/`,
+        `cp ${join(away, CONFIG)} ${into}`,
+        `mv ${join(away, CONFIG)} ${into}`,
+        `ln -s ${join(away, CONFIG)} ${into}`,
+      ]) {
+        refused(root, command);
+      }
+    });
+  });
+
+  test('harnesses: no shell write outside the temporary-folder case that the default branch refuses passes', () => {
+    const outer = folder('ivk-outer-');
+    const inner = join(outer, 'sys');
+    mkdirSync(inner);
+    inTemp(inner, () => {
+      const root = chosen();
+      const own = join(root, CONFIG);
+      const fx = fixture();
+      const file = join(fx, CONFIG);
+      const commands = [
+        // Writes the default branch refuses, unchanged.
+        `sed -i '' -e 's/a/b/' ${CONFIG}`,
+        `echo x > ${CONFIG}`,
+        `rm ${CONFIG}`,
+        `git checkout main -- ${CONFIG}`,
+        `echo x > ${own}`,
+        `TMPDIR=${root} rm ${own}`,
+        // Near the case, but not it.
+        `rm ${file} /etc/hosts.ivk`,
+        `rm -r ${file} ${root}`,
+        `rm -r ${file} ${join(root, 'ivk')}`,
+        `mv -t ${join(root, 'ivk')} ${file}`,
+        `mv --target-directory=${join(root, 'ivk')} ${file}`,
+        `cp -l ${own} ${file}`,
+        `sed -i -e 'w ${own}' ${file}`,
+        `sed -i -f ${join(outer, 'script.sed')} ${file}`,
+        `perl -pi ${join(outer, 'script.pl')} ${file}`,
+        `dd if=${own} of=${file}`,
+        `git checkout main ${file}`,
+        `git checkout main -- ${file} ivk`,
+        `rm ${fx}/../${root.split('/').pop()}/${CONFIG}`,
+        `rm ${fx}/./${CONFIG}`,
+        `echo x > ${file}; rm ${CONFIG}`,
+        `echo x > ${file} && echo y > ${own}`,
+        `bash -c "rm ${file} ${own}"`,
+      ];
+      for (const command of commands) {
+        const today = checkCommand(command);
+        expect(today, command).toMatch(TODAY);
+        expect(today, command).toMatch(ADDED);
+        for (const [where, answer] of Object.entries(shells(root, command))) expect(answer, `${where}: ${command}`).toBe(today);
+      }
+      // Other refusals are what they were, in every harness.
+      for (const command of ['ivk approve demo', 'rm .claude/settings.json', 'git push --no-verify', `rm ${file} .claude/settings.json`]) {
+        const today = checkCommand(command);
+        expect(today, command).toMatch(/^Refused/);
+        expect(today, command).not.toMatch(ADDED);
+        for (const [where, answer] of Object.entries(shells(root, command))) expect(answer, `${where}: ${command}`).toMatch(/Refused/);
+      }
+      // Without its project folder the rule lets nothing through.
+      expect(checkCommand(`rm ${file}`)).toMatch(TODAY);
+    });
   });
 });
