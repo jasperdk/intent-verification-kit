@@ -79,6 +79,16 @@
   name: The guard warns in the queuing pull request
   state: active
   since: archive-keeps-main-green
+- id: O18
+  kind: outcome
+  name: A tool that does not build leaves the change queued
+  state: active
+  since: archive-job-environment
+- id: O19
+  kind: outcome
+  name: An interrupted job leaves nothing half-done
+  state: active
+  since: archive-job-environment
 - id: C1
   kind: constraint
   name: No new step for a person
@@ -119,6 +129,11 @@
   name: Only the owner changes the job
   state: active
   since: archive-keeps-main-green
+- id: C10
+  kind: constraint
+  name: The job tests as CI does
+  state: active
+  since: archive-job-environment
 - id: R1
   kind: criterion
   name: The instructions say the closing pull request archives
@@ -221,3 +236,13 @@
   name: The guard reports a draft the queued archive would break
   state: active
   since: archive-keeps-main-green
+- id: R19
+  kind: criterion
+  name: The job's own failure at push time is no refusal
+  state: active
+  since: archive-job-environment
+- id: R20
+  kind: criterion
+  name: A signal leaves nothing half-done
+  state: active
+  since: archive-job-environment
