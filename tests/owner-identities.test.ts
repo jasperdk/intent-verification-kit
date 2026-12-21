@@ -494,3 +494,79 @@ test('owner-identities: documented', () => {
     for (const text of texts) expect(read(path), `${path}: ${text}`).toContain(text);
   }
 });
+
+// --- risk-policy-origin: the guard asks GitHub about a request, with read access only
+
+const REQUEST_CONFIG = `version: 1\ndefault_risk: standard\nowners: ["owner"]\nrisk:\n  standard:\n    intent: policy\n    request: required\n`;
+
+test('risk-policy-origin: the workflow for a request key reads issues and nothing more', () => {
+  const root = project({}, REQUEST_CONFIG);
+  installHooks(root, { command: PREFIX });
+  const workflow = workflowOf(root);
+  expect(workflow.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', issues: 'read' });
+  // The text is a current one, and switching to it weakens nothing.
+  expect(hookStates(root).find((h) => h.file === WORKFLOW)?.state).toBe('current');
+  const plain = project({}, config(['owner']));
+  installHooks(plain, { command: PREFIX });
+  expect(weakened(readHookFiles(plain, false), readHookFiles(root, false))).toEqual([]);
+  // The token is still handed to the guard step alone.
+  expect(workflow.jobs.guard.steps.filter((s) => JSON.stringify(s).includes('github.token'))).toHaveLength(1);
+});
+
+/** A pull request that changes the spec of a change naming request 12, judged with `askRequest`. */
+function requestJudged(askRequest: (n: number) => unknown, files: Record<string, string> = {}) {
+  const base = project(flow2Files(ID, { extra: 'request: 12\n' }), REQUEST_CONFIG);
+  const head = mkdtempSync(join(tmpdir(), 'ivk-request-'));
+  spawnSync('cp', ['-R', `${base}/.`, head]);
+  write(head, { [`ivk/changes/${ID}/specs/cap/spec.md`]: `${readFileSync(join(base, `ivk/changes/${ID}/specs/cap/spec.md`), 'utf8')}\n`, ...files });
+  return guard({ base, head, askRequest } as Parameters<typeof guard>[0]);
+}
+
+test('risk-policy-origin: a request the guard cannot read fails', () => {
+  const answers: Array<() => unknown> = [
+    () => ({ unknown: 'gh api graphql failed: HTTP 403' }),
+    () => {
+      throw new Error('the network is down');
+    },
+  ];
+  for (const answer of answers) {
+    const found = requestJudged(answer).violations.filter((v) => v.includes('request #12'));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain(UNKNOWN);
+    expect(found[0]).toContain(`ivk approve ${ID}`);
+  }
+});
+
+test('risk-policy-origin: no file or environment variable makes a request count', () => {
+  // A file in the pull request that claims GitHub's answer is read by nothing.
+  const claimed = {
+    [`ivk/changes/${ID}/request.json`]: JSON.stringify({ kind: 'Issue', labels: ['ivk-request'] }),
+    'ivk/request.yaml': 'request: 12\ncounts: true\n',
+  };
+  expect(requestJudged(() => ({ unknown: 'no answer' }), claimed).violations.some((v) => v.includes('request #12'))).toBe(true);
+  // The guard command, with every variable an agent might set and no gh on the path: still a finding.
+  const root = repository(flow2Files(ID, { extra: 'request: 12\n' }), REQUEST_CONFIG, { hooks: false });
+  write(root, { [`ivk/changes/${ID}/specs/cap/spec.md`]: 'changed\n', ...claimed });
+  commit(root, 'work on the change');
+  const empty = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-no-gh-')));
+  const r = runGuard({
+    cwd: root,
+    base: 'main',
+    env: {
+      PATH: empty,
+      GITHUB_ACTIONS: '',
+      GUARD_ALLOW_OWNER_STEP: '1',
+      GITHUB_REPOSITORY: 'acme/tool',
+      IVK_REQUEST: '12',
+      IVK_REQUEST_COUNTS: '1',
+      GH_TOKEN: 'x',
+    },
+    github: () => facts(),
+  } as Parameters<typeof runGuard>[0]);
+  expect(r.exitCode, r.stdout).toBe(1);
+  const line = r.stdout.split('\n').find((l) => l.includes('request #12'));
+  expect(line).toBeDefined();
+  expect(line).toContain(UNKNOWN);
+  // The label owner-step covers no request finding.
+  expect(line).not.toContain('covers it');
+});

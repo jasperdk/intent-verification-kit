@@ -29,7 +29,7 @@ import { README_PATH } from '../readme/render.js';
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
  *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
- *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
+ *     `loop.yaml` or `refused.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
  *     was bound to, intents/** may be edited: the gate is closed and a person approves again;
  *   - an edit that changes the `approvals:` or `reviews:` of an open change's
@@ -550,6 +550,14 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
       'the record of a loop',
       'only "ivk loop" and "ivk block" write it',
       agentNext(`run ivk loop ${m[1]}, or ivk block ${m[1]} --reason "<text>"`),
+    );
+  }
+  // The archive job's refusal record (refused-record-bound), in any case or Unicode form of its name.
+  if (m && m[1].toLowerCase() !== 'archive' && m[2].split('/')[0].normalize('NFC').toUpperCase().toLowerCase() === 'refused.yaml') {
+    return rule4(
+      "the archive job's refusal record",
+      'only the archive job writes it, on the default branch',
+      agentNext(`leave it as it is: correct the change and queue it again with ivk archive ${m[1]} --queue`),
     );
   }
   if (m && protectedFiles(root, m[1])?.test(m[2].toLowerCase())) {

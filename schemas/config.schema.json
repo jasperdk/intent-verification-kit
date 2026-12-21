@@ -133,7 +133,8 @@
       "properties": {
         "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
         "acceptance": { "enum": ["never", "when-unchecked", "always", null] },
-        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] }
+        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] },
+        "request": { "description": "required: an opener of the intent gate other than a person opens it only for a change that names an owner's request (risk-policy-origin). Needs owners.", "enum": ["required", null] }
       }
     },
     "seconds": { "type": "number", "exclusiveMinimum": 0 },

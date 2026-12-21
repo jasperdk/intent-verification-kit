@@ -7,7 +7,9 @@ import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { riskPolicy, weakerPolicy } from '../risk-policy.js';
+import { riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import { requestOf } from '../change/request.js';
+import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
@@ -23,6 +25,7 @@ import { loadChange } from '../change/load.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
+import { refusalFindings } from './refused.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { policyRecordsProblem } from '../change/policy.js';
 import { readRiskStatements } from '../change/risk-statements.js';
@@ -49,6 +52,8 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `ivk loop` and `ivk block` do, and passes; or
+ *   T. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
+ *      in any case or Unicode form of its name; an archive moves it unchanged (see `refused.ts`); or
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `ivk hooks install` writes, passes; or
@@ -174,7 +179,8 @@ function gate(
 /** A policy record as compared: its step, key and value; the commit is what the agent's checkout saw. */
 const recordKey = (entry: unknown): string => {
   const e = (entry ?? {}) as Record<string, unknown>;
-  return JSON.stringify([e.step, e.key, e.value]);
+  // A request is compared too where the record names one (risk-policy-origin).
+  return JSON.stringify(e.request === undefined ? [e.step, e.key, e.value] : [e.step, e.key, e.value, e.request]);
 };
 
 /** The `approvals` or `reviews` list of a change.yaml, as comparable text. */
@@ -401,6 +407,12 @@ export interface GuardOptions {
    * branch's commit. Given by \`ivk guard\`, which has git; without it only the record's shape is judged.
    */
   onBaseBranch?: (commit: string) => boolean;
+  /**
+   * What GitHub says about a change's request (risk-policy-origin), asked only where the base
+   * branch's policy requires one and a pull request works on such a change. Without it every
+   * request it would ask about is a finding.
+   */
+  askRequest?: (request: number) => RequestAsked;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -435,7 +447,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -746,6 +758,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         agentNext(`take the archive back with ivk archive ${id} --undo, put ${CHANGES}/${id}/loop.yaml back as it is on the base branch, and archive again`),
     );
   }
+
+  // T. The archive job's refusal record (refused-record-bound): no owner step writes it.
+  found.push(...refusalFindings({ base, head, archived }));
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
   const added: string[] = [];
@@ -1062,6 +1077,33 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         );
       }
     }
+  }
+
+  // T. The request of each change the pull request adds, changes, queues or archives (risk-policy-origin), where the
+  // base branch's policy requires one: GitHub decides whether it counts, and the label owner-step covers none of it.
+  if (policyFrom.some((root) => setsRequest(riskPolicy(root)))) {
+    const yamlRequest = (path: string): number | null => {
+      try {
+        return requestOf((parse(read(head, path) || '{}') as Record<string, unknown> | null)?.request);
+      } catch {
+        return null;
+      }
+    };
+    const changes: JudgedChange[] = [];
+    for (const id of headOpen) {
+      const dir = `${CHANGES}/${id}`;
+      if (changed(files(base, dir), files(head, dir)).length === 0) continue;
+      const g = gate(head, id, 'intent', base, policyFrom);
+      changes.push({ id, path: `${dir}/change.yaml`, gated: requestOf(g.policy?.request), named: yamlRequest(`${dir}/change.yaml`) });
+    }
+    for (const [id, folder] of archived) {
+      const value = policyValue(head, folder.slice(CHANGES.length + 1));
+      const intent = Array.isArray(value) ? (value as Array<Record<string, unknown> | null>).find((r) => r?.step === 'intent') : undefined;
+      changes.push({ id, path: `${folder}/change.yaml`, gated: requestOf(intent?.request), named: yamlRequest(`${folder}/change.yaml`), archivedAs: folder });
+    }
+    const requests = requestFindings({ base, head, tip, required: true, changes, ask: askRequest });
+    found.push(...requests.findings);
+    queuedNotices.push(...requests.notices);
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

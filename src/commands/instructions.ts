@@ -2,6 +2,19 @@ import { type ProjectText, projectInstructions, projectTemplate } from '../guida
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { ARTEFACTS, type Instructions, instructionsFor, isArtefact } from '../templates.js';
 import { agentNext } from '../hints.js';
+import { riskPolicy, setsRequest } from '../risk-policy.js';
+
+/** The rule on a request (risk-policy-origin), added to the intent's rules only where a class requires one. */
+export const REQUEST_RULE =
+  'Where risk.<class>.request is required in ivk/config.yaml, the policy opens the intent gate only for a change that ' +
+  'names its request: put the issue number under request: in change.yaml. It counts when it is an issue of the ' +
+  'project\'s repository whose title starts with the change id and a colon, and an owner added the label ivk-request. ' +
+  'Quote the request in the Intent, and mark each element you added beyond it as *My call*.';
+
+function withRequestRule(instructions: Instructions, root: string): Instructions {
+  if (instructions.artefact !== 'intent' || !setsRequest(riskPolicy(root))) return instructions;
+  return { ...instructions, rules: [...instructions.rules, REQUEST_RULE] };
+}
 
 export interface InstructionsOptions {
   cwd: string;
@@ -48,7 +61,7 @@ export function runInstructions(opts: InstructionsOptions): CommandResult {
         agentNext(`run ivk instructions with one of ${ARTEFACTS.join(', ')}`),
       );
     }
-    const builtIn = instructionsFor(opts.artefact);
+    const builtIn = withRequestRule(instructionsFor(opts.artefact), root);
     const template = builtIn.template === '' ? null : projectTemplate(root, opts.artefact);
     const shown: ShownInstructions = {
       ...builtIn,
