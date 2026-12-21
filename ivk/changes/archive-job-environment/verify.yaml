@@ -236,3 +236,121 @@ runs:
         class: new
         hash: 3d40736d99abb5cb2cbc9015268cea48107e08be1aa55c435db8bd5aeee4e13d
         red: true
+  - n: 3
+    kind: red
+    commit: 3802f22af0bbe9291da7ec2063e1976ac8916b5b
+    clean: true
+    at: 2026-12-21T15:58:59.090Z
+    by: verify
+    intent: a16805d4800538da706208c01277c8fe74dd0faa5dcab22db97b3cef3546934e
+    spec: 552ef1134f4731a8ab8e8e8d31ee14ba7b5bfd980c9621800288f8109c03b447
+    checks: 9
+    passed: 0
+    failed: 9
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/archive/job.test.ts -t "a tool that does not build
+          at push time leaves the change queued"
+        status: failed
+        exit_code: 1
+        duration_ms: 18345
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a push-time check that
+          does not run leaves the change queued"
+        status: failed
+        exit_code: 1
+        duration_ms: 15724
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a push-time check the
+          archive commit stops is a refusal"
+        status: failed
+        exit_code: 1
+        duration_ms: 13696
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "a change kept queued for a
+          failed build is archived by the next run"
+        status: failed
+        exit_code: 1
+        duration_ms: 15947
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an interrupted job removes
+          its worktree and pushes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 17459
+        tests: 1
+      - command: npx vitest run tests/archive/job.test.ts -t "an interrupted job leaves
+          no partial record"
+        status: failed
+        exit_code: 1
+        duration_ms: 15945
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every test-running
+          job of the archive workflow tests as CI does"
+        status: failed
+        exit_code: 1
+        duration_ms: 7689
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "a test condition on
+          only one side of the comparison fails it"
+        status: failed
+        exit_code: 1
+        duration_ms: 7119
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "a job the rule does
+          not place as test-running or named fails the comparison"
+        status: failed
+        exit_code: 1
+        duration_ms: 6111
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job's own failure at push time is no refusal
+        name: The tool does not build at push time
+        class: new
+        hash: 1c4bb9292253bab15d29cc285c881c3641601cb4cc83c622f5b56b1249a1c016
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job's own failure at push time is no refusal
+        name: A check that does not run to a result
+        class: new
+        hash: 11b98a8d7978277e758221de27b8cc4793caf45aea18d3713e13e9b7d52a6cba
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job's own failure at push time is no refusal
+        name: A check the archive commit stops
+        class: new
+        hash: c3b1e92577f041511c1313ed7fa4ea7455473efda1646cd7053b97bdc9bbe563
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: The job's own failure at push time is no refusal
+        name: The next run archives it
+        class: new
+        hash: e0c2bd06b36f35135df0d70739e675ff357635d18b3c845c09fe340195677cfc
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A signal leaves nothing half-done
+        name: Interrupted while it checks an archive commit
+        class: new
+        hash: 8f3c2d4928d790fdcac65171650c044b195b32b7113a5020175f115ae4444b41
+        red: true
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A signal leaves nothing half-done
+        name: Interrupted while it writes its records
+        class: new
+        hash: 7bbfa749d6b878c4b74c7b811e32f5bd767f7a6ad3340719de4cf0538866e5b8
+        red: true
+      - capability: close-in-one-pr
+        kind: constraint
+        criterion: null
+        name: The job tests as CI does
+        class: new
+        hash: 3d40736d99abb5cb2cbc9015268cea48107e08be1aa55c435db8bd5aeee4e13d
+        red: true
