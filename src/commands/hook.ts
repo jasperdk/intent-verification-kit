@@ -107,7 +107,7 @@ function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | n
   }
   const r = spawnSync(process.execPath, [join(folder, bin), 'hook', opts.harness, opts.event], { cwd: opts.cwd, env, input: opts.input, encoding: 'utf8' });
   // A CLI that cannot be started or is ended by a signal refuses, as the hook fails closed.
-  // Exit 1 or a signal is not an answer: a call is refused, the stop hook lets the agent stop.
+  // Exit 1 or a signal is not an answer: a call is refused, and at the end of a session the agent may end it.
   const code = r.status === 0 || r.status === 2 ? r.status : opts.event === 'stop' ? 0 : 2;
   return { exitCode: code, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
