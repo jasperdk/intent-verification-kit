@@ -968,6 +968,23 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         );
       }
     }
+    // A higher default risk is stronger only where the rules of the new class are no looser
+    // for a step than those of the old one: the policy need not rise with the class (policy-gate-gaps).
+    const [was, now] = [startDefaults.risk, headDefaults.risk] as [Risk, Risk];
+    if ((RANK[now] ?? 1) > (RANK[was] ?? 1) && RANK[now] !== undefined && RANK[was] !== undefined) {
+      const [before, after] = [riskPolicy(base), headPolicy];
+      const looser = [
+        ...(intentGateRule(after, now) === 'policy' && intentGateRule(before, was) === 'person' ? ['the intent approval'] : []),
+        ...(ACCEPTANCE_RULES.indexOf(acceptanceRule(after, now)) < ACCEPTANCE_RULES.indexOf(acceptanceRule(before, was)) ? ['the acceptance'] : []),
+      ];
+      if (looser.length > 0) {
+        byOwner(
+          `${CONFIG}: a default is weaker: default_risk ${was} -> ${now} hands ${looser.join(' and ')} to the risk policy, ` +
+            `as its rules at ${now} are looser than at ${was}. ${defaultsOnly} ` +
+            `${putBack(CONFIG, 'the owner raises a default to a looser class')} ${OWNER_LABEL}`,
+        );
+      }
+    }
     if (headDefaults.replays !== startDefaults.replays && !headDefaults.replays && (startDefaults.replays || tipDefaults?.replays === true)) {
       byOwner(
         `${CONFIG}: a default is weaker: the replay requirement ends (verify.replay_required with verify.test_paths). ${defaultsOnly} ` +
