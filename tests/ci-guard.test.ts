@@ -413,6 +413,55 @@ test('a pull request that alters or removes refused.yaml is a finding the label 
   }
 });
 
+/** A base copy that keeps each link as written, so that it leads where it leads in the head's tree. */
+function linkedBaseOf(head: string): string {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-base-')));
+  cpSync(head, base, { recursive: true, verbatimSymlinks: true });
+  return base;
+}
+
+/** A project whose change folder is a link to a folder outside ivk/changes, with or without a record. */
+function linkedChange(record: boolean): string {
+  const head = project({ ...flow2Files(ID), ...(record ? { [REFUSED]: RECORD } : {}) });
+  approveIntentAs(head, ID);
+  mkdirSync(join(head, 'elsewhere'));
+  renameSync(join(head, DIR), join(head, 'elsewhere', ID));
+  symlinkSync(join('..', '..', 'elsewhere', ID), join(head, DIR));
+  return head;
+}
+
+test('a pull request that alters or removes refused.yaml is a finding the label does not cover: behind a link the base holds', () => {
+  for (const edit of ['alter', 'remove'] as const) {
+    const head = linkedChange(true);
+    const base = linkedBaseOf(head);
+    expect(run(base, head)).toEqual([]);
+    const behind = join(head, 'elsewhere', ID, 'refused.yaml');
+    if (edit === 'alter') writeFileSync(behind, RECORD.replace('a check fails', 'nothing'));
+    else rmSync(behind);
+    for (const allowOwnerStep of [false, true]) {
+      const { violations } = guard({ base, head, allowOwnerStep });
+      expect(refusalFinding(violations, REFUSED), `${edit}, label ${allowOwnerStep}: ${violations.join('\n')}`).toBeDefined();
+    }
+  }
+});
+
+test('a pull request that adds refused.yaml is a finding: a change folder behind a link', () => {
+  // The pull request puts the link in place with a record behind it.
+  const head = project(flow2Files(ID));
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  mkdirSync(join(head, 'elsewhere'));
+  renameSync(join(head, DIR), join(head, 'elsewhere', ID));
+  writeFileSync(join(head, 'elsewhere', ID, 'refused.yaml'), RECORD);
+  symlinkSync(join('..', '..', 'elsewhere', ID), join(head, DIR));
+  expect(refusalFinding(guard({ base, head, allowOwnerStep: true }).violations, REFUSED)).toBeDefined();
+  // The base holds the link already, and the pull request adds the record behind it.
+  const linked = linkedChange(false);
+  const linkedBase = linkedBaseOf(linked);
+  writeFileSync(join(linked, 'elsewhere', ID, 'refused.yaml'), RECORD);
+  expect(refusalFinding(run(linkedBase, linked), REFUSED)).toBeDefined();
+});
+
 test('a pull request that adds refused.yaml is a finding', () => {
   // To a change with no record on the base, approved or not.
   for (const approved of [true, false]) {
