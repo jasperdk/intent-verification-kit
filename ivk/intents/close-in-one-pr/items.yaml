@@ -54,6 +54,31 @@
   name: A refused archive is reported, not lost
   state: active
   since: archive-after-merge
+- id: O13
+  kind: outcome
+  name: The job checks the whole project after each archive
+  state: active
+  since: archive-keeps-main-green
+- id: O14
+  kind: outcome
+  name: No archive turns the default branch red
+  state: active
+  since: archive-keeps-main-green
+- id: O15
+  kind: outcome
+  name: The refusal says who acts
+  state: active
+  since: archive-keeps-main-green
+- id: O16
+  kind: outcome
+  name: An archive waits only for a correction that can come first
+  state: active
+  since: archive-keeps-main-green
+- id: O17
+  kind: outcome
+  name: The guard warns in the queuing pull request
+  state: active
+  since: archive-keeps-main-green
 - id: C1
   kind: constraint
   name: No new step for a person
@@ -89,6 +114,11 @@
   name: The chain is unchanged
   state: active
   since: archive-after-merge
+- id: C9
+  kind: constraint
+  name: Only the owner changes the job
+  state: active
+  since: archive-keeps-main-green
 - id: R1
   kind: criterion
   name: The instructions say the closing pull request archives
@@ -161,3 +191,33 @@
   name: A refused archive stays queued with its reason
   state: active
   since: archive-after-merge
+- id: R13
+  kind: criterion
+  name: The job checks each archive commit as a whole
+  state: active
+  since: archive-keeps-main-green
+- id: R14
+  kind: criterion
+  name: Only sound archive commits are pushed
+  state: active
+  since: archive-keeps-main-green
+- id: R15
+  kind: criterion
+  name: A refused check names the test and the implementer's step
+  state: active
+  since: archive-keeps-main-green
+- id: R16
+  kind: criterion
+  name: An archive goes ahead past a moved named item
+  state: active
+  since: archive-keeps-main-green
+- id: R17
+  kind: criterion
+  name: An archive waits for any other error it causes
+  state: active
+  since: archive-keeps-main-green
+- id: R18
+  kind: criterion
+  name: The guard reports a draft the queued archive would break
+  state: active
+  since: archive-keeps-main-green
