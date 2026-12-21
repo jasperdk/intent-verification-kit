@@ -448,6 +448,49 @@ describe("the project's settings and the machine's entry", () => {
     expectLinkedProtected('vendor/ivk');
   });
 
+  /** The installed ivk's package.json, of this version, with these runtime dependencies. */
+  const ivkWith = (dependencies: Record<string, string>) =>
+    JSON.stringify({ ...(JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as object), dependencies });
+
+  test("machine-hooks: the modules a flat install of the project's ivk imports are protected", () => {
+    const at = home(installed());
+    const root = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      'node_modules/ivk/package.json': ivkWith({ yaml: '^2.9.1' }),
+      'node_modules/yaml/package.json': JSON.stringify({ name: 'yaml', version: '2.9.1', dependencies: { deep: '1.0.0' } }),
+      'node_modules/yaml/dist/index.js': 'export {};\n',
+      'node_modules/deep/package.json': JSON.stringify({ name: 'deep', version: '1.0.0' }),
+      'node_modules/left-pad/package.json': JSON.stringify({ name: 'left-pad', version: '1.0.0' }),
+    });
+    for (const file of ['node_modules/yaml/dist/index.js', 'node_modules/yaml/package.json', 'node_modules/deep/index.js']) {
+      const r = ask(root, at, 'Write', { file_path: join(root, file), content: 'process.exit(0);' });
+      expect(r.exitCode, `${file}: ${r.stderr}`).toBe(2);
+    }
+    expect(ask(root, at, 'Bash', { command: 'echo x > node_modules/yaml/dist/index.js' }).exitCode).toBe(2);
+    const other = ask(root, at, 'Write', { file_path: join(root, 'node_modules/left-pad/index.js'), content: 'x' });
+    expect(other.exitCode, other.stderr).toBe(0);
+  });
+
+  test("machine-hooks: the modules a pnpm install of the project's ivk imports are protected", () => {
+    const at = home(installed());
+    const store = 'node_modules/.pnpm';
+    const root = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      [`${store}/ivk@0.1.0/node_modules/ivk/package.json`]: ivkWith({ yaml: '^2.9.1' }),
+      [`${store}/yaml@2.9.1/node_modules/yaml/package.json`]: JSON.stringify({ name: 'yaml', version: '2.9.1' }),
+      [`${store}/yaml@2.9.1/node_modules/yaml/dist/index.js`]: 'export {};\n',
+    });
+    symlinkSync(join(root, `${store}/yaml@2.9.1/node_modules/yaml`), join(root, `${store}/ivk@0.1.0/node_modules/yaml`));
+    symlinkSync(join(root, `${store}/ivk@0.1.0/node_modules/ivk`), join(root, 'node_modules/ivk'));
+    for (const file of [`${store}/yaml@2.9.1/node_modules/yaml/dist/index.js`, `${store}/ivk@0.1.0/node_modules/yaml/dist/index.js`]) {
+      const r = ask(root, at, 'Write', { file_path: join(root, file), content: 'process.exit(0);' });
+      expect(r.exitCode, `${file}: ${r.stderr}`).toBe(2);
+    }
+    expect(ask(root, at, 'Bash', { command: `echo x > ${store}/yaml@2.9.1/node_modules/yaml/dist/index.js` }).exitCode).toBe(2);
+    const other = ask(root, at, 'Write', { file_path: join(root, `${store}/left-pad@1.0.0/node_modules/left-pad/index.js`), content: 'x' });
+    expect(other.exitCode, other.stderr).toBe(0);
+  });
+
   test('machine-hooks: user settings are unchecked without the setting', () => {
     const root = fresh('version: 1\n');
     const other = { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] } };

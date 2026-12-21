@@ -76,7 +76,7 @@ For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of t
 
 ### Criterion: The project's ivk version judges
 Serves: The repository's ivk judges every call
-`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, and in every folder on a machine whose settings hold the installed entry, whatever the project's `package.json` lists, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, or under the folder it links to, and a shell command that copies, moves or links into `node_modules` itself, also with its target folder given by option, with a refusal that does not name `machine_hooks` where the project lists none. In a project with `machine_hooks`, or one that lists `ivk` among its packages on such a machine, it SHALL also refuse a shell command that removes or moves away `node_modules`; in any other project it SHALL let that through.
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, and in every folder on a machine whose settings hold the installed entry, whatever the project's `package.json` lists, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, or under the folder it links to, or under the folder of a package it imports at run time (the `dependencies` of the installed package's own `package.json`, resolved from its folder, and theirs), and a shell command that copies, moves or links into `node_modules` itself, also with its target folder given by option, with a refusal that does not name `machine_hooks` where the project lists none. In a project with `machine_hooks`, or one that lists `ivk` among its packages on such a machine, it SHALL also refuse a shell command that removes or moves away `node_modules`; in any other project it SHALL let that through.
 
 #### Scenario: Another version on the machine
 - GIVEN a project whose packages hold an `ivk` of another version than the one run
@@ -157,6 +157,18 @@ For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its la
 - WHEN an agent's write changes a file in that folder, and shell commands write or copy into it
 - THEN each is refused, while a write elsewhere in the project passes
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a file-linked install of the project's ivk is protected"`
+
+#### Scenario: The modules a flat install imports
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages, installed flat in `node_modules`, whose package depends on a module that depends on another
+- WHEN an agent's write changes a file of either module, and a shell command writes into the first
+- THEN each is refused, while a write to a module the package does not import passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a flat install of the project's ivk imports are protected"`
+
+#### Scenario: The modules a pnpm install imports
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages, installed in pnpm's layout, whose package depends on a module linked beside it in pnpm's store
+- WHEN an agent's write changes a file of that module, by its folder in the store or through the link, and a shell command writes into it
+- THEN each is refused, while a write to another package in the store passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a pnpm install of the project's ivk imports are protected"`
 
 #### Scenario: Changing package.json first does not open the project's ivk
 - GIVEN a home folder whose settings hold the installed entry, a project that lists no harness and does not list `ivk` among its packages, and one that lists `ivk` and has it installed
