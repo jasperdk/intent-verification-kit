@@ -39,9 +39,12 @@ judge's `node_modules`, both resolved next to the script.
    ancestor of `HEAD`. Refused means code: "the paths could not be read".
 2. **The changed paths.** `git diff --raw -z --no-renames <base> HEAD`: a rename is a
    removal and an addition, each judged.
-3. **The two projects.** The `ivk/` folder of the base commit and of `HEAD` are extracted with
-   `git archive` into temporary folders, so the class depends on commits only, not on the
-   working tree. They are removed when the script ends.
+3. **The two projects.** The `ivk/` folder of the base commit and of `HEAD` are written into
+   temporary folders from their blobs as committed (`git ls-tree` and `git cat-file --batch`),
+   so the class depends on commits only, not on the working tree, and no git attribute, filter
+   or line-end conversion changes what is read (`git archive` would apply them). A link or a
+   submodule in a change's folder makes its gate one that cannot be read; a `.gitattributes`
+   file is code wherever it is. The folders are removed when the script ends.
 4. **Owner record**, when every path is one of:
    - `ivk/ledger.jsonl`, a regular file on both sides, whose base content is a prefix of the
      head content and ends with a newline (lines appended only);

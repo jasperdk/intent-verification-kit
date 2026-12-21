@@ -11,7 +11,7 @@
 // whether to skip (GITHUB_OUTPUT). Exit 0 whenever a class is decided, code included; any
 // other exit means the class could not be decided, which the workflow treats as code.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -217,14 +217,38 @@ const blob = (sha) => {
   return r.out;
 };
 
-/** The ivk/ folder of a commit, extracted into a temporary folder. */
+/**
+ * The ivk/ folder of a commit, written into a temporary folder from its blobs as committed: no
+ * attribute, filter or line-end conversion applies (git archive would apply them). Returns the
+ * paths that are no regular file (a link, a submodule), which are not written.
+ */
 function extract(rev, into) {
-  if (!git(['cat-file', '-e', `${rev}:ivk`]).ok) return into;
-  const archive = git(['archive', '--format=tar', rev, 'ivk']);
-  if (!archive.ok) throw new Unreadable(`ivk/ of ${rev} could not be extracted: ${archive.err}`);
-  const r = spawnSync('tar', ['-x', '-C', into], { input: archive.out });
-  if (r.status !== 0) throw new Unreadable(`ivk/ of ${rev} could not be extracted`);
-  return into;
+  const tree = git(['ls-tree', '-r', '-z', '--full-tree', rev, '--', 'ivk']);
+  if (!tree.ok) throw new Unreadable(`ivk/ of ${rev} could not be listed: ${tree.err}`);
+  const files = [];
+  const other = [];
+  for (const line of tree.out.toString().split('\0').filter(Boolean)) {
+    const m = line.match(/^(\d{6}) (\w+) ([0-9a-f]+)\t(.+)$/s);
+    if (!m) throw new Unreadable(`an entry of ivk/ of ${rev} does not read: ${line}`);
+    if (m[2] === 'blob' && REGULAR.has(m[1])) files.push({ sha: m[3], path: m[4] });
+    else other.push(m[4]);
+  }
+  if (files.length === 0) return other;
+  const batch = git(['cat-file', '--batch'], Buffer.from(`${files.map((f) => f.sha).join('\n')}\n`));
+  if (!batch.ok) throw new Unreadable(`ivk/ of ${rev} could not be read: ${batch.err}`);
+  let at = 0;
+  for (const file of files) {
+    const header = batch.out.indexOf(0x0a, at);
+    const m = batch.out.subarray(at, header).toString().match(/^([0-9a-f]+) blob (\d+)$/);
+    if (!m || m[1] !== file.sha) throw new Unreadable(`a file of ivk/ of ${rev} does not read: ${file.path}`);
+    const size = Number(m[2]);
+    const target = join(into, file.path);
+    if (relative(into, target).startsWith('..')) throw new Unreadable(`a path of ivk/ of ${rev} leaves its folder: ${file.path}`);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, batch.out.subarray(header + 1, header + 1 + size));
+    at = header + 1 + size + 1;
+  }
+  return other;
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -272,6 +296,8 @@ function notDraftPath(entry) {
   if (m[1] === 'archive') return `${path} is in the archive`;
   const name = path.split('/').at(-1);
   if (RECORDS.has(name)) return `${path} is the change's ${name}`;
+  // Attributes change how git gives files out, so what is read could differ from what is committed.
+  if (name === '.gitattributes') return `${path} is a git attributes file`;
   if (!['A', 'M', 'D'].includes(status) || ![oldMode, newMode].every((mode) => mode === ABSENT || REGULAR.has(mode))) {
     return `${path} is not a regular file`;
   }
@@ -279,14 +305,16 @@ function notDraftPath(entry) {
 }
 
 /** Read gates with the judge's build, as the guard does: the risk policy and the archives are the base's. */
-function gateReader(runGate, baseDir, headDir) {
+function gateReader(runGate, baseDir, headDir, notRegular) {
   const cache = new Map();
   return (side, id) => {
     const key = `${side}:${id}`;
     if (cache.has(key)) return cache.get(key);
     const dir = side === 'base' ? baseDir : headDir;
     let answer;
-    if (!existsSync(join(dir, 'ivk', 'changes', id))) answer = { state: 'closed' };
+    const odd = notRegular[side].find((path) => path.startsWith(`ivk/changes/${id}/`));
+    if (odd !== undefined) answer = { state: 'unreadable', why: `${odd} is no regular file` };
+    else if (!existsSync(join(dir, 'ivk', 'changes', id))) answer = { state: 'closed' };
     else {
       try {
         const r = runGate({ cwd: dir, change: id, step: 'intent', json: true, policyFrom: [baseDir], archives: baseDir });
@@ -333,10 +361,9 @@ export async function decide({ event, base }) {
     const baseDir = join(temp, 'base');
     const headDir = join(temp, 'head');
     for (const dir of [baseDir, headDir]) mkdirSync(dir);
-    extract(mergeBase, baseDir);
-    extract('HEAD', headDir);
+    const notRegular = { base: extract(mergeBase, baseDir), head: extract('HEAD', headDir) };
     const { runGate } = await import(new URL('../dist/commands/gate.js', import.meta.url).href);
-    const gate = gateReader(runGate, baseDir, headDir);
+    const gate = gateReader(runGate, baseDir, headDir, notRegular);
 
     // Owner record: only added approvals, reviews and ledger lines, and no gate it closes.
     const ownerReasons = entries.map(notOwnerRecord);
