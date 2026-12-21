@@ -393,7 +393,10 @@ test('every test that reads the repository is selected', async () => {
     'tests/c.test.ts': "import { REPO } from './helpers/root.js';\n",
     'tests/helpers/root.ts': "export const REPO = new URL('../..', import.meta.url).pathname;\n",
     'tests/d.test.ts': "import { BIN } from './helpers/root.js';\n",
+    // Code inside a fixture's text is not the test's own reading.
+    'tests/e.test.ts': "const fixture = \"require('node:fs').readFileSync('x.txt')\";\n",
   });
-  expect(otherReaches(dir)).toEqual(['tests/a.test.ts', 'tests/b.test.ts']);
-  expect(selectedTests(dir)).toEqual(['tests/c.test.ts']);
+  expect(otherReaches(dir)).toEqual(['tests/a.test.ts']);
+  // The file's own folder and a name of the root are the rule's forms; the built program alone is not.
+  expect(selectedTests(dir)).toEqual(['tests/b.test.ts', 'tests/c.test.ts']);
 });

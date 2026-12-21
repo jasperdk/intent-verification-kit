@@ -27,6 +27,33 @@ jobs:
         with:
           node-version: 26
           cache: npm
+      # The class of this run (docs/ci.md#the-class-of-a-run): an owner record or a draft runs the
+      # tests that read this repository, validate and the ledger check, and skips the rest of the
+      # suite and the canonical verify; code runs every step. It is decided by scripts/ci-scope.mjs
+      # and the ivk build of the base branch (the judge: the base branch on a pull request, main
+      # before a push), extracted beside this checkout and never taken from it; the script's rule
+      # selectedTests names the tests that read this repository. When the judge cannot be built
+      # or the script fails, the class is code. No job is skipped, so every required check reports.
+      - name: decide the class
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+          JUDGE: ${{ runner.temp }}/ivk-judge
+        run: |
+          if [ -n "$BASE_REF" ]; then base="origin/$BASE_REF"; else base="$BEFORE"; fi
+          if mkdir -p "$JUDGE" && git archive --format=tar "$base" | tar -x -C "$JUDGE" \
+            && (cd "$JUDGE" && npm ci --no-audit --no-fund && npm run build) > "$RUNNER_TEMP/ivk-judge.log" 2>&1 \
+            && node "$JUDGE/scripts/ci-scope.mjs" --event "$EVENT" --base "$base"; then
+            exit 0
+          fi
+          tail -n 20 "$RUNNER_TEMP/ivk-judge.log" 2>/dev/null || true
+          echo "::notice title=CI class::code: the class could not be decided by the base branch's script, so nothing is skipped"
+          printf '### CI class: code\n\nThe class could not be decided by the base branch%ss script, so nothing is skipped.\n' "'" >> "$GITHUB_STEP_SUMMARY"
+          echo "IVK_CI_TESTS=" >> "$GITHUB_ENV"
+          echo "class=code" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - id: build
         run: npm run build
@@ -46,10 +73,12 @@ jobs:
       # (vitest.config.ts). The suite leaves out tests/invariants: the invariant-tests check
       # node tests/invariants/support/budget.mjs runs and times them, in the verify step.
       # With the variable set, the test that runs the whole verify from inside the suite is skipped.
+      # For an owner record or a draft, IVK_CI_TESTS (set by the class step) names the tests that read
+      # this repository; for code it is unset or empty, and the whole suite runs.
       # The runner has 2 cores and Vitest's default is one worker fewer than the cores, so
       # without VITEST_MAX_WORKERS the files would run one after another.
       - name: npm test, without the invariant tests
-        run: npm test -- --exclude 'tests/invariants/**'
+        run: npm test -- --exclude 'tests/invariants/**' $IVK_CI_TESTS
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results
           VITEST_MAX_WORKERS: 2
@@ -58,9 +87,10 @@ jobs:
       # Run here, where the editor of a pull request cannot change the check that runs on main.
       - run: node bin/ivk.js ledger --check
       # Every canonical check: test selections are answered from the reports, other checks
-      # run. It also runs when the tests failed, so a failed check is named.
+      # run. It also runs when the tests failed, so a failed check is named. Skipped for an owner
+      # record or a draft, which answers no canonical check: the base branch's answers stand.
       - name: ivk verify, answered from the test results
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.skip != 'true' }}
         run: node bin/ivk.js verify --results "$IVK_TEST_RESULTS"
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results
