@@ -1,0 +1,95 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 82d8832957376a369166d286361b628d842796bb
+    clean: true
+    at: 2026-12-21T23:51:53.081Z
+    by: verify
+    intent: 1e24040067481a23cc11284718509d16abea1f068373456aad0fc936ff351553
+    spec: 44ecdc6cae80d2235139123eb6be5a3048f1a454178bc8c2957013ff953bd07f
+    checks: 6
+    passed: 1
+    failed: 5
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's
+          config.yaml is not the project's"
+        status: passed
+        exit_code: 0
+        duration_ms: 18962
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to
+          a config.yaml inside the temporary folder passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 12273
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to
+          a config.yaml outside the temporary folder keeps today's refusal"
+        status: failed
+        exit_code: 1
+        duration_ms: 9865
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the project's
+          config.yaml reached from inside the temporary folder is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 8525
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hooks page and the README say
+          what a test may write in a fixture's config.yaml"
+        status: failed
+        exit_code: 1
+        duration_ms: 6283
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "no shell write
+          outside the temporary-folder case that the default branch refuses
+          passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 10740
+        tests: 1
+    items:
+      - capability: harness-choice
+        kind: scenario
+        criterion: A fixture's config is not the project's
+        name: A fixture with weaker settings
+        class: baseline
+        hash: 66f386e6f1d6e25c3ce745f87e4e581e27401212d9b8cce484095e22b69723ec
+        red: true
+      - capability: harness-choice
+        kind: scenario
+        criterion: Only a shell write inside the temporary folder passes
+        name: Writes inside the temporary folder
+        class: new
+        hash: 5b83658c192c321a16ae5cff7bdfc16b768269ddb711b26c12115b58beed2d17
+        red: true
+      - capability: harness-choice
+        kind: scenario
+        criterion: Only a shell write inside the temporary folder passes
+        name: Writes outside it keep today's refusal
+        class: new
+        hash: 075872e550f3e6dc1b5856c4fae95c3ad02a505adf497547acd25008d29f196e
+        red: true
+      - capability: harness-choice
+        kind: scenario
+        criterion: Only a shell write inside the temporary folder passes
+        name: The project's file reached from inside the temporary folder
+        class: new
+        hash: 654cd44efa09288ff249c79f1e41f9b6d491d76b76787302739cff5a2a7bd5d9
+        red: true
+      - capability: harness-choice
+        kind: scenario
+        criterion: The documentation says what a test may do
+        name: The pages say it
+        class: new
+        hash: 5160dd0ea747384dcd39a50037d67392683653e1301e520ec940ad571d33a5cc
+        red: true
+      - capability: harness-choice
+        kind: constraint
+        criterion: null
+        name: Nothing else that main refuses passes
+        class: new
+        hash: f417a9ee365855131752471690f6d2af6ffcd190bfeecaf0b112af2c0818d4a6
+        red: true
