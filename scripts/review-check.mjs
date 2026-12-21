@@ -43,13 +43,17 @@ const indentOf = (line) => [...(line.match(/^[ \t]*/)?.[0] ?? '')].reduce((col, 
  */
 function approvalInCode(body) {
   const line = rawFirstLine(body);
-  if (indentOf(line) >= 4 || /^ {0,3}~~~/.test(line) || verdictInCode(line)) return true;
+  if (line.includes('\r') || indentOf(line) >= 4 || /^ {0,3}~~~/.test(line) || verdictInCode(line)) return true;
   const plain = line.replace(/(`+)\s*([0-9a-f]{7,40})\s*\1/gi, '$2');
-  const phrase = plain.match(/\bverdict[*_`\s]*:[*_`\s]*approved/i);
-  return phrase === null || plain.slice(0, phrase.index + phrase[0].length).includes('`');
+  const phrases = [...plain.matchAll(/\bverdict[*_`\s]*:[*_`\s]*approved\b/gi)];
+  if (phrases.length !== 1) return true;
+  const [phrase] = phrases;
+  return plain.slice(0, phrase.index + phrase[0].length).includes('`');
 }
 
 const PHRASE = /\bverdict:\s*(approved|changes\s*requested)\b/gi;
+/** A verdict phrase as the check read it before the wider spacing: a request for changes keeps that reading. */
+const STRICT_PHRASE = /\bverdict:\s*(approved|changes\s+requested)\b/gi;
 
 /**
  * The commit reference a verdict phrase may follow (change review-verdict-line): "Review of",
@@ -65,6 +69,10 @@ const REFERENCE = /^(?:review of|re-review of|re-review at|reviewed commit)\s+(?
 const saysChangesRequested = (line) =>
   /\bchanges?\s*requested\b|\brequesting\s*changes\b|\bverdict:\s*(?:approved|changes\s*requested)\s*\?/i.test(line);
 
+/** The same as the check read it before the wider spacing: what may cancel a request for changes. */
+const saidChangesRequested = (line) =>
+  /\bchanges?\s+requested\b|\brequesting\s+changes\b|\bverdict:\s*(?:approved|changes\s+requested)\s*\?/i.test(line);
+
 /**
  * "approved", "changes requested" or null: what a review's or comment's first line says
  * (change review-verdict-line). The line holds exactly one verdict phrase, at its start or
@@ -78,13 +86,16 @@ export function verdictOf(body) {
   const line = firstLine(body);
   if (/^verdict:\s*changes\s*requested\b/i.test(line)) return 'changes requested';
   const phrases = [...line.matchAll(PHRASE)];
-  if (phrases.length !== 1) return null;
+  if (phrases.length === 0) return null;
+  // Two phrases are no verdict, except that a phrase only the wider spacing reads never cancels
+  // a request for changes: the check read such a line as a request before.
+  const onlyRequests = phrases.every((p) => !/approved/i.test(p[1]));
+  if (phrases.length > 1 && !(onlyRequests && [...line.matchAll(STRICT_PHRASE)].length <= 1)) return null;
   const [phrase] = phrases;
   const before = line.slice(0, phrase.index);
   if (before !== '' && !REFERENCE.test(before)) return null;
   const verdict = /approved/i.test(phrase[1]) ? 'approved' : 'changes requested';
-  const otherwise = verdict === 'approved' ? line : line.slice(0, phrase.index) + line.slice(phrase.index + phrase[0].length);
-  if (saysChangesRequested(otherwise)) return null;
+  if (verdict === 'approved' ? saysChangesRequested(line) : saidChangesRequested(line.slice(0, phrase.index) + line.slice(phrase.index + phrase[0].length))) return null;
   if (verdict === 'approved' && approvalInCode(body)) return null;
   return verdict;
 }
