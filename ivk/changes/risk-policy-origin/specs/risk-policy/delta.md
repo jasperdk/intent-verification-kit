@@ -32,10 +32,10 @@ At `risk.<class>.request: required`, `gate`, `status`, `loop` and `archive` SHAL
 
 ### Criterion: The guard counts a request by its kind, its label and its history
 Serves: A request is an issue an owner marked, gate holds the form, the guard holds who
-For every pull request that adds or changes a file in the folder of a change whose class requires a request, and the one that queues or archives it, the guard SHALL judge the request named on the pull request's head and SHALL report a finding, naming what is missing and `ivk approve`, unless GitHub says it is an issue of the base repository, a named owner on the base branch added the label `ivk-request` and it is still on, its title or text names the change's id, nobody outside the owners changed its title or text since, and its current state is not closed as not planned; it SHALL not ask about pull requests that touch no file of such a change.
+For every pull request that adds or changes a file in the folder of a change whose class requires a request, and the one that queues or archives it, the guard SHALL judge the request named on the pull request's head and SHALL report a finding, naming what is missing and `ivk approve`, unless GitHub says it is an issue of the base repository, its title starts with the change's id and a colon, its latest labelling with the label then named `ivk-request` was by a named owner on the base branch and the label is still on, no label was renamed to or from that name since, nobody outside the owners changed its title or text since that labelling, and its current state is not closed as not planned; it SHALL not ask about pull requests that touch no file of such a change.
 
 #### Scenario: An issue an owner marked
-- GIVEN an issue an agent filed that names the change's id, to which a named owner then added the label `ivk-request`
+- GIVEN an issue an agent filed whose title starts with the change's id and a colon, to which a named owner then added the label `ivk-request`
 - WHEN the guard judges a pull request that changes the change's spec
 - THEN it reports no finding for the request
 - CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an issue an owner marked counts"`
@@ -47,10 +47,22 @@ For every pull request that adds or changes a file in the folder of a change who
 - CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an item that is no issue of the base repository is no request"`
 
 #### Scenario: A request that does not count
-- GIVEN, in turn, an issue labelled by a login outside the owners, one whose label an owner added and then removed, one that does not name the change's id, one whose title or text another login changed after the label, and one closed as not planned
+- GIVEN, in turn, an issue labelled by a login outside the owners, one whose label an owner added and then removed, one whose title or text another login changed after the label, and one closed as not planned
 - WHEN the guard judges a pull request that queues the change
 - THEN each time it fails with a finding that names what is missing
 - CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request that does not count is a finding"`
+
+#### Scenario: A title that does not name the change
+- GIVEN, in turn, an owner's marked request whose title starts with another change's id, one whose title starts with an id of which the change's id is only a part, and one that names the change's id only in its text
+- WHEN the guard judges a pull request that changes the change's spec
+- THEN each time it fails with a finding that says the title does not name the change
+- CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only a title that starts with the id names the change"`
+
+#### Scenario: A label that is not the owner's latest
+- GIVEN, in turn, a request an owner labelled that another login then unlabelled and labelled again, one whose label was named otherwise when an owner added it and was renamed to `ivk-request` later, and one whose `ivk-request` label was renamed to another name after an owner added it
+- WHEN the guard judges a pull request that changes the change's spec
+- THEN each time it fails with a finding that says the owner's labelling does not stand
+- CHECK: `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only the owner's latest labelling under that name counts"`
 
 #### Scenario: Closed as not planned, then reopened
 - GIVEN an owner's marked request that was closed as not planned and is open again
