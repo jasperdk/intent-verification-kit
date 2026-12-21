@@ -33,6 +33,21 @@ branch holds the stronger setting and the gate closes at the next command (the e
 behaviour of "Open changes follow a new setting"). A weaker setting is still rule H's (the
 risk policy) or the defaults' finding, which only the owner's label turns into a notice.
 
+### A change that declares no risk
+
+`loadChange` fills an undeclared `risk:` from `default_risk`. It now reads that from the
+policy source too (`sourceDefaultRisk`), and `gate`, which the guard runs with `policyFrom`
+set after loading, reads it again from there (`withSourceRisk`). So every gate decision,
+the intent rule and the acceptance rule alike, starts from the default branch's (the base
+branch's) `default_risk`, never the branch's own. A `default_risk` that does not read at the
+source falls back to the checkout's, as before; the intent gate still waits for a person.
+
+The policy need not rise with the class (`high.intent: policy` with `standard.intent:
+person` is valid), so a raise of `default_risk` is not always stronger. The guard's defaults
+rule reports a raise as a weaker default, which only the owner's label covers, where the
+rules at the new class are looser for the intent approval or the acceptance than those at
+the old class.
+
 ### A step has one policy record
 
 `policyRecordsProblem` reports an entry whose `step` an earlier entry already has:
@@ -62,7 +77,10 @@ and tested with fixtures.
 ## Files
 
 - `src/change/policy.ts`: `GatePolicy.defaultRisk`; `governingClass`, `personNeeded`;
-  the repeat check in `policyRecordsProblem`.
+  `sourceDefaultRisk`, `withSourceRisk`; the repeat check in `policyRecordsProblem`.
+- `src/change/load.ts`: an undeclared `risk` from the policy source; `Change.riskDeclared`.
+- `src/commands/gate.ts`: `withSourceRisk` once `policyFrom` is set.
+- `src/guard/guard.ts`: the defaults rule, a raise to a looser class.
 - `schemas/change.schema.json`: the description of `policy`.
 - `tests/policy-gate-gaps.test.ts` (new), `tests/self.test.ts`.
 - `README.md` (Limits), `docs/workflow.md`, `docs/file-formats.md`,
@@ -71,6 +89,6 @@ and tested with fixtures.
 ## Out of scope
 
 - A hook refusal of edits to `origin/*` refs or `git remote set-head`.
-- Where an undeclared change risk comes from (`risk:` absent reads the checkout's
-  `default_risk`, as before); the governing class still takes the source's when higher.
+- The hook's refusal of a weaker `config.yaml` does not judge a `default_risk` raise to a
+  looser class; the guard does (the hook files are open in other changes).
 - The zone-raise spec mismatch and the acceptance-rule exception (another open change).

@@ -190,15 +190,16 @@ What still holds:
   before. No setting opens a gate a failing check keeps closed.
 - **The setting counts from the default branch.** Gates read `intent`, `acceptance` and
   `default_risk` from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has
-  it, nothing fetched), so a pull request that edits the setting opens none of its own
-  gates. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
+  it, nothing fetched), also for a change that declares no `risk`, so a pull request that
+  edits the setting opens none of its own gates. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
   config weakens the default branch's policy, zones or `default_risk`, no gate in it opens
   by policy. Once a new setting is merged, open changes follow it at the next command: a
   stronger rule closes the gates the policy opened, which then wait for `ivk approve`,
   and a weaker one opens gates still waiting. A person's approval is never touched. While
   changes the policy opened are open, the owner's pull request that makes the setting
   stronger, `default_risk` included, is no guard finding, and one that weakens it passes
-  the guard with the label `owner-step`.
+  the guard with the label `owner-step`. A higher `default_risk` counts as weaker where the
+  rules at the new class are looser than at the old one.
 - **The local copy of the default branch is a limit.** `gate` reads the default branch as
   the checkout's git has it, so a stale or locally changed copy (an `origin/HEAD` that was
   not fetched, moved or rewritten in this checkout) can open a gate by a policy the default

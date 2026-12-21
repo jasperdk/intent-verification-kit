@@ -111,6 +111,22 @@ export function gatePolicy(change: Pick<Change, 'root' | 'policyFrom'>): GatePol
   return { policy: riskPolicy(change.root), commit: null, configs: [], defaultRisk: defaultRiskOfTexts([readText(join(change.root, CONFIG_PATH))]) };
 }
 
+/** `default_risk` of the policy source the gates of a change at `root` read, or null when it does not read. */
+export function sourceDefaultRisk(change: Pick<Change, 'root' | 'policyFrom'>): Risk | null {
+  return gatePolicy(change).defaultRisk;
+}
+
+/**
+ * A change whose `risk` is read again from its policy source, where it declares none: for a change
+ * given `policyFrom` after it was loaded (the guard names the base branch), so the head's own
+ * `default_risk` sets no class (policy-gate-gaps).
+ */
+export function withSourceRisk<T extends Change>(change: T): T {
+  if (change.riskDeclared !== false) return change;
+  const risk = sourceDefaultRisk(change);
+  return risk === null ? change : { ...change, risk };
+}
+
 /**
  * The class the intent rule is read at: the highest of the change's risk, `default_risk` and
  * every stored risk it touches. `default_risk` is the policy source's, as the rules are

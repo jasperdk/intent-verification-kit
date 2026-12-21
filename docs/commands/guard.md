@@ -141,7 +141,10 @@ the stricter of the two policies.
 
 **Weaker defaults.** Lowering `default_risk` (absent counts as `standard`), or ending the
 replay requirement (`verify.replay_required` true with `verify.test_paths`), is a finding the
-label covers: `ivk/config.yaml: a default is weaker: default_risk high -> standard. …`.
+label covers: `ivk/config.yaml: a default is weaker: default_risk high -> standard. …`. So is
+raising `default_risk` to a class whose [risk policy](../workflow.md#the-risk-policy) is looser
+for the intent approval or the acceptance than the old class's (`default_risk standard -> high
+hands the intent approval to the risk policy, …`): the policy need not rise with the class.
 
 ## The records of an archived change
 

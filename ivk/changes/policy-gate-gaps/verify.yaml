@@ -530,3 +530,112 @@ runs:
         exit_code: 0
         duration_ms: 2743
         tests: 1
+  - n: 3
+    kind: red
+    commit: 165b5277c6b35c24673130ad4011c9166fc75249
+    clean: false
+    at: 2026-12-21T21:39:23.776Z
+    by: verify
+    intent: 4c7a9441179012f8b35a9d589f379f08148ee01391ad032a0f6898a686512295
+    spec: 57284139e21678c4f910bf3fea7cc0136e5481a3715cca694be9b4ab0a6de470
+    checks: 7
+    passed: 4
+    failed: 3
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/self.test.ts -t "this repository names its owners"
+        status: failed
+        exit_code: 1
+        duration_ms: 1300
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          step has one policy record"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1191
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          default_risk counts from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2190
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an
+          undeclared risk follows the default branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1881
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          the local default branch is a documented limit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1023
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          stronger setting is no finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1116
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          raise to a looser class is a weaker default"'
+        status: failed
+        exit_code: 1
+        duration_ms: 989
+        tests: 1
+    items:
+      - capability: owner-identities
+        kind: scenario
+        criterion: This repository's owners are named
+        name: The names and the workflow
+        class: new
+        hash: a9c08c6e94407496439be1849739202b00edf646e2fcb526378139b728988da2
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A policy-opened gate is recorded as such
+        name: A step recorded twice
+        class: new
+        hash: fc0058a234d0256758c96e237e1b2d02512fbe426492183bc384e56b587ba10b
+        red: false
+      - capability: risk-policy
+        kind: scenario
+        criterion: Only the default branch's policy opens a gate
+        name: A branch's default risk
+        class: new
+        hash: 29ebdce5b483d6527719ea003552a1eadcbdbe41a5100b2cbf6b75210005a340
+        red: false
+      - capability: risk-policy
+        kind: scenario
+        criterion: Only the default branch's policy opens a gate
+        name: A change that declares no risk
+        class: new
+        hash: 725ead7d4c78bc84b6ab1356fd71187e1801c3a1e65087e888fd990b372647a2
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Only the default branch's policy opens a gate
+        name: The limit is documented
+        class: new
+        hash: ffbdf78207bdacad898fec894d73fb94f371cd99e940b0c8750a13ba1769efcf
+        red: false
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new setting moves open changes
+        name: The owner's pull request moves the setting
+        class: new
+        hash: 251443d2a471af5a218f6a4a6bbc9c275d528b56a4d088a256aabc5121ab003c
+        red: false
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new setting moves open changes
+        name: A raise to a looser class
+        class: new
+        hash: f09237581590106b131018b80969af1cd220b23390d7798a352f1616fba45cb9
+        red: true
