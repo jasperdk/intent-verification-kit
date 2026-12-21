@@ -24,6 +24,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
 import { runApprove } from '../src/commands/approve.js';
+import { runOverride } from '../src/commands/override.js';
 import { sweepTemporaryFolder, TEMP_PREFIXES, temporaryRoots } from '../src/temp.js';
 import { approveAndVerify, changeFiles, commitAll, git as jobGit, land, runJob, mainRepo, queue, specOf, writeFile } from './archive-after-merge/fixture.js';
 import { BIN, REPO } from './helpers/build.js';
@@ -126,6 +127,18 @@ function guardQueues(): string {
   return repo.dir;
 }
 
+/** An override of an approved intent with a spec edit beside it: the guard judges a copy with the spec as on the base. */
+function guardOverride(): string {
+  const root = repository(flow2Files('c1'), undefined, { prepare: (r) => approveIntentAs(r, 'c1') });
+  const intent = join(root, 'ivk/changes/c1/intents/cap/intent.md');
+  write(root, {
+    'ivk/changes/c1/intents/cap/intent.md': readFileSync(intent, 'utf8').replace('why', 'why, corrected'),
+    'ivk/changes/c1/design.md': '# Design\nchanged\n',
+  });
+  commit(root, 'override');
+  return root;
+}
+
 /** A pull request that moves the project folder: the guard judges a copy of the head. */
 function guardMoves(): string {
   const root = movedRepository();
@@ -218,6 +231,7 @@ describe('a run leaves the temp folder as it found it', () => {
       ['fails', guardFails, ['guard', 'main'], 1],
       ['moves', guardMoves, ['guard', 'main'], 0],
       ['queues', guardQueues, ['guard', 'main'], 0],
+      ['override', guardOverride, ['guard', 'main'], 1],
       ['misused', guardPasses, ['guard', 'no-such-ref'], 2],
     ];
     for (const [name, make, args, code] of cases) {
@@ -352,6 +366,18 @@ describe('a run leaves the temp folder as it found it', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatch(/^ivk-before-/);
     expect(r3.stdout).toContain(join(temp3, entries[0]));
+  });
+
+  test('temp: an override that names where intent and spec disagree leaves nothing', async () => {
+    const root = project(flow2Files('c1'));
+    approveIntentAs(root, 'c1');
+    writeFileSync(join(root, 'proposed.md'), readFileSync(join(root, 'ivk/changes/c1/intents/cap/intent.md'), 'utf8').replace('### Outcome: O', '### Outcome: O2'));
+    const temp = emptyTemp();
+    const terminal = fakeTerminal(['2']);
+    const r = await inTemp(temp, () => runOverride({ cwd: root, change: 'c1', file: 'intents/cap/intent.md', from: 'proposed.md', terminal, publish: { noPr: true } }));
+    expect(r.exitCode).toBe(1);
+    expect(terminal.output()).toContain('served by no criterion');
+    expect(leftNow(temp)).toEqual([]);
   });
 
   test('temp: the archive job and prepublish leave nothing', () => {
@@ -530,6 +556,8 @@ describe('a run leaves the temp folder as it found it', () => {
       'src/guard/approved.ts': 'the guard, every way out',
       'src/guard/move.ts': 'the guard, every way out (moves an item)',
       'src/guard/queued-validate.ts': 'the guard, every way out (a queued change)',
+      'src/guard/guard.ts': 'the guard, every way out (an override with companion files)',
+      'src/commands/override.ts': 'owner steps (an override)',
       'src/owner-step.ts': 'owner steps',
       'scripts/prepublish.mjs': 'the scripts',
       'scripts/archive-job.mjs': 'the scripts',

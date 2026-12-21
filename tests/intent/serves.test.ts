@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { servedNames, splitServes } from '../../src/intent/serves.js';
+import { parseIntentFile } from '../../src/intent/intent-file.js';
+import { parseSpec, validateSpec } from '../../src/intent/spec-file.js';
 
 const LOOP = 'A loop ends in one of four ways, and each is recorded';
 const REASON = 'A reason is picked, not composed';
@@ -49,4 +51,13 @@ test('splitServes splits at every comma outside double quotes and trims', () => 
   expect(splitServes(`"${REASON}", b , "c, d",e`)).toEqual([REASON, 'b', 'c, d', 'e']);
   expect(splitServes('say "hi", "open, b')).toEqual(['say "hi"', '"open', 'b']);
   expect(splitServes(' , ')).toEqual([]);
+});
+
+// override-with-spec-edits: an override never loosens validate; intent and spec agree both ways.
+test('a spec serving a removed outcome and an unserved outcome stay errors', () => {
+  const intent = parseIntentFile('# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: New\nIt is true.\n');
+  const spec = parseSpec('# Spec: cap\n## Criteria\n### Criterion: C\nServes: Gone\nIt SHALL work.\n#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n');
+  const errors = validateSpec(spec, intent, 'standard').filter((issue) => issue.level === 'error').map((issue) => issue.code);
+  expect(errors).toContain('unknown-serves');
+  expect(errors).toContain('outcome-not-served');
 });
