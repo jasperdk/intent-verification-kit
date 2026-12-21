@@ -160,7 +160,7 @@ test('a review written as the instructions say passes the check', async () => {
 });
 
 // The change review-verdict-line (#596).
-test('the documentation reads a verdict anywhere in the first line', async () => {
+test('the documentation reads a verdict at the start or after the commit reference', async () => {
   const { decide } = await import('../../scripts/review-check.mjs');
   const ci = text('docs/ci.md');
   const rules = text('CLAUDE.md');
@@ -171,7 +171,8 @@ test('the documentation reads a verdict anywhere in the first line', async () =>
   const example = 'Re-review at 1c67f66f. **Verdict: approved.**';
   for (const [path, section] of Object.entries(sections)) {
     const flat = section.replace(/\s+/g, ' ');
-    expect(flat, path).toContain('anywhere in the first line');
+    expect(flat, path).toContain('straight after a commit reference');
+    expect(flat, path).not.toContain('anywhere in the first line');
     expect(flat, path).toContain(`\`${example}\` is an approval`);
     expect(flat, path).toMatch(/[Ss]tart the first line with the verdict/);
     expect(flat, path).not.toContain('is not read as a verdict');

@@ -2,9 +2,9 @@
 
 ## ADDED Criteria
 
-### Criterion: A verdict phrase anywhere in the first line
-Serves: A verdict anywhere in the first line counts
-The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase, `Verdict: approved` or `Verdict: changes requested` in any case, wherever in the line it stands, and does not otherwise say "changes requested". A first line that holds `Verdict: approved` and also says "changes requested" SHALL be no verdict. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
+### Criterion: A verdict phrase at the start or after the commit reference
+Serves: A verdict after the commit reference counts
+The check SHALL read a review or comment as a verdict when the first non-empty line of its text, with bold, italic and code marks taken out, holds exactly one verdict phrase, `Verdict: approved` or `Verdict: changes requested` in any case, at the start of the line or with only a commit reference before it, and does not otherwise say "changes requested". A commit reference is "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally the word "commit", a commit hash, optionally one remark in parentheses, then optionally a full stop, colon or comma. A verdict phrase with any other words before it SHALL be none. A first line that holds `Verdict: approved` and also says "changes requested" SHALL be no verdict. A first line that holds two or more verdict phrases, the same or different, SHALL be no verdict, and a verdict phrase only on a later line SHALL be none.
 
 #### Scenario: A review that names the commit first
 - GIVEN a review at the head whose first line is "Review of 1c67f66f (base 88faefb8, merge of main 3c1d9a02). **Verdict: approved.** Ready to merge."
@@ -23,6 +23,18 @@ The check SHALL read a review or comment as a verdict when the first non-empty l
 - WHEN the check decides each
 - THEN both fail, saying there is no review verdict yet for the head
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a first line with two verdict phrases is no verdict"`
+
+#### Scenario: A verdict phrase after other words
+- GIVEN reviews at the head whose first line has the verdict phrase after words that are no commit reference: a negation, a quote, a code span, a blockquote, and a commit reference followed by more words
+- WHEN the check decides each
+- THEN each fails, saying there is no review verdict yet for the head
+- CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase after words that are no commit reference is none"`
+
+#### Scenario: A note that a verdict is still awaited
+- GIVEN a comment that names the head in full and says a verdict is still awaited, alone, after a request for changes at an older commit, and after a request for changes at the head
+- WHEN the check decides each
+- THEN each fails
+- CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a note that a verdict is awaited never passes"`
 
 #### Scenario: The verdict on a later line
 - GIVEN a review at the head whose first line is "Review of 1c67f66f (base 88faefb8)." and whose second line is "**Verdict: approved.**"
@@ -48,7 +60,7 @@ A comment SHALL name the first full hash in its text, wherever it stands; a revi
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a short hash before the verdict names no commit"`
 
 #### Scenario: The base in full before the head
-- GIVEN a comment whose first line is "Against base <the base's full hash>, head <the head's full hash>: **Verdict: approved.**", and a review at the head with the same first line
+- GIVEN a comment whose first line is "Review of <the base's full hash> (head <the head's full hash>). **Verdict: approved.**", and a review at the head with the same first line
 - WHEN the check decides each
 - THEN both fail, and the descriptions say the latest verdict is approved at the base's short hash for the comment, and at no commit for the review
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "a full hash of the base before the head names the base"`
@@ -61,7 +73,7 @@ A comment SHALL name the first full hash in its text, wherever it stands; a revi
 
 ### Criterion: Changes requested never passes
 Serves: Changes requested never passes
-A first line that says "changes requested" in any form SHALL NOT be an approval. A latest verdict that asks for changes SHALL fail the check wherever its phrase stands, and so SHALL a counted first line asking for changes after the approval, at the head or naming no commit.
+A first line says "changes requested" when it holds "change requested", "changes requested" or "requesting changes", in any case and with any spacing, or when its verdict phrase is followed by a question mark. Such a line SHALL NOT be an approval. A latest verdict that asks for changes SHALL fail the check wherever its phrase stands, and so SHALL a counted first line that says "changes requested" after the approval, at the head or naming no commit. A first line that starts with `Verdict: changes requested` SHALL be a request for changes whatever follows.
 
 #### Scenario: Changes requested after the commit
 - GIVEN an approval at the head, then a review at the head whose first line is "Re-review at 1c67f66f. **Verdict: changes requested.**"
@@ -75,6 +87,12 @@ A first line that says "changes requested" in any form SHALL NOT be an approval.
 - THEN it fails, saying there is no review verdict yet for the head
 - CHECK: `npx vitest run tests/review-check/decide.test.ts -t "an approval phrase beside changes requested is no approval"`
 
+#### Scenario: Every form of changes requested the check names
+- GIVEN an approval at the head, followed by a review or comment at the head whose first line says "changes requested" in each form the check names and the check read as an approval before: a verdict phrase followed by a question mark, "requesting changes", "change requested", "changes" and "requested" with more than one space between them; and a first line in the form "Requesting changes: …" after the approval
+- WHEN the check decides each
+- THEN each fails, and none of them alone is an approval
+- CHECK: `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"`
+
 #### Scenario: No form of changes requested passes
 - GIVEN an approval at the head, followed by a review at the head whose first line asks for changes in each form the check reads: at the start, after the commit, without bold, and in words without the verdict phrase
 - WHEN the check decides each
@@ -84,13 +102,13 @@ A first line that says "changes requested" in any form SHALL NOT be an approval.
 
 ### Criterion: The documentation says where the verdict is read
 Serves: The documented form follows the check
-The CI documentation and the agents' rules SHALL say that the check reads a verdict phrase anywhere in the first line, SHALL show a first line with the commit before the verdict as an approval, and SHALL still advise putting the verdict first.
+The CI documentation and the agents' rules SHALL say that the check reads a verdict phrase at the start of the first line or straight after a commit reference, SHALL show a first line with the commit before the verdict as an approval, and SHALL still advise putting the verdict first.
 
 #### Scenario: The documentation
 - GIVEN the CI documentation and the agents' rules
 - WHEN they are read
-- THEN they say the verdict phrase counts anywhere in the first line, show "Re-review at 1c67f66f. **Verdict: approved.**" as an approval, and advise starting the first line with the verdict
-- CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the documentation reads a verdict anywhere in the first line"`
+- THEN they say the verdict phrase counts at the start of the first line or straight after a commit reference, show "Re-review at 1c67f66f. **Verdict: approved.**" as an approval, and advise starting the first line with the verdict
+- CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the documentation reads a verdict at the start or after the commit reference"`
 
 ### Criterion: Nothing else changes
 Serves: Nothing else changes
