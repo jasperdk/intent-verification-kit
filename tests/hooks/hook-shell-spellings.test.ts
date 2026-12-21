@@ -16,7 +16,8 @@ import * as claude from '../../adapters/claude-code/index.mjs';
 import * as codex from '../../adapters/codex/index.mjs';
 import * as opencode from '../../adapters/opencode/index.mjs';
 import * as pi from '../../adapters/pi/index.mjs';
-import { installHooks, readHookFiles, weakened } from '../../src/hooks/installed.js';
+import { installHooks, movedWorkflowText, readHookFiles, WORKFLOW, weakened, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
+import { EARLIER_WORKFLOW } from '../../src/earlier-names.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { cli } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
@@ -52,6 +53,17 @@ function committed(): string {
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'init');
   return root;
+}
+
+/** A committed project whose commit has the guard workflow under its earlier name; its prefix. */
+function underEarlierName(): { root: string; prefix: string } {
+  const root = committed();
+  const text = readFileSync(join(root, WORKFLOW), 'utf8');
+  write(root, { [EARLIER_WORKFLOW]: text });
+  rmSync(join(root, WORKFLOW));
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'the workflow under its earlier name');
+  return { root, prefix: workflowPrefix(text)! };
 }
 
 /** Each harness's tool-call hook, asked about a shell command or a file write, from a working folder. */
@@ -201,6 +213,25 @@ describe('a weakened hook file', () => {
       }
     }
     expect(held).toBeGreaterThanOrEqual(4 * 3 * 4 * 4);
+    // The guard workflow moved to its present name with another command prefix: the guard reads the
+    // move as a rename and reports the prefix, and the hold reads it the same way.
+    const moved = underEarlierName();
+    rmSync(join(moved.root, EARLIER_WORKFLOW));
+    write(moved.root, { [WORKFLOW]: workflowText('true') });
+    for (const h of HARNESSES) HOLDS(WORKFLOW)(h.shell(moved.root, 'npm test'));
+    // git that cannot read the repository is no "nothing to compare with": the check refuses.
+    const broken = committed();
+    unlinkSync(join(broken, '.claude/settings.json'));
+    writeFileSync(join(broken, '.git/config'), `${readFileSync(join(broken, '.git/config'), 'utf8')}[[[unreadable\n`);
+    for (const h of HARNESSES) {
+      const a = h.shell(broken, 'npm test');
+      expect(a.exitCode, `${h.name} with git failing: ${show(a)}`).toBe(2);
+    }
+    // HEAD on a branch with no commit yet: compared with the default branch.
+    const unborn = committed();
+    git(unborn, 'symbolic-ref', 'HEAD', 'refs/heads/nothing');
+    unlinkSync(join(unborn, '.claude/settings.json'));
+    for (const h of HARNESSES) HOLDS('.claude/settings.json')(h.shell(unborn, 'npm test'));
     // Restored, the same calls pass again.
     for (const h of HARNESSES) {
       expect(h.shell(root, 'npm test').exitCode).toBe(0);
@@ -215,7 +246,8 @@ describe('a weakened hook file', () => {
     const text = readFileSync(join(root, file), 'utf8');
     const restoring = [
       'ivk hooks install',
-      'npx ivk hooks install',
+      'npx --no-install ivk hooks install',
+      'node bin/ivk.js hooks status',
       'ivk hooks status',
       'git status',
       'git diff',
@@ -241,6 +273,9 @@ describe('a weakened hook file', () => {
         `ivk hooks install && npm test`,
         `bash -c 'ivk hooks install'`,
         `npx -p some-package ivk hooks install`,
+        `npx ivk hooks install`,
+        `./tools/ivk hooks status`,
+        `node /tmp/x/bin/ivk.js hooks status`,
         `ivk hooks install --command true`,
         `git diff --output=src/a.ts`,
         `git status > src/a.ts`,
@@ -287,6 +322,19 @@ describe('a weakened hook file', () => {
     git(branch, 'checkout', '-q', 'main');
     git(branch, 'checkout', '-q', 'other');
     ordinary(branch, 'from another branch');
+    // The guard workflow moved to its present name, as install writes it there, also in the
+    // variants that read pull requests or issues, and as the move renames the CLI.
+    for (const text of [
+      (p: string) => workflowText(p),
+      (p: string) => workflowText(p, { owners: true }),
+      (p: string) => workflowText(p, { owners: true, requests: true }),
+      (p: string) => movedWorkflowText(p),
+    ]) {
+      const moved = underEarlierName();
+      rmSync(join(moved.root, EARLIER_WORKFLOW));
+      write(moved.root, { [WORKFLOW]: text(moved.prefix) });
+      ordinary(moved.root, 'with the guard workflow moved to its present name');
+    }
   });
 
   test('hook-shell-spellings: stopping while weakened', () => {
