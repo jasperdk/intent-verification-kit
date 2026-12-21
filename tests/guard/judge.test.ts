@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { hookStates, installHooks, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
+import { ownersIn } from '../../src/owners.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -39,7 +40,8 @@ test("workflow: this repository's guard workflow is the one install writes", () 
   const text = readFileSync(join(REPO, WORKFLOW), 'utf8');
   const prefix = workflowPrefix(text);
   expect(prefix).not.toBeNull();
-  expect(text).toBe(workflowText(prefix!));
+  // Install writes the owners' lines where the project names its owners (owner-identities).
+  expect(text).toBe(workflowText(prefix!, { owners: ownersIn(REPO).set === true }));
   expect(hookStates(REPO).find((h) => h.file === WORKFLOW)?.state).toBe('current');
 });
 
