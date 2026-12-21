@@ -6,6 +6,7 @@ import { caseBlind } from './case.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
+import { listsIvk } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
@@ -156,6 +157,14 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
   if (COPIERS.includes(program)) {
     const target = rest.filter((a) => !a.startsWith('-')).at(-1);
     if (target && names(target)) return `"${program}" would overwrite ${target}`;
+    // cp and install also take the target folder by option: -t <dir>, -t<dir>, --target-directory[=]<dir>.
+    if (program !== 'rsync') {
+      const option = rest.flatMap((a, i) =>
+        a === '-t' || a === '--target-directory' ? [rest[i + 1] ?? ''] : a.startsWith('--target-directory=') ? [a.slice(19)] : /^-t./.test(a) ? [a.slice(2)] : []
+      );
+      const named = option.find((dir) => dir !== '' && names(dir));
+      if (named) return `"${program}" would overwrite ${named}`;
+    }
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
     const named = rest.find(names);
@@ -311,7 +320,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
       if (machine) return HOOKS_REFUSAL(machine);
-      const ivk = files.length === 0 ? null : writesTo(words, namesProjectIvk);
+      const ivk = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesProjectIvk);
       if (ivk) return PROJECT_IVK_REFUSAL(ivk);
     }
     const config = writesTo(words, namesProjectConfig);
@@ -427,12 +436,28 @@ function committedMachineNames(root: string): string[] {
  * still protects the machine's entry, and an entry the machine holds protects itself.
  */
 function machineOfRoot(root: string): HarnessAdapter[] {
+  const listed = listedMachine(root);
+  return adapters().filter((a) => a.machineFiles !== undefined && (listed.has(a.name) || holdsEntry(a)));
+}
+
+/** The names a project lists under machine_hooks: in its working tree, its last commit or its default branch. */
+function listedMachine(root: string): Set<string> {
   let names: string[] = [];
   try {
     names = machineNames(readConfig(root));
   } catch {}
-  const all = new Set([...names, ...committedMachineNames(root)]);
-  return adapters().filter((a) => a.machineFiles !== undefined && (all.has(a.name) || holdsEntry(a)));
+  return new Set([...names, ...committedMachineNames(root)]);
+}
+
+/**
+ * The adapters whose hooks the project's own packages and settings must not undo: those it lists
+ * under machine_hooks, and, where its package.json lists ivk, those whose machine settings hold the
+ * installed entry. A project that does neither keeps its node_modules and settings as before.
+ */
+function projectMachineOf(root: string): HarnessAdapter[] {
+  const listed = listedMachine(root);
+  const brings = listsIvk(root);
+  return adapters().filter((a) => a.machineFiles !== undefined && (listed.has(a.name) || (brings && holdsEntry(a))));
 }
 
 /** Whether the machine's settings of a harness hold the installed entry, in any state but missing. */
@@ -480,7 +505,7 @@ function namesProjectIvk(word: string): boolean {
 }
 
 const PROJECT_IVK_REFUSAL = (what: string) =>
-  `Refused: ${what}. The project takes its hooks from the machine (${MACHINE_HOOKS_KEY}), and its own ivk in node_modules/ivk ` +
+  `Refused: ${what}. This project's tool-call hook comes from the machine's settings, and the project's own ivk in node_modules/ivk ` +
   `judges every call, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
   agentNext('run npm ci when the project\'s ivk is missing or another version than package.json asks for');
 
@@ -743,7 +768,7 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
   const found = weakened(before, next);
   // Where the machine provides a harness's hooks, the project's files must not turn them off (machine-hooks).
-  const off = machineOfRoot(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
+  const off = projectMachineOf(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
   if (off.length > 0) {
     return HOOKS_REFUSAL(`this edit of ${target.shown} would turn off the ${off.map((a) => a.name).join(', ')} hooks the machine provides`);
   }
@@ -778,7 +803,7 @@ export function checkWrite(root: string, file: string, after?: string | null, op
       checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
-  if (machineOfRoot(root).length > 0) {
+  if (projectMachineOf(root).length > 0) {
     const ivk = [...paths].find((path) => PROJECT_IVK.test(path));
     if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
   }

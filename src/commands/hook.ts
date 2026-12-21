@@ -3,6 +3,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapter, adapters, type HarnessAdapter } from '../hooks/harness.js';
+import { listsIvk, packageOf } from '../hooks/package.js';
 import type { CommandResult } from '../project.js';
 import { agentNext, ownerNext, usage } from '../hints.js';
 
@@ -55,16 +56,6 @@ function answer(opts: HookOptions): CommandResult {
 /** This package's folder: `dist/commands/` is two below it. */
 const OWN = fileURLToPath(new URL('../../', import.meta.url));
 
-/** A package.json as an object, or null when it is missing or not one. */
-function packageOf(path: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
-    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
 const real = (path: string) => {
   try {
     return realpathSync(path);
@@ -82,12 +73,7 @@ const real = (path: string) => {
 function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | null {
   const env = opts.env ?? process.env;
   const root = harness.projectRoot?.(opts.input, env, opts.cwd) ?? opts.cwd;
-  const pkg = packageOf(join(root, 'package.json'));
-  const listed = ['dependencies', 'devDependencies', 'optionalDependencies'].some((key) => {
-    const deps = pkg?.[key];
-    return typeof deps === 'object' && deps !== null && Object.hasOwn(deps, 'ivk');
-  });
-  if (!listed) return null;
+  if (!listsIvk(root)) return null;
   const folder = join(root, 'node_modules', 'ivk');
   const theirs = packageOf(join(folder, 'package.json'));
   if (theirs === null) {
