@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -12,6 +12,7 @@ import { runVerify } from '../src/commands/verify.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from './helpers/workflow.js';
+import { approveAndVerify, changeFiles, commitAll, mainRepo, queue } from './archive-after-merge/fixture.js';
 
 const ID = 'demo';
 const DIR = `ivk/changes/${ID}`;
@@ -342,6 +343,143 @@ test('an archived loop.yaml is not a finding', () => {
   writeFileSync(join(head, file), read(head, file).replace('A and B conflict', 'nothing much'));
   expect(run(later, head)).toEqual([expect.stringContaining('changed outside an archive')]);
 }, 30_000);
+
+// The archive job's refusal record (refused-record-bound).
+
+const REFUSED = `${DIR}/refused.yaml`;
+const RECORD = 'queued_at: "abc"\nreason: "a check fails on the archive commit"\n';
+
+/** The finding a refusal record at a path gets: it names the path and the archive job. */
+const refusalFinding = (violations: string[], path: string) =>
+  violations.find((v) => v.startsWith(`${path}: `) && v.includes('archive job'));
+
+/** The archive folder of a change in a project. */
+const archiveFolder = (root: string, id: string) =>
+  `ivk/changes/archive/${readdirSync(join(root, 'ivk/changes/archive')).find((name) => name.endsWith(`-${id}`))}`;
+
+test('a pull request that alters or removes refused.yaml is a finding the label does not cover', () => {
+  // An approved change and a change without an approval, each with a record on the base.
+  for (const approved of [true, false]) {
+    for (const edit of ['alter', 'remove'] as const) {
+      const head = project({ ...flow2Files(ID), [REFUSED]: RECORD });
+      if (approved) approveIntentAs(head, ID);
+      const base = baseOf(head);
+      if (edit === 'alter') writeFileSync(join(head, REFUSED), RECORD.replace('a check fails', 'nothing'));
+      else rmSync(join(head, REFUSED));
+      for (const allowOwnerStep of [false, true]) {
+        const result = guard({ base, head, allowOwnerStep });
+        const name = `${edit}, approved ${approved}, label ${allowOwnerStep}`;
+        expect(result.violations, name).toHaveLength(1);
+        expect(refusalFinding(result.violations, REFUSED), name).toBeDefined();
+        expect(result.notices, name).toEqual([]);
+      }
+    }
+  }
+  // Dropping a change folder as a whole is judged as before: the record gets no finding of its own.
+  const head = project({ ...flow2Files(ID), ...flow2Files('other'), 'ivk/changes/other/refused.yaml': RECORD });
+  const base = baseOf(head);
+  rmSync(join(head, 'ivk/changes/other'), { recursive: true });
+  expect(run(base, head)).toEqual([]);
+});
+
+test('a pull request that alters or removes refused.yaml is a finding the label does not cover: a queued change', () => {
+  const repo = mainRepo(changeFiles('a'), ['cap-a']);
+  approveAndVerify(repo.dir, 'a');
+  queue(repo.dir, 'a');
+  commitAll(repo.dir, 'queued');
+  write(repo.dir, { 'ivk/changes/a/refused.yaml': RECORD });
+  commitAll(repo.dir, 'archive: refused a');
+  const base = baseOf(repo.dir);
+  rmSync(join(repo.dir, 'ivk/changes/a/refused.yaml'));
+  expect(refusalFinding(run(base, repo.dir), 'ivk/changes/a/refused.yaml')).toBeDefined();
+}, 60_000);
+
+test('a pull request that adds refused.yaml is a finding', () => {
+  // To a change with no record on the base, approved or not.
+  for (const approved of [true, false]) {
+    const head = project(flow2Files(ID));
+    if (approved) approveIntentAs(head, ID);
+    const base = baseOf(head);
+    write(head, { [REFUSED]: RECORD });
+    const violations = run(base, head);
+    expect(violations, `approved ${approved}`).toHaveLength(1);
+    expect(refusalFinding(violations, REFUSED)).toBeDefined();
+    expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual(violations);
+  }
+  // To a change folder the pull request adds.
+  const head = project();
+  const base = baseOf(head);
+  write(head, { ...flow2Files(ID), [REFUSED]: RECORD });
+  expect(refusalFinding(run(base, head), REFUSED)).toBeDefined();
+});
+
+test('refused.yaml under a look-alike name is a finding', () => {
+  // Other letter case, and another Unicode spelling that folds to the same name.
+  for (const name of ['Refused.yaml', 'REFUSED.YAML', 'refu\u017Fed.yaml']) {
+    const path = `${DIR}/${name}`;
+    const head = project(flow2Files(ID));
+    const base = baseOf(head);
+    write(head, { [path]: RECORD });
+    expect(refusalFinding(guard({ base, head, allowOwnerStep: true }).violations, path), name).toBeDefined();
+    // One the base already holds is the record too: altering it is a finding.
+    const later = baseOf(head);
+    writeFileSync(join(head, path), RECORD.replace('a check fails', 'nothing'));
+    expect(refusalFinding(run(later, head), path), name).toBeDefined();
+  }
+});
+
+test('refused.yaml moved unchanged by archive passes', () => {
+  const head = project({ ...flow2Files(ID), [REFUSED]: RECORD });
+  makeVerified(head, ID);
+  const base = baseOf(head);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  expect(readFileSync(join(head, archiveFolder(head, ID), 'refused.yaml'), 'utf8')).toBe(RECORD);
+  expect(run(base, head)).toEqual([]);
+}, 30_000);
+
+test('refused.yaml left by a re-queue passes', () => {
+  const repo = mainRepo(changeFiles('a'), ['cap-a']);
+  approveAndVerify(repo.dir, 'a');
+  queue(repo.dir, 'a');
+  commitAll(repo.dir, 'queued');
+  write(repo.dir, { 'ivk/changes/a/refused.yaml': RECORD });
+  commitAll(repo.dir, 'archive: refused a');
+  const base = baseOf(repo.dir);
+  commitAll(repo.dir, 'a correction');
+  const before = readFileSync(join(repo.dir, 'ivk/changes/a/queued.yaml'), 'utf8');
+  queue(repo.dir, 'a');
+  expect(readFileSync(join(repo.dir, 'ivk/changes/a/queued.yaml'), 'utf8')).not.toBe(before);
+  expect(run(base, repo.dir)).toEqual([]);
+}, 60_000);
+
+test('an archive that alters or adds refused.yaml is a finding', () => {
+  const edits: Array<[string, string | null, (path: string) => void]> = [
+    ['altered', RECORD, (path) => writeFileSync(path, RECORD.replace('a check fails', 'nothing'))],
+    ['dropped', RECORD, (path) => rmSync(path)],
+    ['added', null, (path) => writeFileSync(path, RECORD)],
+  ];
+  for (const [name, onBase, edit] of edits) {
+    const head = project({ ...flow2Files(ID), ...(onBase === null ? {} : { [REFUSED]: onBase }) });
+    makeVerified(head, ID);
+    const base = baseOf(head);
+    expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+    const path = `${archiveFolder(head, ID)}/refused.yaml`;
+    edit(join(head, path));
+    for (const allowOwnerStep of [false, true]) {
+      const { violations } = guard({ base, head, allowOwnerStep });
+      expect(violations, name).toHaveLength(1);
+      expect(refusalFinding(violations, path), name).toBeDefined();
+    }
+  }
+  // A look-alike name in the archive folder counts too.
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
+  const base = baseOf(head);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  const path = `${archiveFolder(head, ID)}/Refused.yaml`;
+  write(head, { [path]: RECORD });
+  expect(refusalFinding(run(base, head), path)).toBeDefined();
+}, 90_000);
 
 // E. The hooks themselves (process-hooks).
 

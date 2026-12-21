@@ -2,7 +2,8 @@
 // that a link reaches. These checks hold the structure; the tests that read moved text
 // read the page it moved to.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { cli } from './helpers/cli.js';
@@ -328,6 +329,41 @@ describe('the round budget (loop-rounds-default)', () => {
     for (const page of [...docPages(), 'README.md', 'examples/handover/README.md']) {
       const text = repoFile(page);
       for (const pattern of twenty) expect(text, `${page} matches ${pattern}`).not.toMatch(pattern);
+    }
+  });
+});
+
+describe('the refusal record (refused-record-bound)', () => {
+  /** The paragraphs of a text: blocks between blank lines. */
+  const paragraphs = (text: string) => text.split(/\n\s*\n/);
+
+  test("the guard pages name refused.yaml as the archive job's", () => {
+    for (const page of ['docs/commands/guard.md', 'docs/ci.md', 'docs/file-formats.md', 'CLAUDE.md', 'README.md']) {
+      const named = paragraphs(repoFile(page)).some(
+        (p) => p.includes('refused.yaml') && /\bguard\b/.test(p) && /archive job/.test(p) && /\b(fails|finding)\b/.test(p),
+      );
+      expect(named, page).toBe(true);
+    }
+  });
+
+  test('the hook rules name refused.yaml beside loop.yaml', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ivk-init-'));
+    try {
+      expect(cli(root, ['init']).exitCode).toBe(0);
+      const pages: Array<[string, string]> = [
+        ['CLAUDE.md', repoFile('CLAUDE.md')],
+        ['AGENTS.md written by ivk init', readFileSync(join(root, 'AGENTS.md'), 'utf8')],
+        ['docs/hooks.md', repoFile('docs/hooks.md')],
+        ['docs/commands/hook.md', repoFile('docs/commands/hook.md')],
+      ];
+      for (const [name, text] of pages) {
+        // Every rule that names the loop record as one the agent never edits names the refusal record too.
+        const rules = paragraphs(text).filter((p) => p.includes('loop.yaml') && /never edit|by hand|edits of|refuses/i.test(p));
+        expect(rules.length, name).toBeGreaterThan(0);
+        for (const rule of rules) expect(rule, name).toContain('refused.yaml');
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });
