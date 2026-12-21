@@ -1,0 +1,284 @@
+// machine-hooks: a project takes a harness's hooks from the machine (machine_hooks in
+// ivk/config.yaml). The machine is a temporary home folder given to the built CLI through HOME.
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, test, vi } from 'vitest';
+import { preToolUseEntry, stopEntry } from '../../adapters/claude-code/index.mjs';
+import { guard } from '../../src/guard/guard.js';
+import { checkWrite } from '../../src/hooks/rules.js';
+import { BIN } from '../helpers/build.js';
+import { repoFile } from '../helpers/docs.js';
+import { project, write } from '../helpers/project.js';
+import { temporaryFolder } from '../helpers/temp-root.js';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const temp: string[] = [];
+afterAll(() => {
+  for (const dir of temp) rmSync(dir, { recursive: true, force: true });
+});
+
+const CONFIG = 'ivk/config.yaml';
+const SETTINGS = '.claude/settings.json';
+const LAUNCHER = '.claude/ivk-hook.mjs';
+const MACHINE = 'version: 1\nmachine_hooks: [claude-code]\n';
+const BRINGS_IVK = JSON.stringify({ name: 'p', devDependencies: { ivk: '0.1.0' } });
+
+function folder(prefix: string): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  temp.push(dir);
+  return dir;
+}
+
+function fresh(config = MACHINE, files: Record<string, string> = {}): string {
+  const root = project(files, config);
+  temp.push(root);
+  return root;
+}
+
+/** A home folder; with `settings`, its Claude Code user settings. */
+function home(settings?: unknown): string {
+  const dir = folder('ivk-home-');
+  if (settings !== undefined) write(dir, { [SETTINGS]: typeof settings === 'string' ? settings : JSON.stringify(settings, null, 2) });
+  return dir;
+}
+
+/** The hooks a machine holds when they are installed: what the docs say to put there. */
+const installed = (prefix = 'ivk') => ({ hooks: { PreToolUse: [preToolUseEntry(prefix)], Stop: [stopEntry(prefix)] } });
+
+/** The built CLI with this home folder as the machine's. */
+function run(root: string, args: string[], at: string, input = '') {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...temporaryFolder(), HOME: at, CLAUDE_PROJECT_DIR: root };
+  delete env.CLAUDE_CONFIG_DIR;
+  delete env.IVK_CHANGE;
+  const r = spawnSync(process.execPath, [BIN, ...args], { cwd: root, input, encoding: 'utf8', env });
+  return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+/** Claude Code asking the tool-call hook about one call. */
+const ask = (root: string, at: string, tool: string, input: Record<string, unknown>) =>
+  run(root, ['hook', 'claude-code', 'pre-tool-use'], at, JSON.stringify({ tool_name: tool, tool_input: input, cwd: root }));
+
+const status = (root: string, at: string) => {
+  const r = run(root, ['hooks', 'status', '--json'], at);
+  return { ...r, hooks: (JSON.parse(r.stdout) as { hooks: Array<{ id: string; state: string; file: string; place?: string }> }).hooks };
+};
+
+/** A base and a head copy of a project. */
+function branches(root: string): { base: string; head: string } {
+  const base = folder('ivk-base-');
+  cpSync(root, base, { recursive: true });
+  return { base, head: root };
+}
+
+describe('machine_hooks moves a harness out of the project', () => {
+  test('machine-hooks: install writes no file of a machine harness', () => {
+    const root = fresh();
+    const r = run(root, ['hooks', 'install'], home());
+    expect(r.exitCode, r.stderr).toBe(0);
+    expect(existsSync(join(root, SETTINGS))).toBe(false);
+    expect(existsSync(join(root, LAUNCHER))).toBe(false);
+    expect(existsSync(join(root, '.github/workflows/ivk-guard.yml'))).toBe(true);
+    expect(r.stdout).toMatch(/claude-code.*machine/);
+  });
+
+  test("machine-hooks: the guard does not report a machine harness's files removed", () => {
+    const root = fresh('version: 1\n');
+    expect(run(root, ['hooks', 'install'], home()).exitCode).toBe(0);
+    write(root, { [CONFIG]: MACHINE });
+    const { base, head } = branches(root);
+    rmSync(join(head, SETTINGS));
+    rmSync(join(head, LAUNCHER));
+    expect(guard({ base, head }).violations).toEqual([]);
+  });
+
+  test('machine-hooks: the guard workflow stays protected', () => {
+    const root = fresh('version: 1\n');
+    expect(run(root, ['hooks', 'install'], home()).exitCode).toBe(0);
+    write(root, { [CONFIG]: MACHINE });
+    const { base, head } = branches(root);
+    rmSync(join(head, SETTINGS));
+    rmSync(join(head, '.github/workflows/ivk-guard.yml'));
+    const found = guard({ base, head }).violations.join('\n');
+    expect(found).toMatch(/ci guard workflow/);
+    expect(found).not.toMatch(/claude-code/);
+  });
+
+  test('machine-hooks: validate refuses a value that is not a list of chosen harnesses', () => {
+    for (const value of ['claude-code', '[1]', '[codex]']) {
+      const r = run(fresh(`version: 1\nmachine_hooks: ${value}\n`), ['validate'], home());
+      expect(r.exitCode, value).toBe(1);
+      expect(r.stdout, value).toMatch(/^ivk\/config\.yaml:2 error config-invalid-value .*machine_hooks/m);
+    }
+    const good = run(fresh(MACHINE, { 'package.json': BRINGS_IVK }), ['validate'], home());
+    expect(good.exitCode, good.stdout).toBe(0);
+  });
+});
+
+describe('switching it on is the owner’s', () => {
+  test('machine-hooks: the hook refuses an agent switching it on', () => {
+    const off = fresh('version: 1\n');
+    const refusal = checkWrite(off, join(off, CONFIG), MACHINE);
+    expect(refusal).toMatch(/^Refused/);
+    expect(refusal).toMatch(/machine_hooks/);
+    expect(refusal).toMatch(/owner/);
+    const on = fresh();
+    expect(checkWrite(on, join(on, CONFIG), 'version: 1\n')).toBeNull();
+  });
+
+  test('machine-hooks: the guard reports switching it on', () => {
+    const root = fresh('version: 1\n');
+    expect(run(root, ['hooks', 'install'], home()).exitCode).toBe(0);
+    const { base, head } = branches(root);
+    write(head, { [CONFIG]: MACHINE });
+    const plain = guard({ base, head });
+    expect(plain.violations.join('\n')).toMatch(/machine_hooks.*claude-code|claude-code.*machine_hooks/);
+    const owned = guard({ base, head, allowOwnerStep: true });
+    expect(owned.violations.join('\n')).not.toMatch(/machine_hooks/);
+    expect(owned.notices.join('\n')).toMatch(/machine_hooks/);
+    // The base's list decides: removing the files in the same pull request is still a finding.
+    rmSync(join(head, SETTINGS));
+    expect(guard({ base, head }).violations.join('\n')).toMatch(/claude-code pre-tool-use/);
+    expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toMatch(/claude-code pre-tool-use/);
+  });
+});
+
+describe("status reads the machine's settings", () => {
+  test("machine-hooks: status reports the machine's hook as current", () => {
+    const root = fresh();
+    const at = home(installed());
+    expect(run(root, ['hooks', 'install'], at).exitCode).toBe(0);
+    const r = status(root, at);
+    expect(r.exitCode, r.stdout).toBe(0);
+    const pre = r.hooks.find((h) => h.id === 'claude-code pre-tool-use')!;
+    expect(pre).toMatchObject({ state: 'current', place: 'machine', file: join(at, SETTINGS) });
+    expect(r.hooks.find((h) => h.id === 'ci guard workflow')).toMatchObject({ place: 'project' });
+  });
+
+  test('machine-hooks: status reports a machine without the hook', () => {
+    const root = fresh();
+    const empty = home();
+    expect(run(root, ['hooks', 'install'], empty).exitCode).toBe(0);
+    const missing = run(root, ['hooks', 'status'], empty);
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stdout).toMatch(/claude-code pre-tool-use\s+missing/);
+    expect(missing.stdout).toMatch(/from the machine/);
+    expect(missing.stdout).toMatch(/guard/);
+    expect(missing.stdout).toContain(join(empty, SETTINGS));
+    expect(missing.stdout).toContain('hook claude-code pre-tool-use');
+
+    const narrowed = installed();
+    narrowed.hooks.PreToolUse[0].matcher = 'Bash';
+    const stale = status(root, home(narrowed));
+    expect(stale.exitCode).toBe(1);
+    expect(stale.hooks.find((h) => h.id === 'claude-code pre-tool-use')?.state).toBe('out of date');
+
+    const off = status(root, home({ ...installed(), disableAllHooks: true }));
+    expect(off.exitCode).toBe(1);
+    expect(off.hooks.find((h) => h.id === 'claude-code pre-tool-use')?.state).toBe('disabled');
+  });
+
+  test('machine-hooks: validate does not depend on the machine', () => {
+    const root = fresh(MACHINE, { 'package.json': BRINGS_IVK });
+    expect(run(root, ['hooks', 'install'], home()).exitCode).toBe(0);
+    rmSync(join(root, '.claude'), { recursive: true, force: true });
+    const without = run(root, ['validate'], home());
+    const withHook = run(root, ['validate'], home(installed()));
+    expect(without.exitCode, without.stdout).toBe(0);
+    expect(without.stdout).not.toMatch(/hook-missing|claude-code/);
+    expect(withHook).toEqual(without);
+  });
+});
+
+describe("the project's ivk judges", () => {
+  /** A project whose packages hold an ivk of another version, which refuses every call. */
+  function withOtherVersion(): string {
+    const root = fresh('version: 1\n', {
+      'package.json': JSON.stringify({ name: 'p', devDependencies: { ivk: '9.9.9' } }),
+      'node_modules/ivk/package.json': JSON.stringify({ name: 'ivk', version: '9.9.9', bin: { ivk: 'bin/ivk.js' } }),
+      'node_modules/ivk/bin/ivk.js': "process.stderr.write('Refused by the project ivk 9.9.9\\n');\nprocess.exit(2);\n",
+    });
+    return root;
+  }
+
+  test("machine-hooks: another version hands the call to the project's ivk", () => {
+    const root = withOtherVersion();
+    const r = ask(root, home(), 'Edit', { file_path: join(root, 'src/a.js'), old_string: '', new_string: 'x' });
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toContain('Refused by the project ivk 9.9.9');
+  });
+
+  test("machine-hooks: a project ivk not installed refuses all but npm ci", () => {
+    const root = fresh('version: 1\n', { 'package.json': BRINGS_IVK });
+    const at = home();
+    const edit = ask(root, at, 'Edit', { file_path: join(root, 'src/a.js'), old_string: '', new_string: 'x' });
+    expect(edit.exitCode).toBe(2);
+    expect(edit.stderr).toMatch(/hook is failing|hook failed/);
+    expect(edit.stderr).toContain('npm ci');
+    expect(ask(root, at, 'Bash', { command: 'ls' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'npm ci' }).exitCode).toBe(0);
+  });
+
+  test('machine-hooks: a project that does not bring ivk is reported', () => {
+    const root = fresh(MACHINE, { 'package.json': JSON.stringify({ name: 'p' }) });
+    const at = home(installed());
+    expect(run(root, ['hooks', 'install'], at).exitCode).toBe(0);
+    const s = run(root, ['hooks', 'status'], at);
+    expect(s.stdout).toMatch(/machine_hooks.*ivk|ivk.*machine_hooks/);
+    const v = run(root, ['validate'], at);
+    expect(v.stdout).toMatch(/^ivk\/config\.yaml warning machine-hooks-no-package /m);
+  });
+});
+
+describe("the project's settings and the machine's entry", () => {
+  test("machine-hooks: project settings cannot undo the machine's hook", () => {
+    const root = fresh(MACHINE, { [SETTINGS]: '{\n  "permissions": {}\n}\n' });
+    const file = join(root, SETTINGS);
+    expect(checkWrite(root, file, JSON.stringify({ permissions: {}, disableAllHooks: true }))).toMatch(/^Refused/);
+    const added = { permissions: {}, hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] } };
+    expect(checkWrite(root, file, JSON.stringify(added))).toMatch(/^Refused/);
+    expect(checkWrite(root, file, JSON.stringify({ permissions: { allow: ['Bash(ls)'] } }))).toBeNull();
+    const { base, head } = branches(root);
+    write(head, { [SETTINGS]: JSON.stringify({ permissions: {}, disableAllHooks: true }) });
+    expect(guard({ base, head }).violations.join('\n')).toMatch(/claude-code/);
+  });
+
+  test("machine-hooks: the machine's entry is protected", () => {
+    const root = fresh();
+    const at = home(installed());
+    const file = join(at, SETTINGS);
+    const writes = (content: unknown) => ask(root, at, 'Write', { file_path: file, content: JSON.stringify(content, null, 2) });
+    const narrowed = installed();
+    narrowed.hooks.PreToolUse[0].matcher = 'Bash';
+    expect(writes({}).exitCode).toBe(2);
+    expect(writes(narrowed).exitCode).toBe(2);
+    expect(writes({ ...installed(), disableAllHooks: true }).exitCode).toBe(2);
+    const allowed = writes({ ...installed(), permissions: { allow: ['Bash(ls)'] } });
+    expect(allowed.exitCode, allowed.stderr).toBe(0);
+    expect(ask(root, at, 'Bash', { command: `echo {} > ${file}` }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'echo {} > ~/.claude/settings.json' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'rm "$HOME/.claude/settings.json"' }).exitCode).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'cat ~/.claude/settings.json' }).exitCode).toBe(0);
+  });
+
+  test('machine-hooks: user settings are unchecked without the setting', () => {
+    const root = fresh('version: 1\n');
+    const at = home(installed());
+    const r = ask(root, at, 'Write', { file_path: join(at, SETTINGS), content: '{}\n' });
+    expect(r.exitCode, r.stderr).toBe(0);
+    expect(readFileSync(join(at, SETTINGS), 'utf8')).toContain('PreToolUse');
+  });
+});
+
+describe('the documentation', () => {
+  test('machine-hooks: the documentation describes the setting', () => {
+    for (const page of ['README.md', 'docs/commands/hooks.md', 'docs/commands/guard.md', 'docs/file-formats.md', 'docs/hooks.md']) {
+      expect(repoFile(page), page).toContain('machine_hooks');
+    }
+    const hooks = repoFile('docs/hooks.md').replace(/\s+/g, ' ');
+    expect(hooks).toMatch(/guard cannot see a machine/i);
+    for (const standIn of ['guard in CI', 'hooks status', "repository's `ivk`", 'owner']) expect(hooks).toContain(standIn);
+  });
+});

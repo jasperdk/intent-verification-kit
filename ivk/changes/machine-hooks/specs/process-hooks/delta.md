@@ -115,6 +115,7 @@ For a harness on `machine_hooks`, the tool-call hook SHALL refuse an edit or wri
 - WHEN an agent's edit removes an entry from the home folder's settings
 - THEN it passes, as before
 - CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"`
+- BASELINE: the hook judges no file outside the project today; the setting must leave that as it is where a project does not use it
 
 ### Criterion: The documentation names the setting and what it gives up
 Serves: The documentation says what is given up
