@@ -4,38 +4,50 @@
 
 ### Criterion: A fixture's config is not the project's
 Serves: A fixture's settings are its own
-The tool-call hooks SHALL let an agent's file edit of a fixture repository's `ivk/config.yaml` through, in a temporary folder and under the project's tests, whatever it does to the harness choice, the coverage rule or the risk policy. The guard SHALL report no finding for a committed fixture's `config.yaml` that differs from the project's, and the gates of the project SHALL read only the project's own `config.yaml`.
+The tool-call hooks SHALL let an agent's file edit of any `ivk/config.yaml` other than the project's own through, inside the project and in a temporary folder, whatever it does to the harness choice, the owners, the coverage rule or the risk policy. The guard SHALL report no finding for a committed `ivk/config.yaml` other than the project's that differs from it, and the gates of the project SHALL read only the project's own `config.yaml`.
 
 #### Scenario: A fixture with weaker settings
-- GIVEN a project, a temporary fixture repository and a committed fixture under the project's tests
+- GIVEN a project, a temporary fixture repository and a committed fixture inside the project
 - WHEN an agent's file edit drops a harness, widens an exemption and weakens the risk policy in each fixture's `config.yaml`, and a pull request commits the second
 - THEN each edit passes, the guard reports nothing for the fixture, and the project's gates are what they were
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's config.yaml is not the project's"`
 
-### Criterion: A shell write the hook places elsewhere passes
-Serves: A shell write the hook places elsewhere passes
-In every harness that shares the rules, a shell command that writes, overwrites, edits in place, removes or checks out a path ending in `ivk/config.yaml` SHALL pass when the hook places the path, symlinks resolved, outside the project's own `config.yaml`: an absolute path, or a relative path read against the hook's working folder with nothing on the line that changes the folder it is read from. A path the hook cannot place for certain SHALL get the refusal of today with a line naming an absolute path as a way that passes.
+### Criterion: A shell write passes only where it writes to an absolute fixture path
+Serves: A shell write to an absolute fixture path passes
+In every harness that shares the rules, a shell command that writes, overwrites, edits in place, moves, links, copies, removes or checks out a file SHALL be judged by each place it writes, a folder destination counting as that folder joined with each source's file name. It SHALL pass only when each such place is given by an absolute path that resolves, symlinks resolved, outside the project's own `ivk/config.yaml`. A relative path, and a destination the hook cannot tell, SHALL get the refusal of today with a line naming an absolute path as a way that passes.
 
-#### Scenario: Shell writes to a fixture
-- GIVEN a project and a fixture repository in a temporary folder and under the project's tests
-- WHEN an agent's shell command writes the fixture's `config.yaml` by an absolute path, and by a relative path from the project folder, in each harness and each shell tool
+#### Scenario: Shell writes to a fixture by an absolute path
+- GIVEN a project and a fixture repository in a temporary folder and inside the project
+- WHEN an agent's shell command writes, edits in place, copies to and removes the fixture's `config.yaml` by its absolute path, in each harness and each shell tool
 - THEN each passes
-- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a fixture's config.yaml passes"`
+- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a fixture's config.yaml by an absolute path passes"`
+
+#### Scenario: A folder destination that is the project's
+- GIVEN a project and a fixture whose `config.yaml` has an absolute path outside the project
+- WHEN an agent's shell command moves, links or copies the fixture's `config.yaml` into the project's `ivk/` folder, as a folder argument or through an option that names the target folder
+- THEN each is refused as today, naming the project's `config.yaml`
+- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a folder destination that lands on the project's config.yaml is refused"`
 
 #### Scenario: A path the hook cannot place
 - GIVEN a project and a fixture repository
-- WHEN the relative path follows a `cd` or `pushd`, sits in a subshell, follows an option that names a folder, or is given through a variable or a pattern
+- WHEN the fixture's `config.yaml` is written by a relative path, also in a call that follows another call that changed the shell's folder, or through a variable, a pattern or a nested shell
 - THEN each is refused as today, and the refusal names the file edit and an absolute path
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a config.yaml the hook cannot place is refused"`
 
+#### Scenario: A call inside a fixture
+- GIVEN a project with a committed fixture that has its own `ivk/` folder
+- WHEN a call runs with the fixture as its folder and writes the project's `config.yaml` by its absolute path, and edits the project's file
+- THEN the project stays the project: the shell write is refused and the file edit is judged by the project's rules
+- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a call inside a fixture does not make the fixture the project"`
+
 ### Criterion: The documentation says what a test may do
 Serves: The documentation says what a test may do
-`docs/hooks.md` and the README SHALL say that the `config.yaml` rule covers the project's own file only, that a test builds a fixture with other settings by writing the fixture's `config.yaml` at run time in a temporary folder or as a committed file, and that the hook does not see a program that writes the project's own `config.yaml`, which the guard reports once committed and a test never does.
+`docs/hooks.md` and the README SHALL say that the `config.yaml` rule covers the project's own file only, that a test builds a fixture with other settings by writing the fixture's `config.yaml` at run time in a temporary folder or as a committed file, that a shell write to a fixture passes only by an absolute path, and that the hook does not see a program that writes the project's own `config.yaml` or a symlink a program makes or swaps, which the guard reports once committed.
 
 #### Scenario: The pages say it
 - GIVEN the hooks page and the README
 - WHEN a reader looks for what a test may write
-- THEN both say the rule covers the project's own `config.yaml`, how a test builds a fixture with other settings, and what a program that writes the project's file meets
+- THEN both say the rule covers the project's own `config.yaml`, how a test builds a fixture with other settings, that a shell write passes only by an absolute path, and what the hook does not see
 - CHECK: `npx vitest run tests/docs.test.ts -t "the hooks page and the README say what a test may write in a fixture's config.yaml"`
 
 ## MODIFIED Criteria
@@ -61,7 +73,10 @@ The tool-call hooks SHALL refuse an agent's edit of the project's own `ivk/confi
 ### Constraint: The project's own config stays as protected
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "every shell write to the project's config.yaml the default branch refuses is still refused"`
 
+### Constraint: The project is the one the file-edit rules use
+- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "the shell rule and the file-edit rules read the same project folder"`
+
 ## MODIFIED Assumptions
 
 ### Assumption: Shell writes to config.yaml are refused
-A shell command's result cannot be told, as for a hook file, so the hook refuses the writers it knows when they name the project's own `ivk/config.yaml`, or a path it cannot place outside it, and says to make the change as a file edit, which it judges by its text, or to give an absolute path. A path the hook places elsewhere is a fixture's, which governs only itself. ivk's own commands pass.
+A shell command's result cannot be told, as for a hook file, so the hook refuses the writers it knows when a place they write is the project's own `ivk/config.yaml`, is given by a relative path, or cannot be told, and says to make the change as a file edit, which it judges by its text, or to give an absolute path. A write to an absolute path outside the project's file is a fixture's, which governs only itself. ivk's own commands pass.
