@@ -7,6 +7,7 @@ import { loadChange } from '../src/change/load.js';
 import { runGate } from '../src/commands/gate.js';
 import { runValidate } from '../src/commands/validate.js';
 import { guard } from '../src/guard/guard.js';
+import { approveIntentAs } from './helpers/cli.js';
 import { repoFile } from './helpers/docs.js';
 import { flow2Files, INTENT_OK, project, write } from './helpers/project.js';
 import { onMain, repo } from './helpers/remote.js';
@@ -130,6 +131,13 @@ test('policy-gate-gaps: an undeclared risk follows the default branch', () => {
   const finding = (v: string) => v.includes(path) && v.includes('risk.high.intent');
   expect(guard({ base, head }).violations.some(finding)).toBe(true);
   expect(guard({ base, head, allowOwnerStep: true }).violations.some(finding)).toBe(true);
+
+  // Nor does a raise make an undeclared change one that covers a zone.
+  const zoned = project(undeclared('c2'), 'version: 1\ndefault_risk: standard\nforce_high:\n  - "src/**"\n');
+  approveIntentAs(zoned, 'c2');
+  const zonedHead = copyOf(zoned);
+  write(zonedHead, { [CONFIG]: 'version: 1\ndefault_risk: high\nforce_high:\n  - "src/**"\n', 'src/a.ts': 'export {};\n', 'ivk/changes/c2/design.md': '# Design\nchanged\n' });
+  expect(guard({ base: zoned, head: zonedHead }).violations.some((v) => v.includes('src/a.ts'))).toBe(true);
 });
 
 test('policy-gate-gaps: a raise to a looser class is a weaker default', () => {
