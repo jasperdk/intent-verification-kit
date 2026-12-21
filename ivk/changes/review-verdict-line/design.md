@@ -8,16 +8,21 @@ non-empty line, `*`, `_` and backticks taken out) stays as it is. `verdictOf` ch
 
 1. Floor: a line that **starts** with `Verdict: changes requested` is a request for changes,
    whatever follows. That is how the check read it before this change.
-2. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes\s+requested)\b`,
+2. A code span of the line as written (`` `…` ``, any number of backticks) that holds
+   `verdict:` makes the line no verdict: a verdict in code never counts, also at the start
+   of the line, where taking the backticks out would otherwise leave the phrase first. The
+   floor (step 1) is read before this, so a request for changes in code stays one.
+3. Find every verdict phrase in the line: `\bverdict:\s*(approved|changes\s*requested)\b`,
    case-insensitive. Anything but exactly one is no verdict.
-3. The text before the phrase is empty, or is exactly one commit reference (`REFERENCE`):
+4. The text before the phrase is empty, or is exactly one commit reference (`REFERENCE`):
    "Review of", "Re-review of", "Re-review at" or "Reviewed commit", optionally "commit", a
    hash of 7 to 40 hexadecimal characters, optionally one remark in parentheses (no nested
    parentheses), then optionally `.`, `:` or `,`. Anything else before it is no verdict. It
    is an allow-list: a negation, a quote, a code span, a blockquote or a note that a verdict
    is still awaited is no verdict without being named.
-4. The line does not otherwise say "changes requested" (`saysChangesRequested`): "change
-   requested", "changes requested" or "requesting changes", any case and spacing, or a
+5. The line does not otherwise say "changes requested" (`saysChangesRequested`): "change
+   requested", "changes requested" or "requesting changes", any case and spacing, also none
+   (GitHub's `CHANGES_REQUESTED` loses its underscore with the marks), or a
    verdict phrase followed by `?`. For an approval the whole line is tested; for a request
    for changes the line without its own phrase.
 

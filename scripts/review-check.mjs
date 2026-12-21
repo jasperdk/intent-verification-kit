@@ -17,15 +17,22 @@ const FULL_HASH = /\b[0-9a-f]{40}\b/;
 const OWNER_STEP_LABEL = 'owner-step';
 const OWNER_STEP_BRANCH = 'owner-step/';
 
+/** The first non-empty line of a text, as written. */
+const rawFirstLine = (body) =>
+  String(body ?? '')
+    .split(/\r?\n/)
+    .find((l) => l.trim() !== '') ?? '';
+
 /** The first non-empty line of a text, without markdown emphasis or code marks. */
 function firstLine(body) {
-  const line = String(body ?? '')
-    .split(/\r?\n/)
-    .find((l) => l.trim() !== '');
-  return (line ?? '').replace(/[*_`]/g, '').trim();
+  return rawFirstLine(body).replace(/[*_`]/g, '').trim();
 }
 
-const PHRASE = /\bverdict:\s*(approved|changes\s+requested)\b/gi;
+/** Whether a code span of the first line holds a verdict phrase: a verdict in code never counts. */
+const verdictInCode = (body) =>
+  [...rawFirstLine(body).matchAll(/(`+)([\s\S]*?)\1/g)].some((m) => /\bverdict:/i.test(m[2].replace(/[*_]/g, '')));
+
+const PHRASE = /\bverdict:\s*(approved|changes\s*requested)\b/gi;
 
 /**
  * The commit reference a verdict phrase may follow (change review-verdict-line): "Review of",
@@ -39,20 +46,21 @@ const REFERENCE = /^(?:review of|re-review of|re-review at|reviewed commit)\s+(?
  * "requesting changes" in any case and spacing, or a verdict phrase followed by "?".
  */
 const saysChangesRequested = (line) =>
-  /\bchanges?\s+requested\b|\brequesting\s+changes\b|\bverdict:\s*(?:approved|changes\s+requested)\s*\?/i.test(line);
+  /\bchanges?\s*requested\b|\brequesting\s*changes\b|\bverdict:\s*(?:approved|changes\s*requested)\s*\?/i.test(line);
 
 /**
  * "approved", "changes requested" or null: what a review's or comment's first line says
  * (change review-verdict-line). The line holds exactly one verdict phrase, at its start or
  * with only a commit reference before it, and does not otherwise say "changes requested".
- * Two phrases, words before the phrase that are no commit reference, or an approval beside
+ * Two phrases, a phrase in code, words before the phrase that are no commit reference, or an approval beside
  * "changes requested" are no verdict. A line that starts with "Verdict: changes requested"
  * stays a request for changes whatever follows, as the check read it before, so reading
  * more lines never turns a request for changes into a pass.
  */
 export function verdictOf(body) {
   const line = firstLine(body);
-  if (/^verdict:\s*changes\s+requested\b/i.test(line)) return 'changes requested';
+  if (/^verdict:\s*changes\s*requested\b/i.test(line)) return 'changes requested';
+  if (verdictInCode(body)) return null;
   const phrases = [...line.matchAll(PHRASE)];
   if (phrases.length !== 1) return null;
   const [phrase] = phrases;

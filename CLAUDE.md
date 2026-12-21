@@ -316,6 +316,7 @@ not done.
   commit reference ("Review of", "Re-review of", "Re-review at" or "Reviewed commit", a
   hash, optionally a remark in parentheses), so a review at the head whose first line is
   `Re-review at 1c67f66f. **Verdict: approved.**` is an approval too. Any other words
-  before the phrase, two verdict phrases in the first line, or `Verdict: approved` beside
-  "changes requested" or "requesting changes" (as in "no changes requested"), are no
-  verdict, and a verdict on a later line is none: the `review` check stays red.
+  before the phrase, a verdict phrase in code (between backticks), two verdict phrases in
+  the first line, or `Verdict: approved` beside "changes requested" or "requesting
+  changes" (as in "no changes requested"), are no verdict, and a verdict on a later line
+  is none: the `review` check stays red.
