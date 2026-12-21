@@ -123,6 +123,7 @@ change, each with the link of a real run.
 - WHEN their triggers and jobs are read
 - THEN none has a path filter, and `verify`, `replay` and `guard` start on every pull request
 - CHECK: `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"`
+- BASELINE: neither workflow has a path filter and the three jobs start on every pull request today; this change keeps that while it skips steps inside `verify`
 
 #### Scenario: A pull request that changes no code reports every required check
 - GIVEN this repository's CI and guard workflows, and an owner record or a draft
