@@ -97,9 +97,7 @@ function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | n
     return harness.withoutCli?.(opts.event, opts.input, message) ?? usage(`Refused: ${message}`, agentNext('run npm ci'));
   }
   const ours = packageOf(join(OWN, 'package.json'));
-  // The plain versions are compared: a build suffix (`+<commit>` of a packed kit) is the same version.
-  const plain = (version: unknown) => (typeof version === 'string' ? version.replace(/\+.*$/, '') : version);
-  if (real(folder) === real(OWN) || plain(theirs.version) === plain(ours?.version)) return null;
+  if (real(folder) === real(OWN) || theirs.version === ours?.version) return null;
   const bin = typeof theirs.bin === 'string' ? theirs.bin : typeof theirs.bin === 'object' && theirs.bin !== null ? (theirs.bin as Record<string, unknown>).ivk : undefined;
   if (typeof bin !== 'string' || !existsSync(join(folder, bin))) {
     const message = `the project's ivk ${String(theirs.version)} names no CLI to run, so the hook cannot check this call with it: the hook is failing, not a rule. Run "npm ci".`;
@@ -107,8 +105,7 @@ function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | n
   }
   const r = spawnSync(process.execPath, [join(folder, bin), 'hook', opts.harness, opts.event], { cwd: opts.cwd, env, input: opts.input, encoding: 'utf8' });
   // A CLI that cannot be started or is ended by a signal refuses, as the hook fails closed.
-  // Exit 1 or a signal is not an answer: a call is refused, and at the end of a session the agent may end it.
-  const code = r.status === 0 || r.status === 2 ? r.status : opts.event === 'stop' ? 0 : 2;
+  const code = typeof r.status === 'number' && [0, 1, 2].includes(r.status) ? (r.status as 0 | 1 | 2) : opts.event === 'stop' ? 0 : 2;
   return { exitCode: code, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 

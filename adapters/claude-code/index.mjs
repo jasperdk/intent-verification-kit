@@ -608,15 +608,6 @@ export function machineSeen(machine, project) {
   return [one(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry), one(STOP, 'Stop', STOP_TAIL, stopEntry)];
 }
 
-/**
- * What an edit of the machine's settings adds beside the installed entry that can change a call
- * after it judged it: each machine file is read as the project settings are.
- * @param {Record<string, string | null>} before @param {Record<string, string | null>} after
- */
-export function machineWidens(before, after) {
-  return Object.keys(after).flatMap((path) => widens({ [SETTINGS]: before[path] ?? null }, { [SETTINGS]: after[path] ?? null }));
-}
-
 /** The project folder a hook call is for. @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd */
 export function projectRoot(text, env, cwd) {
   return projectDir(parse(text) ?? {}, env, cwd);

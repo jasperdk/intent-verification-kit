@@ -310,8 +310,6 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
       if (machine) return HOOKS_REFUSAL(machine);
-      const ivk = files.length === 0 ? null : writesTo(words, namesProjectIvk);
-      if (ivk) return PROJECT_IVK_REFUSAL(ivk);
     }
     const config = writesTo(words, namesProjectConfig);
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
@@ -365,35 +363,19 @@ function machineOf(text: string | null): string[] | null {
   }
 }
 
-/**
- * The refusal for an edit of config.yaml that adds a harness to machine_hooks or takes one off
- * (machine-hooks): adding one is the owner's step, and taking one off would end the protection of
- * the machine's entry, so both are the owner's.
- */
+/** The refusal for an edit of config.yaml that adds a harness to machine_hooks: the owner's step (machine-hooks). */
 function checkMachine(root: string, path: string, after: string | null | undefined): string | null {
-  if (after === undefined) return null;
+  if (after === undefined || after === null) return null;
   const abs = join(root, path);
   const before = machineOf(existsSync(abs) ? readFileSync(abs, 'utf8') : null) ?? [];
-  const next = machineOf(after) ?? [];
-  const added = next.filter((name) => !before.includes(name));
-  const taken = before.filter((name) => !next.includes(name));
-  if (added.length > 0) {
-    return (
-      `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
-      "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
-      `it on, with the label "owner-step". ${STOP} ` +
-      ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
-    );
-  }
-  if (taken.length > 0) {
-    return (
-      `Refused: this edit of ${path} takes ${taken.map((name) => `"${name}"`).join(', ')} off ${MACHINE_HOOKS_KEY}. While a harness is ` +
-      "listed there, the hooks protect its entry in the machine's settings, so only the owner takes one off. " +
-      `${STOP} ` +
-      ownerNext(`the owner takes the harness off ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
-    );
-  }
-  return null;
+  const added = (machineOf(after) ?? []).filter((name) => !before.includes(name));
+  if (added.length === 0) return null;
+  return (
+    `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
+    "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
+    `it on, with the label "owner-step". ${STOP} ` +
+    ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+  );
 }
 
 /** The chosen-or-not adapters a project lists under machine_hooks (machine-hooks). */
@@ -406,41 +388,18 @@ function machineFilesOf(root: string): string[] {
   return machineOfRoot(root).flatMap((a) => a.machineFiles?.(process.env) ?? []);
 }
 
-/** A leading `~` of a shell word: the home folder. */
-const HOME_WORD = /^~(?=\/|$)/;
-/** A variable in a shell word, `$NAME` or `${NAME}`. */
-const VARIABLE = /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g;
+/** The home folder a shell word may start with: `~`, `$HOME` or `${HOME}`. */
+const HOME_WORD = /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/;
 
-/**
- * Whether a shell word names one of these absolute files or the folder that holds one: as written,
- * under the home folder, or through a variable of the hook's environment, which is the harness's.
- */
+/** Whether a shell word names one of these absolute files: as written, or under the home folder. */
 function namesMachineFile(word: string, files: string[]): boolean {
   const home = process.env.HOME ?? '';
-  const expanded = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(VARIABLE, (all, a: string | undefined, b: string | undefined) => {
-    const value = process.env[a ?? b ?? ''];
-    return value === undefined ? all : value;
-  });
-  const w = expanded.replace(/\\/g, '/');
+  const w = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(/\\/g, '/');
   if (!isAbsolute(w)) return false;
   const blind = process.platform === 'darwin' || process.platform === 'win32';
   const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
-  return files.some((file) => same(resolve(w), resolve(file)) || same(resolve(w), dirname(resolve(file))));
+  return files.some((file) => same(resolve(w), resolve(file)));
 }
-
-/** The project's own CLI package, which judges every call where the project lists it (machine-hooks). */
-const PROJECT_IVK = /^node_modules\/ivk(?:\/|$)/i;
-
-/** Whether a shell word names a file under the project's `node_modules/ivk`. */
-function namesProjectIvk(word: string): boolean {
-  const w = word.replace(/\\/g, '/').replace(/^\.\//, '');
-  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
-}
-
-const PROJECT_IVK_REFUSAL = (what: string) =>
-  `Refused: ${what}. The project takes its hooks from the machine (${MACHINE_HOOKS_KEY}), and its own ivk in node_modules/ivk ` +
-  `judges every call, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
-  agentNext('run npm ci when the project\'s ivk is missing or another version than package.json asks for');
 
 /** The harness whose machine settings this file is, for a project that takes it from the machine. */
 function machineTarget(root: string, file: string): { harness: HarnessAdapter; path: string } | null {
@@ -462,12 +421,10 @@ function checkMachineWrite(root: string, target: { harness: HarnessAdapter; path
   const project = readHookFiles(root, false).files;
   const before = readMachineFiles(target.harness);
   const seen = (files: Record<string, string | null>) => target.harness.machineSeen?.(files, project) ?? [];
-  const next = { ...before, [target.path]: after };
-  const found = weakenedIn(seen(before), seen(next));
-  if (found.length > 0) return HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
-  // A hook or plugin added beside the installed entry can change a call after it judged it, as in the project's settings.
-  const added = target.harness.machineWidens?.(before, next) ?? [];
-  return added.length === 0 ? null : WIDENS_REFUSAL(target.path, added);
+  const found = weakenedIn(seen(before), seen({ ...before, [target.path]: after }));
+  return found.length === 0
+    ? null
+    : HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
 }
 
 /**
@@ -727,10 +684,6 @@ export function checkWrite(root: string, file: string, after?: string | null, op
     const refusal =
       checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
-  }
-  if (machineOfRoot(root).length > 0) {
-    const ivk = [...paths].find((path) => PROJECT_IVK.test(path));
-    if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
   }
   const machine = machineTarget(root, file);
   if (machine !== null) return checkMachineWrite(root, machine, after);

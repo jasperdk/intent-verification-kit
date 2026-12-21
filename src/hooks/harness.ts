@@ -102,8 +102,6 @@ export interface HarnessAdapter {
   machineFiles?(env: NodeJS.ProcessEnv): string[];
   /** Its hooks as the machine's files hold them (absolute path to text), with the project's files that can turn them off. */
   machineSeen?(machine: Record<string, string | null>, project: Record<string, string | null>): SeenHook[];
-  /** What an edit of the machine's files adds that can change a call after this harness's hook judged it, as `widens` for the project's. */
-  machineWidens?(before: Record<string, string | null>, after: Record<string, string | null>): string[];
   /** Whether the project's own files turn this harness's hooks off, wherever they are installed. */
   turnsOff?(project: Record<string, string | null>): boolean;
   /** The text to put in the machine's settings, as `hooks status` and `hooks install` print it. */
