@@ -1,0 +1,68 @@
+runs:
+  - n: 1
+    kind: red
+    commit: b1ca101b1183966d823e1a3684d8ea1d31b958c0
+    clean: true
+    at: 2026-12-21T23:03:52.275Z
+    by: verify
+    intent: 68d8af0b45ecc54d16cd74cfd14450f7b6bc7cb029fe4fbb8646fd0ff2824933
+    spec: c5b08a1c4b593acb3fc6fdb6a4c524a66ebdf9520a7867f1567c2189c7236978
+    checks: 4
+    passed: 3
+    failed: 1
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the
+          acceptance rule comes from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4241
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the governing class decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4822
+        tests: 1
+      - command: "npx vitest run tests/gate-zone-raise.test.ts -t \"gate-zone-raise: a
+          zone raise is the guard's\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3134
+        tests: 1
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: no
+          zone line for a high change or without zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3775
+        tests: 1
+    items:
+      - capability: risk-policy
+        kind: scenario
+        criterion: Only the default branch's policy opens a gate
+        name: A branch's own acceptance rule
+        class: baseline
+        hash: be6f551af30db6f25f72942333c376c3927be746a156ead89a5237f40a299bf1
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: A lower declared class
+        class: baseline
+        hash: a2a3a84cda51062d948ec4ab086404670ea6420bb6b4284a8e56f6344b838833
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: A zone raise is the guard's
+        class: new
+        hash: b3b7745bf4f802cbecdb453ffa12f6192d4b8e72bccd86189468890809c9d303
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Some steps never go to the policy
+        name: No zones, no zone line
+        class: baseline
+        hash: ea68056c2a5000dd33a1637f57c1462f1d1531303579e94608fdfa345c0d00fd
+        red: true
