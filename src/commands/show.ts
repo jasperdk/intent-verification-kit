@@ -1,3 +1,4 @@
+import { withMovedItemsAt } from '../change/moved-items.js';
 import { inheritedShowLines, inheritedValue } from '../rules/display.js';
 import { reasonsFor } from '../decision/rules.js';
 import { isRuleSetName } from '../rules/sets.js';
@@ -183,7 +184,7 @@ const hasErrors = (file: MergedFile) => file.issues.some((issue) => issue.level 
 const view = ({ source, file, issues }: MergedFile, root: string): FileView => ({
   source,
   file,
-  issues: issues.map((issue) => hintIssue(root, file ?? '', issue)),
+  issues: withMovedItemsAt(root, file ?? null, issues).map((issue) => hintIssue(root, file ?? '', issue)),
 });
 
 /**

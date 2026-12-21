@@ -1,0 +1,9 @@
+id: "readme-statements-scope"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-17"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-18T17:13:16.868Z, digest: 5313ac478db19efd4c978dd9bd9db9060fe24b6f3ff675cba4a0dfe12df14ecd, base: 279b80837df05ed105a9bb4d22dbff4cc6e8f5338fc072e17677b359f11df231, bound: { 'documentation: Outcome "Canonical intents point at the documentation"': 7d301c09c39bfb57e0a20b4c9aa62fdae36188ade53f30807014770e738579b8 }, bound_ids: { 'documentation: Outcome "Canonical intents point at the documentation"': O8 } } ]

@@ -76,7 +76,7 @@ verify:
   replay_setup: 'ln -s "$IVK_CHECKOUT/node_modules" node_modules'   # run in each temporary checkout of a replay first
   replay_required: false  # true: archive asks for a passing replay; false when omitted
 loop:
-  max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
+  max_rounds: 3           # the round budget `new` gives a change; 3 when omitted
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 force_high:               # zones: paths only a change at high risk may touch; none when omitted
   - "src/auth/**"
@@ -117,7 +117,7 @@ dotted path.
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
 | `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `IVK_CHECKOUT` | none | a command | `verify --replay` |
 | `verify.replay_required` | Whether `archive` asks for a [passing replay](commands/verify.md#replay-a-red-run---replay) of every red and of the test files, intent and spec as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
-| `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
+| `loop.max_rounds` | The round budget `new` gives a change | `3` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
@@ -396,7 +396,7 @@ id: shift-handover            # must equal the folder name
 risk: standard
 flow: 2                       # always 2: written by new
 loop:
-  max_rounds: 20              # optional: how many rounds the change's loop gets
+  max_rounds: 3               # optional: how many rounds the change's loop gets
 red: required                 # written by new: red before green binds the change
 implementer: agent:claude     # "human" or "agent:<name>", never a person's name
 created: 2026-12-01
@@ -748,7 +748,19 @@ When the archive job cannot archive a queued change whose queuing commit it know
 ```yaml
 queued_at: "<queuing commit>"   # the commit the job took its tool from
 reason: "<the refusal, as archive, the guard or the job printed it>"
+check: "<test selection>"       # optional: the canonical check that fails on the archive commit
+left_out: true                  # optional: its archive commit was made, tested and left out
+waits_for: "<change>"           # optional: the open change the archive waits for
+error: "<file>:<line> <code> <message>"   # with waits_for: the error the archive would cause there
 ```
+
+`check` names the canonical check that fails once the change is archived. `left_out` marks a
+refusal of an archive commit the job made and then left out (a failing check, a `validate`
+error, or a guard, ledger or tool finding on that commit): the job does not archive or test the
+change again until it is queued again, so it holds up no change queued after it. `waits_for` marks an archive
+that waits for another open change (archive-keeps-main-green): the archive would make that change
+report `error`, which its owner can correct first. The job tries a waiting change again on
+every run, and `ivk status` of the other change says that it holds the archive back.
 
 It is a file of its own, never a key of `queued.yaml`: the job's commit must never be the
 newest one that changed `queued.yaml`, or the pin would move past the pull request that queued

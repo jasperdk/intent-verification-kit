@@ -1,3 +1,4 @@
+import { movedItemsOf } from '../change/moved-items.js';
 import { rulesLine } from '../rules/display.js';
 import { statusLine as readmeLine } from '../readme/render.js';
 import { contextsLine } from '../context/display.js';
@@ -27,8 +28,8 @@ import {
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
-import { type Next, nextStepVerified, type VerifiedInput } from '../status.js';
-import { isQueued, queuingCommit, readRefusal, type RefusalRecord } from '../archive/queue.js';
+import { type Next, nextStepVerified, type QueueState, type VerifiedInput } from '../status.js';
+import { isQueued, queuingCommit, readRefusal, readRefusalRecord } from '../archive/queue.js';
 import { readEvents } from '../loop/record.js';
 import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
@@ -65,41 +66,31 @@ interface ChangeStatus {
   red: RedStatus;
   /** Queued for the archive job (archive-after-merge), with the refusal it recorded for the current queuing commit. */
   queue: QueueState | null;
+  /** Queued changes whose archive waits for this one to be corrected (archive-keeps-main-green). */
+  holds: Array<{ id: string; error: string }>;
   next: Next;
 }
 
-interface QueueState {
-  /** The job recorded this refusal for the commit that queued the change now; null when none applies. */
-  refusal: RefusalRecord | null;
-}
-
-/** Whether a change is queued, and the job's refusal when it names the commit that queued it now: an older one is stale. */
+/**
+ * Whether a change is queued, and the job's refusal when it names the commit that queued it now: an
+ * older one is stale. A refusal record that does not read is a UsageError, never "no refusal".
+ */
 function queueStateOf(change: Change): QueueState | null {
   if (!isQueued(change.dir)) return null;
-  const refusal = readRefusal(change.dir);
+  const refusal = readRefusalRecord(change.dir);
   const queuedAt = refusal === null ? null : queuingCommit(change.root, change.id);
   return { refusal: refusal !== null && queuedAt !== null && refusal.queued_at === queuedAt ? refusal : null };
-}
-
-/** The next step of a queued change: after a refusal the agent's fix; otherwise the job's, unless a gate asks someone first. */
-function queuedNext(change: Change, queue: QueueState, next: Next): Next {
-  if (queue.refusal !== null) {
-    return {
-      command:
-        `correct what the refusal names in a new pull request, run ivk verify ${change.id} until it passes, then ivk archive ${change.id} --queue ` +
-        'there and merge it with a merge commit: the queuing moves the tool the job uses, and the refusal no longer applies',
-      who: 'implementer',
-    };
-  }
-  if (next.who === 'implementer' && next.command === `ivk archive ${change.id}`) {
-    return { command: `nothing: the archive job archives ${change.id} after the merge that queued it`, who: 'implementer' };
-  }
-  return next;
 }
 
 function queueLines(queue: QueueState | null, id: string): string[] {
   if (queue === null) return [];
   if (queue.refusal === null) return [`Queued: ivk/changes/${id}/queued.yaml; the archive job archives it after the merge`];
+  if (queue.refusal.waits_for !== undefined) {
+    return [
+      `Waits for ${queue.refusal.waits_for} (queued by ${queue.refusal.queued_at.slice(0, 12)}); the change stays queued:`,
+      ...queue.refusal.reason.split('\n').map((line) => `  ${line}`),
+    ];
+  }
   return [`Refused after the merge (queued by ${queue.refusal.queued_at.slice(0, 12)}); the change stays queued:`, ...queue.refusal.reason.split('\n').map((line) => `  ${line}`)];
 }
 
@@ -148,6 +139,12 @@ function readProgress(change: Change): string[] | null {
     .map((line) => line.slice(2).trim());
 }
 
+/** The validation errors of a change and the items its delta names that an archive moved. */
+function validationOf(change: Change): { validationErrors: number; movedItems: string[] } {
+  const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  return { validationErrors: errors, movedItems: movedItemsOf(reports, change.id).map(({ issue }) => issue.message) };
+}
+
 /**
  * What `status` and `loop` read about a change, the loop of its `loop.yaml`
  * included: both find the next step from this, so they cannot disagree.
@@ -161,7 +158,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   const red = redStatus(change, merged);
   return {
     id: change.id,
-    validationErrors: validateFiles(change.root, changeFiles(change)).errors,
+    ...validationOf(change),
     empty: isEmptyChange(change),
     gates: flowGates(change, hashes, runs),
     reviewAsked: acceptanceAsked(change),
@@ -177,6 +174,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     missingRed: red.bound ? red.missing : [],
     unreproduced: red.reproduction === 'missing' ? change.corrects : [],
     replayOwed: replayOwed(change, hashes),
+    queue: queueStateOf(change),
   };
 }
 
@@ -198,10 +196,38 @@ function acceptedFilesLine(a: AfterAcceptance): string {
   return `${line}: ${named}${more}`;
 }
 
+/**
+ * The queued changes whose archive waits for this change (archive-keeps-main-green): each with
+ * the error its archive would cause here, from the refusal the job recorded for its current queuing.
+ */
+function heldBackBy(change: Change): Array<{ id: string; error: string }> {
+  return openChangeIds(change.root)
+    .filter((id) => id !== change.id)
+    .flatMap((id) => {
+      const dir = join(changesDir(change.root), id);
+      if (!isQueued(dir)) return [];
+      const refusal = readRefusal(dir);
+      if (refusal?.waits_for !== change.id) return [];
+      if (refusal.queued_at !== queuingCommit(change.root, id)) return [];
+      return [{ id, error: refusal.error ?? refusal.reason }];
+    });
+}
+
 function statusOf(change: Change): ChangeStatus {
   const input = verifiedInputOf(change);
-  const queue = queueStateOf(change);
-  const next = nextStepVerified(input);
+  const queue = input.queue ?? null;
+  const holds = heldBackBy(change);
+  const own = nextStepVerified(input);
+  const next: Next =
+    holds.length === 0
+      ? own
+      : withHeldNote(
+          {
+            command: `correct ${holds.map((h) => h.error).join('; ')} in a pull request, so that it validates before and after the archive of ${holds.map((h) => h.id).join(', ')}`,
+            who: 'implementer',
+          },
+          own,
+        );
   const risk = effectiveRisk(change);
   return {
     change,
@@ -213,9 +239,13 @@ function statusOf(change: Change): ChangeStatus {
     acceptedFiles: acceptedFilesOf(change, risk),
     red: redStatus(change),
     queue,
-    next: queue === null ? next : queuedNext(change, queue, next),
+    holds,
+    next,
   };
 }
+
+/** The correction a held-back archive waits for comes first; the change's own step follows it. */
+const withHeldNote = (first: Next, own: Next): Next => ({ ...first, note: `then: ${own.command} (${own.who})` });
 
 /** A next step as `status --json` and `loop --json` print it. */
 export function nextJson(next: Next) {
@@ -233,7 +263,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function toJson({ change, input, progress, classes, acceptedFiles, red, queue, next }: ChangeStatus) {
+function toJson({ change, input, progress, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -278,6 +308,7 @@ function toJson({ change, input, progress, classes, acceptedFiles, red, queue, n
     reproduction: red.reproduction,
     progress,
     queue: queue === null ? null : { queued: true, refusal: queue.refusal },
+    ...(holds.length === 0 ? {} : { holds_back: holds }),
     next: nextJson(next),
   };
 }
@@ -293,7 +324,7 @@ export function runLine(input: VerifiedInput): string {
 }
 
 /**
- * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
+ * `Loop: round 2 of 3`, without `of` for a change with no budget; a standing block, a
  * spent budget and a loop without progress are named.
  */
 function loopLine({ loop, noProgress: stalled, gates }: VerifiedInput): string {
@@ -331,7 +362,7 @@ function redLine(red: RedStatus): string | null {
   );
 }
 
-function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, next }: ChangeStatus): string {
+function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -368,6 +399,7 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...queueLines(queue, change.id));
+  for (const held of holds) lines.push(`Holds back the archive of ${held.id}: ${held.error}; its owner corrects it here`);
   lines.push(...nextLines(next));
   return lines.join('\n');
 }

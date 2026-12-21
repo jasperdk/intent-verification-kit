@@ -31,18 +31,29 @@ its output, or is running when that command is interrupted: the check's process 
 sent SIGKILL. Each run's folder names its process in `.ivk-test-run.pid`. At its start,
 every test run removes the folders earlier runs left: only folders directly in the
 system's temporary folder named `ivk-test-run-`, not links, owned by the user, untouched
-for six hours, and whose process is no longer running. Nothing else is touched; the sweep
+for six hours, and whose pid file is missing or names a process that is no longer running.
+A folder whose pid file exists but cannot be read, or names no process, is kept: its run
+may still be going. Nothing else is touched; the sweep
 of ivk's own folders is the product's, not the suite's.
 
 Product code makes its temporary folders with `makeTemporaryFolder` from
 [`src/temp.ts`](../src/temp.ts) and removes them with `removeTemporaryFolder` (or
 `withTemporaryFolder`), never with `mkdtemp` of its own. The folders of one process sit in
-one root, `ivk-run-<random>`. Its folder is removed as soon as it is empty and made again at
-the same path when it is needed, and it is removed when the process exits. One watcher
+one root, `ivk-run-<random>`. Its folder stays while the process runs, also when it is
+empty, so no other process can make a folder at its path, and it is removed when the
+process exits. One watcher
 process (`src/verify/cleanup.ts`) per root, started once for the life of the process,
 removes it when the process is ended by a signal, SIGKILL included. No signal listener is added, so a signal ends the CLI as before,
-also while it waits for a check. The tests under `tests/temp-folders/` run each command
-with `TMPDIR` pointed at an empty folder and read it afterwards.
+also while it waits for a check. The watcher also touches the root every ten minutes, so
+that the sweep of another run keeps it; `IVK_TEMP_TOUCH_MS` shortens that interval, for the
+tests only. Every name chosen in the temporary folder begins with a prefix of
+`TEMP_PREFIXES` in `src/temp.ts`; the one exception is the owner step's `ivk-before-` copy.
+Before a process makes its first root, `sweepTemporaryFolder` removes ivk's own leftovers
+older than a day ([Temporary folders](temp-folders.md)). The tests under
+`tests/temp-folders/` and `tests/no-temp-leftovers.test.ts` run each command with `TMPDIR`
+pointed at an empty folder and read it afterwards. The last also fails when a file under
+`src/`, `adapters/`, `scripts/` or `evals/src/` starts to create in the temporary folder
+without being covered, or chooses a name outside the list.
 
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `hooks install` writes (see [Hooks](hooks.md)), run through

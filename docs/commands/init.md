@@ -3,7 +3,9 @@
 Makes the current folder an Intent Verification Kit project, or brings one up to date. It creates
 what is missing of:
 
-- `ivk/config.yaml`, with `version: 1` and `default_risk: <class>`
+- `ivk/config.yaml`, with `version: 1`, `default_risk: <class>` and `loop.max_rounds: 3`
+  (the [round budget](../loops.md) `ivk new` gives a change), after a comment that names
+  `ivk new --max-rounds` and the change's `change.yaml` as the other places to set it
   (`--risk`, default `standard`);
 - an empty `ivk/ledger.jsonl`;
 - the folders `ivk/intents/` and `ivk/changes/`;

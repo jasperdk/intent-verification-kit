@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { unseen } from '../guard/unseen.js';
 import { askGitHub } from '../guard/github.js';
 import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
 import { oneLine } from '../visible.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository, twoNames } from '../guard/move.js';
 import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
 import { agentNext, usage } from '../hints.js';
@@ -61,27 +61,41 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     };
 
     let base: string;
-    let worktree: string;
     let repo: Repository;
     let sha: string;
     /** The tip of the base branch, checked out beside the start when it is another commit. */
     let tip: string | undefined;
-    let tipTree: string | undefined;
+    /** The worktrees the guard added, and the temporary folders that hold them: all removed when it ends. */
+    const trees: string[] = [];
+    const made: string[] = [];
+    /** Check `commit` out as `name` in `folder`, a temporary folder the guard just made. */
+    const checkout = (folder: string, name: string, commit: string): string => {
+      made.push(folder);
+      const tree = join(folder, name);
+      git('worktree', 'add', '--detach', '--quiet', tree, commit);
+      trees.push(tree);
+      return tree;
+    };
+    const cleanUp = () => {
+      for (const tree of trees) {
+        try {
+          git('worktree', 'remove', '--force', tree);
+        } catch {
+          rmSync(tree, { recursive: true, force: true });
+        }
+      }
+      for (const folder of made) removeTemporaryFolder(folder);
+    };
     try {
       const top = git('rev-parse', '--show-toplevel');
       const prefix = relative(realpathSync(top), realpathSync(head));
       repo = { git, prefix: prefix === '' ? '' : `${prefix.split('\\').join('/')}/`, env: gitEnv };
       sha = git('merge-base', opts.base, 'HEAD').trim();
-      worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-'))), 'base');
-      git('worktree', 'add', '--detach', '--quiet', worktree, sha);
-      base = join(worktree, prefix);
+      base = join(checkout(makeTemporaryFolder('ivk-guard-'), 'base', sha), prefix);
       const tipSha = git('rev-parse', '--verify', `${opts.base}^{commit}`).trim();
-      if (tipSha !== sha) {
-        tipTree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-tip-'))), 'tip');
-        git('worktree', 'add', '--detach', '--quiet', tipTree, tipSha);
-        tip = join(tipTree, prefix);
-      }
+      if (tipSha !== sha) tip = join(checkout(makeTemporaryFolder('ivk-guard-tip-'), 'tip', tipSha), prefix);
     } catch (error) {
+      cleanUp();
       return usage(
         `Cannot check out the base "${opts.base}": ${(error as Error).message}`,
         agentNext(`fetch ${opts.base} (git fetch origin), or name a ref this repository has`),
@@ -167,7 +181,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
           onBaseBranch,
         });
       } finally {
-        if (copy !== null) rmSync(copy, { recursive: true, force: true });
+        if (copy !== null) removeTemporaryFolder(copy);
       }
       const violations = [...(label !== null && !label.accepted ? [label.finding] : []), ...result.violations.map(named)];
       const notices = result.notices.map(named);
@@ -181,9 +195,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         ...[...closedGates, ...notices, ...(label?.accepted === true ? [label.notice] : [])].map((f) => line('notice', f)),
         ...violations.map((f) => (ownerStep.includes(f) ? `${f}${covered}` : f)).map((f) => line('error', f)),
       ];
-      if (notices.length > 0) {
+      const covers = notices.filter((n) => ownerStep.includes(n));
+      if (covers.length > 0) {
         lines.push(
-          `The label "owner-step" covered ${notices.length} finding(s) an owner step causes (an added approval, acceptance ` +
+          `The label "owner-step" covered ${covers.length} finding(s) an owner step causes (an added approval, acceptance ` +
             'or review, a verdict line, or a gate the step closed); it covers no other finding.',
         );
       }
@@ -201,13 +216,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       lines.push('Workflow guard: ok');
       return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
     } finally {
-      for (const tree of [worktree, ...(tipTree === undefined ? [] : [tipTree])]) {
-        try {
-          git('worktree', 'remove', '--force', tree);
-        } catch {
-          rmSync(tree, { recursive: true, force: true });
-        }
-      }
+      cleanUp();
     }
   });
 }

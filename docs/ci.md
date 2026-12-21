@@ -48,17 +48,20 @@ which is empty except between an adapter change and its reinstall.
 
 - **The test.** `tests/hooks/coverage.test.ts` (the matcher test) takes the listed tools
   out of the settings comparison, and fails when a listed tool is one the settings already
-  name or the adapter does not check, when its date is more than 14 days ahead of the day the
-  test runs, or when a checked tool the settings lack is not listed. A date that has passed
-  fails no test.
+  name or the adapter does not check, when a tool is listed more than once, when its `until`
+  is not a calendar date (a day its month lacks, such as `2026-02-31`, is none) or is more than
+  14 days ahead of the day the test runs, or when a checked tool the settings lack is not
+  listed. A date that has passed fails no test.
 - **The warning.** After the build, CI runs `node scripts/pending-reinstall.mjs`. For each
   entry whose date has passed it prints a `::warning::` annotation naming the tool and the
   date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
   meanwhile reports the tool-call hook as out of date.
 - **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
   It exits `1` when the base's list has an entry whose date has passed and the pull request
-  changes a hook file (the files `ivk hooks install` writes), `adapters/claude-code/index.mjs`
-  or the list, without leaving the list empty. Other pull requests pass, and so does the
+  changes a hook file, `adapters/claude-code/index.mjs` or the list, without leaving the list
+  empty. A hook file is one the guard protects as a hook: the files `ivk hooks install`
+  writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`) and the
+  archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). Other pull requests pass, and so does the
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
 
@@ -188,22 +191,66 @@ archive. After the merge, `.github/workflows/archive.yml` archives every queued 
 `main`, and pushes them. Two closing pull requests therefore never conflict on the ledger,
 the project README or a canonical file.
 
-It runs no code of a merged pull request with write access:
+It runs no code of a merged pull request with write access, and it pushes no archive commit
+on which `ivk validate` reports an error or a canonical check fails
+(archive-keeps-main-green). Five jobs:
 
-- the job `queued` lists the queued changes with the shell;
-- the job `results` runs `npm test` of the merged code with `IVK_TEST_RESULTS` set, without
-  any credential, and uploads the reports;
-- the job `archive` is the only one that names the credential. It checks out the pushed commit
-  (the one the reports are of) with the deploy key and starts only
-  `node scripts/archive-job.mjs`. When `main` has moved past that commit by the time it pushes,
-  it pushes nothing and leaves every change queued: the run of the newer push, with reports of
-  its own commit, archives them. For each queued change the script
-  finds, with plain `git`, its **queuing commit**: the newest commit on `main`'s first-parent
-  chain that added or changed its `queued.yaml`. It builds `ivk` from that commit's first
-  parent (`main` just before the pull request landed) in a folder of its own, outside the
-  checkout, and runs that build's `ivk archive <change> --results <reports> --no-run`, then its
+- `queued` lists the queued changes with the shell;
+- `results`, without any credential, builds the merged code and runs
+  `node scripts/archive-job.mjs retest` on the pushed commit: `npm test` with
+  `IVK_TEST_RESULTS` set, then that commit's own `node bin/ivk.js validate --json` and
+  `node bin/ivk.js verify --results <reports> --json`, as `main`'s CI runs them. It uploads the
+  reports and the **verdict** (`verdict.json`);
+- `prepare`, without any credential, runs `node scripts/archive-job.mjs prepare`. For each
+  queued change it finds, with plain `git`, its **queuing commit**: the newest commit on
+  `main`'s first-parent chain that added or changed its `queued.yaml`. It builds `ivk` from that
+  commit's first parent (`main` just before the pull request landed) in a folder of its own,
+  and runs that build's `ivk archive <change> --results <reports> --no-run`, then its
   `ivk guard <commit before> --head <the archive commit>` and `ivk ledger --check`. A check the
-  reports do not answer is refused, never run.
+  reports do not answer is refused, never run. It also runs that build's `ivk validate` before
+  and after each archive (see waiting, below). It chains the archive commits on the pushed
+  commit, pushes nothing, and hands them on as a git bundle with a plan (`plan.json`); the
+  commits, the last commit and the plan's hash are job outputs, which no other job can change;
+- `retest`, without any credential, one runner per archive commit (a matrix), runs
+  `node scripts/archive-job.mjs retest` on that commit: the same tests, `validate` and `verify`
+  as `results`, on what the archive made canonical, and uploads its verdict;
+- `archive` is the only job that names the credential. It checks out the pushed commit with
+  the deploy key and starts only `node scripts/archive-job.mjs push`. That checks that `plan.json`
+  has the hash `prepare` gave and that the bundle's commits are the plan's, on the pushed commit
+  (else it pushes nothing and exits `2`); runs the guard and `ivk ledger --check` of each pinned
+  build on each archive commit again; reads each commit's verdict, and pushes the archive
+  commits up to the first one that is not **sound** (a `validate` error, a failing canonical
+  check, or no verdict), then the refusal records. It starts no test and no command a check
+  names. When `main` has moved past the pushed commit by the time it pushes, it pushes nothing
+  and leaves every change queued: the run of the newer push archives them.
+
+**A left-out archive.** The archive commits after the first one that is not sound were made on
+top of it, so they are not pushed either. The push starts the workflow again (a push with a
+deploy key starts workflows), and that run archives the later changes again on what was pushed,
+with their own pins, and tests them again: one change never holds up the others. A change
+whose archive commit was left out (a failing check, a `validate` error, or a guard, ledger or
+tool finding on it) is not archived or tested again until it is queued again.
+
+**A failing test that is no canonical check** stops no archive: the job pushes no commit on
+which `validate` reports an error or a canonical check fails, and judges the archive commits on
+those two alone. A test that no canonical check selects can still fail on `main` after an
+archive; `main`'s CI shows it.
+
+**A red default branch.** When a canonical check fails, or `validate` reports an error, on the
+pushed commit before any archive, the job archives nothing, records no refusal and fails naming
+the check as one that fails on `main` before any archive. The changes stay queued; the first run
+after `main` is corrected archives them.
+
+**An archive that breaks another open change.** When the pinned build's `validate` reports an
+error in another open change on the archive commit that it does not report before the archive,
+the archive **waits**: the change stays queued, the job records `refused.yaml` with `waits_for`
+naming that change and the error, and fails naming both. `ivk status` of both changes says so
+(the other change's owner corrects it), and the first run after the correction is on `main`
+archives the change without its being queued again. The exception is an error on a named item
+of the other change that the archive moved: no correction can come first, so `validate`
+reports it as the warning `delta-item-moved` ([validate](commands/validate.md)) and the archive
+goes ahead; the other change's intent gate closes as before. The guard gives a notice of either
+kind in the queuing pull request ([guard](commands/guard.md)).
 
 What it refuses stays queued, and the job fails naming why:
 
@@ -212,7 +259,10 @@ What it refuses stays queued, and the job fails naming why:
   the owner may restrict the ruleset to that merge method;
 - a queued change with no queuing commit on the first-parent chain, or whose pinned build fails;
 - what `archive` refuses (a named item another archive moved, a capability `main` published
-  meanwhile, a closed gate), and an archive commit the guard or `ivk ledger --check` fails.
+  meanwhile, a closed gate), and an archive commit the guard or `ivk ledger --check` fails;
+- an archive commit that is not sound: the refusal names each failing check (its test
+  selection) or `validate` error, and the implementer's step;
+- an archive that waits for another open change (above).
 
 For a refusal of a known queuing commit the job commits `ivk/changes/<change>/refused.yaml`
 (`archive: refused <change>`, [format](file-formats.md#queuedyaml-and-refusedyaml)) and still pushes
@@ -222,6 +272,11 @@ same refusal again commits and pushes nothing. A change whose only refusal is th
 missing acceptance (as `--queue` reads it) is left queued without a refusal and without
 failing the job; the first run after `ivk accept` is on `main` archives it.
 
+**Job time.** One more full test run per archive commit, on runners of their own, so about one
+test run of wall time (some 8 minutes here) whatever the number of archives. A left-out archive
+costs one more run for the changes queued after it. An archive that waits for another change
+costs no test run.
+
 A pull request that changes or removes `archive.yml` or `scripts/archive-job.mjs` fails the
 guard: the job runs them with the credential. Changing them is the owner's, outside the guard.
 
@@ -229,7 +284,7 @@ guard: the job runs them with the credential. Changing them is the owner's, outs
 
 The job needs a credential that may push to `main` past the ruleset: a deploy key with write
 access, kept as the secret `ARCHIVE_DEPLOY_KEY` and used only by the job `archive`. Until the
-secret is there, the job fails on every push to `main` with
+secret is there, the job fails on every push to `main` that has a queued change with
 `The secret ARCHIVE_DEPLOY_KEY is missing`, and queued changes stay queued.
 
 1. Create a key pair, without a passphrase, in a folder outside the repository:

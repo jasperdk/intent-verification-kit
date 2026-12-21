@@ -108,6 +108,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'spec-without-intent':
     'remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner',
   'delta-item-exists': 'use MODIFIED for an item the canonical file has, or give the new item another name',
+  'delta-item-moved': 'correct the change to fit the canonical text an archive changed, then have the owner approve it again',
   'delta-item-missing': 'use ADDED for an item the canonical file lacks, or name it as the canonical file does',
   'delta-removal-without-reason': 'write a `Reason:` line under the removed item',
   'delta-unknown-operation': 'use one of the operations the message lists as the `##` heading',

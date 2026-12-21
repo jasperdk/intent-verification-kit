@@ -109,14 +109,14 @@ sequenceDiagram
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
   runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
-  important to guess, the agent records it with `ivk block` and hands it back to you. A harness can use
-  `ivk loop` to decide whether to start another round.
+  important to guess, the agent records it with `ivk block` and hands it back to you. A harness uses `ivk loop`
+  to decide whether to start another round: 3 rounds unless [set otherwise](docs/loops.md), and you approve the number. After `ivk archive <change> --queue` it answers `stop (queued)` and writes nothing.
 - **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
   `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
   policy](docs/workflow.md#the-risk-policy). A capability's stored risk only rises, unless an approved change lowers it with a
   [risk statement](docs/workflow.md#lowering-a-stored-risk). You can accept, request a fix, or send the intent back to be revised. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request ends with `ivk archive <change> --queue`; after the merge the [archive job](docs/ci.md#the-archive-job) archives it, also once you accept, and two closing pull requests do not conflict.
+- **Closing a change.** The closing pull request ends with `ivk archive <change> --queue`; after the merge the [archive job](docs/ci.md#the-archive-job) archives it, also once you accept, and two closing pull requests do not conflict. The job tests each archive commit first and pushes none that would turn `main` red: an archive that breaks a check stays queued with the implementer's step, and one that breaks another open change waits for its correction.
   Without the job it ends with `ivk archive <change>`, unless an acceptance is asked or the intent gate is closed, and `ivk archive <change> --undo`
   comes before a later fix. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
@@ -224,13 +224,13 @@ file that imports nothing else from it.
   without an interactive terminal, but anyone who can write to the repository, including an agent with shell access,
   can edit `change.yaml` or the ledger directly. The gates govern what the CLI will do; they do not make the files
   tamper-proof.
-- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a
-  block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
+- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard each catch some failures and
   miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the table, generated from scenarios that `npm test` runs,
   misses included.
 - **Line endings count.** An approval is a hash of the file's bytes, so a checkout that rewrites line endings makes every
   approval read `stale`: see [Line endings](docs/file-formats.md#line-endings).
+- **A killed run can leave a temporary folder.** A command removes what it created in the temp folder before it ends, also on an error, SIGINT or SIGTERM, but for the owner step's copy `ivk-before-`, which it prints; SIGKILL, a machine that stops or an eval workspace the system will not let go of can leave `ivk-` folders until the next sweep, which removes ivk's own leftovers older than a day: see [Temporary folders](docs/temp-folders.md).
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
 - **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)

@@ -17,6 +17,7 @@ import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
+import { queuedBreakNotices } from './queued-validate.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
@@ -638,6 +639,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     return existsSync(join(head, record)) && fingerprint(base, record) !== fingerprint(head, record);
   });
   found.push(...notQueuable({ base, head, queued, config: tipStricter ? tip : undefined }));
+  // archive-keeps-main-green: what a queued archive would break in another open change, as notices only.
+  const queuedNotices = queuedBreakNotices(head, queued);
 
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
   // approved files the tip has. A branch that leaves them as they started, or makes them the tip's, passes.
@@ -1008,8 +1011,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
 
   const ownerStep = found.filter((f) => owner.has(f));
   return allowOwnerStep
-    ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep, closedGates }
-    : { violations: found, notices: [], ownerStep, closedGates };
+    ? { violations: found.filter((f) => !owner.has(f)), notices: [...ownerStep, ...queuedNotices], ownerStep, closedGates }
+    : { violations: found, notices: queuedNotices, ownerStep, closedGates };
 }
 
 /** The capabilities the `place:` of an archived change names (contexts), read without trusting the file. */

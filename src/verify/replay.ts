@@ -4,6 +4,7 @@
  * with the present test side laid over it, and judged by the rule a red run uses. So a
  * test weakened after its red run, and a red run that never was, show.
  */
+import { movedRefusal } from '../change/moved-items.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -216,6 +217,8 @@ export function replayChange(change: Change, now: Date, runner: Runner): ReplayV
   if (refusal !== undefined) return { ...none, refusal, hint: specsHint(change.id) };
   const settings = settingsFor(change.root);
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  const moved = movedRefusal(change.id, reports);
+  if (moved !== undefined) return { ...none, ...moved };
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ...none, issues };
 

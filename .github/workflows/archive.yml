@@ -1,15 +1,17 @@
 name: Archive
 
-# The archive job (archive-after-merge). A closing pull request ends with
-# "ivk archive <change> --queue"; after its merge this workflow archives every queued change
-# on main, one commit each, in merge order, and pushes them.
+# The archive job (archive-after-merge, archive-keeps-main-green). A closing pull request ends
+# with "ivk archive <change> --queue"; after its merge this workflow archives every queued change
+# on main, one commit each, in merge order, tests each archive commit as main's CI would, and
+# pushes only the sound ones.
 #
-# It runs no code of a merged pull request with write access. The job "results" runs the
-# merged code (npm test) without any credential and uploads the test reports. The job
-# "archive" holds the push credential and starts only scripts/archive-job.mjs, which builds
-# each queued change's ivk from the commit before the merge that queued it, in a folder of its
-# own, and answers every check from the reports. A pull request that changes or removes this
-# file or the script fails the guard.
+# It runs no code of a merged pull request with write access. The jobs "results" and "retest"
+# run the merged code (npm test, validate, verify) without any credential and upload what they
+# found. The job "prepare" makes the archive commits without any credential, with the tool built
+# from before each queuing merge. The job "archive" holds the push credential and starts only
+# scripts/archive-job.mjs, which checks that the commits are the ones prepare made, runs the
+# guard and the ledger check of the pinned tools on them again, reads the verdicts and pushes. A
+# pull request that changes or removes this file or the script fails the guard.
 #
 # Setup, once, by the owner: the deploy key ARCHIVE_DEPLOY_KEY (docs/ci.md#the-archive-job).
 on:
@@ -42,7 +44,7 @@ jobs:
           echo "changes=$changes" >> "$GITHUB_OUTPUT"
           echo "queued: ${changes:-none}"
 
-  # The merged code's test reports. Runs the pull request's code: no credential, read-only.
+  # The merged code's test reports and verdict. Runs the pull request's code: no credential, read-only.
   results:
     needs: queued
     if: ${{ needs.queued.outputs.changes != '' }}
@@ -60,10 +62,10 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run build
-      # A failed test fails no step here: the archive job answers each check from the reports.
-      - run: npm test || true
+      # A failed test fails no step here: the verdict says what failed.
+      - run: node scripts/archive-job.mjs retest --commit "${{ github.sha }}" --test "npm test" --out "$RUNNER_TEMP/test-results"
         env:
-          IVK_TEST_RESULTS: ${{ runner.temp }}/test-results
+          IVK_TEST_RESULTS: ${{ runner.temp }}/test-results/reports
           VITEST_MAX_WORKERS: 2
       - uses: actions/upload-artifact@v4
         with:
@@ -71,10 +73,83 @@ jobs:
           path: ${{ runner.temp }}/test-results
           if-no-files-found: error
 
-  # Archives and pushes. The only job that names the credential.
-  archive:
+  # The archive commits, made with the pinned tools. No credential: the commits go to "retest" and
+  # "archive" as a bundle, and their hashes as job outputs no other job can change.
+  prepare:
     needs: [queued, results]
-    if: ${{ !cancelled() && needs.queued.result == 'success' && (needs.results.result == 'success' || needs.results.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      commits: ${{ steps.prepare.outputs.commits }}
+      tip: ${{ steps.prepare.outputs.tip }}
+      plan_sha256: ${{ steps.prepare.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0 # the job finds each queuing merge on main's first-parent chain
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/test-results
+      - id: prepare
+        run: |
+          git config user.name "ivk archive job"
+          git config user.email "ivk-archive-job@users.noreply.github.com"
+          node scripts/archive-job.mjs prepare --results "$RUNNER_TEMP/test-results" --tools "$RUNNER_TEMP/ivk-tools" --out "$RUNNER_TEMP/archive-plan"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-plan
+          path: ${{ runner.temp }}/archive-plan
+          if-no-files-found: error
+
+  # The tests of each archive commit, one runner each. Runs the merged code: no credential, read-only.
+  retest:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.commits != '[]' && needs.prepare.outputs.commits != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: ${{ fromJSON(needs.prepare.outputs.commits) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive-plan
+          path: ${{ runner.temp }}/archive-plan
+      - run: npm ci
+      - run: npm run build
+      # The archive commit differs from the built one only under ivk/. A failed test fails no step here.
+      - run: node scripts/archive-job.mjs retest --plan "$RUNNER_TEMP/archive-plan" --commit "${{ matrix.commit }}" --test "npm test" --out "$RUNNER_TEMP/verdict"
+        env:
+          IVK_TEST_RESULTS: ${{ runner.temp }}/verdict/reports
+          VITEST_MAX_WORKERS: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict-${{ matrix.commit }}
+          path: ${{ runner.temp }}/verdict
+          if-no-files-found: error
+
+  # Checks and pushes. The only job that names the credential.
+  archive:
+    needs: [queued, results, prepare, retest]
+    if: ${{ !cancelled() && needs.queued.result == 'success' && needs.prepare.result == 'success' && (needs.retest.result == 'success' || needs.retest.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -88,27 +163,30 @@ jobs:
             echo "::error title=Archive job not set up::The secret ARCHIVE_DEPLOY_KEY is missing, so queued changes cannot be archived on main. The owner sets it up once: a deploy key with write access, the secret ARCHIVE_DEPLOY_KEY, and the deploy key as a bypass of the main ruleset. See docs/ci.md#the-archive-job."
             exit 1
           fi
-      # The commit the reports are of, not main's tip now: when main has moved, the push is
-      # refused and the run of the newer push, with its own reports, archives what is queued.
+      # The commit the plan is of, not main's tip now: when main has moved, the push is refused
+      # and the run of the newer push, with its own tests, archives what is queued.
       - name: Check out the pushed commit with the deploy key
-        if: ${{ needs.queued.outputs.changes != '' }}
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
-          fetch-depth: 0 # the job finds each queuing merge on main's first-parent chain
+          fetch-depth: 0
       - uses: actions/setup-node@v7
-        if: ${{ needs.queued.outputs.changes != '' }}
         with:
           node-version: 26
       - uses: actions/download-artifact@v4
-        if: ${{ needs.queued.outputs.changes != '' }}
         with:
-          name: test-results
-          path: ${{ runner.temp }}/test-results
-      - name: Archive what was queued
-        if: ${{ needs.queued.outputs.changes != '' }}
+          name: archive-plan
+          path: ${{ runner.temp }}/archive-plan
+      - uses: actions/download-artifact@v4
+        # Only archive commits have verdicts: with none, retest is skipped and there is nothing to download.
+        if: ${{ needs.retest.result == 'success' }}
+        with:
+          pattern: verdict-*
+          path: ${{ runner.temp }}/verdicts
+      - name: Push what is sound
         run: |
           git config user.name "ivk archive job"
           git config user.email "ivk-archive-job@users.noreply.github.com"
-          node scripts/archive-job.mjs --results "$RUNNER_TEMP/test-results" --tools "$RUNNER_TEMP/ivk-tools" --branch main --push
+          for dir in "$RUNNER_TEMP"/verdicts/verdict-*; do [ -d "$dir" ] && mv "$dir" "$RUNNER_TEMP/verdicts/${dir##*/verdict-}"; done
+          node scripts/archive-job.mjs push --plan "$RUNNER_TEMP/archive-plan" --plan-sha256 "${{ needs.prepare.outputs.plan_sha256 }}" --tip "${{ needs.prepare.outputs.tip }}" --verdicts "$RUNNER_TEMP/verdicts" --tools "$RUNNER_TEMP/ivk-tools" --branch main --push

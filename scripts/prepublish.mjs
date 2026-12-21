@@ -5,9 +5,9 @@
 // package and runs the packed CLI in a new project, away from this repository.
 // Exit 0: ready to publish. Exit 1: npm publish stops; the message says why.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const WINDOWS = process.platform === 'win32';
@@ -32,8 +32,12 @@ function refuse(reason) {
   process.exit(1);
 }
 
+// npm (11.20 and later) turns on Node's compile cache, which writes node-compile-cache in the
+// temporary folder: a program this check starts for its own work leaves nothing there.
+const CHILD_ENV = { ...process.env, NODE_DISABLE_COMPILE_CACHE: '1' };
+
 function run(command, args, cwd, shell = false) {
-  const r = spawnSync(command, args, { cwd, encoding: 'utf8', shell });
+  const r = spawnSync(command, args, { cwd, encoding: 'utf8', shell, env: CHILD_ENV });
   if (r.error) refuse(`"${command} ${args.join(' ')}" could not start: ${r.error.message}`);
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
@@ -52,10 +56,12 @@ rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
 const build = run('npm', ['run', 'build'], ROOT, WINDOWS);
 if (build.status !== 0) refuse(`npm run build failed:\n${build.stdout}${build.stderr}`);
 
-// 3. What npm would publish.
-const work = mkdtempSync(join(tmpdir(), 'ivk-release-'));
+// 3. What npm would publish. The folder is made as ivk makes its own (dist/temp.js, just built):
+// after a sweep of ivk's old leftovers, in a root a watcher removes if this script is killed.
+const { makeTemporaryFolder, removeTemporaryFolder } = await import(pathToFileURL(join(ROOT, 'dist', 'temp.js')).href);
+const work = makeTemporaryFolder('ivk-release-');
 // Removed however the check ends: passed, refused, an error, or stopped by a signal.
-const removeWork = () => rmSync(work, { recursive: true, force: true });
+const removeWork = () => removeTemporaryFolder(work);
 process.on('exit', removeWork);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.once(signal, () => {

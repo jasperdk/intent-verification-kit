@@ -17,6 +17,7 @@ import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, write } from '.
 import { repo } from '../helpers/remote.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+import { FIX, gitChange, queueAndCommit, refuse } from '../helpers/queued.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -379,15 +380,29 @@ test('the prompt states the budget', async () => {
   const root = project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 20\n' }));
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('The agent may loop for up to 20 rounds.\n');
+  expect(words(r.shown)).toContain(words('The agent may loop for up to 20 rounds (loop.max_rounds in ivk/changes/c1/change.yaml).'));
   expect(r.shown).not.toContain('The loop stopped');
 
   const one = await approve(project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 1\n' })), undefined, ['', '1']);
-  expect(one.shown).toContain('The agent may loop for up to 1 round.\n');
+  expect(words(one.shown)).toContain(words('The agent may loop for up to 1 round (loop.max_rounds in ivk/changes/c1/change.yaml).'));
 
   const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
   expect(none.exitCode).toBe(0);
   expect(none.shown).not.toContain('The agent may loop');
+});
+
+test("the prompt names the change's own budget", async () => {
+  for (const rounds of [3, 12]) {
+    const r = await approve(project(flow2Files('c1', { extra: `loop:\n  max_rounds: ${rounds}\n` })), undefined, ['', '1']);
+    expect(r.exitCode).toBe(0);
+    expect(words(r.shown)).toContain(
+      words(`The agent may loop for up to ${rounds} rounds (loop.max_rounds in ivk/changes/c1/change.yaml).`),
+    );
+  }
+  const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
+  expect(none.exitCode).toBe(0);
+  expect(none.shown).not.toContain('The agent may loop');
+  expect(none.shown).not.toContain('loop.max_rounds');
 });
 
 test('nothing to approve while the loop runs', async () => {
@@ -404,7 +419,7 @@ test('approving again grants rounds', async () => {
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
-  expect(r.shown).toContain('The agent may loop for up to 2 rounds.\n');
+  expect(words(r.shown)).toContain(words('The agent may loop for up to 2 rounds (loop.max_rounds in ivk/changes/c1/change.yaml).'));
   expect(r.shown).toContain('The loop stopped: budget (2 of 2 rounds used).\n');
   // The latest run, as status prints it.
   const runLine = runStatus({ cwd: root, change: 'c1' }).stdout.split('\n').find((line) => line.startsWith('Run '));
@@ -421,6 +436,30 @@ test('approving again grants rounds', async () => {
   expect(next.exitCode).toBe(1);
   expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): ivk verify c1');
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
+});
+
+// loop-queued: the one exception to "a passing change is never stopped for the budget".
+test('a refused queued change with a spent budget can be approved again', async () => {
+  const root = gitChange('c1', LOOP_T(0), 1);
+  expect(askLoop(root, 1).exitCode).toBe(1);
+  refuse(root, 'c1', queueAndCommit(root, 'c1'));
+  expect(JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).next).toEqual({
+    command: 'ivk approve c1',
+    who: 'owner',
+    stop: 'budget',
+  });
+
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
+  expect(r.shown).toContain('The loop stopped: budget (1 of 1 rounds used).\n');
+  expect(r.shown).toMatch(/Run 1: passed at /);
+  expect(r.shown).toContain('Approving again grants the rounds anew.\n');
+  expect(approvals(root)).toHaveLength(2);
+
+  const next = askLoop(root);
+  expect(next.exitCode).toBe(1);
+  expect(next.stderr).toBe(`c1: continue (round 1 of 1). Next (implementer): ${FIX('c1')}`);
 });
 
 test('approving again answers a block', async () => {

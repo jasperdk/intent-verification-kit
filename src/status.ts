@@ -1,3 +1,4 @@
+import type { RefusalRecord } from './archive/queue.js';
 import type { Gate2, Step2, VerifyRun } from './change/gates.js';
 import { answerOf, type Decision2 } from './change/load.js';
 import { describeNoProgress, type NoProgress } from './loop/progress.js';
@@ -17,6 +18,16 @@ export interface Next {
    * with work left, or it made no progress with work left.
    */
   stop?: 'blocked' | 'budget' | 'no-progress';
+  /**
+   * The change is finished for the loop: queued for the archive job with nothing left before
+   * it (loop-queued). Not an owner's step, so not a `stop`: `approve` reads `stop` alone.
+   */
+  finished?: 'queued';
+}
+
+/** A change queued for the archive job (archive-after-merge): the refusal the job recorded for the commit that queued it now, or null. */
+export interface QueueState {
+  refusal: RefusalRecord | null;
 }
 
 const withNote = (next: Next, note: string | undefined): Next =>
@@ -26,6 +37,11 @@ const withNote = (next: Next, note: string | undefined): Next =>
 export interface VerifiedInput {
   id: string;
   validationErrors: number;
+  /**
+   * The `delta-item-moved` warnings of the change (archive-keeps-main-green): items its delta
+   * names that an archive moved since it was created. Absent reads as none.
+   */
+  movedItems?: string[];
   /** The change changes nothing: no intent, spec, named capability or risk statement (first-run). */
   empty?: boolean;
   gates: Record<Step2, Gate2>;
@@ -50,6 +66,8 @@ export interface VerifiedInput {
   unreproduced?: string[];
   /** Why `archive` waits for a replay (`replayOwed`); null or absent when it does not. */
   replayOwed?: string | null;
+  /** Queued for the archive job; absent or null when the change holds no queue record. */
+  queue?: QueueState | null;
 }
 
 /** A run is newer than a decision when its number is higher, or, for a decision without one, its time is later. */
@@ -66,10 +84,18 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
  * current therefore goes on to the acceptance or the archive whatever the round count.
  * A loop that made no progress is handed to the owner under the same rule; the budget
  * comes first when both hold.
+ *
+ * A queued change takes the archive job's step in place of the archive: finished, and so no
+ * work left. The one exception to "a passing change is never stopped for the budget" is a
+ * queued change the job refused for its current queuing commit: its run may pass, but the
+ * fix is work left, so a spent budget or no progress hands it to the owner, who grants
+ * rounds by approving again. The queue is read inside `stepOf`, after a standing block and
+ * a closed intent gate, and before the budget, so neither a queue nor a refusal outranks the owner.
  */
 export function nextStepVerified(input: VerifiedInput): Next {
   const next = stepOf(input);
-  const workLeft = next.who === 'implementer' && next.then === undefined && next.command !== `ivk archive ${input.id}`;
+  const workLeft =
+    next.who === 'implementer' && next.then === undefined && next.finished === undefined && next.command !== `ivk archive ${input.id}`;
   if (input.loop.budgetSpent && workLeft) return { command: `ivk approve ${input.id}`, who: 'owner', stop: 'budget' };
   if (input.noProgress && workLeft) {
     return {
@@ -91,6 +117,17 @@ function stepOf(input: VerifiedInput): Next {
   // A change that changes nothing needs its intent, not an approval (first-run).
   if (input.empty) return { command: `${EMPTY_STEP}, then ivk validate`, who: 'implementer' };
   if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
+  // Its delta no longer applies: corrected to fit after the archive that moved the item, and approved again.
+  if ((input.movedItems ?? []).length > 0) {
+    return withNote(
+      {
+        command: `correct ivk/changes/${id}/intents/ to fit the canonical text an archive changed`,
+        who: 'implementer',
+        then: { command: `ivk approve ${id}`, who: 'owner' },
+      },
+      input.movedItems!.join('; '),
+    );
+  }
 
   if (decision && answerOf(decision.decision) === 'revise-intent' && !gates.intent.open) {
     return withNote(
@@ -161,5 +198,30 @@ function stepOf(input: VerifiedInput): Next {
 
   if (input.reviewAsked && !gates.accept.open) return { command: `ivk accept ${id}`, who: 'owner' };
 
+  // A queued change is never sent to `ivk archive`: the job archives it, or refused it and the fix is next.
+  if (input.queue) return queuedStep(id, input.queue);
+
   return { command: `ivk archive ${id}`, who: 'implementer' };
+}
+
+/** What `status` and `loop` name for a queued change where the archive would be next. */
+function queuedStep(id: string, queue: QueueState): Next {
+  // The archive waits for another open change (archive-keeps-main-green): that change's owner corrects it, nothing is left here.
+  const waitsFor = queue.refusal?.waits_for;
+  if (waitsFor !== undefined) {
+    return {
+      command: `nothing: the archive waits until ${waitsFor} is corrected (its owner's step); the next run of the archive job after that archives ${id} without its being queued again`,
+      who: 'implementer',
+      finished: 'queued',
+    };
+  }
+  if (queue.refusal !== null) {
+    return {
+      command:
+        `correct what the refusal names in a new pull request, run ivk verify ${id} until it passes, then ivk archive ${id} --queue ` +
+        'there and merge it with a merge commit: the queuing moves the tool the job uses, and the refusal no longer applies',
+      who: 'implementer',
+    };
+  }
+  return { command: `nothing: the archive job archives ${id} after the merge that queued it`, who: 'implementer', finished: 'queued' };
 }

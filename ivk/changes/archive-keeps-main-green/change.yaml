@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-18T17:12:51.486Z, digest: da9dd8f95db801b85757c99aa5b51068cd4219ea0410d7edef505db462ca35d1, base: 574a96e9bc89b0c7e4f34a955a121bb267645dad6b3a49468c24a2ba8c904d9f, bound: { 'close-in-one-pr: Outcome "The job checks the whole project after each archive"': null, 'close-in-one-pr: Outcome "No archive turns the default branch red"': null, 'close-in-one-pr: Outcome "The refusal says who acts"': null, 'close-in-one-pr: Outcome "An archive waits only for a correction that can come first"': null, 'close-in-one-pr: Outcome "The guard warns in the queuing pull request"': null, 'close-in-one-pr: Constraint "Only the owner changes the job"': null }, bound_ids: {} } ]

@@ -68,6 +68,10 @@ The commands a person runs, `approve`, `accept` and `verdict`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
 
+A command that makes folders in the system's temporary folder removes them before it ends,
+however it ends, and first sweeps ivk's own leftovers older than a day; hooks and commands that
+create no temporary folder never sweep. See [Temporary folders](temp-folders.md).
+
 ## An owner step opens its own pull request
 
 After `approve` (with `--all` too), `accept` or `verdict` has

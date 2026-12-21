@@ -8,7 +8,7 @@ import { runApprove } from '../../src/commands/approve.js';
 import { fakeTerminal } from '../helpers/cli.js';
 import { flow2Files } from '../helpers/project.js';
 import { repo, type Repo } from '../helpers/remote.js';
-import { emptyTemp, left } from './fixture.js';
+import { emptyTemp, leftInProcess } from './fixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -40,7 +40,7 @@ test('an owner step that publishes leaves no temporary folder', async () => {
   const result = await approveIn(r, temp);
   expect(result.exitCode, result.stderr).toBe(0);
   expect(result.stdout).toContain('Opened the pull request');
-  expect(left(temp)).toEqual([]);
+  expect(leftInProcess(temp)).toEqual([]);
 });
 
 test('an owner step that is refused leaves no temporary folder', async () => {
@@ -48,7 +48,7 @@ test('an owner step that is refused leaves no temporary folder', async () => {
   const temp = emptyTemp();
   const result = await approveIn(r, temp, { GH_AUTH_EXIT: '1' });
   expect(result.exitCode).toBe(1);
-  expect(left(temp)).toEqual([]);
+  expect(leftInProcess(temp)).toEqual([]);
 });
 
 test('an owner step that cannot put a file back leaves only the ivk-before- copy it prints', async () => {
@@ -58,7 +58,7 @@ test('an owner step that cannot put a file back leaves only the ivk-before- copy
   const temp = emptyTemp();
   const result = await approveIn(r, temp);
   expect(result.exitCode, result.stderr).toBe(0);
-  const entries = left(temp);
+  const entries = leftInProcess(temp);
   expect(entries).toHaveLength(1);
   expect(entries[0]).toMatch(/^ivk-before-/);
   expect(result.stdout).toContain(join(temp, entries[0]));

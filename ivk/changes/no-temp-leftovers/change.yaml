@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-18"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-18T17:12:28.630Z, digest: a6af29ebb6501f131d08954ca4b5d3e42dceda6636e2e81d304a7677de038db5, base: bed4ffc6d86d143e31d86e9770e5bf389ac5e388dda69981036567788bb03212, bound: { 'ivk: Constraint "No temporary folder is left behind"': null }, bound_ids: {} } ]
