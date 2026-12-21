@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -114,9 +115,17 @@ test('names the spec criteria an edit leaves without their outcome', async () =>
   expect(before).toMatch(/Criterion "D" serves "P"/);
   expect(before).toMatch(/owner pushes/);
   expect(before).not.toMatch(/Criterion "C"/);
-  // It writes no spec file, also when confirmed.
+  // It writes no spec file, also when confirmed. In a git repository without a remote it prints
+  // the commands that would publish the step, so its pull request's body can be read.
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root });
+  git('init', '--quiet', '--initial-branch', 'main');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'base');
   const confirmed = await override(root, ['1']);
   expect(confirmed.exitCode).toBe(0);
+  // The pull request it opens says the same: here the printed commands carry its body.
+  expect(confirmed.stdout).toMatch(/Criterion \\?"D\\?" serves \\?"P\\?"/);
+  expect(confirmed.stdout).toMatch(/owner pushes/);
   expect(readFileSync(join(root, SPEC), 'utf8')).toBe(SPEC_TWO);
   expect(existsSync(join(root, DIR, 'specs/cap/delta.md'))).toBe(false);
 });

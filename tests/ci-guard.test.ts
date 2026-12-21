@@ -426,9 +426,10 @@ test('a companion edit that closes the gate on its own is no owner step', () => 
   const { base, head } = overrideWithSpec();
   write(head, { [`${DIR}/specs/other/spec.md`]: SPEC_OK.replace('# Spec: cap', '# Spec: other') });
   expect(run(base, head, true)).toEqual([closedGate]);
-  // A removed spec too.
+  // A spec moved to another capability too.
   const second = overrideWithSpec();
-  rmSync(join(second.head, `${DIR}/specs`), { recursive: true });
+  rmSync(join(second.head, `${DIR}/specs/cap`), { recursive: true });
+  write(second.head, { [`${DIR}/specs/other/spec.md`]: SPEC_OK.replace('# Spec: cap', '# Spec: other') });
   expect(run(second.base, second.head, true)).toEqual([closedGate]);
 });
 

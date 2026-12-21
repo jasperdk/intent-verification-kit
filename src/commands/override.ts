@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { loadChange } from '../change/load.js';
 import { Refusal } from '../change/approvals.js';
@@ -7,6 +7,9 @@ import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { runGate } from './gate.js';
+import { projectIntentFiles, validateFiles } from './validate.js';
+import { PROJECT_FOLDER } from '../project.js';
+import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { agentNext, failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 export interface OverrideOptions {
@@ -62,6 +65,51 @@ const recordsOf = (text: string) => {
     return null;
   }
 };
+
+/** The `validate` codes that say a change's intent and spec disagree (override-with-spec-edits). */
+const DISAGREE = new Set(['unknown-serves', 'outcome-not-served', 'constraint-not-covered']);
+
+/**
+ * Where writing `proposed` to `file` of the change in `dir` leaves its intent and spec disagreeing:
+ * each error with a `DISAGREE` code in the change's files that `validate` reports on a copy of the
+ * project's folder with the proposal in place and not on the project, as `<path>: <message>`.
+ * Advice only: what cannot be worked out gives none; `validate` and the guard still decide.
+ */
+export function specDisagreements(root: string, dir: string, file: string, proposed: string): string[] {
+  const own = `${relative(root, dir).split('\\').join('/')}/`;
+  const of = (at: string) => {
+    const found = new Set<string>();
+    for (const report of validateFiles(at, projectIntentFiles(at)).reports) {
+      if (!report.path.startsWith(own)) continue;
+      for (const issue of report.issues) if (issue.level === 'error' && DISAGREE.has(issue.code)) found.add(`${report.path}: ${issue.message}`);
+    }
+    return found;
+  };
+  const copy = makeTemporaryFolder('ivk-override-');
+  try {
+    cpSync(join(root, PROJECT_FOLDER), join(copy, PROJECT_FOLDER), { recursive: true });
+    const target = join(copy, own, file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, proposed);
+    const before = of(root);
+    return [...of(copy)].filter((line) => !before.has(line));
+  } catch {
+    return [];
+  } finally {
+    removeTemporaryFolder(copy);
+  }
+}
+
+/** What the override and its pull request say when the edit leaves intent and spec disagreeing. */
+function disagreementText(id: string, found: string[]): string[] {
+  if (found.length === 0) return [];
+  return [
+    `The edit leaves the intent and the spec of "${id}" disagreeing; ivk validate then reports:`,
+    ...found.map((line) => `  - ${line}`),
+    "The spec edit is the agent's: the agent writes it and hands it to the owner, and the owner pushes it " +
+      "to this override's branch, where the guard lets it share the pull request. An agent's push there ends the owner's step.",
+  ];
+}
 
 /**
  * `ivk override <change> <file> --from <path>`: the owner's way through a
@@ -120,6 +168,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const open = steps.filter((s) => runGate({ cwd: root, change: change.id, step: s }).exitCode === 0);
+    const disagree = disagreementText(change.id, specDisagreements(root, change.dir, file, proposed));
     terminal.write(
       [
         `Owner override: ${path}`,
@@ -129,6 +178,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
           ? `Writing it closes the ${open.join(', ')} gate${open.length > 1 ? 's' : ''} of "${change.id}" until you approve again.`
           : `No gate of "${change.id}" is open now; writing it closes none.`,
         'This approves nothing.',
+        ...(disagree.length > 0 ? ['', ...disagree] : []),
       ].join('\n') + '\n',
     );
     const confirmed = await askChoice(terminal, [
@@ -154,7 +204,8 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
       body:
         `The owner's edit of \`${path}\`, made with \`ivk override\` at an interactive terminal.\n\n` +
         `It approves nothing: the edit closes ${open.length > 0 ? `the ${open.join(', ')} gate(s)` : 'no open gate'}, ` +
-        `and \`ivk approve ${change.id}\` opens them again. Merging it is the owner's.`,
+        `and \`ivk approve ${change.id}\` opens them again. Merging it is the owner's.` +
+        (disagree.length > 0 ? `\n\n${disagree.join('\n')}` : ''),
     });
     // A publish that failed before the push took the edit back (owner-step-preflight).
     if (step.takenBack) return refuse(published.join('\n'), ownerNext(`${again} once that is fixed`));
