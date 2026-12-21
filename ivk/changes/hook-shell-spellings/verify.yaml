@@ -1,0 +1,172 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 9dc359376382891471f806b6ed4507688e08bfae
+    clean: true
+    at: 2026-12-21T19:17:52.502Z
+    by: verify
+    intent: 898422a035f667c2da4948da02b67d06ba4927da8a5b856bb7c8e3442123ede0
+    spec: 9ecc67665b2ef84caa3c2aa75c3c91bea85ee81b1bee25437dd1c3f556bc9961
+    checks: 12
+    passed: 6
+    failed: 6
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: weakened by any means"'
+        status: failed
+        exit_code: 1
+        duration_ms: 10553
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: restoring passes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4279
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: honest changes of hook files"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4557
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: stopping while weakened"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4338
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to compare with"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4926
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the base's refusals hold\""
+        status: passed
+        exit_code: 0
+        duration_ms: 28553
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the recording is the base's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 36576
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the everyday set passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3936
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: out of time is a refusal"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3824
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: every call within the budget"'
+        status: failed
+        exit_code: 1
+        duration_ms: 77297
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the limits are listed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2754
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to reinstall"'
+        status: passed
+        exit_code: 0
+        duration_ms: 8450
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Weakened by any means
+        class: new
+        hash: 14d10121ede57fc358f5ff698cf899dd24cff821f98bc879f67b2fda70fd5d37
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Restoring passes
+        class: new
+        hash: ada675430f25cf9036935421e78791f590d8c318639aa326ddbc3f1f00e6e155
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Honest changes of hook files
+        class: baseline
+        hash: f7747733bd0c72b9bd8af1f2698800b39e9b249ccaea49f023733e07beb06d44
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Stopping while weakened
+        class: new
+        hash: e11b6a11c9dd99b32b90390057a22060b3a12708ce6bd93a95ed04518889893d
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Nothing to compare with
+        class: baseline
+        hash: c0ae2eb86a5a3f6d1a325709d10963c0b3656a1ddf265fe3695e8c1eaaa898e3
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The shell rules refuse at least what the base refused
+        name: The base's refusals hold
+        class: baseline
+        hash: 5ec166592e6dd01e5e9c284a7af1dadf2fe509962bc81fa2d12385167693edae
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The shell rules refuse at least what the base refused
+        name: The recording is the base's
+        class: baseline
+        hash: 4f4d786b1a2a1788ca8ad7471e3b39cccf70293b2af3d3a1e8b76e2486d313fa
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Everyday commands pass
+        name: The everyday set passes
+        class: baseline
+        hash: 438f767790ab53a5fac151e338cd434100b35478ee8ff478a917d9702b4e6cec
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: One budget per call, and running out refuses
+        name: Out of time is a refusal
+        class: new
+        hash: e6e1707c295fdbe7144c90dd188056ee86af3d378e6ba018a1a18e5699934967
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: One budget per call, and running out refuses
+        name: Every call within the budget
+        class: new
+        hash: a31991aa3b800699bca2c9be225d2120a7335933bbefa6ac03fffd88eba528a6
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The limits name what is not promised
+        name: The limits are listed
+        class: new
+        hash: 09eb9bcc87edce5ac63cdfe685921f4b0ba1b31579d4810f75d3a78c02fd7b25
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Install writes what it wrote before
+        name: Nothing to reinstall
+        class: baseline
+        hash: ee3585103dff16e21361e143400bc89e1d915c93203e70016d135941b330d779
+        red: true
