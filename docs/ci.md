@@ -119,7 +119,14 @@ push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)). F
 beside `contents: read`, and hands the job's token (`GH_TOKEN`) to the guard step only, which
 runs after the pull request is read and moved out of the judge's folder. The job can still
 write nothing. Without `owners` the workflow is as before. Run `ivk hooks install` again after
-naming owners, in the same owner step or after it.
+naming owners, in the same owner step or after it, but only where the base branch's kit
+already knows the workflow with that access. A kit from before owners were added does not:
+its guard reports the new workflow as changed (finding E, which the label `owner-step` does
+not cover), as with any new workflow text ([Updating the workflow](hooks.md)). So where one
+pull request updates the kit, `ivk hooks install` comes in a later one: update the kit and
+merge, then run `ivk hooks install` and merge. The owners may be named in either. Named in
+the first, they decide on the base branch while its workflow cannot yet ask GitHub, so the
+label counts for no owner step until the second is merged; that one needs no label.
 
 ## The review check
 

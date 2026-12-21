@@ -387,7 +387,10 @@ no recorded push of the commit judged), or the names on the base branch do not r
 label does not count either
 (`the label "owner-step" does not count: the guard could not find out who opened the pull request, added the label and pushed to it (…). …`).
 `ivk hooks install` writes the workflow with the read access this needs where the project
-names owners (see [CI](../ci.md)).
+names owners (see [CI](../ci.md)). Where the base branch's kit does not know that workflow
+text yet, as when the same pull request updates the kit, its guard reports the new workflow
+as changed (finding **E**, which the label does not cover): run `ivk hooks install` in a later
+pull request, after the kit update is merged.
 
 Without `owners` on the base branch, or with an empty list or a key with no value, nothing
 changes: GitHub is not asked and the label counts as before. `validate` warns about a key with no
