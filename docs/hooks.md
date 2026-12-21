@@ -210,7 +210,8 @@ machine_hooks:
   this: an older one has no hand-over and judges by its own rules. In a project with
   `machine_hooks`, and in every folder on a machine whose settings hold the installed entry,
   whatever `package.json` lists, the tool-call hook refuses an agent's edit or shell write of a
-  file under `node_modules/ivk`, and a shell command that copies, moves or links into
+  file under `node_modules/ivk`, or under the folder it links to (pnpm's layout, a `file:`
+  install) and that of its `bin`, and a shell command that copies, moves or links into
   `node_modules` itself (also with `-t` or `--target-directory`), so what the hand-over would run
   is not an agent's to write. Removing `node_modules`, or moving it away, is refused only in a
   project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
@@ -219,13 +220,14 @@ machine_hooks:
   `hooks status` and `validate` (`machine-hooks-no-package`) say so.
 - **The project's settings cannot undo the machine's hook.** For a harness under `machine_hooks`,
   an edit of the project's own settings that turns hooks off (`disableAllHooks`,
-  `allowManagedHooksOnly`) is refused by the tool-call hook and reported by the guard; in a project
-  that lists `ivk` among its packages on a machine whose settings hold the installed entry, the
-  tool-call hook refuses it too (the guard judges by the list only). Any other project may turn
-  them off as before. A tool-call hook added to the project's settings is refused as a second hook
+  `allowManagedHooksOnly`) is refused by the tool-call hook and reported by the guard. On a machine
+  whose settings hold the installed entry, the tool-call hook refuses it in every folder, by the
+  owner's decision: in `.claude/settings.json` and `.claude/settings.local.json`, by an edit or a
+  shell write, with or without `machine_hooks`, `ivk` among the packages or `ivk/`, since it would
+  turn the machine's entry off there (the guard judges by the list only). A tool-call hook added to the project's settings is refused as a second hook
   in every project.
 - **The machine's entry is protected.** For these harnesses, and on any machine whose settings
-  hold the installed entry, the tool-call hook refuses, in every folder an agent works in (with or
+  hold the installed entry, the tool-call hook refuses, in every folder where it runs (with or
   without `machine_hooks`, with or without `ivk/`), an agent's edit of the machine's settings that removes, changes or turns off the installed entry, or
   adds a hook or plugin beside it, and a shell command that writes, removes or moves that file or
   the folder that holds it, by its path, under `~` or through a variable of the hook's
@@ -234,9 +236,10 @@ machine_hooks:
   entry, which only a person installs, protects itself whatever the project lists, in its working
   tree or in git, and wherever the hook runs on such a machine an agent cannot add its own hook
   beside the entry either. This reaches past the harnesses on the list, by the owner's decision.
-- **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's,
-  which Claude Code may apply to the commands it runs, hooks included, is not judged by the hook or
-  the guard. Nor is the machine's own install of `ivk`, which judges where the project's is of the
+- **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's
+  applies to the commands Claude Code runs, hooks included, so a project's environment keys can
+  decide which program the machine's entry runs, in every project; neither the hook nor the guard
+  judges it. This is an owner-accepted limit, the first item of follow-up #729. Nor is the machine's own install of `ivk`, which judges where the project's is of the
   same version; removing a folder above the machine's settings folder; or an archive tool that
   unpacks into `node_modules`. On
   the machine, `hooks status` reads an entry with any command prefix but the project's launcher as

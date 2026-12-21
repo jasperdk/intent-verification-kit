@@ -6,7 +6,7 @@ import { caseBlind } from './case.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
-import { listsIvk } from './package.js';
+import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
@@ -336,7 +336,10 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
       if (machine) return HOOKS_REFUSAL(machine);
       // Wherever the machine holds the entry, what the hand-over would run stays out of reach, whatever package.json lists.
-      const ivk = files.length === 0 ? null : (writesTo(words, namesIvkPackage) ?? writesInto(words, namesModules));
+      const linked = files.length === 0 ? [] : linkedIvk(opts.root);
+      const root = opts.root;
+      const ivk =
+        files.length === 0 ? null : (writesTo(words, (word) => namesIvkPackage(word) || within(root, word, linked)) ?? writesInto(words, namesModules));
       if (ivk) return PROJECT_IVK_REFUSAL(ivk);
       // Removing node_modules only where the project lists the harness or brings ivk (owner decision A2).
       const modules = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesModules);
@@ -469,9 +472,9 @@ function listedMachine(root: string): Set<string> {
 }
 
 /**
- * The adapters whose hooks the project's own packages and settings must not undo: those it lists
- * under machine_hooks, and, where its package.json lists ivk, those whose machine settings hold the
- * installed entry. A project that does neither keeps its node_modules and settings as before.
+ * The adapters for which removing the project's node_modules is refused: those it lists under
+ * machine_hooks, and, where its package.json lists ivk, those whose machine settings hold the
+ * installed entry. A project that does neither may remove its node_modules as before (A2).
  */
 function projectMachineOf(root: string): HarnessAdapter[] {
   const listed = listedMachine(root);
@@ -521,6 +524,36 @@ const shellPath = (word: string) => posix.normalize(word.replace(/\\/g, '/')).re
 function namesIvkPackage(word: string): boolean {
   const w = shellPath(word);
   return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
+}
+
+/**
+ * The real folders the project's `node_modules/ivk` stands for when it is a link, as in pnpm's
+ * layout or a `file:` install: the package's folder and that of its `bin`, wherever they are.
+ */
+function linkedIvk(root: string): string[] {
+  const blind = caseBlind(root);
+  const real = (path: string) => {
+    try {
+      return blind ? realpathSync.native(path) : realpathSync(path);
+    } catch {
+      return null;
+    }
+  };
+  const folder = real(join(root, 'node_modules', 'ivk'));
+  if (folder === null) return [];
+  const pkg = packageOf(join(folder, 'package.json'));
+  const bin = typeof pkg?.bin === 'string' ? pkg.bin : (pkg?.bin as Record<string, unknown> | undefined)?.ivk;
+  const file = typeof bin === 'string' ? real(resolve(folder, bin)) : null;
+  return [folder, ...(file === null ? [] : [dirname(file)])];
+}
+
+/** Whether a path, its links resolved, lies in one of these folders. */
+function within(root: string, path: string, folders: string[]): boolean {
+  if (folders.length === 0) return false;
+  const blind = caseBlind(root);
+  const real = destination(isAbsolute(path) ? path : resolve(root, path), blind);
+  const fold = (p: string) => (blind ? p.toLowerCase() : p);
+  return folders.some((folder) => fold(real) === fold(folder) || fold(real).startsWith(fold(folder) + sep));
 }
 
 /** Whether a shell word names `node_modules` itself, which a copy or a move into it would change. */
@@ -791,8 +824,9 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
   const found = weakened(before, next);
-  // Where the machine provides a harness's hooks, the project's files must not turn them off (machine-hooks).
-  const off = projectMachineOf(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
+  // Where the machine provides a harness's hooks, the project's files must not turn them off, in every
+  // folder on a machine whose settings hold the installed entry (machine-hooks, owner decision).
+  const off = machineOfRoot(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
   if (off.length > 0) {
     return HOOKS_REFUSAL(`this edit of ${target.shown} would turn off the ${off.map((a) => a.name).join(', ')} hooks the machine provides`);
   }
@@ -828,7 +862,7 @@ export function checkWrite(root: string, file: string, after?: string | null, op
     if (refusal) return refusal;
   }
   if (machineOfRoot(root).length > 0) {
-    const ivk = [...paths].find((path) => PROJECT_IVK.test(path));
+    const ivk = [...paths].find((path) => PROJECT_IVK.test(path)) ?? (within(root, file, linkedIvk(root)) ? file : undefined);
     if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
   }
   const machine = machineTarget(root, file);
