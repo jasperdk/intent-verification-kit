@@ -34,12 +34,14 @@ The guard SHALL report no finding for a `refused.yaml` that `ivk archive` moves 
 - WHEN a pull request archives the change with `ivk archive`
 - THEN the guard reports no finding for the record
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "refused.yaml moved unchanged by archive passes"`
+- BASELINE: the guard has no rule on the record before this change, so the move passes already; the check holds that the new rule keeps the job's own moves passing
 
 #### Scenario: A re-queue leaves the record
 - GIVEN a change with a `refused.yaml` on the base branch
 - WHEN a pull request queues the change again
 - THEN the guard reports no finding for the record
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "refused.yaml left by a re-queue passes"`
+- BASELINE: the guard has no rule on the record before this change, so a re-queue passes already; the check holds that the new rule leaves a re-queue without a finding
 
 #### Scenario: The archive alters the record
 - GIVEN a change on the base branch, with or without a `refused.yaml`
