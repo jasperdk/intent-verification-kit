@@ -2,90 +2,67 @@
 
 ## ADDED Criteria
 
-### Criterion: A hook-file write in a scratch copy passes in every harness
-Serves: A hook file in a scratch copy can be written
-The shared shell rule SHALL let a command through that writes, overwrites, edits, removes or checks out a hook file when every place it touches is in a scratch copy. The Claude Code (`Bash` and `PowerShell`), Codex, opencode and Pi tool-call hooks SHALL answer as the shared rule does.
+### Criterion: Only a shell write to a hook file inside the temporary folder passes
+Serves: A shell write to a hook file inside the temporary folder passes, Nothing else that main refuses passes
+The shared shell rule SHALL let a writer it knows through when every place that is a hook file is given by an absolute path inside the temporary folder the hook's own process reports, real path resolved, and is not the same file, by its identity or that of its nearest existing folder, as one of the project's hook files; a place whose identity cannot be told SHALL count as the same. Every other write SHALL be refused with today's reason and an added line. The Claude Code (`Bash` and `PowerShell`), Codex, opencode and Pi tool-call hooks SHALL answer as the shared rule does.
 
-#### Scenario: A clone in the temporary folder
-- GIVEN a fresh clone of the project under the hook's temporary folder
-- WHEN an agent's shell command checks out an older archive script, overwrites the CI guard workflow, removes the clone's `.claude/settings.json` or writes its pre-push hook, each by an absolute path into the clone
-- THEN the hook of each of the four harnesses, in each of its shell tools, lets it through
-- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write in a scratch copy passes in every harness"`
+#### Scenario: Writes inside the temporary folder
+- GIVEN a project and a fresh clone of it in the system temporary folder
+- WHEN an agent's shell command checks out an older archive script, overwrites the CI guard workflow, edits in place, copies within the temporary folder, moves within it and removes the clone's `.claude/settings.json`, and writes its pre-push hook, each by its absolute path, in each harness and each shell tool
+- THEN each passes
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write inside the temporary folder passes in every harness"`
 
-### Criterion: The temporary folder is the hook's own
-Serves: Which places are in a scratch copy
-The rule SHALL take the temporary folder from the hook's own process, its real path resolved, and SHALL ignore a temporary folder that a command or its assignments name. It SHALL count no place as scratch when that folder is inside, or holds, a protected place.
+#### Scenario: Writes outside it keep today's refusal
+- GIVEN a project, a clone outside the temporary folder, and a clone inside it
+- WHEN an agent's shell command writes a hook file of the first by its absolute path, of the second by a relative path, or through `~`, `$HOME`, a variable or a pattern, or names another folder as its temporary folder
+- THEN each is refused with today's reason and the added line
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write outside the temporary folder keeps today's refusal"`
+- BASELINE: the default branch refuses every one of these; this scenario keeps the exception to absolute paths inside the hook's own temporary folder
 
-#### Scenario: A temporary folder named by the command
-- GIVEN a clone under a folder that is not the hook's temporary folder
-- WHEN an agent's shell command sets that folder as its temporary folder and writes a hook file of the clone by an absolute path
-- THEN the hook refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "a temporary folder a command names counts for nothing"`
-- BASELINE: the default branch refuses every such write; this scenario keeps the exception to the hook's own temporary folder
+#### Scenario: The project's hook files reached from inside the temporary folder
+- GIVEN a project inside the system temporary folder, its git data there, a harness's user settings that the hook's environment places there, and a clone there
+- WHEN an agent's shell command writes a project hook file, its pre-push hook or those user settings by absolute path, writes a hard link to one or a path through a symlinked folder (also to a project hook file that does not exist yet), links or moves one into the clone, copies into the clone a hook file from outside the temporary folder, writes the clone and the project in one command, or runs git with an option or variable that chooses its work tree or git data
+- THEN each is refused with today's reason
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook files reached from inside the temporary folder stay refused"`
+- BASELINE: the default branch refuses every one of these; this scenario keeps the exception from reaching the project
 
-#### Scenario: A temporary folder that holds the project
-- GIVEN a hook whose temporary folder holds the project folder, or lies inside it
-- WHEN an agent's shell command writes a hook file under that folder by an absolute path
-- THEN the hook refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "a temporary folder that holds a protected place frees nothing"`
-- BASELINE: the default branch refuses every such write
+### Criterion: The project's hook files include its git data and outside settings
+Serves: The project's hook files are named
+The rule SHALL take as the project's hook files those in the project folder under either name, the pre-push hook git runs for the project wherever its git data sits, and each settings file a harness reads for the project from outside it, where its adapter finds it from the hook's own environment; and SHALL take git as a writer it knows only when no option or environment variable chooses its work tree or git data.
 
-### Criterion: Protected places are never scratch
-Serves: Which places are in a scratch copy, The real project stays as protected
-The rule SHALL take no place as scratch that is under the project folder, a worktree the project's repository lists, that repository's git data, a folder whose `.git` leads to that git data, or a settings place of a harness as its adapter finds it from the hook's own environment, or that is the same file, by file identity, as a file in one of them.
-
-#### Scenario: Repository data and settings under the temporary folder
-- GIVEN under the hook's temporary folder: a worktree of the project, a folder whose `.git` leads to the project's git data, the git data itself, and a harness's user settings that the hook's environment places there
-- WHEN an agent's shell command writes a hook file in each of them by an absolute path
-- THEN the hook of each harness, in each of its shell tools, refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "repository data and harness settings under the temporary folder stay protected"`
-- BASELINE: the default branch refuses every one of these writes
-
-#### Scenario: Links into the project
-- GIVEN a clone under the hook's temporary folder holding a symlink and a hard link to hook files of the project, a symlink to a project hook file that does not exist yet, and a symlinked folder that leads into the project
-- WHEN an agent's shell command writes through each of them by an absolute path, or writes the clone and the project in one command
-- THEN the hook of each harness, in each of its shell tools, refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "links into the project stay refused from a scratch copy"`
-- BASELINE: the default branch refuses every one of these writes
-
-### Criterion: A place the rule cannot tell is not scratch
-Serves: Which places are in a scratch copy
-The rule SHALL refuse, as the default branch does, a hook-file write any of whose places is given by a relative path, a variable, `~`, a pattern or a nested shell it cannot read, comes from a writer it does not know, or has a real path or file identity it cannot read.
-
-#### Scenario: Unclear places in a scratch copy
-- GIVEN a clone under the hook's temporary folder
-- WHEN an agent's shell command writes a hook file of the clone through a relative path, a variable, `~`, a pattern or a nested shell
-- THEN the hook of each harness refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "a place the rule cannot tell is not scratch"`
-- BASELINE: the default branch refuses every one of these writes
+#### Scenario: Settings and git data named by the environment
+- GIVEN a hook whose environment places a harness's user settings, and a project whose git data, in the temporary folder
+- WHEN the rule lists the project's hook files
+- THEN the list holds those settings, the pre-push hook in that git data, and the hook files in the project folder
+- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "the project's hook files include its git data and outside settings"`
 
 ### Criterion: A refusal names the way that passes
 Serves: A refusal says what to do
-A refusal of a hook-file write SHALL say whether the place is the project's. Where the place is not, and could be in a scratch copy, it SHALL name an absolute path under the temporary folder that passes; for another checkout of the repository it SHALL say to use a fresh clone; for the project's own file it SHALL keep the default branch's text. It SHALL never suggest a path in a protected place or one it cannot tell, and the allow decision SHALL not change with the folder a call starts in.
+The added line SHALL name an absolute path inside the temporary folder as the way that passes, and SHALL say that a file of the project stays the project's. It SHALL never suggest a path that is one of the project's hook files or whose identity it cannot tell, and the allow decision SHALL not change with the folder a call starts in.
 
-#### Scenario: Refusals in and near a scratch copy
-- GIVEN a clone and a worktree of the project under the hook's temporary folder
-- WHEN an agent's shell command writes a hook file of the clone by a relative path, one of the worktree by an absolute path, and one by a relative path that resolves into the project
-- THEN the first refusal names the absolute path that passes, the second says to use a fresh clone, and the third names no path and keeps the default branch's text
+#### Scenario: Refusals near the temporary folder
+- GIVEN a clone in the system temporary folder
+- WHEN an agent's shell command writes a hook file of the clone by a relative path, once from the clone and once from the project, and one by a relative path that resolves into the project
+- THEN both first refusals name the clone's absolute path, the decision is the same from either folder, and the third names no path and says the file is the project's
 - CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names the way that passes"`
 
-### Criterion: The documentation names scratch copies
+### Criterion: The documentation says where scratch work may write
 Serves: The documentation says where scratch work may write
-`docs/hooks.md` and the README SHALL say what a scratch copy is, which places are protected, that only an absolute path passes, and that scratch work reaches the project only through a push or pull request the guard judges.
+`docs/hooks.md` and the README SHALL name the one shell case that passes for hook files, which files are the project's, and that scratch work reaches the project only through a push or pull request the guard judges.
 
 #### Scenario: The pages say it
 - GIVEN the hooks page and the README
 - WHEN they are read where they list what the hook refuses
-- THEN both name scratch copies, the protected places, the absolute path and the guard
-- CHECK: `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name scratch copies"`
+- THEN both name the temporary-folder case for hook files, the project's hook files and the guard
+- CHECK: `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name the temporary-folder case for hook files"`
 
 ### Criterion: Every other rule answers as before
-Serves: Nothing else is loosened
-The owner commands (apart from their help), the `owner-step` label, `git push --no-verify`, setting `core.hooksPath`, and writes to the ledger, canonical files, the archive, a `loop.yaml` or an approved file of the project SHALL be refused as on the default branch, also from a scratch copy; file edits outside the project and `hooks install` SHALL be unchanged.
+Serves: No other rule is loosened
+The owner commands (apart from their help), the `owner-step` label, `git push --no-verify`, setting `core.hooksPath`, and writes to the ledger, canonical files, the archive, a `loop.yaml` or an approved file of the project SHALL be refused as on the default branch, also from inside the temporary folder; file edits and `hooks install` SHALL be unchanged.
 
-#### Scenario: Other refusals inside a scratch copy
-- GIVEN a clone under the hook's temporary folder
+#### Scenario: Other refusals inside the temporary folder
+- GIVEN a clone in the system temporary folder
 - WHEN an agent's shell command inside it runs an owner command, adds the label, pushes with `--no-verify` or sets `core.hooksPath`
 - THEN the hook of each harness refuses it with the reason the default branch gives
-- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside a scratch copy"`
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside the temporary folder"`
 - BASELINE: the default branch refuses every one of these wherever it runs
