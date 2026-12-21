@@ -54,3 +54,13 @@ test("this repository's zones list its enforcement, and every pattern matches a 
   expect(inZone(patterns, 'src/commands/new.ts')).toBeUndefined();
   expect(inZone(patterns, 'README.md')).toBeUndefined();
 });
+
+// risk-policy-origin: off here until agents have an identity of their own (#31), as the owner settled on 21 December 2026.
+test('risk-policy-origin: this repository requires no request and opens no gate by policy', async () => {
+  const { riskPolicy, intentGateRule } = await import('../src/risk-policy.js');
+  const policy = riskPolicy(root);
+  for (const risk of ['low', 'standard', 'high'] as const) {
+    expect((policy[risk] as { request?: string }).request, risk).toBeUndefined();
+    expect(intentGateRule(policy, risk), risk).toBe('person');
+  }
+});

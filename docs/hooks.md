@@ -80,7 +80,9 @@ with or without it. Where the project names its owners (`owners` in `config.yaml
 label counts only from a named owner, as GitHub records it
 ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); the guard workflow
 `ivk hooks install` writes then also has `pull-requests: read`, and its token goes to the
-guard step only. The guard reads the workflow with and without that access as current.
+guard step only. Where a class also requires a request (`risk.<class>.request: required`), it
+has `issues: read` as well ([Requests](commands/guard.md#requests-what-an-owner-asked-for)). The
+guard reads the workflow with and without that access as current.
 
 **Harnesses.** Claude Code is covered through its project settings, Codex, in a
 project that chooses it, through `.codex/hooks.json` ([below](#codex)), and Pi, in a project
