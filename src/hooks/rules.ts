@@ -257,6 +257,19 @@ function textsRun(words: Words, program: string[]): string[] {
   return texts;
 }
 
+/**
+ * Every simple command a command line runs, also those in the texts it has a shell run
+ * (`bash -c`, `eval` and the like), as deep as `checkCommand` follows them.
+ */
+export function commandsRun(command: string, depth = 0): Words[] {
+  const all: Words[] = [];
+  for (const words of simpleCommands(command)) {
+    all.push(words);
+    if (depth < 3) for (const text of textsRun(words, commandWords(words))) all.push(...commandsRun(text, depth + 1));
+  }
+  return all;
+}
+
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.

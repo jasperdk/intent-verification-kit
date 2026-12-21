@@ -171,8 +171,11 @@ function unbuilt(args) {
     if (isRecovery(command)) return 0;
     const owner = /\b(approve|accept|verdict|review|override|owner-step|core\.hookspath|--no-verify)\b/i;
     // A pattern over a hidden folder could stand for a hook file's folder.
-    const hiddenPattern = command.split(/\s+/).some((word) => /[*?[]/.test(word) && /(^|\/)\./.test(word.replace(/^['"(]+/, '')));
-    if (owner.test(command) || UNBUILT_HOOK_WORDS.test(command) || UNBUILT_FIND.test(command) || hiddenPattern) {
+    const hiddenPattern = (text) => text.split(/\s+/).some((word) => /[*?[]/.test(word) && /(^|\/)\./.test(word.replace(/^['"(]+/, '')));
+    const names = (text) => owner.test(text) || UNBUILT_HOOK_WORDS.test(text) || UNBUILT_FIND.test(text) || hiddenPattern(text);
+    // The shell reads a word with quotes or an escape inside it as the plain word: match the
+    // command as written and with quotes and backslashes taken out (stricter is allowed here).
+    if (names(command) || names(command.replace(/['"\\]/g, ''))) {
       process.stderr.write(`${BUILD}\n`);
       return 2;
     }

@@ -359,7 +359,10 @@ from the README's install steps reaches only your own machine, not CI.
 - **A hook that a skill or an agent definition declares for itself** is not in a settings file, and
   the hooks do not read it.
 - **Windows path forms are covered only as far as tested.** A path is read as the file
-  system reads it, but no test runs on Windows: its own path forms are not shown.
+  system reads it, but no test runs on Windows, so none of its own path forms is shown:
+  drive letters (also as `/c/` in a POSIX shell), backslash separators, UNC and device paths
+  (`\\server\share`, `\\?\` and `\\.\`), short (8.3) names, trailing dots and spaces, and
+  alternate data streams (`file:stream`).
 - **The guard binds only as a required check.** It runs from the base branch, so a
   pull request cannot change its own judge, but a check that is not required can fail
   and still be merged. Making it required is the owner's setting on the hosting

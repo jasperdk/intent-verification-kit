@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
-import { checkCommand, checkWrite, needsText, simpleCommands } from '../../dist/hooks/rules.js';
+import { checkCommand, checkWrite, commandsRun, needsText } from '../../dist/hooks/rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
@@ -155,7 +155,8 @@ function projectScope(args) {
  * @param {string} command
  */
 function pluginCommand(command) {
-  for (const words of simpleCommands(command)) {
+  // Also inside a nested shell or eval, as the shell rules follow them.
+  for (const words of commandsRun(command)) {
     const at = words.findIndex((w) => /(?:^|\/)claude(?:\.exe)?$/i.test(w));
     if (at === -1) continue;
     const rest = words.slice(at + 1);

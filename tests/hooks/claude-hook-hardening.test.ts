@@ -314,7 +314,10 @@ test('claude-hook-hardening: sibling hook', () => {
     'claude plugin enable helper@market -s local',
     'claude plugin marketplace add someone/market --scope project',
   ]) {
-    expect(shell(root, command), command).toMatch(/Refused/);
+    // Also as the text a nested shell or eval runs, which the shell rules follow.
+    for (const form of [command, `bash -c '${command}'`, `sh -c "${command}"`, `eval "${command}"`, `bash -c "echo; ${command}"`]) {
+      expect(shell(root, form), form).toMatch(/Refused/);
+    }
   }
   // A source of plugins that keeps its name but points elsewhere counts as added.
   const pointed = installed();
@@ -385,19 +388,40 @@ test('claude-hook-hardening: unbuilt spellings', () => {
   expect(ask({ tool_name: 'Write', tool_input: { file_path: ' src/x.ts', content: 'x' } })).toBe(0);
 }, 120_000);
 
+/** A word with quotes or an escape inside it, each of which the shell reads as the plain word. */
+function quotedInside(word: string): string[] {
+  const at = Math.ceil(word.length / 2);
+  const [head, tail] = [word.slice(0, at), word.slice(at)];
+  return [`${head}""${tail}`, `${head}''${tail}`, `${head}\\${tail}`];
+}
+
 test('claude-hook-hardening: unbuilt shell', () => {
   const { ask } = unbuiltCopy();
   const tools = MATCHER.split('|').filter((t: string) => !['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(t));
+  // Commands the built hook refuses with the words written through quotes or an escape:
+  // checked against the built rules first, so the list stays what the built hook refuses.
+  const built = installed();
+  const quoted = [
+    ...hookConfigFiles().flatMap((file) => quotedInside(file).map((spelling) => `cp /tmp/x ${spelling}`)),
+    ...quotedInside('core.hooksPath').map((spelling) => `git config ${spelling} /tmp/x`),
+    ...quotedInside('approve').map((spelling) => `ivk ${spelling} ${ID}`),
+  ];
+  for (const command of quoted) expect(shell(built, command), `built: ${command}`).toMatch(/Refused/);
   for (const tool of tools) {
     expect(ask({ tool_name: tool, tool_input: { command: `ivk approve ${ID}`, description: 'd' } }), tool).toBe(2);
     for (const command of [...HOOK_FILE_SPELLINGS, ...hookConfigFiles().map((file) => `rm ${file}`)]) {
       expect(ask({ tool_name: tool, tool_input: { command, description: 'd' } }), `${tool}: ${command}`).toBe(2);
     }
   }
+  quoted.forEach((command, i) => {
+    // One shell tool per command by turns: the wrapper reads every shell tool the same way, and each case costs a process.
+    const tool = tools[i % tools.length];
+    expect(ask({ tool_name: tool, tool_input: { command, description: 'd' } }), `${tool}: ${command}`).toBe(2);
+  });
   for (const command of ['npm ci', 'npm run build', 'npm ci && npm run build']) {
     expect(ask({ tool_name: 'Bash', tool_input: { command } }), command).toBe(0);
   }
-}, 120_000);
+}, 240_000);
 
 // --- The documentation names what is left ----------------------------------------
 
@@ -419,8 +443,13 @@ test('claude-hook-hardening: documented limits', () => {
     /skill or an agent definition/i,
     /Windows/,
   ];
+  // The hooks page names the Windows path forms no test shows, by kind.
+  const hookLimits = sectionOf(hooksPage, '## Limits of the hooks');
+  for (const form of [/drive letter/i, /backslash/i, /UNC/, /device path/i, /short \(8\.3\) name/i, /trailing dots? (?:and|or) spaces/i, /alternate data stream/i]) {
+    expect(hookLimits, `docs/hooks.md: ${form}`).toMatch(form);
+  }
   for (const [name, text] of [
-    ['docs/hooks.md', sectionOf(hooksPage, '## Limits of the hooks')],
+    ['docs/hooks.md', hookLimits],
     ['README.md', sectionOf(readme, '## Limits')],
   ] as const) {
     for (const limit of limits) expect(text, `${name}: ${limit}`).toMatch(limit);
