@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vitest';
@@ -87,7 +89,7 @@ test('each test runs once in CI', async () => {
   // The suite leaves out exactly the folder the budget check runs, and nothing else runs tests.
   expect(BUDGET_COMMAND).toBe('npx vitest run tests/invariants');
   const folder = BUDGET_COMMAND.replace('npx vitest run ', '');
-  expect(testStep().run).toBe(`npm test -- --exclude '${folder}/**'`);
+  expect(testStep().run).toBe(`npm test -- --exclude '${folder}/**' $IVK_CI_TESTS`);
   const runsTests = steps().filter((s) => /npm test|vitest|(?:ivk|openintend)\.js verify/.test(s.run ?? ''));
   expect(runsTests).toEqual([testStep(), verifyStep()]);
 
@@ -156,7 +158,7 @@ test("an open change's spec delta is read as merged with the canonical spec", ()
 test('the verify step runs when the tests failed', () => {
   const names = steps().map((s) => s.run ?? s.name);
   expect(names.indexOf(verifyStep().run)).toBeGreaterThan(names.indexOf(testStep().run));
-  expect(verifyStep().if).toBe("${{ !cancelled() && steps.build.outcome == 'success' }}");
+  expect(verifyStep().if).toBe("${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.skip != 'true' }}");
   expect(steps().find((s) => s.id === 'build')?.run).toBe('npm run build');
 });
 
@@ -191,4 +193,160 @@ test("the README states CI's duration before and after", () => {
   const readme = read('docs/ci.md');
   expect(readme).toMatch(new RegExp(`^- Before: ${duration}\\b.* ${run}$`, 'm'));
   expect(readme).toMatch(new RegExp(`^- After: ${duration}\\b.* ${run}$`, 'm'));
+});
+
+// ci-skips-unchanged-code: the class of a run decides which steps of `verify` run; no job is skipped.
+
+interface Job {
+  if?: string;
+  needs?: unknown;
+  'continue-on-error'?: unknown;
+  steps: Array<Step & { uses?: string; 'continue-on-error'?: unknown }>;
+}
+const workflow = (path: string) => parse(read(path)) as { on: Record<string, unknown>; jobs: Record<string, Job> };
+const scopeStep = () => steps().find((s) => s.id === 'scope')!;
+
+test('the verify job runs the steps of its class', () => {
+  const all = steps();
+  const at = (find: (s: Step & { uses?: string }) => boolean) => all.findIndex(find);
+  const scope = at((s) => s.id === 'scope');
+  // Decided after setup-node and before anything of the pull request is installed or built.
+  expect(scope).toBe(at((s) => s.uses?.startsWith('actions/setup-node@') ?? false) + 1);
+  expect(scope).toBeLessThan(at((s) => s.run === 'npm ci'));
+  // For every class: install, build, the pending hook reinstall, the tests that read this
+  // repository (the whole suite for code), validate and the ledger check, none gated.
+  for (const step of [
+    all.find((s) => s.run === 'npm ci')!,
+    all.find((s) => s.id === 'build')!,
+    all.find((s) => s.name === 'pending hook reinstall')!,
+    testStep(),
+    all.find((s) => s.run === 'node bin/ivk.js validate')!,
+    all.find((s) => s.run === 'node bin/ivk.js ledger --check')!,
+  ]) {
+    expect(step, JSON.stringify(step)).toBeDefined();
+    expect(step.if, JSON.stringify(step)).toBeUndefined();
+  }
+  // The selection reaches the suite only through the variable; unset, the command is that of a run of code.
+  expect(testStep().run).toBe("npm test -- --exclude 'tests/invariants/**' $IVK_CI_TESTS");
+  expect(Object.keys(testStep().env ?? {})).toEqual(['IVK_TEST_RESULTS', 'VITEST_MAX_WORKERS']);
+  // The canonical verify runs only for code.
+  expect(verifyStep().if).toContain("steps.scope.outputs.skip != 'true'");
+  // Only the canonical verify reads the class.
+  expect(all.filter((s) => JSON.stringify(s).includes('steps.scope'))).toEqual([verifyStep()]);
+  // The workflow names the rule that selects the tests.
+  expect(read('.github/workflows/ci.yml')).toContain('selectedTests');
+});
+
+test('the required jobs start on every pull request', () => {
+  for (const path of ['.github/workflows/ci.yml', '.github/workflows/ivk-guard.yml']) {
+    const text = read(path);
+    expect(text, path).not.toMatch(/\bpaths(-ignore)?\s*:/);
+  }
+  const ci = workflow('.github/workflows/ci.yml');
+  expect((ci.on.pull_request as { types: string[] }).types).toEqual(['opened', 'synchronize', 'reopened']);
+  expect(ci.jobs.verify.if).toBeUndefined();
+  expect(ci.jobs.replay.if).toBe("github.event_name == 'pull_request'");
+  const guard = workflow('.github/workflows/ivk-guard.yml');
+  expect((guard.on.pull_request_target as { types: string[] }).types).toEqual(expect.arrayContaining(['opened', 'synchronize', 'reopened']));
+  expect(guard.jobs.guard.if).toBeUndefined();
+});
+
+test('a required check reports for a pull request that changes no code', () => {
+  const required = { ci: ['verify', 'replay'], guard: ['guard'] };
+  for (const [path, jobs] of [
+    ['.github/workflows/ci.yml', required.ci],
+    ['.github/workflows/ivk-guard.yml', required.guard],
+  ] as const) {
+    const wf = workflow(path);
+    for (const name of jobs) {
+      const job = wf.jobs[name];
+      // No condition, need or continue-on-error of a job reads the class: the job runs and reports.
+      expect(JSON.stringify({ if: job.if, needs: job.needs }), `${path} ${name}`).not.toMatch(/scope|class|skip/);
+      expect(job.needs, `${path} ${name}`).toBeUndefined();
+      expect(job['continue-on-error'], `${path} ${name}`).toBeUndefined();
+    }
+  }
+  // The class step cannot fail the job: every way it can go ends in a class.
+  const run = scopeStep().run ?? '';
+  expect(scopeStep()['continue-on-error' as keyof Step]).toBeUndefined();
+  expect(run).toMatch(/then\s+exit 0\s+fi/);
+  expect(run.trim().split('\n').at(-1)).toBe('echo "skip=false" >> "$GITHUB_OUTPUT"');
+});
+
+test("the class is decided by the base branch's script", () => {
+  const run = scopeStep().run ?? '';
+  // The judge is the base branch (or main before a push), extracted beside the checkout and built there.
+  expect(scopeStep().env).toEqual({
+    BASE_REF: '${{ github.base_ref }}',
+    BEFORE: '${{ github.event.before }}',
+    EVENT: '${{ github.event_name }}',
+    JUDGE: '${{ runner.temp }}/ivk-judge',
+  });
+  expect(run).toContain('base="origin/$BASE_REF"');
+  expect(run).toContain('base="$BEFORE"');
+  expect(run).toContain('git archive --format=tar "$base" | tar -x -C "$JUDGE"');
+  expect(run).toContain('(cd "$JUDGE" && npm ci --no-audit --no-fund && npm run build)');
+  // The script that runs is the judge's, never the pull request's copy.
+  expect(run).toContain('node "$JUDGE/scripts/ci-scope.mjs" --event "$EVENT" --base "$base"');
+  expect(run).not.toMatch(/(^|[\s"])(\.\/)?scripts\/ci-scope\.mjs/);
+  expect(run).not.toMatch(/(^|[\s"])(\.\/)?bin\/ivk\.js/);
+  // One checkout in the job: the judge is no second checkout.
+  expect(steps().filter((s) => (s as { uses?: string }).uses?.startsWith('actions/checkout@'))).toHaveLength(1);
+});
+
+test('a failed decision runs everything', () => {
+  const run = scopeStep().run ?? '';
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-scope-step-')));
+  const checkout = join(root, 'checkout');
+  const temp = join(root, 'runner-temp');
+  mkdirSync(checkout);
+  mkdirSync(temp);
+  const git = (...args: string[]) => {
+    const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: checkout, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    return r.stdout.trim();
+  };
+  // A base branch that builds but has no deciding script, as before this change.
+  writeFileSync(join(checkout, 'package.json'), JSON.stringify({ name: 'judge', version: '1.0.0', scripts: { build: 'true' } }));
+  writeFileSync(join(checkout, 'package-lock.json'), JSON.stringify({ name: 'judge', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'judge', version: '1.0.0' } } }));
+  git('init', '-q', '-b', 'main');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  for (const [name, env] of [
+    ['no script on the base branch', { BASE_REF: 'main', BEFORE: '', EVENT: 'pull_request' }],
+    ['no commit before the push', { BASE_REF: '', BEFORE: '0'.repeat(40), EVENT: 'push' }],
+  ] as const) {
+    const files = Object.fromEntries(['output', 'env', 'summary'].map((f) => [f, join(temp, `${name}-${f}`)]));
+    for (const f of Object.values(files)) writeFileSync(f, '');
+    const r = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', run], {
+      cwd: checkout,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...env,
+        JUDGE: join(temp, `${name}-judge`),
+        RUNNER_TEMP: temp,
+        GITHUB_OUTPUT: files.output,
+        GITHUB_ENV: files.env,
+        GITHUB_STEP_SUMMARY: files.summary,
+      },
+    });
+    expect(r.status, `${name}: ${r.stdout}${r.stderr}`).toBe(0);
+    expect(r.stdout, name).toContain("::notice title=CI class::code: the class could not be decided by the base branch's script, so nothing is skipped");
+    expect(readFileSync(files.output, 'utf8'), name).toBe('class=code\nskip=false\n');
+    expect(readFileSync(files.env, 'utf8'), name).toBe('IVK_CI_TESTS=\n');
+    expect(readFileSync(files.summary, 'utf8'), name).toContain('### CI class: code');
+  }
+});
+
+test('the page states the time an owner record saves', () => {
+  const run = String.raw`\(\[run \d+\]\(https://github\.com/jasperdk/intent-verification-kit/actions/runs/\d+\)\)`;
+  const duration = String.raw`\d+ min \d+ s`;
+  const page = read('docs/ci.md');
+  for (const kind of ['Owner record', 'Draft']) {
+    for (const when of ['before', 'after']) {
+      expect(page, `${kind}, ${when}`).toMatch(new RegExp(`^- ${kind}, ${when}: ${duration}\\b.* ${run}$`, 'm'));
+    }
+  }
 });
