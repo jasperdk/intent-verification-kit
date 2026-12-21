@@ -94,7 +94,9 @@ row, and the totals end with `by policy <n>`. Its verdicts are then left out of 
 rates below and given in a section of their own, `Verdicts of changes a policy passed, per risk
 class`, so that what passed without a person can be audited apart. A ledger without such a
 line prints exactly what it printed before. `--json` adds `"policy": true` to such a row, and
-`byPolicy` and `policyVerdictRates` (the same shape as `verdictRates`) to the result.
+`byPolicy` and `policyVerdictRates` (the same shape as `verdictRates`) to the result. Where the
+policy required a request ([only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)),
+the row says `by policy, request #12` and `--json` adds `"request": 12`.
 
 ## Verdict rates per risk class
 

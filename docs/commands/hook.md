@@ -129,7 +129,9 @@ The tool-call hook refuses:
   (also attached to `-f`/`-F`, or given as `--field=`/`--raw-field=`) or with `--input` to an
   issue or its labels;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
-  change, and the approved files of a change that has an approval (`change.yaml` and
+  change, its `refused.yaml` (the archive job's refusal record; `ivk archive` and its
+  `--undo` still move it with the change folder, and a shell command that writes or
+  removes it is left to the [guard](guard.md)), and the approved files of a change that has an approval (`change.yaml` and
   `intents/`), checked at the path given and at its real destination, in other capitals
   too (a disk that ignores them takes them for the same file), under either name of
   the project folder (`ivk/`, and the folder under the product's earlier name in [an old

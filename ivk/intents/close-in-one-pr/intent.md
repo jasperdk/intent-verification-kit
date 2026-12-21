@@ -50,6 +50,27 @@ After a merge to the default branch, a CI job archives every queued change, one 
 ### Outcome: A refused archive is reported, not lost
 When the job cannot archive a queued change, the change stays open and queued, the job records the reason on the default branch, still pushes the other archives, fails and names the reason, and `ivk status <change>` shows that reason and the next step: the agent's fix, unless a standing block, a spent budget, a loop without progress or a gate that waits for the owner makes it the owner's, as the capability `loops` decides for any change.
 
+### Outcome: The job checks the whole project after each archive
+After each archive commit and before it pushes, the job runs `ivk validate` over the whole project, every other open change included, and every check of the canonical specs on that commit. *My call:* the reports the job reads today are of the commit before the archives, and a test may read what an archive writes, so they answer no check of an archive commit; the tests run again on the archive commits, in a job without the credential.
+
+### Outcome: No archive turns the default branch red
+The job never pushes a commit on which `validate` reports an error or a canonical check fails. Such an archive is left out and its change stays queued. *My call:* the job archives the changes queued after it again on the last sound commit and tests them again, so one change never holds up the others. A check that already fails before the archives refuses no change: the changes wait, and the job names the check as the default branch's.
+
+### Outcome: The refusal says who acts
+The job fails naming the failing check or the other change and its error. For a failing check the refusal names the test and the implementer's step: correct the change in a new pull request and queue it again. `ivk status <change>` shows it.
+
+### Outcome: An archive waits only for a correction that can come first
+An error an archive causes in another open change is on a named item of that change the archive moves, or on a criterion serving one, or it is not. The first kind is corrected after the archive, as "A named item is still bound" says: the archive goes ahead, and `validate` reports that error as a warning naming the item, the archive and the other change owner's step, so the default branch stays valid. *My call:* a warning only for an item moved by an archive dated on or after that change's `created` date. The second kind can be corrected so that it validates before and after the archive: the archived change stays queued without being queued again, `ivk status` of both changes names the other, the error and that its owner corrects it, and the first run after the correction archives the change.
+
+### Outcome: The guard warns in the queuing pull request
+For a pull request that queues an archive, the guard archives the change on a copy of the pull request's project and runs `validate`; each error the archive causes in another open change is a notice naming that change, the error and its kind, and does not fail the guard. *My call:* a notice, as the job handles both kinds. The guard runs no test.
+
+### Outcome: A tool that does not build leaves the change queued
+When the job pushes and the tool from before a queuing merge does not build, the change is treated as it is when its test verdict is missing: it stays queued, the job records no refusal and does not mark it left out, the run fails naming the build, and the next run archives it again without a new `--queue`. The same holds for any other failure that is not the commit's: a process that could not start or was stopped by a signal, or a guard or `ivk ledger --check` that stops without a result on the archive commit and on its parent alike. A check that stops without a result on the archive commit but runs to a result on its parent is the commit's: a refusal naming the implementer's step, as is a finding either check reports. `ivk status <change>` shows the change as queued for the archive job and names no step for the implementer. *My call:* the job writes no record for such a run, so the reason is in the failed run's output; a failure that persists makes every run of the job on the default branch fail, and acting on it is the owner's step, as the job is the owner's.
+
+### Outcome: An interrupted job leaves nothing half-done
+When `scripts/archive-job.mjs` is interrupted by SIGINT or SIGTERM during `retest`, `prepare` or `push`, it exits non-zero, starts no push after the signal, and leaves no worktree registered in the repository, no refusal record written but not committed, and no plan or verdict file that is only partly written. Its temporary folders are removed as the constraint "No temporary folder is left behind" of the capability `ivk` already says. The next run starts as if the interrupted one had not run. *My call:* a push already under way when the signal arrives is git's to finish or abandon; the steps of the workflow around the script (`npm ci`, the build) are out of scope.
+
 ## Constraints
 
 ### Constraint: No new step for a person
@@ -75,6 +96,12 @@ The job that pushes to the default branch runs no code of the merged pull reques
 
 ### Constraint: The chain is unchanged
 The ledger keeps its format and its chain: each line still carries the hash of the line before it, and `ivk ledger --check` reads lines written before this change as before.
+
+### Constraint: Only the owner changes the job
+The build changes `.github/workflows/archive.yml` and `scripts/archive-job.mjs`. The guard fails any pull request that changes them, and `force_high` covers the workflow, so the change is at `high` risk and the pull request that changes the job is the owner's step.
+
+### Constraint: The job tests as CI does
+Each job of the archive workflow that runs the project's tests runs them under the same conditions as CI's `verify` job does in a run of code, and the comparison goes both ways: neither side has a condition the other lacks or sets differently. The conditions are the checkout's history, the Node version, the effective test command with its arguments, and every environment variable on the test step and its job; for the archive workflow the effective command and environment are those `scripts/archive-job.mjs retest` runs the tests with, its defaults included. Exempt by name: the results path, which must be set on both sides and may differ in value; the commit checked out; and what does not reach the tests (the `setup-node` cache option, the pending hook reinstall step). A job counts as test-running by what its steps run (`npm test`, `vitest`, or the script's `retest`), not by its name, and every other job of both workflows, CI's `replay` job included, is named in the test as not compared, so a job the rule does not place fails the test. *My call:* CI's class decision of the open change `ci-skips-unchanged-code`, and any step that only chooses what runs for an owner record or a draft, are left out: the archive job is compared with CI's run of code, which runs the whole suite, so both constraints hold together. *My call:* the test replaces the history-depth test of #663, which it covers.
 
 ## Out of Scope
 
