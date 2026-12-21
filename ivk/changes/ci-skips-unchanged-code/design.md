@@ -68,7 +68,10 @@ reads it: `policyFrom` and `archives` are the base project, so the risk policy i
 branch's. Open (exit `0`) and closed (exit `1`) are answers. A change whose folder is absent
 on a side is closed there (a new draft on the base, a removed folder at the head). Any
 other result, a `change.yaml` the build cannot load, a change of the earlier workflow or
-output that does not parse, is "the gate could not be read" and makes the run code.
+output that does not parse, is "the gate could not be read" and makes the run code. So is an
+intent approval with a `base` and without `bound` on a change whose intent is a delta: its gate
+is read against git history, which the copies the script reads do not have. A record file name
+(`verify.yaml` and the others, and `.gitattributes`) matches in any case.
 
 ### Output
 
@@ -92,8 +95,14 @@ its text names it:
 
 - the identifiers `REPO` or `ROOT`, or `process.cwd()`;
 - a `new URL('<path>', import.meta.url)` whose path leaves `tests/`;
-- an import, from a file under `tests/` that reaches the root, of any name but `BIN` (the
-  built program is code, which an owner record or a draft does not change).
+- an import, from a file that reaches the root, of any name but `BIN` (the built program is
+  code, which an owner record or a draft does not change).
+
+Imports are followed out of `tests/` into the modules beside it (`evals/`, `scripts/`, `site/`):
+such a module reaches the root when it names its own location (`import.meta.url`,
+`import.meta.dirname`, `__dirname`) or the working folder, as `repoRoot()` of the evals does. The
+product (`src/`, `adapters/`) is not followed: it takes the project folder it works on as an
+argument, and its own location names only its package.
 
 The rule follows imports to a fixed point; the tests it selects are the `*.test.ts` files
 that reach the root; the test step's `--exclude 'tests/invariants/**'` leaves out the invariant

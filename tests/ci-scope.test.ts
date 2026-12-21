@@ -245,6 +245,20 @@ test('a gate that cannot be read is code', () => {
   const d = decide(r);
   expectClass(d, 'code', `change ${ID}`);
   expect(notice(d)).toContain('could not be read');
+
+  // An intent approval of a delta without its bound items would be read against git history,
+  // which the copies the script reads have not: the gate counts as one that cannot be read.
+  const files = flow2Files(ID, { intent: '# Delta: cap\n' });
+  const delta = Object.fromEntries(
+    Object.entries(files).map(([path, text]) => [path.replace('intents/cap/intent.md', 'intents/cap/delta.md'), text]),
+  );
+  const unbound = `${delta[`${CHANGE}/change.yaml`]}approvals:\n  - seq: 1\n    step: intent\n    by: test:reviewer\n    at: 2026-12-01T10:00:00.000Z\n    digest: ${'a1'.repeat(32)}\n    base: ${'b2'.repeat(32)}\n`;
+  const r2 = repo({ ...delta, [`${CHANGE}/change.yaml`]: unbound });
+  branch(r2);
+  r2.commit({ [`${CHANGE}/specs/cap/spec.md`]: `${SPEC_OK}more\n` });
+  const d2 = decide(r2);
+  expectClass(d2, 'code', `change ${ID}`);
+  expect(notice(d2)).toContain('an intent approval records no bound items');
 });
 
 test('an approval together with an edit is code', () => {
@@ -286,6 +300,7 @@ test('everything else is code', () => {
     `${CHANGE}/fidelity.md`,
     `${CHANGE}/loop.yaml`,
     `${CHANGE}/refused.yaml`,
+    `${CHANGE}/Verify.yaml`,
   ];
   for (const path of paths) {
     r.git('checkout', '-q', '-B', 'pr', 'main');
@@ -470,8 +485,17 @@ test('every test that reads the repository is selected', async () => {
     'tests/d.test.ts': "import { BIN } from './helpers/root.js';\n",
     // Code inside a fixture's text is not the test's own reading.
     'tests/e.test.ts': "const fixture = \"require('node:fs').readFileSync('x.txt')\";\n",
+    // A module beside tests/ that names its own location reaches the root, also through a re-export.
+    'evals/src/paths.ts': "export const repoRoot = () => new URL('../..', import.meta.url).pathname;\n",
+    'evals/src/task.ts': "export { repoRoot } from './paths.js';\n",
+    'tests/evals/f.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\n",
+    'tests/evals/g.test.ts': "import { repoRoot } from '../../evals/src/task.js';\n",
+    // The product takes its project folder as an argument: importing it does not reach the root.
+    'src/skills.ts': "export const here = new URL('.', import.meta.url);\n",
+    'tests/h.test.ts': "import { here } from '../src/skills.js';\n",
   });
   expect(otherReaches(dir)).toEqual(['tests/a.test.ts']);
-  // The file's own folder and a name of the root are the rule's forms; the built program alone is not.
-  expect(selectedTests(dir)).toEqual(['tests/b.test.ts', 'tests/c.test.ts']);
+  // The file's own folder, a name of the root and a module outside tests/ that names its location
+  // are the rule's forms; the built program and the product alone are not.
+  expect(selectedTests(dir)).toEqual(['tests/b.test.ts', 'tests/c.test.ts', 'tests/evals/f.test.ts', 'tests/evals/g.test.ts']);
 });

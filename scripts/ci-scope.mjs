@@ -43,8 +43,9 @@ function sourcesUnder(root, dir) {
   });
 }
 
-/** A `new URL('<path>', import.meta.url)` of `file` whose path leaves tests/. */
+/** A `new URL('<path>', import.meta.url)` of `file` whose path leaves tests/; outside tests/, any. */
 function climbsOut(root, file, text) {
+  if (!file.startsWith('tests/') && /import\.meta\.url/.test(text)) return true;
   for (const m of text.matchAll(/new URL\(\s*(['"`])([^'"`]+)\1\s*,\s*import\.meta\.url\s*\)/g)) {
     const target = resolve(dirname(join(root, file)), m[2]);
     const inTests = relative(join(root, 'tests'), target);
@@ -94,12 +95,34 @@ function target(root, file, from) {
   return candidates.find((c) => existsSync(join(root, c)));
 }
 
-/** Every file under tests/ that reaches the root by the rule, followed through imports to a fixed point. */
+/**
+ * The product (src/, adapters/) takes the project folder it works on as an argument, so an import
+ * of it does not reach this repository's root; its own location names only its package.
+ */
+const PRODUCT = /^(src|adapters)\//;
+/** Folders no rule reads: installed packages and build output. */
+const NOT_SOURCE = /(^|\/)(node_modules|dist|\.git)\//;
+
+/**
+ * Every file under tests/ that reaches the root by the rule, and every module outside tests/ and
+ * outside the product that a test imports, followed through imports to a fixed point.
+ */
 function reachingFiles(root) {
   const files = sourcesUnder(root, 'tests');
   const text = new Map(files.map((f) => [f, readFileSync(join(root, f), 'utf8')]));
+  const edges = new Map();
+  // Follow imports out of tests/ into modules beside it (evals/, scripts/, site/ ...).
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const found = importsOf(text.get(f)).map((e) => ({ ...e, to: target(root, f, e.from) }));
+    edges.set(f, found);
+    for (const { to } of found) {
+      if (to === undefined || text.has(to) || PRODUCT.test(to) || NOT_SOURCE.test(to) || to.startsWith('..') || !SOURCE.test(to)) continue;
+      text.set(to, readFileSync(join(root, to), 'utf8'));
+      files.push(to);
+    }
+  }
   const reaches = new Set(files.filter((f) => namesRoot(root, f, text.get(f))));
-  const edges = new Map(files.map((f) => [f, importsOf(text.get(f)).map((i) => ({ ...i, to: target(root, f, i.from) }))]));
   for (let grew = true; grew; ) {
     grew = false;
     for (const f of files) {
@@ -120,7 +143,7 @@ function reachingFiles(root) {
  * leaves out the folder the suite never runs, in every class.
  */
 export function selectedTests(root = JUDGE) {
-  return [...reachingFiles(root).reaches].filter((f) => f.endsWith('.test.ts')).sort();
+  return [...reachingFiles(root).reaches].filter((f) => f.startsWith('tests/') && f.endsWith('.test.ts')).sort();
 }
 
 /** A call of node:fs whose path is a relative literal, so read from the working folder: the root. */
@@ -295,9 +318,9 @@ function notDraftPath(entry) {
   if (!m) return `${path} is not in the folder of an open change`;
   if (m[1] === 'archive') return `${path} is in the archive`;
   const name = path.split('/').at(-1);
-  if (RECORDS.has(name)) return `${path} is the change's ${name}`;
+  if (RECORDS.has(name.toLowerCase())) return `${path} is the change's ${name}`;
   // Attributes change how git gives files out, so what is read could differ from what is committed.
-  if (name === '.gitattributes') return `${path} is a git attributes file`;
+  if (name.toLowerCase() === '.gitattributes') return `${path} is a git attributes file`;
   if (!['A', 'M', 'D'].includes(status) || ![oldMode, newMode].every((mode) => mode === ABSENT || REGULAR.has(mode))) {
     return `${path} is not a regular file`;
   }
@@ -315,7 +338,10 @@ function gateReader(runGate, baseDir, headDir, notRegular) {
     const odd = notRegular[side].find((path) => path.startsWith(`ivk/changes/${id}/`));
     if (odd !== undefined) answer = { state: 'unreadable', why: `${odd} is no regular file` };
     else if (!existsSync(join(dir, 'ivk', 'changes', id))) answer = { state: 'closed' };
-    else {
+    else if (unboundApproval(join(dir, 'ivk', 'changes', id, 'change.yaml'))) {
+      // Such an approval is read against git history, which the copies here do not have.
+      answer = { state: 'unreadable', why: 'an intent approval records no bound items' };
+    } else {
       try {
         const r = runGate({ cwd: dir, change: id, step: 'intent', json: true, policyFrom: [baseDir], archives: baseDir });
         const out = JSON.parse(r.stdout);
@@ -329,6 +355,29 @@ function gateReader(runGate, baseDir, headDir, notRegular) {
     cache.set(key, answer);
     return answer;
   };
+}
+
+/**
+ * Whether the gate of a change would be read against git history: an intent approval with a base
+ * and without its bound items, on a change whose intent is a delta (an intent folder with
+ * delta.md and no intent.md). The copies read here have no history.
+ */
+function unboundApproval(file) {
+  if (!existsSync(file)) return false;
+  const intents = join(dirname(file), 'intents');
+  const delta =
+    existsSync(intents) &&
+    readdirSync(intents, { withFileTypes: true }).some(
+      (e) => e.isDirectory() && existsSync(join(intents, e.name, 'delta.md')) && !existsSync(join(intents, e.name, 'intent.md')),
+    );
+  if (!delta) return false;
+  try {
+    const doc = parse(readFileSync(file, 'utf8'));
+    const approvals = Array.isArray(doc?.approvals) ? doc.approvals : [];
+    return approvals.some((a) => a !== null && typeof a === 'object' && a.step === 'intent' && typeof a.base === 'string' && !('bound' in a));
+  } catch {
+    return false;
+  }
 }
 
 const WHERE = { base: 'on the base branch', head: 'in the pull request' };
