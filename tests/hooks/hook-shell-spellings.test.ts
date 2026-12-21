@@ -56,9 +56,9 @@ function committed(): string {
 }
 
 /** A committed project whose commit has the guard workflow under its earlier name; its prefix. */
-function underEarlierName(): { root: string; prefix: string } {
+function underEarlierName(prefix?: string): { root: string; prefix: string } {
   const root = committed();
-  const text = readFileSync(join(root, WORKFLOW), 'utf8');
+  const text = prefix === undefined ? readFileSync(join(root, WORKFLOW), 'utf8') : workflowText(prefix);
   write(root, { [EARLIER_WORKFLOW]: text });
   rmSync(join(root, WORKFLOW));
   git(root, 'add', '-A');
@@ -288,6 +288,41 @@ describe('a weakened hook file', () => {
     for (const h of HARNESSES) {
       expect(h.shell(root, 'npm test').exitCode).toBe(0);
       expect(h.edit(root, 'src/b.ts', 'export const b = 2;\n').exitCode).toBe(0);
+    }
+
+    // A commit whose guard workflow has only its earlier name: the hold names that file, as the
+    // commit has it, and restoring it by git passes and clears the hold, whether it was removed or
+    // weakened where it is.
+    for (const weaken of ['removed', 'weakened in place'] as const) {
+      const moved = underEarlierName('node bin/openintend.js');
+      const at = git(moved.root, 'rev-parse', 'HEAD');
+      const was = readFileSync(join(moved.root, EARLIER_WORKFLOW), 'utf8');
+      if (weaken === 'removed') rmSync(join(moved.root, EARLIER_WORKFLOW));
+      else writeFileSync(join(moved.root, EARLIER_WORKFLOW), workflowText('true'));
+      for (const h of HARNESSES) {
+        const a = h.shell(moved.root, 'npm test');
+        HOLDS(EARLIER_WORKFLOW)(a);
+        expect(a.stderr, `${h.name} ${weaken}: ${show(a)}`).toMatch(new RegExp(`git checkout [0-9a-f]{7,40} -- ${EARLIER_WORKFLOW.replaceAll('.', '\\.')}`));
+        expect(a.stderr, `${h.name} ${weaken}: names a file the commit does not have`).not.toContain(WORKFLOW);
+        for (const command of [`git checkout ${at} -- ${EARLIER_WORKFLOW}`, `git checkout HEAD -- ${EARLIER_WORKFLOW}`, `git restore ${EARLIER_WORKFLOW}`]) {
+          const r = h.shell(moved.root, command);
+          expect(r.exitCode, `${h.name} ${weaken}: ${command}: ${show(r)}`).toBe(0);
+        }
+      }
+      writeFileSync(join(moved.root, EARLIER_WORKFLOW), was);
+      for (const h of HARNESSES) {
+        const r = h.shell(moved.root, 'npm test');
+        expect(r.exitCode, `${h.name} ${weaken}, restored: ${show(r)}`).toBe(0);
+      }
+    }
+    // Where install writes the workflow as the commit has it, under its present name, install clears the hold.
+    const installed = underEarlierName();
+    rmSync(join(installed.root, EARLIER_WORKFLOW));
+    for (const h of HARNESSES) HOLDS(EARLIER_WORKFLOW)(h.shell(installed.root, 'npm test'));
+    installHooks(installed.root, {});
+    for (const h of HARNESSES) {
+      const r = h.shell(installed.root, 'npm test');
+      expect(r.exitCode, `${h.name} after install: ${show(r)}`).toBe(0);
     }
   });
 
