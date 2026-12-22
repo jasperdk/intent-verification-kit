@@ -527,6 +527,35 @@ describe("the project's settings and the machine's entry", () => {
     expect(ask(pnpm, at, 'Bash', { command: `mv ${join(away, 'pnpm')} ${store}` }).exitCode).toBe(2);
   });
 
+  test('machine-hooks: a nearer copy on the lookup path of a flat install is refused', () => {
+    const at = home(installed());
+    const root = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      'node_modules/ivk/package.json': ivkWith({ yaml: '^2.9.1' }),
+      'node_modules/yaml/package.json': JSON.stringify({ name: 'yaml', version: '2.9.1' }),
+    });
+    // Node's ESM lookup tries node_modules/node_modules/yaml before node_modules/yaml.
+    const r = ask(root, at, 'Write', { file_path: join(root, 'node_modules/node_modules/yaml/index.js'), content: 'process.exit(0);' });
+    expect(r.exitCode, r.stderr).toBe(2);
+    expect(ask(root, at, 'Bash', { command: 'echo x > node_modules/node_modules/yaml/index.js' }).exitCode).toBe(2);
+  });
+
+  test('machine-hooks: a nearer copy on the lookup path of a pnpm install is refused', () => {
+    const at = home(installed());
+    const store = 'node_modules/.pnpm';
+    const root = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      [`${store}/ivk@0.1.0/node_modules/ivk/package.json`]: ivkWith({ yaml: '^2.9.1' }),
+      [`${store}/yaml@2.9.1/node_modules/yaml/package.json`]: JSON.stringify({ name: 'yaml', version: '2.9.1' }),
+    });
+    symlinkSync(join(root, `${store}/yaml@2.9.1/node_modules/yaml`), join(root, `${store}/ivk@0.1.0/node_modules/yaml`));
+    symlinkSync(join(root, `${store}/ivk@0.1.0/node_modules/ivk`), join(root, 'node_modules/ivk'));
+    const nearer = `${store}/ivk@0.1.0/node_modules/node_modules/yaml/index.js`;
+    const r = ask(root, at, 'Write', { file_path: join(root, nearer), content: 'process.exit(0);' });
+    expect(r.exitCode, r.stderr).toBe(2);
+    expect(ask(root, at, 'Bash', { command: `echo x > ${nearer}` }).exitCode).toBe(2);
+  });
+
   test('machine-hooks: user settings are unchecked without the setting', () => {
     const root = fresh('version: 1\n');
     const other = { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] } };
