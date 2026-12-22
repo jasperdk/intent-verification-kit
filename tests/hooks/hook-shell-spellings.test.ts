@@ -219,6 +219,14 @@ describe('a weakened hook file', () => {
     rmSync(join(moved.root, EARLIER_WORKFLOW));
     write(moved.root, { [WORKFLOW]: workflowText('true') });
     for (const h of HARNESSES) HOLDS(WORKFLOW)(h.shell(moved.root, 'npm test'));
+    // A second guard workflow beside an intact one, where the commit has one: held, as the guard
+    // reads it (one guard workflow), under either name.
+    const second = committed();
+    write(second, { [EARLIER_WORKFLOW]: workflowText('true') });
+    for (const h of HARNESSES) HOLDS(EARLIER_WORKFLOW)(h.shell(second, 'npm test'));
+    const beside = underEarlierName();
+    write(beside.root, { [WORKFLOW]: workflowText('true') });
+    for (const h of HARNESSES) HOLDS(WORKFLOW)(h.shell(beside.root, 'npm test'));
     // git that cannot read the repository is no "nothing to compare with": the check refuses.
     const broken = committed();
     unlinkSync(join(broken, '.claude/settings.json'));
@@ -325,6 +333,25 @@ describe('a weakened hook file', () => {
       for (const h of HARNESSES) {
         const r = h.shell(moved.root, 'npm test');
         expect(r.exitCode, `${h.name} ${weaken}, restored: ${show(r)}`).toBe(0);
+      }
+    }
+    // A second guard workflow added beside the one the commit has: removing the added one, or
+    // install, clears the hold; removing the one the commit has is no restoring.
+    for (const way of ['rm', 'install'] as const) {
+      const second = committed();
+      write(second, { [EARLIER_WORKFLOW]: workflowText('true') });
+      for (const h of HARNESSES) {
+        expect(h.shell(second, `rm ${WORKFLOW}`).exitCode, `${h.name}: removing the file the commit has`).toBe(2);
+        for (const command of [`rm ${EARLIER_WORKFLOW}`, `rm -f ${EARLIER_WORKFLOW}`, 'ivk hooks install']) {
+          const r = h.shell(second, command);
+          expect(r.exitCode, `${h.name}: ${command}: ${show(r)}`).toBe(0);
+        }
+      }
+      if (way === 'rm') rmSync(join(second, EARLIER_WORKFLOW));
+      else installHooks(second, {});
+      for (const h of HARNESSES) {
+        const r = h.shell(second, 'npm test');
+        expect(r.exitCode, `${h.name} after ${way}: ${show(r)}`).toBe(0);
       }
     }
     // Where install writes the workflow as the commit has it, under its present name, install clears the hold.
