@@ -1,6 +1,6 @@
 # Fidelity: build-identity
 
-Verified: run 5 at 2026-12-22T01:39:26.918Z, 31 of 31 checks passed
+Verified: run 6 at 2026-12-22T02:00:02.515Z, 31 of 31 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -68,37 +68,37 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a clean commit packs stamped with the commit"` | passed | 0 | 5693 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a modified tree packs stamped modified"` | passed | 0 | 4973 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a change counts when it reaches the pack"` | passed | 0 | 2860 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a tree git status does not show in full is modified"` | passed | 0 | 3668 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a git environment from outside is not the kit's"` | passed | 0 | 4720 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: two commits and a change give three names"` | passed | 0 | 2652 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: outside its own git checkout the pack is unstamped"` | passed | 0 | 5511 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: npm ls and the lockfile show the stamp"` | passed | 0 | 5120 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: pack without one folder is wrong usage"` | passed | 0 | 2372 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a stamped kit answers with its stamp"` | passed | 0 | 6416 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a kit without a stamp answers plain and unknown"` | passed | 0 | 7482 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a clone answers from its last build"` | passed | 0 | 6321 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a broken record answers unknown"` | passed | 0 | 5171 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: the README and the hooks page show it"` | passed | 0 | 1486 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a pack that passes, fails or is stopped leaves the clone as it was"` | passed | 0 | 8111 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: the repository carries no build identity"` | passed | 0 | 1081 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: the plain version drops the build metadata"` | passed | 0 | 929 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: only --version reads the identity"` | passed | 0 | 897 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a plain pack carries the plain version and no record"` | passed | 0 | 2905 ms | 1 |
-| `npx vitest run tests/prepublish.test.ts -t "prepublish: from an unbuilt clone it builds dist from scratch and checks the packed CLI in a new project"` | passed | 0 | 4497 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: --version runs no git"` | passed | 0 | 4050 ms | 1 |
-| `npx vitest run tests/build-identity.test.ts -t "build-identity: a stamp changes no other command"` | passed | 0 | 5296 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1626 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1961 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1427 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3871 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1233 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1619 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1140 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2862 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1033 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a clean commit packs stamped with the commit"` | passed | 0 | 2863 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a modified tree packs stamped modified"` | passed | 0 | 2620 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a change counts when it reaches the pack"` | passed | 0 | 1797 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a tree git status does not show in full is modified"` | passed | 0 | 1706 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a git environment from outside is not the kit's"` | passed | 0 | 2017 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: two commits and a change give three names"` | passed | 0 | 1365 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: outside its own git checkout the pack is unstamped"` | passed | 0 | 3208 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: npm ls and the lockfile show the stamp"` | passed | 0 | 2925 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: pack without one folder is wrong usage"` | passed | 0 | 1948 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a stamped kit answers with its stamp"` | passed | 0 | 4726 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a kit without a stamp answers plain and unknown"` | passed | 0 | 3786 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a clone answers from its last build"` | passed | 0 | 2763 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a broken record answers unknown"` | passed | 0 | 2405 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: the README and the hooks page show it"` | passed | 0 | 706 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a pack that passes, fails or is stopped leaves the clone as it was"` | passed | 0 | 3918 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: the repository carries no build identity"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: the plain version drops the build metadata"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: only --version reads the identity"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a plain pack carries the plain version and no record"` | passed | 0 | 1876 ms | 1 |
+| `npx vitest run tests/prepublish.test.ts -t "prepublish: from an unbuilt clone it builds dist from scratch and checks the packed CLI in a new project"` | passed | 0 | 3246 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: --version runs no git"` | passed | 0 | 3043 ms | 1 |
+| `npx vitest run tests/build-identity.test.ts -t "build-identity: a stamp changes no other command"` | passed | 0 | 3617 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1121 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1738 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1386 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3409 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 992 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1252 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 825 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2202 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 809 ms | 1 |
 
 ## Dropped checks
 
