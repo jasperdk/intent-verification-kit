@@ -1,0 +1,133 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 4a3f5784ecdbfd595c75b65711e9db297ae94802
+    clean: true
+    at: 2026-12-22T13:01:55.484Z
+    by: verify
+    intent: 11927b8a07c073e0efbbdd867dac7e4c027d5d09c661d4e3292898fc9e56cc83
+    spec: 0874aa7fa30b809bb01808aa37e934576c28a1ef837c04cdeb92ec449b655ae2
+    checks: 9
+    passed: 4
+    failed: 5
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write
+          inside the temporary folder passes in every harness"
+        status: failed
+        exit_code: 1
+        duration_ms: 7953
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write
+          outside the temporary folder keeps today's refusal"
+        status: passed
+        exit_code: 0
+        duration_ms: 7606
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "the project's
+          hook files reached from inside the temporary folder stay refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 7027
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "the project's
+          hook folders reached from inside the temporary folder stay refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 6124
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "git in a clone
+          passes only without a work-tree or git-data option"
+        status: failed
+        exit_code: 1
+        duration_ms: 6361
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/places.test.ts -t "the project's
+          hook files include its git data and outside settings"
+        status: failed
+        exit_code: 1
+        duration_ms: 5238
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names
+          the way that passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 6404
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and
+          the README name the temporary-folder case for hook files"
+        status: failed
+        exit_code: 1
+        duration_ms: 3690
+        tests: 1
+      - command: npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals
+          hold inside the temporary folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 8252
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: Only a shell write to a hook file inside the temporary folder passes
+        name: Writes inside the temporary folder
+        class: new
+        hash: 64330b6bd525a73388e1658c834c03be609ef1516a547609f8fa88a7829db57b
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Only a shell write to a hook file inside the temporary folder passes
+        name: Writes outside it keep today's refusal
+        class: baseline
+        hash: b9260f0294a10db12cbd08e010d1acb31c068a1a6a02719c53bbaf76839e6fe1
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Only a shell write to a hook file inside the temporary folder passes
+        name: The project's hook files reached from inside the temporary folder
+        class: baseline
+        hash: e0dbc661ccc1fc2bf821fb67aecabcc540439ffacabe73ab10cfc92afe770761
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Only a shell write to a hook file inside the temporary folder passes
+        name: The project's hook folders reached from inside the temporary folder
+        class: baseline
+        hash: 7297da9c318d82ef0083c77b82763d2ad01e497fcf59b03a4e21930a3bad40f6
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Only a shell write to a hook file inside the temporary folder passes
+        name: git in a clone
+        class: new
+        hash: c399482d2e0b8d480e2ea92e96f58ad9977d8e87f680ae038b023952b18afb97
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The project's hook files include its git data and outside settings
+        name: Settings and git data named by the environment
+        class: new
+        hash: 04eb9312c085bf4190bb19a06e3a9393b6c018ac381dbe20234c5b9996fefeba
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: A refusal names the way that passes
+        name: Refusals near the temporary folder
+        class: new
+        hash: c98329a2f46943efd1b7e6c246c9bab11efc513d88fba2e431e12004212c84ec
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The documentation says where scratch work may write
+        name: The pages say it
+        class: new
+        hash: 984ee70bdb9263c036c6e8b8025fb2f842d4ada70bcb7c86fd60cc8b5a69e114
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Every other rule answers as before
+        name: Other refusals inside the temporary folder
+        class: baseline
+        hash: 137b84db410203599b19884ff430db0fbe3a6caee157a889bb9a21dd25dd0b2c
+        red: true
