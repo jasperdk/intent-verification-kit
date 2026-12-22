@@ -3264,3 +3264,603 @@ runs:
         exit_code: 0
         duration_ms: 6425
         tests: 1
+  - n: 12
+    at: 2026-12-22T00:29:27.051Z
+    by: verify
+    intent: 9235b5170348e878f3389a4cf921337791830921f0e45143920d51e6960d080b
+    spec: fc1244fe20dc0dd81cc0293b1b553be4ba0cf8a7d3f7ef107cfa0eda029c83c7
+    state: e17293251cc2d983c27d970dfd8ebe91761467384ea4346bb5e727223bff99da
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 70
+    passed: 70
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/claude-hook.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 31711
+        tests: 203
+      - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+        status: passed
+        exit_code: 0
+        duration_ms: 9331
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 36998
+        tests: 42
+      - command: npx vitest run tests/commands/guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 15175
+        tests: 5
+      - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+        status: passed
+        exit_code: 0
+        duration_ms: 7048
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 5826
+        tests: 1
+      - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 7407
+        tests: 3
+      - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+        status: passed
+        exit_code: 0
+        duration_ms: 10513
+        tests: 9
+      - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 5733
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+        status: passed
+        exit_code: 0
+        duration_ms: 6167
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+        status: passed
+        exit_code: 0
+        duration_ms: 6279
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+        status: passed
+        exit_code: 0
+        duration_ms: 6664
+        tests: 2
+      - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+        status: passed
+        exit_code: 0
+        duration_ms: 11119
+        tests: 3
+      - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+        status: passed
+        exit_code: 0
+        duration_ms: 5960
+        tests: 5
+      - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 7418
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 7842
+        tests: 19
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+        status: passed
+        exit_code: 0
+        duration_ms: 6677
+        tests: 23
+      - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 6613
+        tests: 3
+      - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 5940
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+        status: passed
+        exit_code: 0
+        duration_ms: 6378
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+        status: passed
+        exit_code: 0
+        duration_ms: 6188
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+        status: passed
+        exit_code: 0
+        duration_ms: 5474
+        tests: 1
+      - command: npx vitest run tests/hooks/rules.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6065
+        tests: 23
+      - command: npx vitest run tests/loop/no-harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4993
+        tests: 2
+      - command: npx vitest run tests/hooks/harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 9513
+        tests: 2
+      - command: npx vitest run tests/readme.test.ts -t "hooks"
+        status: passed
+        exit_code: 0
+        duration_ms: 4283
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7132
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit of no fact is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 8084
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+          edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 10498
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+          changed on the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 8878
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+          with no changes opens no pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 8811
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: edit spellings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 15816
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: case-blind"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7235
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: case-aware"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7932
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: shell tools"'
+        status: passed
+        exit_code: 0
+        duration_ms: 10414
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: stale matcher"'
+        status: passed
+        exit_code: 0
+        duration_ms: 11036
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: skipped settings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 11565
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unknown setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9689
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: sibling hook"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9148
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: other settings edits"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7990
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unbuilt spellings"'
+        status: passed
+        exit_code: 0
+        duration_ms: 105904
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: unbuilt shell"'
+        status: passed
+        exit_code: 0
+        duration_ms: 62653
+        tests: 1
+      - command: 'npx vitest run tests/hooks/claude-hook-hardening.test.ts -t
+          "claude-hook-hardening: documented limits"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1537
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names the spec
+          criteria an edit leaves without their outcome"
+        status: passed
+        exit_code: 0
+        duration_ms: 1386
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "names an added
+          outcome no criterion serves"
+        status: passed
+        exit_code: 0
+        duration_ms: 1128
+        tests: 1
+      - command: npx vitest run tests/commands/override.test.ts -t "says nothing of the
+          spec when intent and spec still agree"
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited
+          by hand"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml
+          beside loop.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1337
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: weakened by any means"'
+        status: passed
+        exit_code: 0
+        duration_ms: 102067
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: restoring passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 16450
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: honest changes of hook files"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7862
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: stopping while weakened"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1704
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to compare with"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1463
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the base's refusals hold\""
+        status: passed
+        exit_code: 0
+        duration_ms: 5073
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the recording is the base's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 6167
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the everyday set passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 26124
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: out of time is a refusal"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1538
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: every call within the budget"'
+        status: passed
+        exit_code: 0
+        duration_ms: 47933
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the limits are listed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1004
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to reinstall"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2912
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1479
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2184
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1431
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3661
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1277
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1722
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1131
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2789
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+  - n: 13
+    kind: replay
+    at: 2026-12-22T00:43:16.748Z
+    by: verify
+    intent: 9235b5170348e878f3389a4cf921337791830921f0e45143920d51e6960d080b
+    spec: fc1244fe20dc0dd81cc0293b1b553be4ba0cf8a7d3f7ef107cfa0eda029c83c7
+    test_side: 59516f61db591ba59b1455067346f498554c2bdac29b3c38fb1e96ad44b275ab
+    checks: 12
+    passed: 6
+    failed: 6
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: weakened by any means"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2706
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: restoring passes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 950
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: honest changes of hook files"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2455
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: stopping while weakened"'
+        status: failed
+        exit_code: 1
+        duration_ms: 957
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to compare with"'
+        status: passed
+        exit_code: 0
+        duration_ms: 861
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the base's refusals hold\""
+        status: passed
+        exit_code: 0
+        duration_ms: 4940
+        tests: 1
+      - command: "npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          \"hook-shell-spellings: the recording is the base's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 6148
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the everyday set passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 926
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: out of time is a refusal"'
+        status: failed
+        exit_code: 1
+        duration_ms: 848
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: every call within the budget"'
+        status: failed
+        exit_code: 1
+        duration_ms: 22576
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: the limits are listed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 985
+        tests: 1
+      - command: 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+          "hook-shell-spellings: nothing to reinstall"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2846
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Weakened by any means
+        class: new
+        hash: 14d10121ede57fc358f5ff698cf899dd24cff821f98bc879f67b2fda70fd5d37
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Restoring passes
+        class: new
+        hash: ada675430f25cf9036935421e78791f590d8c318639aa326ddbc3f1f00e6e155
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Honest changes of hook files
+        class: baseline
+        hash: f7747733bd0c72b9bd8af1f2698800b39e9b249ccaea49f023733e07beb06d44
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Stopping while weakened
+        class: new
+        hash: e11b6a11c9dd99b32b90390057a22060b3a12708ce6bd93a95ed04518889893d
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: A weakened hook file refuses the next call
+        name: Nothing to compare with
+        class: baseline
+        hash: c0ae2eb86a5a3f6d1a325709d10963c0b3656a1ddf265fe3695e8c1eaaa898e3
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: The shell rules refuse at least what the base refused
+        name: The base's refusals hold
+        class: baseline
+        hash: 5ec166592e6dd01e5e9c284a7af1dadf2fe509962bc81fa2d12385167693edae
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: The shell rules refuse at least what the base refused
+        name: The recording is the base's
+        class: baseline
+        hash: 4f4d786b1a2a1788ca8ad7471e3b39cccf70293b2af3d3a1e8b76e2486d313fa
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: Everyday commands pass
+        name: The everyday set passes
+        class: baseline
+        hash: 438f767790ab53a5fac151e338cd434100b35478ee8ff478a917d9702b4e6cec
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: One budget per call, and running out refuses
+        name: Out of time is a refusal
+        class: new
+        hash: e6e1707c295fdbe7144c90dd188056ee86af3d378e6ba018a1a18e5699934967
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: One budget per call, and running out refuses
+        name: Every call within the budget
+        class: new
+        hash: a31991aa3b800699bca2c9be225d2120a7335933bbefa6ac03fffd88eba528a6
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: The limits name what is not promised
+        name: The limits are listed
+        class: new
+        hash: 09eb9bcc87edce5ac63cdfe685921f4b0ba1b31579d4810f75d3a78c02fd7b25
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
+      - capability: process-hooks
+        kind: scenario
+        criterion: Install writes what it wrote before
+        name: Nothing to reinstall
+        class: baseline
+        hash: ee3585103dff16e21361e143400bc89e1d915c93203e70016d135941b330d779
+        red_run: 1
+        commit: 9dc359376382891471f806b6ed4507688e08bfae
+        replay: passed
