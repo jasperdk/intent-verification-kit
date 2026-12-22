@@ -89,7 +89,8 @@ the adapter checks and those settings lack, with a date at most 14 days ahead; a
 that has passed SHALL fail no test. `scripts/pending-reinstall.mjs` SHALL print a warning
 annotation for each entry whose date has passed and exit `0`; with `--base <ref>` it
 SHALL exit `1` when the base's list has such an entry and the pull request changes a hook
-file, the adapter or the list without leaving the list empty.
+file, the adapter or the list without leaving the list empty, and also when the pull
+request's list gives a tool the base's list names a later date than the base's.
 
 #### Scenario: PowerShell
 - GIVEN a `PowerShell` call that runs `openintend approve`, and one that runs `npm test`
@@ -120,6 +121,12 @@ file, the adapter or the list without leaving the list empty.
 - WHEN the script runs with `--base` on each
 - THEN the first and the last exit `0`, and the others exit `1` naming the overdue tool
 - CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag: overdue"`
+
+#### Scenario: A pending date does not move later
+- GIVEN a base whose list has an entry that is not yet overdue, and pull requests that move its date later, keep it, move it earlier, take it off with the reinstall, and list a new tool with a date within 14 days
+- WHEN the script runs with `--base` on each
+- THEN the first exits `1` naming the tool and both dates, and the others exit `0`
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-renewal: later"`
 
 #### Scenario: A pending reinstall is reported
 - GIVEN project settings whose tool-call hook entry lacks a tool the adapter checks
