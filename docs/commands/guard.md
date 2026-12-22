@@ -47,6 +47,16 @@ project exits `2`. The findings:
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
+- **G2.** a zone was emptied: it matched at least one file on the base and matches none on the head,
+  because the pull request removed or moved every file it matched
+  (`ivk/config.yaml: the zone "docs/x.md" matched files on the base and matches none on the head: …`).
+  A covering change at `high` risk does not waive it; only the owner's label `owner-step` does. The
+  owner resolves it by correcting the zone in `force_high` so that it protects the files where they
+  are now, or by adding the label when the zone is meant to stay as it is. It is decided by paths
+  only, so it has limits: a zone only partly emptied (one file of it left, or one new file added after
+  every file it had was removed or moved) is no finding, nor is a
+  zone whose files stay while their content moves elsewhere (also when something else is left
+  in their place at the zone's path), and a zone that matched no file on the base is none either ([a zone may name a path that does not exist yet](../workflow.md#zones-the-autonomy-boundary));
 - **P.** with the [coverage rule](../workflow.md#coverage-no-work-without-an-intent) on
   (`require_intent: true` on the base, its tip or the head), a file outside `ivk/` and the
   exempt paths was added, changed or removed without a covering change: one with an open
@@ -374,7 +384,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   to the owner (a branch, say), and the owner pushes it to the override's branch. An agent's
   push there ends the owner's step as for any owner step
   ([Owners](#owners-who-may-make-an-owner-step));
-- the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
+- the zone findings **F**, **G** and **G2**, the policy finding **H**, a weaker default, the
   owner-event finding **I**, the publish finding **J**, the coverage findings **P** and
   **Q** and the owners finding **R**, which only the owner's label waives.
 
