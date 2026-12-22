@@ -331,6 +331,10 @@ one's. Then it pushes the sound ones. The output names each tip it followed. Whe
 is not sound before any archive, the run archives nothing on it, follows no further and fails
 naming that tip and what fails on it.
 
+An attempt that has nothing to push (only changes that wait for the owner's acceptance, or only
+failures of the job's own environment) does not follow: the run ends as it would have on its
+tip, and the pending run of the newer push starts on the new tip and finds the same queue.
+
 The run follows `main` up to three times after its first attempt: the workflow holds four
 attempts as fixed jobs (the follows' jobs end in `_2`, `_3` and `_4`), because a workflow cannot
 loop. An attempt is two test runs one after the other (`results`, then `retest`), some 20 to 30

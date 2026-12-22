@@ -27,6 +27,11 @@ three follows, each the five jobs of today.
   test runs again on its own tip: no verdict, plan or tool of another attempt is read
   (artifact names carry the attempt number, and every verdict is checked against the commit
   it is for, the default branch's as well).
+- An attempt with nothing to push (no archive commit and no refusal record: only changes that
+  wait for an acceptance, or only failures of the job's own environment) does not follow, the
+  owner's choice (option A, 22 Dec): following would cost an attempt and, on a busy branch, turn
+  a run that exits `0` today into a give-up; the pending run of the newer push finds the same
+  queue on the new tip.
 - `archive_4` that finds the branch moved **gives up**: it pushes nothing, records no refusal,
   prints and writes to the step summary that it gave up on a moving default branch, the four
   tips it tested, the tip the branch moved to, and the changes queued there in archive order
