@@ -40,7 +40,12 @@ project exits `2`. The findings:
   `.github/workflows/archive.yml` and `scripts/archive-job.mjs`, once on the base, may not be
   changed or removed at all: the job runs them with a credential that may push. The same holds for the
   [review-approval job](../ci.md#the-review-approval-job)'s `.github/workflows/review-approval.yml` and
-  `scripts/review-approval.mjs` (`… the review-approval job was changed. …`);
+  `scripts/review-approval.mjs` (`… the review-approval job was changed. …`).
+  For a harness the base branch lists under `machine_hooks`
+  ([Hooks from the machine](../hooks.md#hooks-from-the-machine)), its hook files in the project
+  are not reported as removed or changed; a project settings file that turns hooks off is;
+- **E3.** a harness was added to `machine_hooks` in `config.yaml`: only the owner's label
+  `owner-step` turns this into a notice. Taking one off passes;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;

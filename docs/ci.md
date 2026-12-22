@@ -143,6 +143,12 @@ which is empty except between an adapter change and its reinstall.
   archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). Other pull requests pass, and so does the
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
+- **The renewal rule.** The same step exits `1` when the pull request's list gives a tool
+  the base's list names a later date than the base's, or an `until` that is not a date. The
+  base's date binds whatever else the pull request changes, and there is no exception: a
+  reinstall that needs longer stays overdue, which stops only hook work. Keeping the date,
+  moving it earlier, emptying the list with the reinstall and listing a new tool pass. So a
+  pending reinstall is overdue at most 14 days after the tool was first listed.
 
 The step runs the pull request's own copy of the script and of `ci.yml`, so a pull request
 could weaken it; that shows in its diff, and the guard, which runs from the base branch, is

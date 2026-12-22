@@ -224,6 +224,45 @@ test('hook-reinstall-lag: overdue: a base with an overdue entry stops only a pul
   expect(r.out).toMatch(/Monitor.*not a date/);
 });
 
+test('pending-reinstall-renewal: later: no pull request moves the date of a listed tool later than the base gives it', () => {
+  const PENDING_ENTRY = { tool: 'Monitor', until: '2999-01-10' };
+  const root = repo([PENDING_ENTRY]);
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  const pull = (name: string, files: Record<string, string>) => {
+    git('checkout', '-q', '-b', name, 'main');
+    write(root, files);
+    git('add', '-A');
+    git('commit', '-q', '-m', name);
+    const r = run(root, '--base', 'main');
+    git('checkout', '-q', 'main');
+    return r;
+  };
+  const list = (entries: unknown[]) => ({ [PENDING]: `${JSON.stringify(entries)}\n` });
+  const later = pull('later', list([{ tool: 'Monitor', until: '2999-01-20' }]));
+  expect(later.exitCode, later.out).toBe(1);
+  expect(later.out).toMatch(/Monitor.*2999-01-10.*2999-01-20|Monitor.*2999-01-20.*2999-01-10/);
+  const cases: Array<[string, Record<string, string>]> = [
+    ['keep', { 'README.md': '# changed\n' }],
+    ['earlier', list([{ tool: 'Monitor', until: '2999-01-05' }])],
+    ['reinstall', { '.claude/settings.json': '{ "hooks": {} }\n', ...list([]) }],
+    ['new-tool', list([PENDING_ENTRY, { tool: 'Agent', until: '2999-01-12' }])],
+  ];
+  for (const [name, files] of cases) {
+    const r = pull(name, files);
+    expect(r.exitCode, `${name}: ${r.out}`).toBe(0);
+  }
+  // The rule itself, without git: a later date is refused also when another entry or a
+  // non-date hides it, and the base's earliest date for a tool is the one that binds.
+  const judge = (baseList: unknown[], headList: unknown[]) => judgePull({ baseList, headList, changed: [PENDING], today: TODAY });
+  const base = [{ tool: 'Monitor', until: '2026-12-20' }];
+  expect(judge(base, [{ tool: 'Monitor', until: '2026-12-21' }])).toHaveLength(1);
+  expect(judge(base, [{ tool: 'Monitor', until: '2026-12-20' }])).toEqual([]);
+  expect(judge(base, [{ tool: 'Monitor', until: '2026-12-19' }])).toEqual([]);
+  expect(judge(base, [{ tool: 'Monitor', until: '2026-12-19' }, { tool: 'Monitor', until: '2026-12-25' }])).toHaveLength(1);
+  expect(judge(base, [{ tool: 'Monitor', until: 'later' }]).join('\n')).toMatch(/Monitor.*2026-12-20.*not a date/);
+  expect(judge([...base, { tool: 'Monitor', until: '2026-12-25' }], [{ tool: 'Monitor', until: '2026-12-22' }])).toHaveLength(1);
+});
+
 test('hook-reinstall-lag: status: settings that lack a checked tool are out of date until the reinstall', () => {
   const root = project();
   expect(cli(root, ['hooks', 'install']).exitCode).toBe(0);

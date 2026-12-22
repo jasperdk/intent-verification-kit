@@ -3,7 +3,7 @@ import { chmodSync, type Dirent, existsSync, mkdirSync, readdirSync, readFileSyn
 import { dirname, isAbsolute, join } from 'node:path';
 import { riskPolicy, setsRequest } from '../risk-policy.js';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
-import { adapters, chosenAdapters, type HarnessAdapter, type HookState, type SeenHook } from './harness.js';
+import { adapters, chosenAdapters, type HarnessAdapter, type HookState, machineAdapters, type SeenHook } from './harness.js';
 import { ownersIn } from '../owners.js';
 
 export { movedCommand };
@@ -39,6 +39,8 @@ export interface HookReport {
   state: HookState;
   /** What its state does not say, from the harness's adapter. */
   note?: string;
+  /** Where it is installed: in the project, or in the machine's settings (machine-hooks). Given only where a project takes a harness from the machine. */
+  place?: 'project' | 'machine';
 }
 
 const PRE_PUSH_MARK = '# Written by "ivk hooks install"';
@@ -165,6 +167,41 @@ const WORKFLOW_RUN = new RegExp(`^\\s*run: (.+) guard "origin\\/\\$BASE_REF"(?: 
 /** The guard workflow as this version writes it for a hook that ran the CLI under its earlier name. */
 export function movedWorkflowText(prefix: string): string {
   return workflowText(movedCommand(prefix));
+}
+
+/** Hook files by path, null where one is not there: what the guard and the hook-file check read. */
+export type FileTexts = Record<string, string | null>;
+
+/**
+ * Whether these files have the guard workflow only under its earlier name. The guard and the
+ * hook-file check read it under its present name (full-rename): the one reading of the move.
+ */
+export const workflowOnlyUnderEarlierName = (files: FileTexts): boolean => (files[EARLIER_WORKFLOW] ?? null) !== null && (files[WORKFLOW] ?? null) === null;
+
+/** These files with a guard workflow that is there only under its earlier name read under its present name. */
+export function workflowUnderPresentName(files: FileTexts): FileTexts {
+  return workflowOnlyUnderEarlierName(files) ? { ...files, [WORKFLOW]: files[EARLIER_WORKFLOW], [EARLIER_WORKFLOW]: null } : { ...files };
+}
+
+/**
+ * The head's hook files as the guard judges them against the base's: the guard workflow and a
+ * harness's hook file whose only difference from the base is the CLI's new name read as the base
+ * has them, so the rule for hooks sees no change. Both sides are read with the workflow under its
+ * present name. Used by the guard's copy of a moved project and by the hook-file check alike.
+ */
+export function renamedAsBase(base: FileTexts, head: FileTexts): FileTexts {
+  const now = { ...head };
+  const was = base[WORKFLOW] ?? null;
+  const prefix = was === null ? null : workflowPrefix(was);
+  if (was !== null && prefix !== null && now[WORKFLOW] === movedWorkflowText(prefix)) now[WORKFLOW] = was;
+  for (const path of adapters().flatMap((a) => a.files)) {
+    const before = base[path] ?? null;
+    const after = now[path] ?? null;
+    if (before === null || after === null || before === after) continue;
+    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, p: string, tail: string) => `"command": "${movedCommand(p)} ${tail}"`);
+    if (renamed === after) now[path] = before;
+  }
+  return now;
 }
 
 /** The prefix and base of an Intent Verification Kit pre-push hook, or null when the text is not one. */
@@ -300,8 +337,13 @@ function upgradeOf(prefix: string | null): { upgrade?: string } {
  * run by a person.
  */
 export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string; note?: string }> {
-  const b = new Map(seen(before).map((h) => [h.id, h]));
-  return seen(after)
+  return weakenedIn(seen(before), seen(after));
+}
+
+/** The hooks of `after` that weaken those of `before`, as `weakened` judges them; also for a machine's settings (machine-hooks). */
+export function weakenedIn(before: SeenHook[], after: SeenHook[]): Array<{ id: string; file: string; note?: string }> {
+  const b = new Map(before.map((h) => [h.id, h]));
+  return after
     .filter((a) => {
       const was = b.get(a.id);
       if (was === undefined || was.state === 'missing' || a.text === was.text) return false;
@@ -339,14 +381,29 @@ function prePushShown(root: string): string {
   return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
 }
 
-/** The state of every hook of the chosen harnesses, the guard workflow and the pre-push hook. */
-export function hookStates(root: string, harnesses: HarnessAdapter[] = chosenAdapters(root)): HookReport[] {
+/** The text of each of a harness's settings files outside the project (machine-hooks); null where there is none. */
+export function readMachineFiles(harness: HarnessAdapter, env: NodeJS.ProcessEnv = process.env): Record<string, string | null> {
+  return Object.fromEntries((harness.machineFiles?.(env) ?? []).map((path) => [path, readOrNull(path)]));
+}
+
+/**
+ * The state of every hook of the chosen harnesses, the guard workflow and the pre-push hook. A
+ * harness the project takes from the machine is read from the machine's settings, and every
+ * report then says where it is installed.
+ */
+export function hookStates(root: string, harnesses: HarnessAdapter[] = chosenAdapters(root), env: NodeJS.ProcessEnv = process.env): HookReport[] {
+  const files = readHookFiles(root);
+  const machine = machineAdapters(root, harnesses);
+  const fromMachine = machine.flatMap((a) => a.machineSeen?.(readMachineFiles(a, env), files.files) ?? []).map((h) => ({ ...h, place: 'machine' as const }));
+  const own = seen(files, harnesses.filter((a) => !machine.includes(a))).map((h) => ({ ...h, place: 'project' as const }));
+  const all = [...fromMachine, ...own];
   // The workflow under its earlier name is listed only where it is there.
-  return seen(readHookFiles(root), harnesses).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state, note }) => ({
+  return all.filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state, note, place }) => ({
     id,
     file: id === PRE_PUSH_ID ? prePushShown(root) : file,
     state,
     ...(note === undefined ? {} : { note }),
+    ...(machine.length === 0 ? {} : { place }),
   }));
 }
 
@@ -392,7 +449,15 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
   const verb = (action: 'added' | 'updated' | 'unchanged') =>
     action === 'unchanged' ? 'unchanged' : opts.dryRun ? `would ${action === 'added' ? 'add' : 'update'}` : action;
   const files = readHookFiles(root);
-  const harnesses = opts.harnesses ?? chosenAdapters(root);
+  const chosen = opts.harnesses ?? chosenAdapters(root);
+  // A harness the project takes from the machine gets no file here (machine-hooks): what to put where is printed.
+  const machine = machineAdapters(root, chosen);
+  const harnesses = chosen.filter((a) => !machine.includes(a));
+  for (const harness of machine) {
+    const where = harness.machineFiles?.(process.env)[0] ?? "the harness's settings outside the project";
+    lines.push(`${harness.name}: hooks come from the machine (machine_hooks in ivk/config.yaml); nothing written for it in the project.`);
+    lines.push(`  On each machine its agents run on, put in ${where}: ${harness.machineEntry?.() ?? ''}`);
+  }
 
   // Each chosen harness's own settings. A file two of them share is merged: each sees the
   // text the ones before it left, and the file is written once.

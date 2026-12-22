@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { EARLIER_PROGRAMS } from '../earlier-names.js';
+import { spend } from './budget.js';
 
 /**
  * Reading a shell command well enough to see what it runs (moved from this
@@ -80,6 +81,8 @@ export function simpleCommands(command: string): Words[] {
     words = [];
   };
   for (let i = 0; i < command.length; i++) {
+    // The work grows with the input: it counts against the call's budget (hook-shell-spellings).
+    if ((i & 1023) === 0) spend('shell');
     const c = command[i];
     if (c === "'") {
       const end = command.indexOf("'", i + 1);
@@ -136,6 +139,7 @@ export function simpleCommands(command: string): Words[] {
       for (const doc of pending) {
         const body: string[] = [];
         while (at < command.length) {
+          if ((body.length & 255) === 0) spend('shell');
           const end = command.indexOf('\n', at);
           const line = command.slice(at, end === -1 ? command.length : end);
           at = end === -1 ? command.length : end + 1;
