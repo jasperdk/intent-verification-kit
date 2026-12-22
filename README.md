@@ -234,16 +234,16 @@ file that imports nothing else from it.
 - **Archive is not safe against interruption or concurrent use.** Do not run two archives in one project at once, and
   check one that was killed part-way by hand: see [An interrupted archive](docs/commands/archive.md#an-interrupted-archive).
 - **The hooks have limits of their own.** They bound a cooperating agent of a [chosen harness](docs/hooks.md#choose-the-harnesses)
-  (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks). They do not hold back product code while the intent gate is closed: rule 3 in `AGENTS.md` asks the agent to wait for the approval, and outside a zone nothing checks it. Among them: settings outside the project can turn hooks off, and an agent's edit can reach them where its harness lets it; a second hook or plugin added in a pull request is not a guard finding; Codex, opencode and Pi accept a second hook, plugin or extension an agent adds; a hook that a skill or an agent definition declares for itself is not read; and Windows path forms are covered only as far as tested.
+  (`harnesses`; none named: Claude Code) and are not a security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks). They do not hold back product code while the intent gate is closed: rule 3 in `AGENTS.md` asks the agent to wait for the approval, and outside a zone nothing checks it. Among them: settings outside the project can turn hooks off, and an agent's edit can reach them where its harness lets it; a second hook or plugin added in a pull request is not a guard finding; Codex, opencode and Pi accept a second hook, plugin or extension an agent adds; a hook that a skill or an agent definition declares for itself is not read; and Windows path forms are covered only as far as tested. Two policy edits only the guard judges: a raise of `default_risk` to a looser class, and an edit of the git refs that name the default branch.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
-  it before merging. The guard judges a pull request from a fork; no real one has been seen yet.
+  it before merging. The guard judges a pull request from a fork; no real one has been seen yet. `gate` reads the [risk policy](docs/workflow.md#person-steps-and-a-lights-off-project) from the default branch as the checkout's git has it, so a stale or locally changed copy can open a gate by a policy the default branch does not hold; the guard, which reads the base branch, is the check that binds.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on Intent Verification Kit itself. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working on Intent Verification Kit itself. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
+a merge of `main` pushed with a fix needs a new verdict, and CI, not a reviewer, judged the code with `main`. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License
 

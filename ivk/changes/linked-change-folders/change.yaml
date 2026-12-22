@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:58:28.748Z, digest: 563a38ff83d1394ee07269152d2e3c7645cdb2b511a67e154f290049f0d48851, base: 74deda0bedacc1b3ed5e7a5768e3ed17b3429da6aaa22027fc15dec228bdc01d, bound: { 'untrusted-pull-requests: Outcome "A change folder is a plain folder"': null, 'untrusted-pull-requests: Outcome "Nothing in the project folder is a link"': null, 'untrusted-pull-requests: Constraint "Findings behind a link stay"': null, 'untrusted-pull-requests: Constraint "Honest work passes as before"': 26550172cb27445b46d91a0d812500b59847a01b1ed34e0a262b9d1493bde1e5 }, bound_ids: { 'untrusted-pull-requests: Constraint "Honest work passes as before"': C1 } } ]

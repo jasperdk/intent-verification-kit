@@ -4,7 +4,8 @@
 // comment and (through the workflow "Review event") a review. It reads the pull request
 // through GitHub's API, never a file of it, and sets the commit status "review" on the head:
 // success only when the latest review verdict from an account with write access says approved
-// and names the head commit. It needs Node and nothing else.
+// and names the head commit, or a commit the head carries (change verdict-carries-merge): the
+// head differs from it only by clean merges of the default branch. It needs Node and nothing else.
 //
 // The limit: verdicts are posted from the owner's own account, whose token agents also use.
 // The status stops an accidental merge, not a deliberate one.
@@ -115,34 +116,65 @@ function commitOf(item) {
 
 const short = (sha) => (sha ? sha.slice(0, 8) : 'no commit');
 
+/** A description within GitHub's 140 characters. */
+const fit = (text) => {
+  if (text.length <= 140) return text;
+  let out = '';
+  for (const char of text) {
+    if (out.length + char.length > 139) break;
+    out += char;
+  }
+  return `${out}…`;
+};
+
+/**
+ * The review items that count, oldest first, or null for an owner step's pull request, which
+ * needs no verdict.
+ */
+function countedOf({ pr, items, writers }) {
+  const labels = (pr.labels ?? []).map((l) => l.name);
+  if (labels.includes(OWNER_STEP_LABEL) && String(pr.head.ref ?? '').startsWith(OWNER_STEP_BRANCH)) return null;
+  return items
+    .filter((i) => !(i.kind === 'review' && (i.state === 'DISMISSED' || i.state === 'PENDING')))
+    .filter((i) => writers.has(i.login))
+    .map((i) => ({ ...i, verdict: verdictOf(i.body), commit: commitOf(i) }))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+
+/**
+ * The commit a carry is asked for (change verdict-carries-merge): the latest verdict's, when
+ * it names a commit other than the head. Null otherwise: the check then decides as before.
+ */
+export function carryAsked({ pr, items, writers }) {
+  const counted = countedOf({ pr, items, writers });
+  const latest = counted?.filter((i) => i.verdict !== null).at(-1);
+  return latest?.commit && latest.commit !== pr.head.sha ? latest.commit : null;
+}
+
 /**
  * The status for a pull request.
  * pr: { head: { sha, ref }, labels: [{ name }] }
  * items: [{ kind: 'review' | 'comment', login, at, body, commit_id?, state?, url? }]
  * writers: the logins with write access.
+ * carry: what carryOf() answered for the commit carryAsked() names, if it named one.
  */
-export function decide({ pr, items, writers }) {
+export function decide({ pr, items, writers, carry }) {
   const head = pr.head.sha;
-  const labels = (pr.labels ?? []).map((l) => l.name);
-  if (labels.includes(OWNER_STEP_LABEL) && String(pr.head.ref ?? '').startsWith(OWNER_STEP_BRANCH)) {
-    return { state: 'success', description: 'owner step: no review verdict needed' };
-  }
-  const counted = items
-    .filter((i) => !(i.kind === 'review' && (i.state === 'DISMISSED' || i.state === 'PENDING')))
-    .filter((i) => writers.has(i.login))
-    .map((i) => ({ ...i, verdict: verdictOf(i.body), commit: commitOf(i) }))
-    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const counted = countedOf({ pr, items, writers });
+  if (counted === null) return { state: 'success', description: 'owner step: no review verdict needed' };
   const verdicts = counted.filter((i) => i.verdict !== null);
   const latest = verdicts.at(-1);
   if (!latest) return { state: 'failure', description: `no review verdict yet for ${short(head)}` };
-  if (latest.verdict !== 'approved' || latest.commit !== head) {
-    return {
-      state: 'failure',
-      description: `no approval at ${short(head)}: latest verdict is ${latest.verdict} at ${short(latest.commit)}`,
-      target_url: latest.url,
-    };
+  // A carried verdict counts at the head in every rule: its commit and the merges after it are the head's.
+  const carried = carry?.carried === true && carry.from === latest.commit && carry.to === head;
+  const atHead = new Set([head, ...(carried ? [carry.from, ...carry.merges.map((m) => m.merge)] : [])]);
+  if (latest.verdict !== 'approved' || !atHead.has(latest.commit)) {
+    let description = `no approval at ${short(head)}: latest verdict is ${latest.verdict} at ${short(latest.commit)}`;
+    if (carried) description += `, carried to ${short(head)}`;
+    else if (carry && carry.from === latest.commit) description += `; not carried: ${carry.reason}`;
+    return { state: 'failure', description: fit(description), target_url: latest.url };
   }
-  const objection = counted.find((i) => i.at > latest.at && asksForChanges(i.body) && (i.commit === head || i.commit === null));
+  const objection = counted.find((i) => i.at > latest.at && asksForChanges(i.body) && (atHead.has(i.commit) || i.commit === null));
   if (objection) {
     return {
       state: 'failure',
@@ -150,7 +182,238 @@ export function decide({ pr, items, writers }) {
       target_url: objection.url,
     };
   }
+  if (latest.commit !== head) {
+    const n = carry.merges.length;
+    return {
+      state: 'success',
+      description: fit(`approved at ${short(latest.commit)}, carried to ${short(head)} over ${n} merge${n === 1 ? '' : 's'} of ${carry.branch}`),
+      target_url: latest.url,
+    };
+  }
   return { state: 'success', description: `approved at ${short(head)}`, target_url: latest.url };
+}
+
+// The carry (change verdict-carries-merge). A verdict at R counts at the head when the head
+// differs from R only by clean merges of the default branch. Only commits, their parents and
+// their trees as GitHub's API gives them decide it, and the zones of the default branch.
+
+const SHA = /^[0-9a-f]{40}$/;
+/** The most commits a carry walks: those reachable from the head and not from R or the default branch. */
+export const CARRY_BOUND = 20;
+const CONFIG_PATH = 'ivk/config.yaml';
+
+/** A reason the head does not carry R. */
+class NoCarry extends Error {}
+/** A carry that cannot be decided: it carries nothing. */
+class Doubt extends Error {}
+
+const sure = (ok, what) => {
+  if (!ok) throw new Doubt(what);
+};
+const fullSha = (value, what) => {
+  sure(typeof value === 'string' && SHA.test(value), `no commit for ${what}`);
+  return value;
+};
+
+/**
+ * A reason with every control character written as `\xNN`: the paths it names are the pull
+ * request author's, and the reason goes into the job's log and the status description.
+ */
+const escapeControls = (text) => String(text).replace(/[\x00-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+
+/**
+ * Whether the head of a pull request carries the verdict at commit `from`. Never throws:
+ * { carried: true, from, to, branch, merges: [{ merge, main }] } or { carried: false, from, reason }.
+ */
+export async function carryOf({ repo, api, pr, from }) {
+  try {
+    return await walk({ repo, api, pr, from });
+  } catch (cause) {
+    if (cause instanceof NoCarry) return { carried: false, from, reason: escapeControls(cause.message) };
+    const what = cause instanceof Error ? cause.message : String(cause);
+    return { carried: false, from, reason: escapeControls(`could not be decided: ${what}`) };
+  }
+}
+
+async function walk({ repo, api, pr, from }) {
+  const head = fullSha(pr?.head?.sha, 'the head');
+  fullSha(from, 'the verdict');
+  const branch = (await api('GET', `/repos/${repo}`))?.default_branch;
+  sure(typeof branch === 'string' && branch !== '', 'no default branch');
+  if (pr.base?.ref !== branch) throw new NoCarry('base is not the default branch');
+  const tip = fullSha((await api('GET', `/repos/${repo}/branches/${encodeURIComponent(branch)}`))?.commit?.sha, 'the default branch');
+
+  const history = (await api('GET', `/repos/${repo}/compare/${from}...${head}`))?.status;
+  sure(['ahead', 'behind', 'diverged', 'identical'].includes(history), 'no history');
+  if (history !== 'ahead') throw new NoCarry(`${short(from)} is not in the head's history`);
+
+  const commits = new Map();
+  const commit = async (sha) => {
+    if (!commits.has(sha)) {
+      const got = await api('GET', `/repos/${repo}/git/commits/${sha}`);
+      sure(got?.sha === sha && Array.isArray(got.parents), `no commit ${short(sha)}`);
+      commits.set(sha, { parents: got.parents.map((p) => fullSha(p?.sha, short(sha))), tree: fullSha(got.tree?.sha, short(sha)) });
+    }
+    return commits.get(sha);
+  };
+  const onMain = new Map();
+  /** Whether a commit is reachable from the default branch's head now. */
+  const ofMain = async (sha) => {
+    if (!onMain.has(sha)) {
+      const status = (await api('GET', `/repos/${repo}/compare/${sha}...${tip}`))?.status;
+      sure(['ahead', 'behind', 'diverged', 'identical'].includes(status), `no history of ${short(sha)}`);
+      onMain.set(sha, status === 'ahead' || status === 'identical');
+    }
+    return onMain.get(sha);
+  };
+
+  // Every commit from the head back to R: a merge of R or the merge before it and a commit of
+  // the default branch, in either order.
+  const merges = [];
+  for (let at = head; at !== from; ) {
+    if (merges.length === CARRY_BOUND) throw new Doubt(`more than ${CARRY_BOUND} commits since ${short(from)}`);
+    const { parents } = await commit(at);
+    const noMerge = new NoCarry(`${short(at)} is no merge of main`);
+    if (parents.length !== 2 || parents[0] === parents[1]) throw noMerge;
+    let side;
+    let main;
+    if (parents.includes(from)) {
+      side = from;
+      main = parents[0] === from ? parents[1] : parents[0];
+      if (!(await ofMain(main))) throw noMerge;
+    } else {
+      const [a, b] = [await ofMain(parents[0]), await ofMain(parents[1])];
+      if (a === b) throw noMerge;
+      [side, main] = a ? [parents[1], parents[0]] : [parents[0], parents[1]];
+    }
+    merges.push({ merge: at, side, main });
+    at = side;
+  }
+
+  const zones = await zonesAt({ repo, api, tip });
+  const trees = new Map();
+  /** Every path of a commit (a blob or a submodule) with its mode and object. */
+  const files = async (sha) => {
+    const tree = (await commit(sha)).tree;
+    if (!trees.has(tree)) {
+      const got = await api('GET', `/repos/${repo}/git/trees/${tree}?recursive=1`);
+      sure(got?.truncated === false && Array.isArray(got.tree), `the files of ${short(sha)} are cut short`);
+      const map = new Map();
+      for (const e of got.tree) {
+        sure(typeof e?.path === 'string' && e.path !== '' && typeof e.mode === 'string', `a file of ${short(sha)}`);
+        if (e.type === 'tree') continue;
+        sure(e.type === 'blob' || e.type === 'commit', `a file of ${short(sha)}`);
+        map.set(e.path, `${e.mode} ${fullSha(e.sha, e.path)}`);
+      }
+      trees.set(tree, map);
+    }
+    return trees.get(tree);
+  };
+
+  // Each merge, oldest first: no path changed on both sides since the merge base, no zone touched
+  // on both sides, and every path with the content of the side that changed it.
+  for (const { merge, side, main } of [...merges].reverse()) {
+    const base = fullSha((await api('GET', `/repos/${repo}/compare/${side}...${main}`))?.merge_base_commit?.sha, `the merge base of ${short(merge)}`);
+    const [b, s, m, o] = [await files(base), await files(side), await files(main), await files(merge)];
+    const paths = [...new Set([...b.keys(), ...s.keys(), ...m.keys(), ...o.keys()])].sort();
+    const ours = paths.filter((p) => s.get(p) !== b.get(p));
+    const theirs = paths.filter((p) => m.get(p) !== b.get(p));
+    const oursSet = new Set(ours);
+    const both = theirs.find((p) => oursSet.has(p));
+    if (both !== undefined) throw new NoCarry(`${short(merge)} changed ${both} on both sides`);
+    const zone = zones.find((z) => ours.some((p) => zoneOf([z], p)) && theirs.some((p) => zoneOf([z], p)));
+    if (zone !== undefined) throw new NoCarry(`zone ${zone} touched on both sides in ${short(merge)}`);
+    const own = paths.find((p) => o.get(p) !== (oursSet.has(p) ? s.get(p) : m.get(p)));
+    if (own !== undefined) throw new NoCarry(`${short(merge)} has a change of its own in ${own}`);
+  }
+  return { carried: true, from, to: head, branch, merges: merges.map(({ merge, main }) => ({ merge, main })) };
+}
+
+/** The zones of the default branch's config at its head now. Anything unreadable is a doubt. */
+async function zonesAt({ repo, api, tip }) {
+  let text;
+  try {
+    const file = await api('GET', `/repos/${repo}/contents/${CONFIG_PATH}?ref=${tip}`);
+    if (file?.type !== 'file' || file.encoding !== 'base64' || typeof file.content !== 'string') throw new Error('no content');
+    text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(file.content, 'base64'));
+  } catch {
+    throw new Doubt('zones unreadable');
+  }
+  const zones = forceHighOf(text);
+  if (zones === null) throw new Doubt('zones unreadable');
+  return zones;
+}
+
+/** Why a pattern is no zone, as the guard says (src/guard/zones.ts), or null. */
+function patternProblem(pattern) {
+  if (typeof pattern !== 'string' || pattern === '') return 'empty';
+  if (pattern.startsWith('/') || pattern.includes('\\')) return 'not relative';
+  const segments = pattern.split('/');
+  if (segments.some((s) => s === '' || s === '.' || s === '..')) return 'a bad segment';
+  return null;
+}
+
+/**
+ * The `force_high` patterns of a config's text, or null when the list cannot be read for sure.
+ * Only the form this repository writes is read: `force_high:` at the start of a line, then
+ * items `- pattern` at one indent (plain, or quoted without escapes), comments and blank lines,
+ * up to the next key at the start of a line. Any other form, no key, no item, or a pattern the
+ * guard would not take, is null.
+ */
+export function forceHighOf(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
+  const keys = lines.filter((l) => /^force_high\s*:/.test(l));
+  const start = lines.findIndex((l) => /^force_high:\s*(?:#.*)?$/.test(l));
+  if (keys.length !== 1 || start === -1) return null;
+  const patterns = [];
+  let indent = null;
+  for (const line of lines.slice(start + 1)) {
+    if (/^\s*(?:#.*)?$/.test(line)) continue;
+    if (/^[^\s-]/.test(line)) break;
+    const item = line.match(/^( +)- +(.*?)\s*$/);
+    if (!item || (indent !== null && item[1] !== indent)) return null;
+    indent = item[1];
+    const value =
+      item[2].match(/^"([^"\\]*)"(?:\s+#.*)?$/)?.[1] ??
+      item[2].match(/^'([^']*)'(?:\s+#.*)?$/)?.[1] ??
+      item[2].match(/^([A-Za-z0-9_./][^\s#'":]*)(?:\s+#.*)?$/)?.[1];
+    if (value === undefined) return null;
+    if (/^(?:true|false|yes|no|on|off|null|~|[-+]?(?:\.?\d[\d._]*(?:e[-+]?\d+)?|\.inf|\.nan))$/i.test(value) && !/^["']/.test(item[2])) return null;
+    if (patternProblem(value) !== null) return null;
+    patterns.push(value);
+  }
+  return patterns.length > 0 ? patterns : null;
+}
+
+/** The first zone a path is in, or undefined: the guard's matcher (src/guard/zones.ts). */
+export function zoneOf(patterns, path) {
+  return patterns.find((pattern) => zoneMatcher(pattern).test(path));
+}
+
+const zoneMatchers = new Map();
+function zoneMatcher(pattern) {
+  let re = zoneMatchers.get(pattern);
+  if (!re) {
+    let core = '';
+    for (let i = 0; i < pattern.length; i++) {
+      const char = pattern[i];
+      if (char === '*' && pattern[i + 1] === '*') {
+        const wholeSegment = (i === 0 || pattern[i - 1] === '/') && (i + 2 === pattern.length || pattern[i + 2] === '/');
+        if (wholeSegment && pattern[i + 2] === '/') {
+          core += '(?:.*/)?';
+          i += 2;
+        } else {
+          core += '.*';
+          i += 1;
+        }
+      } else if (char === '*') core += '[^/]*';
+      else if (char === '?') core += '[^/]';
+      else core += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+    re = new RegExp(`^${core}(?:/.*)?$`, 's');
+    zoneMatchers.set(pattern, re);
+  }
+  return re;
 }
 
 /** Every page of a list. */
@@ -200,13 +463,20 @@ async function decideOne(number, repo, api, log) {
         // Not counted: a permission that cannot be read is no write access.
       }
     }
-    const result = decide({ pr, items, writers });
+    const asked = carryAsked({ pr, items, writers });
+    const carry = asked === null ? undefined : await carryOf({ repo, api, pr, from: asked });
+    if (carry?.carried) {
+      log(`#${number}: verdict at ${carry.from} carried to ${carry.to} over ${carry.merges.map((m) => `${m.merge} (merge of ${carry.branch} at ${m.main})`).join(', ')}`);
+    } else if (carry) {
+      log(`#${number}: verdict at ${carry.from} not carried to ${pr.head.sha}: ${carry.reason}`);
+    }
+    const result = decide({ pr, items, writers, carry });
     log(`#${number} at ${pr.head.sha}: ${result.state}: ${result.description}`);
     await status(result);
     return result;
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
-    await status({ state: 'error', description: `could not decide: ${reason}`.slice(0, 140) }).catch(() => {});
+    await status({ state: 'error', description: fit(escapeControls(`could not decide: ${reason}`)) }).catch(() => {});
     throw cause;
   }
 }

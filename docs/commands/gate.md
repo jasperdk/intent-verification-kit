@@ -25,8 +25,9 @@ closed.
 **Opened by the risk policy.** Where the [risk policy](../workflow.md#person-steps-and-a-lights-off-project)
 hands a step over at the change's class (`risk.<class>.intent: policy`, or an acceptance rule of
 `never` where the default rules would ask), the gate opens without a person and says so:
-`open (by policy risk.standard.intent: policy at 3f2a9c1e0b7d)`. The setting is read from the
-default branch, not the checkout. A change with a risk statement or a `risk` below `default_risk`,
+`open (by policy risk.standard.intent: policy at 3f2a9c1e0b7d)`. The setting, `default_risk`
+included, is read from the default branch, not the checkout: a branch that raises its own
+`default_risk` moves no gate. A change with a risk statement or a `risk` below `default_risk`,
 or a checkout whose `config.yaml` weakens the default branch's, stays closed with
 `not opened by policy <key>: <why>`, and so does one whose intent does not validate yet. A person's
 approval opens the gate as before.
