@@ -494,19 +494,61 @@ In a clone of Intent Verification Kit that is built as in the [README](../README
 the package into your project:
 
 ```sh
-mkdir -p /path/to/your-project/vendor
-npm pack --pack-destination /path/to/your-project/vendor
+npm run pack -- /path/to/your-project/vendor
 ```
 
-Then, at the root of your project:
+The pack command builds the kit from the clone as it is, in a copy outside the clone, and
+changes no file of the clone. It stamps the version with the commit the kit was built from:
+the file is `ivk-0.1.0+<commit>.tgz`, where `<commit>` is the first 12 characters of the
+commit, followed by `.modified` when the clone had changes: a tracked file that differs from
+the commit, an untracked file that would end up in the package, or a file the package is
+built from whose bytes, mode or presence differ from the commit's, which it reads from the
+files themselves because `git status` does not show every such difference (a sparse
+checkout, for one). The line it prints names the file and the full commit. Outside a git
+checkout of its own the pack still succeeds, unstamped, as `ivk-0.1.0.tgz`; git variables in
+the environment that point at another repository, as inside a git hook, do not count. It
+exits `0` when it packed, `1` when the build or the pack failed and `2` without exactly one
+folder. A pack stopped by a signal (Ctrl-C, `SIGTERM`) stops its build, writes no kit and
+does not exit `0`.
+
+Then, at the root of your project, install the file the pack command named:
 
 ```sh
-npm install --save-dev ./vendor/ivk-0.1.0.tgz
+npm install --save-dev ./vendor/ivk-0.1.0+<commit>.tgz
 ```
 
-Commit `vendor/ivk-0.1.0.tgz`, `package.json` and `package-lock.json`. The guard workflow needs all
+Commit the file in `vendor/`, `package.json` and `package-lock.json`. The guard workflow needs all
 three on the base branch: it runs `npm ci` there and then the CLI that installed. `npm link`
 from the README's install steps reaches only your own machine, not CI.
+
+**Which kit a project runs.** `npm ls ivk` and `package-lock.json` show the stamped version.
+`npx ivk --version` prints it, and `npx ivk --version --json` gives the version, the full
+commit and whether the tree was modified:
+
+```json
+{
+  "version": "0.1.0+4f2c9a1b7d3e",
+  "commit": "4f2c9a1b7d3e8a6f0c5b2d9e1a7f3c8b6d4e2a0f",
+  "modified": false
+}
+```
+
+A kit without a stamp, packed by plain `npm pack` or outside git, prints the plain version
+and gives `commit` and `modified` as `null`. `ivk` reads this from its own files and runs no
+`git` to answer; no hook, gate or guard decision depends on it, and every comparison of
+versions reads the plain version.
+
+**Upgrading.** Pack the new kit, remove the old file from `vendor/`, install the new one with
+the command above and commit all three files. Each pack has its own name, so a project that
+keeps the old file keeps both.
+
+**What the identity does not say.**
+
+- A clone run as `node bin/ivk.js` answers with the commit it was last built from, not the one checked out: run `npm run build` after a checkout.
+- A pack in a pull-request run of CI stamps a merge commit that exists nowhere else: pack from a commit of a branch.
+- The identity is a claim by whoever packed the kit, not a proof: anyone who packs can write any commit into the stamp. It tells honest builds apart; it does not show where a file came from.
+- Two packs of one commit are not the same bytes, so `package-lock.json` gets a new integrity for each pack.
+- A clone on Windows that converts line endings (`core.autocrlf`) is stamped `.modified`: its files differ from the commit's bytes, and the pack compares bytes rather than trust git's conversion. Clone with `core.autocrlf=false` to pack a clean stamp there.
 
 ## Limits of the hooks
 

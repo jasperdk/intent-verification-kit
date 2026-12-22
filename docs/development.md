@@ -98,6 +98,18 @@ node bin/ivk.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claud
   --ci-command 'npm run build --silent && node bin/ivk.js'
 ```
 
+## The build identity
+
+`npm run build` runs `tsc`, then `scripts/build-identity.mjs`, which writes the clone's
+record, `dist/build.json`: `{ "commit", "modified" }` of the tree, both `null` outside the
+clone's own git checkout. `files` in `package.json` leaves it out of every package, so a plain
+`npm pack` and a publish answer `ivk --version` with the plain version. `npm run pack -- <folder>`
+runs `scripts/pack.mjs`: it compiles `src/` into a staged copy in the temporary folder, stamps
+the copy's `package.json` (the version with build metadata and a `buildIdentity` key) and packs
+the copy, so the clone, `dist/` included, is left as it was. `src/build-identity.ts` reads the
+identity for `--version` from the kit's own files and runs no git; nothing else reads it. The
+user-facing side is in [Install the CLI in a project](hooks.md#install-the-cli-in-a-project).
+
 ## Task issues
 
 Each task of a change that has a task list can be tracked as a GitHub issue.

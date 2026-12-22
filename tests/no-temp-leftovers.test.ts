@@ -562,6 +562,7 @@ describe('a run leaves the temp folder as it found it', () => {
       'scripts/prepublish.mjs': 'the scripts',
       'scripts/archive-job.mjs': 'the scripts',
       'scripts/ci-scope.mjs': 'the deciding script of CI, in tests/ci-scope.test.ts',
+      'scripts/pack.mjs': 'the pack command passes, fails or is stopped, in tests/build-identity.test.ts',
       'evals/src/tools.ts': 'the eval runner, every entry point',
       'evals/src/workspace.ts': 'the eval runner, every entry point',
       'evals/src/task.ts': 'the eval runner, every entry point (check-tasks)',
