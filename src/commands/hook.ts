@@ -1,7 +1,11 @@
-import { readSync } from 'node:fs';
-import { adapter, adapters } from '../hooks/harness.js';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { adapter, adapters, type HarnessAdapter } from '../hooks/harness.js';
 import { outOfTime, tooLarge } from '../hooks/answers.js';
 import { endBudget, isOutOfTime, MAX_INPUT, startBudget } from '../hooks/budget.js';
+import { listsIvk, packageOf } from '../hooks/package.js';
 import type { CommandResult } from '../project.js';
 import { agentNext, ownerNext, usage } from '../hints.js';
 
@@ -90,5 +94,52 @@ function answer(opts: HookOptions): CommandResult {
     const events = Object.keys(harness.events).join(' or ');
     return usage(`Unknown event "${opts.event}" for ${opts.harness}: use ${events}`, agentNext(`name the event ${events}`));
   }
-  return handle(opts.input, opts.env ?? process.env, opts.cwd);
+  return handOver(opts, harness) ?? handle(opts.input, opts.env ?? process.env, opts.cwd);
 }
+
+/** This package's folder: `dist/commands/` is two below it. */
+const OWN = fileURLToPath(new URL('../../', import.meta.url));
+
+const real = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+/**
+ * The repository's ivk judges every call (machine-hooks). Where the project folder's
+ * package.json lists ivk among its packages, a call is answered by the version the project
+ * installed: missing, the adapter refuses it (but for what installs it); another version,
+ * the call goes to that version's CLI. Null: this CLI answers.
+ */
+function handOver(opts: HookOptions, harness: HarnessAdapter): CommandResult | null {
+  const env = opts.env ?? process.env;
+  const root = harness.projectRoot?.(opts.input, env, opts.cwd) ?? opts.cwd;
+  if (!listsIvk(root)) return null;
+  const folder = join(root, 'node_modules', 'ivk');
+  const theirs = packageOf(join(folder, 'package.json'));
+  if (theirs === null) {
+    const message =
+      "the project lists ivk among its packages but they are not installed, so the hook of Intent Verification Kit cannot check this call with the project's version: " +
+      'the hook is failing, not a rule. Run "npm ci".';
+    return harness.withoutCli?.(opts.event, opts.input, message) ?? usage(`Refused: ${message}`, agentNext('run npm ci'));
+  }
+  const ours = packageOf(join(OWN, 'package.json'));
+  // The plain versions are compared: a build suffix (`+<commit>` of a packed kit) is the same version.
+  const plain = (version: unknown) => (typeof version === 'string' ? version.replace(/\+.*$/, '') : version);
+  if (real(folder) === real(OWN) || plain(theirs.version) === plain(ours?.version)) return null;
+  const bin = typeof theirs.bin === 'string' ? theirs.bin : typeof theirs.bin === 'object' && theirs.bin !== null ? (theirs.bin as Record<string, unknown>).ivk : undefined;
+  if (typeof bin !== 'string' || !existsSync(join(folder, bin))) {
+    const message = `the project's ivk ${String(theirs.version)} names no CLI to run, so the hook cannot check this call with it: the hook is failing, not a rule. Run "npm ci".`;
+    return harness.withoutCli?.(opts.event, opts.input, message) ?? usage(`Refused: ${message}`, agentNext('run npm ci'));
+  }
+  const r = spawnSync(process.execPath, [join(folder, bin), 'hook', opts.harness, opts.event], { cwd: opts.cwd, env, input: opts.input, encoding: 'utf8' });
+  // A CLI that cannot be started or is ended by a signal refuses, as the hook fails closed.
+  // Exit 1 or a signal is not an answer: a call is refused, and at the end of a session the agent may end it.
+  const code = r.status === 0 || r.status === 2 ? r.status : opts.event === 'stop' ? 0 : 2;
+  return { exitCode: code, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+}
+
+

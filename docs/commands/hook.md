@@ -29,6 +29,17 @@ answers with the harness's own exit codes. For `claude-code`:
 - `stop`: exit `0` without `IVK_CHANGE`; otherwise runs `ivk loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 
+For every harness, in a project whose `package.json` lists `ivk` among its packages, the
+version the project installed judges the call ([Hooks from the machine](../hooks.md#hooks-from-the-machine)):
+
+- when the project's `node_modules/ivk` is another version than the running CLI (the plain
+  versions are compared: a build suffix `+<commit>` is the same version), `ivk hook` hands the
+  call to the project's own `ivk` and answers with its exit code, output and error;
+- when it is not installed, every call is refused with exit `2`, saying the hook is failing, not a
+  rule, apart from a shell command that is exactly `npm ci`; the stop hook lets the agent stop.
+
+A project that does not list `ivk` is answered by the running CLI, as before.
+
 For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
 
 - `pre-tool-use`: exit `2` with the refusal on stderr, which Codex gives the agent, or `0`

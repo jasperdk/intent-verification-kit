@@ -16,7 +16,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { isAbsolute, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { checkCommand, checkWrite, commandsRun, needsText } from '../../dist/hooks/rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { isOutOfTime } from '../../dist/hooks/budget.js';
@@ -543,4 +543,108 @@ export function install(texts, opts) {
   }
   if (changed) writes[SETTINGS] = `${JSON.stringify(settings, null, 2)}\n`;
   return { writes, lines, notes, refused };
+}
+
+// --- The machine's settings (machine-hooks) ------------------------------------------
+
+/** Claude Code's managed settings, at the fixed path of each platform. */
+const MANAGED = {
+  darwin: '/Library/Application Support/ClaudeCode/managed-settings.json',
+  linux: '/etc/claude-code/managed-settings.json',
+  win32: 'C:\\Program Files\\ClaudeCode\\managed-settings.json',
+};
+
+/**
+ * Where Claude Code reads settings outside any project: the user settings (in
+ * `CLAUDE_CONFIG_DIR`, else `~/.claude`), then the managed settings.
+ * @param {NodeJS.ProcessEnv} env
+ */
+export function machineFiles(env) {
+  const user = env.CLAUDE_CONFIG_DIR ? join(env.CLAUDE_CONFIG_DIR, 'settings.json') : join(env.HOME || homedir(), '.claude', 'settings.json');
+  const managed = /** @type {Record<string, string>} */ (MANAGED)[process.platform];
+  return managed === undefined ? [user] : [user, managed];
+}
+
+/**
+ * Whether the project's own settings turn Claude Code's hooks off wherever they are installed.
+ * A project file Claude Code skips drops only what it holds, so it does not count.
+ * @param {Record<string, string | null>} texts
+ */
+export function turnsOff(texts) {
+  return [SETTINGS, LOCAL_SETTINGS].some((file) => disabled(parseSettings(texts[file])));
+}
+
+/** The text to put in the machine's settings: the two entries, running ivk from the path. */
+export function machineEntry() {
+  return JSON.stringify({ hooks: { PreToolUse: [preToolUseEntry('ivk')], Stop: [stopEntry('ivk')] } });
+}
+
+/**
+ * Its two hooks as the machine's settings hold them. The launcher is the project's, so an entry
+ * through it is out of date on a machine. A machine file that turns hooks off, the managed
+ * settings keeping only their own when the entry is elsewhere, or the project's own switches,
+ * turn them off.
+ * @param {Record<string, string | null>} machine @param {Record<string, string | null>} project
+ */
+export function machineSeen(machine, project) {
+  const paths = Object.keys(machine);
+  const managed = paths.slice(1);
+  /** @param {string} id @param {'PreToolUse' | 'Stop'} event @param {string} tail @param {(prefix: string) => Json} make */
+  const one = (id, event, tail, make) => {
+    let at = paths[0] ?? '';
+    /** @type {{ index: number, entry: unknown, prefix: string } | null} */
+    let found = null;
+    for (const path of paths) {
+      found = findEntry(parseSettings(machine[path]), event, tail);
+      if (found !== null) {
+        at = path;
+        break;
+      }
+    }
+    const off =
+      turnsOff(project) ||
+      paths.some((path) => {
+        const settings = parseSettings(machine[path]);
+        if (settings === null) return false;
+        if ('disableAllHooks' in settings && settings.disableAllHooks !== false) return true;
+        return 'allowManagedHooksOnly' in settings && settings.allowManagedHooksOnly !== false && !managed.includes(at);
+      }) ||
+      (found !== null && skipped(machine[at]));
+    const prefix = found?.prefix ?? null;
+    const fits = found !== null && same(found.entry, make(found.prefix)) && found.prefix !== LAUNCHER_COMMAND && !outdatedPrefix(found.prefix);
+    const text = JSON.stringify({ entry: found?.entry ?? null, off });
+    /** @type {'current' | 'out of date' | 'missing' | 'disabled'} */
+    const state = found === null ? 'missing' : off ? 'disabled' : fits ? 'current' : 'out of date';
+    return { id, file: at, state, text, prefix };
+  };
+  return [one(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry), one(STOP, 'Stop', STOP_TAIL, stopEntry)];
+}
+
+/**
+ * What an edit of the machine's settings adds beside the installed entry that can change a call
+ * after it judged it: each machine file is read as the project settings are.
+ * @param {Record<string, string | null>} before @param {Record<string, string | null>} after
+ */
+export function machineWidens(before, after) {
+  return Object.keys(after).flatMap((path) => widens({ [SETTINGS]: before[path] ?? null }, { [SETTINGS]: after[path] ?? null }));
+}
+
+/** The project folder a hook call is for. @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd */
+export function projectRoot(text, env, cwd) {
+  return projectDir(parse(text) ?? {}, env, cwd);
+}
+
+/**
+ * The answer when the CLI that should judge is not installed, as the launcher gives it: the stop
+ * hook lets the agent stop; every other call is refused but a shell command that is exactly `npm ci`.
+ * @param {string} event @param {string} text @param {string} message
+ * @returns {CommandResult}
+ */
+export function withoutCli(event, text, message) {
+  if (event === 'stop') return { exitCode: 0, stdout: '', stderr: `${message}\n` };
+  const call = parse(text);
+  const args = call?.tool_input;
+  const command = call !== null && SHELL_TOOLS.includes(String(call.tool_name)) && isObject(args) && typeof args.command === 'string' ? args.command.trim() : null;
+  if (command === 'npm ci') return { exitCode: 0, stdout: '', stderr: '' };
+  return { exitCode: 2, stdout: '', stderr: `Refused: ${message} Only "npm ci" passes until then.\n` };
 }

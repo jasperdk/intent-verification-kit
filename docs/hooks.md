@@ -221,7 +221,115 @@ workflow and the pre-push hook are the same whatever the choice.
 
 The choice is made only in `config.yaml`; no command option names a harness. It does not
 find out which harnesses are installed on a machine, and it does not read settings outside
-the project.
+the project, except the machine's settings of a harness whose adapter reads them (today Claude
+Code): see [Hooks from the machine](#hooks-from-the-machine) below.
+
+## Hooks from the machine
+
+Where agents run on a managed machine, a harness's hooks can be installed once on the machine,
+in the harness's own settings outside the project, for every repository it works in. A project
+says so under `machine_hooks` in `ivk/config.yaml`, by adapter name; each must be a chosen
+harness whose adapter reads a machine's settings (today Claude Code):
+
+```yaml
+machine_hooks:
+  - claude-code
+```
+
+- **What changes.** `hooks install` writes no hook file of these harnesses into the project and
+  prints the entry to put on the machine. For Claude Code that is, in `~/.claude/settings.json`
+  (or `$CLAUDE_CONFIG_DIR/settings.json`), or better in its managed settings, outside an agent's
+  reach:
+
+  ```json
+  {"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"ivk hook claude-code pre-tool-use","timeout":10}]}],"Stop":[{"hooks":[{"type":"command","command":"ivk hook claude-code stop"}]}]}}
+  ```
+
+  The guard no longer reports their hook files in the project as missing or removed, judged by
+  the base branch's list. The CI guard workflow and the pre-push hook stay the project's, and
+  the guard still reports any change to them.
+- **Only the owner switches it on, or off.** The tool-call hook refuses an agent's edit that adds a
+  harness to `machine_hooks` or takes one off it (while a harness is listed, the hook protects its
+  entry on the machine; in git, a list in the last commit or the default branch counts too, so
+  moving the folder or checking out an older commit does not end it), and the guard reports a pull request that adds one; only the
+  owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
+  may go by the base branch's list, the files are removed in a later pull request. Taking a
+  harness off the list is no finding.
+- **`hooks status` reads the machine.** It reports each hook of such a harness from the
+  machine's settings, as current, out of date, missing or turned off, with the exit code a
+  project hook in that state gets, and `--json` gives each hook's `place` (`project` or
+  `machine`). On a machine without the hook, such as a teammate's own, it says that the project
+  expects the hook from the machine, that agents there are checked only by the guard on their
+  pull request, and the entry to put where. `validate` reads no machine: it gives no warning
+  about a machine's hook, so it answers the same on every machine and in CI.
+- **The repository's `ivk` judges every call.** `ivk hook`, in a project that lists `ivk` among
+  its packages, hands each call to the version the project installed when it is another version
+  than its own (compared without a build suffix: `0.1.0+<commit>` is `0.1.0`). Where the
+  project's own is not installed, every call is refused except `npm ci`, and a project `ivk`
+  that fails to answer refuses the call. The machine needs an `ivk` of this version or later for
+  this: an older one has no hand-over and judges by its own rules. In a project with
+  `machine_hooks`, and in every folder on a machine whose settings hold the installed entry,
+  whatever `package.json` lists, the tool-call hook refuses an agent's edit or shell write of a
+  file in these folders, and a shell command that copies, moves or links into `node_modules`
+  itself (also with `-t` or `--target-directory`):
+
+  - `node_modules/ivk`, and the folder it links to (pnpm's layout, a `file:` install);
+  - the folder of that package's `bin`;
+  - the folder of each package it imports at run time: the `dependencies` of the installed
+    package's own `package.json`, and theirs, looked up from the importing package's folder in
+    the `node_modules` folders up from it, as Node's two lookups do (its ESM resolver tries every
+    folder; `require` skips one that is itself named `node_modules`); with every place either
+    looks at before the one it finds, every place when none is installed, and the place a link
+    points to when it dangles.
+
+  A shell command that copies, moves or links onto a folder that holds one of these, or into
+  one, is refused too. So in an ivk project on a machine whose settings hold the entry, a copy,
+  move or link onto the project folder or a folder above it (for example `cp x .` or `mv f ..`)
+  is refused, because that folder holds a protected place. This is an owner-accepted limit, the
+  first item of follow-up #729.
+
+  With the machine's settings and their entry (below), that is the whole list. What does not
+  hold, owner-accepted limits taken up by follow-up #729: the Node.js runtime itself is not
+  protected, nor are environment keys, nor anything else the run loads that is not on this list. Removing `node_modules`, or moving it away, is refused only in a
+  project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
+  also a folder with no `ivk/`, may do that as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
+  judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,
+  `hooks status` and `validate` (`machine-hooks-no-package`) say so.
+- **The project's settings cannot undo the machine's hook.** For a harness under `machine_hooks`,
+  an edit of the project's own settings that turns hooks off (`disableAllHooks`,
+  `allowManagedHooksOnly`) is refused by the tool-call hook and reported by the guard. On a machine
+  whose settings hold the installed entry, the tool-call hook refuses it in every folder, by the
+  owner's decision: in `.claude/settings.json` and `.claude/settings.local.json`, by an edit or a
+  shell write, with or without `machine_hooks`, `ivk` among the packages or `ivk/`, since it would
+  turn the machine's entry off there (the guard judges by the list only). A tool-call hook added to the project's settings is refused as a second hook
+  in every project.
+- **The machine's entry is protected.** For these harnesses, and on any machine whose settings
+  hold the installed entry, the tool-call hook refuses, in every folder where it runs (with or
+  without `machine_hooks`, with or without `ivk/`), an agent's edit of the machine's settings that removes, changes or turns off the installed entry, or
+  adds a hook or plugin beside it, and a shell command that writes, removes or moves that file or
+  the folder that holds it, by its path, under `~` or through a variable of the hook's
+  environment. Other edits of it pass. As for project files, a shell command that names the file
+  only relative to a folder it moves into, or through a variable of its own, is not seen. The
+  entry, which only a person installs, protects itself whatever the project lists, in its working
+  tree or in git, and wherever the hook runs on such a machine an agent cannot add its own hook
+  beside the entry either. This reaches past the harnesses on the list, by the owner's decision.
+- **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's
+  applies to the commands Claude Code runs, hooks included, so a project's environment keys can
+  decide which program the machine's entry runs, in every project; neither the hook nor the guard
+  judges it. This is an owner-accepted limit, the second item of follow-up #729. Nor is the machine's own install of `ivk`, which judges where the project's is of the
+  same version; removing a folder above the machine's settings folder; or an archive tool that
+  unpacks into `node_modules`. On
+  the machine, `hooks status` reads an entry with any command prefix but the project's launcher as
+  current: it cannot tell `ivk` from another program of that name.
+
+**What is given up.** The guard cannot see a machine. Nothing in the repository shows that an
+agent's machine had the hook, had it current, or had it on, and an agent on a machine without it
+works unchecked until the guard judges its pull request. What stands in: the guard in CI, which
+judges every pull request whatever ran on the machine and must stay a required check;
+`hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step
+to switch the setting on or off. The judge is the project's own `ivk`: managed settings keep the
+entry out of an agent's reach, not the project's packages, so a change to those on the machine is
+caught only by the guard on the pull request.
 
 ## A test's fixture repository
 
@@ -518,8 +626,11 @@ keeps the old file keeps both.
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
-  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own.
-  The hooks do not refuse an agent's edit of them where its harness lets it write them;
+  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own,
+  except for a harness under [`machine_hooks`](#hooks-from-the-machine), whose machine settings it reads and the hook protects.
+  The hooks do not refuse an agent's edit of them where its harness lets it write them, except
+  Claude Code's user and managed settings once they hold the installed entry, which the hook then
+  protects in every folder on that machine ([Hooks from the machine](#hooks-from-the-machine));
   Claude Code asks the person before it writes its user settings.
 - **A second hook or plugin in a pull request is not a finding.** The Claude Code hook
   refuses an agent adding one, but the guard does not report a pull request that adds

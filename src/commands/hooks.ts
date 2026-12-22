@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chosenAdapters, chosenNames } from '../hooks/harness.js';
+import { chosenAdapters, chosenNames, machineAdapters } from '../hooks/harness.js';
 import { hookStates, installHooks, type InstallOptions } from '../hooks/installed.js';
 import { type CommandResult, readConfig, requireProjectRoot, usageGuard } from '../project.js';
 
@@ -12,7 +12,7 @@ export interface HooksInstallOptions extends InstallOptions {
  * Whether the hooks work only on this machine: the project's `package.json` does not list
  * `ivk` among its packages, so a teammate's clone and CI lack it (first-run).
  */
-function localOnly(root: string): boolean {
+export function localOnly(root: string): boolean {
   try {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, unknown>;
     return !['dependencies', 'devDependencies', 'optionalDependencies'].some((key) => {
@@ -23,6 +23,12 @@ function localOnly(root: string): boolean {
     return true;
   }
 }
+
+/** What `hooks status` and `validate` say where a project takes hooks from the machine and does not bring ivk (machine-hooks). */
+export const MACHINE_NO_PACKAGE =
+  'the project takes hooks from the machine (machine_hooks in ivk/config.yaml) but its package.json does not list ivk, ' +
+  "so nothing holds the machine's ivk to the version the project expects: add ivk to the project's packages " +
+  '(docs/hooks.md#install-the-cli-in-a-project)';
 
 const LOCAL_ONLY_NOTE =
   "note: ivk is only on this machine: the project does not bring it, so a teammate's agent is refused until ivk is " +
@@ -72,7 +78,22 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
     }
     // What a state does not say, once each.
     lines.push(...new Set(hooks.flatMap((h) => (h.note === undefined ? [] : [h.note]))));
-    if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
+    // A hook the machine should provide is installed there, not by "hooks install" (machine-hooks).
+    const machine = machineAdapters(root, chosen);
+    for (const harness of machine) {
+      const where = harness.machineFiles?.(process.env)[0] ?? "the harness's settings outside the project";
+      const own = hooks.filter((h) => h.place === 'machine' && h.id.startsWith(`${harness.name} `));
+      if (own.some((h) => h.state === 'missing')) {
+        lines.push(
+          `The project takes the ${harness.name} hooks from the machine (machine_hooks in ivk/config.yaml), and this machine does not have them: ` +
+            `an agent here is checked only by the guard on its pull request. Put in ${where}: ${harness.machineEntry?.() ?? ''}`,
+        );
+      } else if (own.some((h) => h.state !== 'current')) {
+        lines.push(`The ${harness.name} hooks come from the machine: bring them up to date in ${where}: ${harness.machineEntry?.() ?? ''}`);
+      }
+    }
+    if (machine.length > 0 && local) lines.push(`note: ${MACHINE_NO_PACKAGE}`);
+    if (failing.some((h) => h.place !== 'machine')) lines.push('Run "ivk hooks install" to add or update them.');
     // What each chosen harness's hooks cannot show, such as whether the harness trusts them.
     lines.push(...chosen.flatMap((a) => a.statusNotes ?? []));
     if (local) lines.push(LOCAL_ONLY_NOTE);
