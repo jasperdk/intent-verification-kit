@@ -1,0 +1,709 @@
+runs:
+  - n: 1
+    kind: red
+    commit: c24e260e8d01af421736fde083e2c149be6c5861
+    clean: true
+    at: 2026-12-22T01:11:53.830Z
+    by: verify
+    intent: 2a360429749a77bb9898b66e29fc7ae7d0ee1d9acc4b8e53e6f9dea9758a1213
+    spec: a785a9544e9758051cad19069dac05165e958d08d9608008faa9efae21360e7e
+    checks: 26
+    passed: 4
+    failed: 22
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a rule
+          leaves out the checks it names"
+        status: failed
+        exit_code: 1
+        duration_ms: 1933
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a matching
+          rule selects its checks"
+        status: failed
+        exit_code: 1
+        duration_ms: 1691
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a file no
+          rule matches selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 1994
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "config,
+          manifest or lockfile selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 1753
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "no rule is a
+          full selection"
+        status: failed
+        exit_code: 1
+        duration_ms: 1854
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "nothing
+          changed runs nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 2536
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "only a
+          selection with filters can be named"
+        status: failed
+        exit_code: 1
+        duration_ms: 2833
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "unreadable
+          changed files select every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 3050
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "an unreadable
+          rule selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 1410
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a changed
+          test file runs its own checks"
+        status: failed
+        exit_code: 1
+        duration_ms: 951
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "unnamed test
+          files run"
+        status: failed
+        exit_code: 1
+        duration_ms: 1698
+        tests: 1
+      - command: npx vitest run tests/verify-affected/changed.test.ts -t "changed files
+          of the working tree"
+        status: failed
+        exit_code: 1
+        duration_ms: 1563
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "every named test
+          stays inside its rule"
+        status: failed
+        exit_code: 1
+        duration_ms: 1045
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "a wrong rule is
+          caught"
+        status: passed
+        exit_code: 0
+        duration_ms: 945
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a full run's
+          failure says what an affected run would have done"
+        status: failed
+        exit_code: 1
+        duration_ms: 2108
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "no affected
+          note without a base"
+        status: passed
+        exit_code: 0
+        duration_ms: 3117
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "the text
+          report of an affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 5491
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "the json
+          report of an affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 5070
+        tests: 1
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the done
+          condition names the affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 2807
+        tests: 1
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the option and
+          the key are documented"
+        status: failed
+        exit_code: 1
+        duration_ms: 3564
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "an affected
+          run writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 6601
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "affected
+          cannot be given with"
+        status: failed
+        exit_code: 1
+        duration_ms: 4320
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "no workflow runs
+          an affected run"
+        status: passed
+        exit_code: 0
+        duration_ms: 5490
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a selected
+          failure exits 1"
+        status: failed
+        exit_code: 1
+        duration_ms: 6226
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a selected
+          check can be pending"
+        status: passed
+        exit_code: 0
+        duration_ms: 5679
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the page states
+          the measured saving"
+        status: failed
+        exit_code: 1
+        duration_ms: 3986
+        tests: 1
+    items:
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A changed file under a rule
+        class: new
+        hash: b2e89c6f5085dd3968a038d370f1d136f6d6b9d4d9383b211e0d88d6c4b83fd8
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A changed file the rule covers
+        class: new
+        hash: 58ff558d9196322e0ae6597d7c9c5fa3d5e17219e6bc631c2403f41477c11841
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A file no rule matches
+        class: new
+        hash: e2b50f7725f13a38af3549a1a81ab344b1bb0255eddb9565b314f73b8297830b
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: The configuration, the manifest or the lockfile changes
+        class: new
+        hash: d262e97bf6d60788e11cb44bb6e6296da6f536615031e01d8e8b31a7a8e9839e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A project without rules
+        class: new
+        hash: 5a52f42e831aa32a5c60cd999d93693a41d6eee8187e6940961cb3cfd525675e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: Nothing changed
+        class: new
+        hash: 72b51766562ce4e655be8873dd1d3ca59ae5ebcdbb47a4a471f8420cbcd873ca
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: Plain commands are never named
+        class: new
+        hash: 9889a493511b75a1994117a2869566c70482d2d8163703eb9784e873a0bb8725
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: The changed files cannot be read
+        class: new
+        hash: b701ea98c07e59a026516dc7fa7870e1f331e41df5714e344e483780b392cbff
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: A rule cannot be read
+        class: new
+        hash: ad64fe5cce2af155b93917e20aecc70d0ff3081c556eb2113436be92e019525f
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: A check's own test file changed
+        class: new
+        hash: 6984bd995783b5e78f66cb00cc3834bedf280f79f6c9e359b7ef36115f18c1cc
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: Test files no check names
+        class: new
+        hash: 238b0f8e2de8667d4d08ed7f8e1262316653241fed1b4a727bf5d05691cdb120
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: Changed files are read from the working tree
+        class: new
+        hash: 136eb18ea818f8cef50f83b5648e1dc8bfc9ede6dd34d92e42e66ee905c05178
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: Every named test stays inside its rule
+        class: new
+        hash: 960fbdbf08c4925d19e07e3adba4b551981c33a2dcd4b79a03fc14f2de0d2266
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: A wrong rule is caught
+        class: new
+        hash: 703304208a26b5b0f039cca1f397980f9f89206c617bac073510bc109f8a745a
+        red: false
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: CI's failure says what an affected run would have done
+        class: new
+        hash: 57df731e1064f4008da7d26a2194649041995aa6d46b0d6567da4febcfeb2adc
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: No note outside a pull request's run
+        class: baseline
+        hash: d5fd97ca6dbeda30dd90aaa300cd2c0f503118abeee9e1e51c83e602cddf81af
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The output names what did not run
+        name: The text report
+        class: new
+        hash: 9e72f21108dcb1694991c2ea1de11a076cfa41b6b1b3096794fd26679c4d9215
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The output names what did not run
+        name: The JSON report
+        class: new
+        hash: beda2fbfb210d55083526f0b5ec081bcc88f1e9492abf98288fe233efe953d2a
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The done condition is documented
+        name: The four pages name the done condition
+        class: new
+        hash: a09e23f09151a09f935bcda6dd72ec8f903f07f73fb00800b0832c24844ebe5e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The done condition is documented
+        name: The option and the key are documented
+        class: new
+        hash: 199470aded5b4fa6b5c05d0347bfbca4f4316ba15e11cd08ab336c06d1ab55f4
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: An affected run records nothing
+        name: Nothing is written
+        class: new
+        hash: 05ad69d962c81e4210d6104ed54d086990a2ba9b96abe34be6ac2022a6bf1384
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: An affected run records nothing
+        name: The options it cannot be given with
+        class: new
+        hash: 6177fe59bfb755391647387e84d2448f44f499a26c5f44238f5631f951d0c0a5
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: CI does not use the affected run
+        name: The workflows and the archive job
+        class: baseline
+        hash: dddb3864defd0393b61bdd0509de898443c4bc29e1c770bface8ad19171dff26
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A selected failure fails the run
+        name: A failed selected check
+        class: new
+        hash: 210e6964e63d47d9db5ca627c876de94bbf6ee594d20c9787d2729215e38447c
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A selected failure fails the run
+        name: A pending capability
+        class: new
+        hash: d5e531529211a429b4de890ec01905b0841f58ba647aceedb27b3971788b6c85
+        red: false
+      - capability: affected-checks
+        kind: scenario
+        criterion: The saving is stated
+        name: The three measured cases
+        class: new
+        hash: 424a27ed3aafcab541f3c24f4fbb5402bc24537d2ed6f9a74b9a4d1805399089
+        red: true
+  - n: 2
+    kind: red
+    commit: 1e7a478d90022e8ab933284e93f7d81876035aa9
+    clean: true
+    at: 2026-12-22T01:13:26.043Z
+    by: verify
+    intent: 2a360429749a77bb9898b66e29fc7ae7d0ee1d9acc4b8e53e6f9dea9758a1213
+    spec: a785a9544e9758051cad19069dac05165e958d08d9608008faa9efae21360e7e
+    checks: 26
+    passed: 2
+    failed: 24
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a rule
+          leaves out the checks it names"
+        status: failed
+        exit_code: 1
+        duration_ms: 4334
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a matching
+          rule selects its checks"
+        status: failed
+        exit_code: 1
+        duration_ms: 4359
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a file no
+          rule matches selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 5501
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "config,
+          manifest or lockfile selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 4662
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "no rule is a
+          full selection"
+        status: failed
+        exit_code: 1
+        duration_ms: 4582
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "nothing
+          changed runs nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 5835
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "only a
+          selection with filters can be named"
+        status: failed
+        exit_code: 1
+        duration_ms: 4698
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "unreadable
+          changed files select every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 6030
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "an unreadable
+          rule selects every check"
+        status: failed
+        exit_code: 1
+        duration_ms: 4920
+        tests: 1
+      - command: npx vitest run tests/verify-affected/selection.test.ts -t "a changed
+          test file runs its own checks"
+        status: failed
+        exit_code: 1
+        duration_ms: 3156
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "unnamed test
+          files run"
+        status: failed
+        exit_code: 1
+        duration_ms: 4422
+        tests: 1
+      - command: npx vitest run tests/verify-affected/changed.test.ts -t "changed files
+          of the working tree"
+        status: failed
+        exit_code: 1
+        duration_ms: 3784
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "every named test
+          stays inside its rule"
+        status: failed
+        exit_code: 1
+        duration_ms: 5081
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "a wrong rule is
+          caught"
+        status: failed
+        exit_code: 1
+        duration_ms: 4442
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a full run's
+          failure says what an affected run would have done"
+        status: failed
+        exit_code: 1
+        duration_ms: 5406
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "no affected
+          note without a base"
+        status: passed
+        exit_code: 0
+        duration_ms: 4067
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "the text
+          report of an affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 3840
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "the json
+          report of an affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 3943
+        tests: 1
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the done
+          condition names the affected run"
+        status: failed
+        exit_code: 1
+        duration_ms: 2173
+        tests: 1
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the option and
+          the key are documented"
+        status: failed
+        exit_code: 1
+        duration_ms: 1887
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "an affected
+          run writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 4273
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "affected
+          cannot be given with"
+        status: failed
+        exit_code: 1
+        duration_ms: 3073
+        tests: 1
+      - command: npx vitest run tests/verify-affected/rules.test.ts -t "no workflow runs
+          an affected run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1879
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a selected
+          failure exits 1"
+        status: failed
+        exit_code: 1
+        duration_ms: 2531
+        tests: 1
+      - command: npx vitest run tests/verify-affected/command.test.ts -t "a selected
+          check can be pending"
+        status: failed
+        exit_code: 1
+        duration_ms: 2423
+        tests: 1
+      - command: npx vitest run tests/verify-affected/docs.test.ts -t "the page states
+          the measured saving"
+        status: failed
+        exit_code: 1
+        duration_ms: 1395
+        tests: 1
+    items:
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A changed file under a rule
+        class: new
+        hash: b2e89c6f5085dd3968a038d370f1d136f6d6b9d4d9383b211e0d88d6c4b83fd8
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A changed file the rule covers
+        class: new
+        hash: 58ff558d9196322e0ae6597d7c9c5fa3d5e17219e6bc631c2403f41477c11841
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A file no rule matches
+        class: new
+        hash: e2b50f7725f13a38af3549a1a81ab344b1bb0255eddb9565b314f73b8297830b
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: The configuration, the manifest or the lockfile changes
+        class: new
+        hash: d262e97bf6d60788e11cb44bb6e6296da6f536615031e01d8e8b31a7a8e9839e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: A project without rules
+        class: new
+        hash: 5a52f42e831aa32a5c60cd999d93693a41d6eee8187e6940961cb3cfd525675e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: Nothing changed
+        class: new
+        hash: 72b51766562ce4e655be8873dd1d3ca59ae5ebcdbb47a4a471f8420cbcd873ca
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A rule selects the checks it names
+        name: Plain commands are never named
+        class: new
+        hash: 9889a493511b75a1994117a2869566c70482d2d8163703eb9784e873a0bb8725
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: The changed files cannot be read
+        class: new
+        hash: b701ea98c07e59a026516dc7fa7870e1f331e41df5714e344e483780b392cbff
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: A rule cannot be read
+        class: new
+        hash: ad64fe5cce2af155b93917e20aecc70d0ff3081c556eb2113436be92e019525f
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: A check's own test file changed
+        class: new
+        hash: 6984bd995783b5e78f66cb00cc3834bedf280f79f6c9e359b7ef36115f18c1cc
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: Test files no check names
+        class: new
+        hash: 238b0f8e2de8667d4d08ed7f8e1262316653241fed1b4a727bf5d05691cdb120
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: Doubt selects more
+        name: Changed files are read from the working tree
+        class: new
+        hash: 136eb18ea818f8cef50f83b5648e1dc8bfc9ede6dd34d92e42e66ee905c05178
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: Every named test stays inside its rule
+        class: new
+        hash: 960fbdbf08c4925d19e07e3adba4b551981c33a2dcd4b79a03fc14f2de0d2266
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: A wrong rule is caught
+        class: new
+        hash: 703304208a26b5b0f039cca1f397980f9f89206c617bac073510bc109f8a745a
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: CI's failure says what an affected run would have done
+        class: new
+        hash: 57df731e1064f4008da7d26a2194649041995aa6d46b0d6567da4febcfeb2adc
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: This repository's rules are tested
+        name: No note outside a pull request's run
+        class: baseline
+        hash: d5fd97ca6dbeda30dd90aaa300cd2c0f503118abeee9e1e51c83e602cddf81af
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The output names what did not run
+        name: The text report
+        class: new
+        hash: 9e72f21108dcb1694991c2ea1de11a076cfa41b6b1b3096794fd26679c4d9215
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The output names what did not run
+        name: The JSON report
+        class: new
+        hash: beda2fbfb210d55083526f0b5ec081bcc88f1e9492abf98288fe233efe953d2a
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The done condition is documented
+        name: The four pages name the done condition
+        class: new
+        hash: a09e23f09151a09f935bcda6dd72ec8f903f07f73fb00800b0832c24844ebe5e
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The done condition is documented
+        name: The option and the key are documented
+        class: new
+        hash: 199470aded5b4fa6b5c05d0347bfbca4f4316ba15e11cd08ab336c06d1ab55f4
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: An affected run records nothing
+        name: Nothing is written
+        class: new
+        hash: 05ad69d962c81e4210d6104ed54d086990a2ba9b96abe34be6ac2022a6bf1384
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: An affected run records nothing
+        name: The options it cannot be given with
+        class: new
+        hash: 6177fe59bfb755391647387e84d2448f44f499a26c5f44238f5631f951d0c0a5
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: CI does not use the affected run
+        name: The workflows and the archive job
+        class: baseline
+        hash: dddb3864defd0393b61bdd0509de898443c4bc29e1c770bface8ad19171dff26
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A selected failure fails the run
+        name: A failed selected check
+        class: new
+        hash: 210e6964e63d47d9db5ca627c876de94bbf6ee594d20c9787d2729215e38447c
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: A selected failure fails the run
+        name: A pending capability
+        class: new
+        hash: d5e531529211a429b4de890ec01905b0841f58ba647aceedb27b3971788b6c85
+        red: true
+      - capability: affected-checks
+        kind: scenario
+        criterion: The saving is stated
+        name: The three measured cases
+        class: new
+        hash: 424a27ed3aafcab541f3c24f4fbb5402bc24537d2ed6f9a74b9a4d1805399089
+        red: true
