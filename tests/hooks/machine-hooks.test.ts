@@ -1,7 +1,7 @@
 // machine-hooks: a project takes a harness's hooks from the machine (machine_hooks in
 // ivk/config.yaml). The machine is a temporary home folder given to the built CLI through HOME.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
@@ -489,6 +489,42 @@ describe("the project's settings and the machine's entry", () => {
     expect(ask(root, at, 'Bash', { command: `echo x > ${store}/yaml@2.9.1/node_modules/yaml/dist/index.js` }).exitCode).toBe(2);
     const other = ask(root, at, 'Write', { file_path: join(root, `${store}/left-pad@1.0.0/node_modules/left-pad/index.js`), content: 'x' });
     expect(other.exitCode, other.stderr).toBe(0);
+  });
+
+  test("machine-hooks: the lookup of the modules the project's ivk imports cannot be steered", () => {
+    const at = home(installed());
+    const yaml = JSON.stringify({ name: 'yaml', version: '2.9.1' });
+    // A decoy in a folder Node skips (node_modules/node_modules) does not move the lookup.
+    const flat = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      'node_modules/ivk/package.json': ivkWith({ yaml: '^2.9.1', gone: '^1.0.0' }),
+      'node_modules/yaml/package.json': yaml,
+      'node_modules/node_modules/yaml/package.json': yaml,
+    });
+    expect(ask(flat, at, 'Write', { file_path: join(flat, 'node_modules/yaml/index.js'), content: 'x' }).exitCode).toBe(2);
+    expect(ask(flat, at, 'Bash', { command: 'echo x > node_modules/yaml/index.js' }).exitCode).toBe(2);
+    // A dependency that is not installed is protected wherever Node would look for it.
+    expect(ask(flat, at, 'Write', { file_path: join(flat, 'node_modules/gone/index.js'), content: 'x' }).exitCode).toBe(2);
+    // pnpm: a store folder moved away leaves a dangling link, whose target stays protected.
+    const store = 'node_modules/.pnpm';
+    const pnpm = fresh('version: 1\n', {
+      'package.json': BRINGS_IVK,
+      [`${store}/ivk@0.1.0/node_modules/ivk/package.json`]: ivkWith({ yaml: '^2.9.1' }),
+      [`${store}/yaml@2.9.1/node_modules/yaml/package.json`]: yaml,
+    });
+    symlinkSync(join(pnpm, `${store}/yaml@2.9.1/node_modules/yaml`), join(pnpm, `${store}/ivk@0.1.0/node_modules/yaml`));
+    symlinkSync(join(pnpm, `${store}/ivk@0.1.0/node_modules/ivk`), join(pnpm, 'node_modules/ivk'));
+    const away = folder('ivk-away-');
+    renameSync(join(pnpm, `${store}/yaml@2.9.1`), join(away, 'yaml@2.9.1'));
+    const recreate = ask(pnpm, at, 'Write', { file_path: join(pnpm, `${store}/yaml@2.9.1/node_modules/yaml/index.js`), content: 'x' });
+    expect(recreate.exitCode, recreate.stderr).toBe(2);
+    expect(ask(pnpm, at, 'Bash', { command: `cp -R ${join(away, 'yaml@2.9.1')} ${store}/` }).exitCode).toBe(2);
+    expect(ask(pnpm, at, 'Bash', { command: `mv ${join(away, 'yaml@2.9.1')} ${store}/yaml@2.9.1` }).exitCode).toBe(2);
+    // The same for the package itself: its store folder moved away, node_modules/ivk dangles.
+    renameSync(join(pnpm, store), join(away, 'pnpm'));
+    const ivk = ask(pnpm, at, 'Write', { file_path: join(pnpm, `${store}/ivk@0.1.0/node_modules/ivk/x.js`), content: 'x' });
+    expect(ivk.exitCode, ivk.stderr).toBe(2);
+    expect(ask(pnpm, at, 'Bash', { command: `mv ${join(away, 'pnpm')} ${store}` }).exitCode).toBe(2);
   });
 
   test('machine-hooks: user settings are unchecked without the setting', () => {
