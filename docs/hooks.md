@@ -191,8 +191,10 @@ command run on the project, and no gate, reads it.
   and so is a place whose identity cannot be told. A relative path, `~`, `$HOME`, a
   variable, a pattern, a `.` or `..` segment, a wrapper such as `xargs`, and an option the
   hook does not place (a target folder, a script file) leave the command refused as before,
-  and that refusal names this case. A fixture outside the temporary folder, also a committed
-  one, is written by file edit.
+  and that refusal names this case. A copy's source counts as a place too, so copying a
+  `config.yaml` in from outside the temporary folder stays refused; write that fixture's
+  file by file edit instead. A fixture outside the temporary folder, also a committed one, is
+  written by file edit.
 - **What the hook does not see.** It reads a command's words, not what runs. It does not see
   a program that writes the project's `config.yaml` (a script or a test the command starts),
   a link made or swapped by a program or between calls, a known writer that copies, syncs,
