@@ -106,3 +106,13 @@ On a machine without the entry nothing SHALL change, and where it holds it, othe
 - WHEN an agent adds an unrelated `env` key and a permission and sets a variable for its own command, on a machine with and one without the entry
 - THEN each passes
 - CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: ordinary work"`
+
+### Criterion: The hand-over is bounded by the budget
+Serves: The hand-over answers within the call's budget
+A project `ivk` a call is handed to SHALL get the time left of the call's budget, and one that does not answer in time SHALL be ended and the call refused.
+
+#### Scenario: A hand-over that hangs
+- GIVEN a project whose own `ivk` of another version does not answer
+- WHEN a call is handed to it
+- THEN the call is refused within the budget, with a message that the hook ran out of time
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: a hand-over that hangs"`
