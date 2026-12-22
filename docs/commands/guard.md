@@ -53,7 +53,8 @@ project exits `2`. The findings:
   A covering change at `high` risk does not waive it; only the owner's label `owner-step` does. The
   owner resolves it by correcting the zone in `force_high` so that it protects the files where they
   are now, or by adding the label when the zone is meant to stay as it is. It is decided by paths
-  only, so it has limits: a zone only partly emptied (one file of it left) is no finding, nor is a
+  only, so it has limits: a zone only partly emptied (one file of it left, or one new file added after
+  every file it had was removed or moved) is no finding, nor is a
   zone whose files stay while their content moves elsewhere (also when something else is left
   in their place at the zone's path), and a zone that matched no file on the base is none either ([a zone may name a path that does not exist yet](../workflow.md#zones-the-autonomy-boundary));
 - **P.** with the [coverage rule](../workflow.md#coverage-no-work-without-an-intent) on
