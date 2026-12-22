@@ -79,8 +79,9 @@ Nothing under `src/` names a harness or a settings path.
   `node_modules/ivk` is refused, its path normalised first, and so is one whose real path lies in
   the folder `node_modules/ivk` links to or in that of its `bin` (`linkedIvk`: pnpm's layout, a
   `file:` install; review round 6), or in the folder of a package it imports at run time, read
-  from the installed package's own `dependencies` and theirs, each looked up as Node looks it up
-  from the importing package's folder, skipping a folder named `node_modules` (review round 7;
+  from the installed package's own `dependencies` and theirs, each looked up as Node's ESM resolver
+  and `require` look it up from the importing package's folder, with and without skipping a folder
+  named `node_modules` (review rounds 7 and 8;
   anchored on the installed package, not the project's `package.json`). Every place looked at
   before the one found counts, all of them when none is found, and where a dangling link points;
   a copy, move or link whose result would hold or lie in one of these is refused (review round

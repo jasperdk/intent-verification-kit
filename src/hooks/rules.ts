@@ -540,8 +540,8 @@ function namesIvkPackage(word: string): boolean {
  * it is a link (pnpm's layout, a `file:` install), that of its `bin`, and those of the packages it
  * imports at run time, read from the installed package's own `dependencies` and theirs. Each is
  * looked up as Node looks it up, in the `node_modules` folders from the importing package's folder
- * up, skipping a folder that is itself named `node_modules`. Every place looked at before the one
- * found counts too, all of them when none is found, and so does where a link points when it
+ * up, both as its ESM resolver does (every folder) and as require does (skipping a folder that is
+ * itself named `node_modules`). Every place looked at before the one found counts too, all of them when none is found, and so does where a link points when it
  * dangles: an agent must not be able to put a nearer module there, or recreate one moved away.
  */
 function linkedIvk(root: string): string[] {
@@ -571,10 +571,10 @@ function linkedIvk(root: string): string[] {
   const file = typeof bin === 'string' ? real(resolve(folder, bin)) : null;
   const found = new Set([folder, ...(file === null ? [] : [dirname(file)])]);
   /** The places Node looks for a package from a folder, up to the one it finds; and that one. */
-  const lookUp = (from: string, name: string): { places: string[]; hit: string | null } => {
+  const lookUp = (from: string, name: string, skip: boolean): { places: string[]; hit: string | null } => {
     const places: string[] = [];
     for (let dir = from; ; dir = dirname(dir)) {
-      if (basename(dir) !== 'node_modules') {
+      if (!skip || basename(dir) !== 'node_modules') {
         const place = join(dir, 'node_modules', name);
         const hit = real(place);
         if (hit !== null) return { places, hit };
@@ -591,11 +591,13 @@ function linkedIvk(root: string): string[] {
     const deps = manifest?.dependencies;
     if (typeof deps !== 'object' || deps === null) continue;
     for (const name of Object.keys(deps)) {
-      const { places, hit } = lookUp(from, name);
-      for (const place of places) found.add(place);
-      if (hit === null || found.has(hit)) continue;
-      found.add(hit);
-      queue.push([hit, packageOf(join(hit, 'package.json'))]);
+      for (const skip of [false, true]) {
+        const { places, hit } = lookUp(from, name, skip);
+        for (const place of places) found.add(place);
+        if (hit === null || found.has(hit)) continue;
+        found.add(hit);
+        queue.push([hit, packageOf(join(hit, 'package.json'))]);
+      }
     }
   }
   return [...found];

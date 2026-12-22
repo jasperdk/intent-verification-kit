@@ -217,9 +217,10 @@ machine_hooks:
   - the folder of that package's `bin`;
   - the folder of each package it imports at run time: the `dependencies` of the installed
     package's own `package.json`, and theirs, looked up from the importing package's folder in
-    the `node_modules` folders up from it, skipping one that is itself named `node_modules`, as
-    Node does; with every place looked at before the one found, every place when none is
-    installed, and the place a link points to when it dangles.
+    the `node_modules` folders up from it, as Node's two lookups do (its ESM resolver tries every
+    folder; `require` skips one that is itself named `node_modules`); with every place either
+    looks at before the one it finds, every place when none is installed, and the place a link
+    points to when it dangles.
 
   A shell command that copies, moves or links onto a folder that holds one of these, or into
   one, is refused too.
