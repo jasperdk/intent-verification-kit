@@ -10,6 +10,7 @@ import { cli } from './helpers/cli.js';
 import { buildProgram } from '../src/cli.js';
 import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
 import { openSpecs, specsWith } from './helpers/specs.js';
+import { ISSUE_FIXES } from '../src/hints.js';
 
 const README = repoFile('README.md');
 const LIMIT = 250;
@@ -448,4 +449,45 @@ describe("a fixture's settings are its own", () => {
       expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
     }
   });
+});
+
+test('security-promise-lists: the pages describe the lists', () => {
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const page = flat(section(repoFile('docs/intents-and-specs.md'), '### A security promise'));
+  const readme = flat(README);
+  expect(page).not.toBe('');
+  expect(readme).toMatch(/\(docs\/intents-and-specs\.md#a-security-promise\)/);
+  for (const [name, text] of [['docs/intents-and-specs.md', page], ['README.md', readme]] as const) {
+    // The two elements, and what writing one means.
+    expect(text, name).toContain('`## What Is Protected`');
+    expect(text, name).toContain('`## What Is Not Protected`');
+    expect(text, name).toMatch(/security promise/);
+    // The rule: at high both or neither, list lines only, at least one, none ending open.
+    expect(text, name).toMatch(/at (risk )?`high`[^.]*both/i);
+    expect(text, name).toMatch(/list lines only, at least one, none ending open/);
+    // The issues.
+    for (const code of ['security-list-missing', 'security-list-empty', 'security-list-not-a-list', 'security-list-open']) expect(text, `${name} ${code}`).toContain(`\`${code}\``);
+    // The questions `new` asks.
+    expect(text, name).toMatch(/`new`[^.]*asks/);
+    // Both costs.
+    expect(text, name).toMatch(/high-risk intents get longer for the owner to read/);
+    expect(text, name).toMatch(/a list of what is protected reads as complete/);
+    expect(text, name).toMatch(/which is why the list of what is not protected goes with it/);
+    // What validate does not check.
+    expect(text, name).toMatch(/checks the lists' form, not that each line names a real asset/);
+  }
+  // The page says more: an error in a change and a warning when canonical, below high unchecked, the open endings, the delta.
+  expect(page).toMatch(/error in an open change[^.]*warning in a canonical intent/);
+  expect(page).toMatch(/below `high`[^.]*accepted and not checked/i);
+  expect(page).toContain('"etc.", "and so on" or "…"');
+  expect(page).toContain('`## REPLACED What Is Protected`');
+  // The four codes are in the table of issue codes on the page of validate, each once, as an error with the fix `validate` prints.
+  for (const code of ['security-list-missing', 'security-list-empty', 'security-list-not-a-list', 'security-list-open']) {
+    const rows = repoFile('docs/commands/validate.md').split('\n').filter((line) => line.startsWith(`| \`${code}\` | error | `));
+    expect(rows, code).toHaveLength(1);
+    expect(rows[0], code).toMatch(/warning in a canonical intent/);
+    expect(rows[0].split(' | ').at(-1), code).toBe(`${ISSUE_FIXES[code]} |`);
+  }
+  // The page of new says what it writes and asks at high.
+  expect(flat(repoFile('docs/commands/new.md'))).toMatch(/`## What Is Protected`[^.]*`## What Is Not Protected`/);
 });
