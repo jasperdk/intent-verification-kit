@@ -1,0 +1,9 @@
+id: "plugin-command-runners"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-21"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:58:28.748Z, digest: 639ca1931e64148b1f2e4d9e152b9186f02ea4531da79978896cb1f2dff2eafc, base: f83fbab7df82d302a982879212c17a8780656a90e1475ebaff5740ac38d23bc4, bound: { 'process-hooks: Outcome "The plugin command is refused through a package runner"': null, 'process-hooks: Outcome "Other runner commands pass"': null, 'process-hooks: Outcome "The limits name what the plugin rule does not see"': null }, bound_ids: {} } ]
