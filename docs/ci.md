@@ -420,7 +420,7 @@ For a refusal of a known queuing commit the job commits `ivk/changes/<change>/re
 the other archives. `ivk status <change>` shows the reason and the agent's step: correct the
 change in a new pull request that verifies and runs `--queue` again, which moves the pin. The
 record is the archive job's: the guard fails a pull request that adds, alters or removes it
-([T](commands/guard.md)), so the re-queue leaves it as it is. The
+([U](commands/guard.md)), so the re-queue leaves it as it is. The
 same refusal again commits and pushes nothing. A change whose only refusal is the owner's
 missing acceptance (as `--queue` reads it) is left queued without a refusal and without
 failing the job; the first run after `ivk accept` is on `main` archives it.
