@@ -147,6 +147,7 @@ From the pull request (#743), each listed there in full.
 **Decided by the owner (22 Dec)**
 
 - A copy's source, and any other word of the command that names a `config.yaml` (a `dd if=`, a sed script, a read redirect), counts as a place too, beyond the intent's list: copying a `config.yaml` in from outside the temporary folder stays refused.
+- `perl -i` on a fixture in the temporary folder no longer gets the fixture case, short of the intent's "a writer it knows": its code can make a link the rule cannot read before it writes. `sed -i` covers in-place edits.
 
 **Accepted by the owner (22 Dec)**
 
@@ -156,4 +157,4 @@ From the pull request (#743), each listed there in full.
 
 **From review (both reviews at a374f1de)**
 
-- The fixture case holds only on a line the hook can read whole: a link, move or copy beside another command, a program the rule cannot read (interpreter code, `perl -i` among them, an archive, `source`, a function or alias, a program named by its path, `sed` with a script that runs or writes) or a `PATH` assignment refuses the whole line, as on the default branch. `perl -i` left the fixture case for this reason.
+- The fixture case holds only on a line the hook can read whole: a link, move or copy beside another command, a program the rule cannot read (interpreter code, `perl -i` among them, an archive, `source`, a function or alias, a program named by its path, `sed` with a script that runs or writes) or a `PATH` assignment refuses the whole line, as on the default branch.
