@@ -225,9 +225,9 @@ machine_hooks:
   A shell command that copies, moves or links onto a folder that holds one of these, or into
   one, is refused too.
 
-  With the machine's settings and their entry (below), that is the whole list. Anything else the
-  run loads, such as the Node.js runtime itself and environment keys, is not protected: a limit
-  taken up by follow-up #729. Removing `node_modules`, or moving it away, is refused only in a
+  With the machine's settings and their entry (below), that is the whole list. What does not
+  hold, owner-accepted limits taken up by follow-up #729: the Node.js runtime itself is not
+  protected, nor are environment keys, nor anything else the run loads that is not on this list. Removing `node_modules`, or moving it away, is refused only in a
   project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
   also a folder with no `ivk/`, may do that as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
   judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,
