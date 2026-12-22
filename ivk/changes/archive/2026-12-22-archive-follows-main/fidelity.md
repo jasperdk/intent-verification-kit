@@ -1,6 +1,6 @@
 # Fidelity: archive-follows-main
 
-Verified: run 3 at 2026-12-22T07:33:02.920Z, 94 of 94 checks passed
+Verified: run 4 at 2026-12-22T09:35:24.361Z, 94 of 94 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -166,100 +166,100 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 975 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive made by the CLI leaves the gate open"` | passed | 0 | 985 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a section the delta replaces is an unrelated archive"` | passed | 0 | 696 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change survives an unrelated archive found in git history"` | passed | 0 | 959 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of a delta records the binding of its named items"` | passed | 0 | 699 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item altered by another archive closes the gate"` | passed | 0 | 835 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item removed by another archive closes the gate"` | passed | 0 | 852 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added under a name the change adds closes the gate"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes\|an edit of a canonical file outside the archive"` | passed | 0 | 2766 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change still closes on a named item"` | passed | 0 | 804 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged archive is taken back to exactly what was there before"` | passed | 0 | 1830 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not yet committed can be taken back too"` | passed | 0 | 1805 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps what it replaced in before.yaml"` | passed | 0 | 1617 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last line of the ledger is taken back"` | passed | 0 | 2464 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is not archived\|--undo with --fresh is wrong usage"` | passed | 0 | 1495 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back"` | passed | 0 | 1890 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a readable default branch nothing is taken back\|outside git nothing is taken back"` | passed | 0 | 1710 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that archived follows main with the CLI alone"` | passed | 0 | 3537 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions intent and elicit say an outcome must be checkable"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes only the queue record"` | passed | 0 | 1404 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"` | passed | 0 | 1233 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"` | passed | 0 | 1941 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses an acceptance reason that is no waiting"` | passed | 0 | 1686 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses what archive refuses"` | passed | 0 | 1823 ms | 1 |
-| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing pull request queues the archive"` | passed | 0 | 661 ms | 1 |
-| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued archive the owner did not approve fails"` | passed | 0 | 956 ms | 1 |
-| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered queued archive passes"` | passed | 0 | 1370 ms | 1 |
-| `npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued branches merge without a conflict"` | passed | 0 | 2857 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"` | passed | 0 | 7096 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"` | passed | 0 | 7918 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"` | passed | 0 | 6762 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix answer the fix queues and is archived once accepted"` | passed | 0 | 6231 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"` | passed | 0 | 2666 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing commit that is no merge commit fails closed"` | passed | 0 | 1947 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change without a queuing commit fails closed"` | passed | 0 | 4055 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the guard fails is not pushed"` | passed | 0 | 2821 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"` | passed | 0 | 3450 ms | 1 |
-| `npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue after a refusal changes the queue record"` | passed | 0 | 2144 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is recorded and the other archives are pushed"` | passed | 0 | 8329 ms | 1 |
-| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal already recorded pushes nothing"` | passed | 0 | 5571 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts -t "a refused change with a block standing stops as blocked"` | passed | 0 | 1377 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a canonical check that fails after the archive is found"` | passed | 0 | 5260 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "the archive commits are tested without the credential"` | passed | 0 | 650 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a breaking archive is left out and the later ones are archived again"` | passed | 0 | 18514 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a red default branch refuses no change"` | passed | 0 | 2655 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a failing check is refused with the implementer's step"` | passed | 0 | 5423 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "an archive that moves a draft's named item goes ahead"` | passed | 0 | 5585 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "an item an archive added after the draft is a warning"` | passed | 0 | 969 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "an item moved before the draft was created stays an error"` | passed | 0 | 965 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "an archive waits for the draft it breaks"` | passed | 0 | 7560 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "both changes say who corrects the draft"` | passed | 0 | 921 ms | 1 |
-| `npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive that breaks a draft is a notice"` | passed | 0 | 1433 ms | 1 |
-| `npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive that breaks nothing gives no notice"` | passed | 0 | 1229 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a tool that does not build at push time leaves the change queued"` | passed | 0 | 4331 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a push-time check that does not run leaves the change queued"` | passed | 0 | 8883 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a push-time check the archive commit stops is a refusal"` | passed | 0 | 8334 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "a change kept queued for a failed build is archived by the next run"` | passed | 0 | 9623 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "an interrupted job removes its worktree and pushes nothing"` | passed | 0 | 8774 ms | 1 |
-| `npx vitest run tests/archive/job.test.ts -t "an interrupted job leaves no partial record"` | passed | 0 | 11073 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run follows a default branch that moved before the push"` | passed | 0 | 14320 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a push rejected as not a fast-forward is followed as a move"` | passed | 0 | 9667 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "each attempt starts on the default branch's tip at that moment"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a follow reuses no verdict of another commit"` | passed | 0 | 14461 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run gives up after three follows and names the tips and the queue"` | passed | 0 | 16312 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a failed run never lists an empty cause"` | passed | 0 | 2150 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every failed run of the archive job names a cause"` | passed | 0 | 2666 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "changes queued longest are archived first across follows and runs"` | passed | 0 | 40168 ms | 1 |
-| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the CI page and the README say how the archive job follows a moving default branch"` | passed | 0 | 781 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 2914 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval current by its base is current\|stays closed when its base is in no history"` | passed | 0 | 760 ms | 2 |
-| `npx vitest run tests/self.test.ts` | passed | 0 | 1725 ms | 4 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back\|a canonical file that is as it is on the default branch"` | passed | 0 | 2381 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the agent stay"` | passed | 0 | 868 ms | 1 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with a complete intent is bound to the whole canonical intent as today"` | passed | 0 | 627 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: canonical changed after editing the canonical intent"` | passed | 0 | 650 ms | 1 |
-| `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"` | passed | 0 | 627 ms | 1 |
-| `npx vitest run tests/guard/archive-job.test.ts -t "a pull request that changes the job fails the guard"` | passed | 0 | 626 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every test-running job of the archive workflow tests as CI does"` | passed | 0 | 4242 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "a test condition on only one side of the comparison fails it"` | passed | 0 | 11933 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "a job the rule does not place as test-running or named fails the comparison"` | passed | 0 | 4224 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a followed push pushes only commits with a sound verdict of their own"` | passed | 0 | 13525 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "a newer run cancels no run under way and a replaced run loses no change"` | passed | 0 | 7563 ms | 1 |
-| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run after one that followed and pushed archives no change twice"` | passed | 0 | 9266 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 639 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "the guard still fails a pull request that changes the archive job"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 852 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1203 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 920 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 2936 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 738 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1051 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 1846 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 598 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive made by the CLI leaves the gate open"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change to a section the delta replaces is an unrelated archive"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change survives an unrelated archive found in git history"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval of a delta records the binding of its named items"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item altered by another archive closes the gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a named item removed by another archive closes the gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an item added under a name the change adds closes the gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive that closes the gate of another change passes\|an edit of a canonical file outside the archive"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval recorded before this change still closes on a named item"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an unmerged archive is taken back to exactly what was there before"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an archive not yet committed can be taken back too"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "archive keeps what it replaced in before.yaml"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "only the last line of the ledger is taken back"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "an open change is not archived\|--undo with --fresh is wrong usage"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "without a readable default branch nothing is taken back\|outside git nothing is taken back"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a branch that archived follows main with the CLI alone"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/docs.test.ts -t "instructions intent and elicit say an outcome must be checkable"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue writes only the queue record"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses a check that is no test selection"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue does not wait for the acceptance"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses an acceptance reason that is no waiting"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "queue refuses what archive refuses"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the closing pull request queues the archive"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a queued archive the owner did not approve fails"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/guard.test.ts -t "a covered queued archive passes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/merge.test.ts -t "two queued branches merge without a conflict"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "queued changes are archived in merge order"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a coalesced run pins the tool per queued change"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change waits for its acceptance without failing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "after a fix answer the fix queues and is archived once accepted"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a check the reports do not answer is refused, never run"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queuing commit that is no merge commit fails closed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a queued change without a queuing commit fails closed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "an archive the guard fails is not pushed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refused queued archive stays queued and status names why"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/queue.test.ts -t "a re-queue after a refusal changes the queue record"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal is recorded and the other archives are pushed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/job.test.ts -t "a refusal already recorded pushes nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts -t "a refused change with a block standing stops as blocked"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a canonical check that fails after the archive is found"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "the archive commits are tested without the credential"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a breaking archive is left out and the later ones are archived again"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a red default branch refuses no change"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a failing check is refused with the implementer's step"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "an archive that moves a draft's named item goes ahead"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "an item an archive added after the draft is a warning"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "an item moved before the draft was created stays an error"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "an archive waits for the draft it breaks"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "both changes say who corrects the draft"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive that breaks a draft is a notice"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/queued-validate.test.ts -t "a queued archive that breaks nothing gives no notice"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a tool that does not build at push time leaves the change queued"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a push-time check that does not run leaves the change queued"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a push-time check the archive commit stops is a refusal"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "a change kept queued for a failed build is archived by the next run"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "an interrupted job removes its worktree and pushes nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/job.test.ts -t "an interrupted job leaves no partial record"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run follows a default branch that moved before the push"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a push rejected as not a fast-forward is followed as a move"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "each attempt starts on the default branch's tip at that moment"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a follow reuses no verdict of another commit"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run gives up after three follows and names the tips and the queue"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a failed run never lists an empty cause"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every failed run of the archive job names a cause"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "changes queued longest are archived first across follows and runs"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/docs.test.ts -t "the CI page and the README say how the archive job follows a moving default branch"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/self.test.ts` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an approval current by its base is current\|stays closed when its base is in no history"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/self.test.ts` | passed | 0 | 0 ms | 5 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "a merged archive is never taken back\|a canonical file that is as it is on the default branch"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/undo.test.ts -t "the rules for the agent stay"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "a change with a complete intent is bound to the whole canonical intent as today"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: canonical changed after editing the canonical intent"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/workflow.test.ts -t "the job that pushes runs only the tool from before the merge"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/guard/archive-job.test.ts -t "a pull request that changes the job fails the guard"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every test-running job of the archive workflow tests as CI does"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "a test condition on only one side of the comparison fails it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "a job the rule does not place as test-running or named fails the comparison"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a followed push pushes only commits with a sound verdict of their own"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "a newer run cancels no run under way and a replaced run loses no change"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive-after-merge/follow.test.ts -t "a run after one that followed and pushed archives no change twice"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "the guard still fails a pull request that changes the archive job"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 
