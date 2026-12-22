@@ -1,0 +1,160 @@
+runs:
+  - n: 1
+    kind: red
+    commit: b82b7fdcf4ac9fd6a1fd2b1585ea615f22a8787f
+    clean: true
+    at: 2026-12-22T15:50:19.188Z
+    by: verify
+    intent: 1922dae04b3e1d09734de239539bb4a0d05993d7ef7ffff537ca3597a0d84232
+    spec: 29f67288c945f94c6a26cae889d5588231fcd25addd7536078d54f19bb600b99
+    checks: 11
+    passed: 1
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several:
+          each named change is asked about in full and bound on its own"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5410
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several:
+          nothing approved exits 1 and --all beside names is a usage error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5605
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several: one
+          pull request holds the change.yaml of each approval"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5001
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several:
+          --no-pr prints the commands for one commit"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4964
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several: a
+          change that cannot be asked stops the run before it asks"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4927
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several: a
+          name of no change is a usage error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5048
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several: an
+          edit to one change records nothing for any"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4075
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several:
+          invalid answers, ended input, a moved loop or a differing tip record
+          nothing for any"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4871
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "approve several: a
+          git failure before the push takes back every approval"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4645
+        tests: 1
+      - command: 'npx vitest run tests/ci-guard.test.ts -t "approve several: approvals
+          of several changes are judged as the single approvals"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6162
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "approve with several changes is
+          documented"
+        status: failed
+        exit_code: 1
+        duration_ms: 5367
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Several named changes are asked about in full, each on its own
+        name: Two named changes, one approved
+        class: new
+        hash: bcf303890d0dbcab00e8c1301c7d3735de4c81c61ca09ec9c837f538b77f5e3a
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Several named changes are asked about in full, each on its own
+        name: Nothing approved, and --all beside names
+        class: new
+        hash: f7f66df6ce14e702cbaef1a8fda03e0f666fd7b8d2cd85bf591d1e3b25900780
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The run publishes one pull request of change.yaml files
+        name: Two approvals, one pull request
+        class: new
+        hash: d6395592ace0fc0628bf0663c0b09707393b47e73ea2ccdf9c26308f74f127db
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The run publishes one pull request of change.yaml files
+        name: Printed commands with --no-pr
+        class: new
+        hash: e238485ec38eb140274b15cf4eab10dbda8624abc79dc21510d177c798a8a11a
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A change that cannot be asked stops the whole run first
+        name: One of three named changes is refused
+        class: new
+        hash: dc1bad59aeeab5aba906e8101cc6147c5ff00aed0edc157f53efa9b4cbf67356
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A change that cannot be asked stops the whole run first
+        name: A name of no change
+        class: new
+        hash: ff789aa786d278c6e4d1d1ad8291b99433dc64419a9bd814e836a9cfd5b7bc8d
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A failure after the answers records nothing for any change
+        name: One change is edited while the owner answers
+        class: new
+        hash: ac955599935b6c0a37b8bbb50e4e228db691c0561aedadada015df0d776a94c9
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A failure after the answers records nothing for any change
+        name: Invalid answers, ended input, a moved loop or a differing tip
+        class: new
+        hash: 58d4727b87208f4638d1238f5cb08baae66cf523923b70381bdac64adac0d424
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A failure after the answers records nothing for any change
+        name: Git fails before the push
+        class: new
+        hash: 5d130cb89b34fe9de5e20e7aea913b7d001f1edfa336f234bf969ed116501140
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The guard judges the run's pull request as the single approvals
+        name: Several approvals with and without the label
+        class: baseline
+        hash: bd945f8c25d1689dc93968b666b406cee977154338662725782a7655fd874a38
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The documentation shows the form with several changes
+        name: The pages give the form
+        class: new
+        hash: 2bf992401a7ae5740d65a7b983b67e582b9cb409cdafe63a7b54a218ce368b69
+        red: true
