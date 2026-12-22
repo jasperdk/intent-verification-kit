@@ -24,6 +24,18 @@ Serves: The pack command stamps the kit
 - THEN the first three are modified, and the last two are the clean commit, because neither file would be packed
 - CHECK: `npx vitest run tests/build-identity.test.ts -t "build-identity: a change counts when it reaches the pack"`
 
+#### Scenario: A tree git status does not show in full
+- GIVEN a clone with a sparse checkout that leaves a packed file out, and a clone whose packed source differs from the commit in a way `git status` does not list
+- WHEN the identity of each tree is read
+- THEN each is modified: what the pack would hold differs from the commit
+- CHECK: `npx vitest run tests/build-identity.test.ts -t "build-identity: a tree git status does not show in full is modified"`
+
+#### Scenario: A git environment from outside
+- GIVEN a copy of the source with no git checkout of its own, run where the environment points git at another repository, as inside a git hook
+- WHEN its identity is read and it is packed
+- THEN the identity is unknown and the pack is unstamped
+- CHECK: `npx vitest run tests/build-identity.test.ts -t "build-identity: a git environment from outside is not the kit's"`
+
 #### Scenario: Different builds get different names
 - GIVEN two commits of a clone, and the second one with a change
 - WHEN the stamp of each is read
@@ -88,12 +100,12 @@ The README and `docs/hooks.md` SHALL give the pack command and the stamped file 
 
 ### Criterion: Packing changes nothing in the clone
 Serves: Packing leaves the clone as it was
-The pack command SHALL change no file of the clone, tracked or built, when it passes, fails or is stopped, and the repository SHALL hold no commit hash or stamped version.
+The pack command SHALL change no file of the clone, tracked or built, when it passes, fails or is stopped, a stopped pack SHALL write no kit, and the repository SHALL hold no commit hash or stamped version.
 
 #### Scenario: Passed, failed and stopped
 - GIVEN a clone
 - WHEN a pack passes, a pack fails because its folder cannot be made, and a pack is stopped while it builds
-- THEN after each `git status` and the files of the clone are as before
+- THEN after each `git status` and the files of the clone are as before, and the stopped pack exits non-zero and writes no kit
 - CHECK: `npx vitest run tests/build-identity.test.ts -t "build-identity: a pack that passes, fails or is stopped leaves the clone as it was"`
 
 #### Scenario: Nothing per merge in the repository
@@ -157,10 +169,10 @@ The installed kit SHALL read its identity from its own files and run no `git` to
 The intent says "short commit" without a length. Git's own short form grows with the repository, so two packs of one commit could get different names; a fixed 12 characters keeps one name per commit and makes a collision unlikely. The full commit is in `--version --json`.
 
 ### Assumption: A modified tree is one whose pack would differ
-A tracked file that differs anywhere counts, as the intent says. An untracked file, ignored or not, counts only under what is packed or compiled into the pack (the `files` folders, `src/`, `package.json`, `tsconfig.json`, `README.md`, `LICENSE`): the intent's "an untracked file would be packed", read with the build, since an untracked source file ends up in `dist/`, and npm packs a file under a `files` folder even when git ignores it.
+A tracked file that differs anywhere counts, as the intent says. What the pack is built from is also compared byte for byte with the commit, because `git status` does not show every way a tree can differ from its commit (a sparse checkout, for one): a tree whose pack would differ is never shown as a clean commit. An untracked file, ignored or not, counts only under what is packed or compiled into the pack (the `files` folders, `src/`, `package.json`, `tsconfig.json`, `README.md`, `LICENSE`): the intent's "an untracked file would be packed", read with the build, since an untracked source file ends up in `dist/`, and npm packs a file under a `files` folder even when git ignores it.
 
 ### Assumption: Unknown when git cannot answer
-When git is missing, there is no commit, `git status` fails, or the clone is a folder inside another project's checkout, the pack is unstamped and the identity unknown. The ethical considerations rule out showing an unknown tree as a clean commit, and another project's commit is not the kit's.
+When git is missing, there is no commit, `git status` fails, or the clone is a folder inside another project's checkout (git runs with the caller's git environment left out, so a variable that points git elsewhere does not count), the pack is unstamped and the identity unknown. The ethical considerations rule out showing an unknown tree as a clean commit, and another project's commit is not the kit's.
 
 ### Assumption: The JSON form is `--version --json`
 The intent leaves the spelling to the build. The documentation writes `ivk --version --json`, as other commands take `--json` after the command; `ivk --json --version` answers the same.

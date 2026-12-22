@@ -193,6 +193,38 @@ test('build-identity: a change counts when it reaches the pack', async () => {
   expect(treeIdentity(dir)).toEqual({ commit, modified: false });
 });
 
+test('build-identity: a tree git status does not show in full is modified', async () => {
+  const { treeIdentity } = await scripts();
+  // A sparse checkout leaves a packed folder out of the tree: git status lists nothing.
+  const sparse = sourceCopy();
+  git(sparse, 'sparse-checkout', 'set', '--no-cone', '/*', '!/schemas/');
+  expect(existsSync(join(sparse, 'schemas'))).toBe(false);
+  expect(run('git', ['status', '--porcelain'], sparse).stdout).toBe('');
+  expect(treeIdentity(sparse)).toEqual({ commit: head(sparse), modified: true });
+  // A source file edited after its index entry was told to be left alone: git status lists nothing.
+  const hidden = sourceCopy();
+  git(hidden, 'update-index', '--assume-unchanged', 'src/cli.ts');
+  writeFileSync(join(hidden, 'src', 'cli.ts'), `${readFileSync(join(hidden, 'src', 'cli.ts'), 'utf8')}\n// changed\n`);
+  expect(run('git', ['status', '--porcelain'], hidden).stdout).toBe('');
+  expect(treeIdentity(hidden)).toEqual({ commit: head(hidden), modified: true });
+});
+
+test('build-identity: a git environment from outside is not the kit\'s', () => {
+  const other = temp('ivk-other-');
+  git(other, 'init', '-q');
+  git(other, 'commit', '-q', '--allow-empty', '-m', 'another repository');
+  const copy = sourceCopy({ commit: false });
+  const env = { ...ENV, GIT_DIR: join(other, '.git'), GIT_WORK_TREE: copy };
+  const script = `import(${JSON.stringify(pathToFileURL(join(copy, 'scripts', 'build-identity.mjs')).href)}).then((m) => process.stdout.write(JSON.stringify(m.treeIdentity(${JSON.stringify(copy)}))))`;
+  const read = run(process.execPath, ['--input-type=module', '-e', script], copy, env);
+  expect(read.status, read.stderr).toBe(0);
+  expect(JSON.parse(read.stdout)).toEqual({ commit: null, modified: null });
+  const out = temp('ivk-vendor-');
+  const r = run('npm', ['run', '--silent', 'pack', '--', out], copy, env);
+  expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
+  expect(tarballs(out)).toEqual([`ivk-${PLAIN}.tgz`]);
+});
+
 test('build-identity: two commits and a change give three names', async () => {
   const { treeIdentity, stampVersion } = await scripts();
   const dir = sourceCopy();
@@ -345,7 +377,8 @@ test('build-identity: a pack that passes, fails or is stopped leaves the clone a
   expect(staged()).toEqual([]);
 
   // Stopped while it builds: the script itself, so the signal reaches it and not npm.
-  const child = spawn(process.execPath, [join(dir, 'scripts', 'pack.mjs'), temp('ivk-vendor-')], { cwd: dir, env });
+  const stoppedOut = temp('ivk-vendor-');
+  const child = spawn(process.execPath, [join(dir, 'scripts', 'pack.mjs'), stoppedOut], { cwd: dir, env });
   let stderr = '';
   const ended = new Promise<number | null>((resolve) => child.on('close', (code) => resolve(code)));
   await new Promise<void>((resolve, reject) => {
@@ -356,7 +389,10 @@ test('build-identity: a pack that passes, fails or is stopped leaves the clone a
     child.on('close', () => reject(new Error(`pack ended before it built: ${stderr}`)));
   });
   child.kill('SIGTERM');
-  await ended;
+  const code = await ended;
+  // Stopped means stopped: no kit is written, and the exit is not a success.
+  expect(code).not.toBe(0);
+  expect(tarballs(stoppedOut)).toEqual([]);
   expect(snapshot(dir)).toBe(before);
   // The staged copy is removed however the pack ends; give a slow machine a moment.
   for (let i = 0; i < 50 && staged().length > 0; i++) await new Promise((r) => setTimeout(r, 200));
