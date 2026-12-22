@@ -159,6 +159,8 @@ export const ISSUE_FIXES: Record<string, string> = {
   'config-unknown-version': 'set `version` to 1',
   'guidance-unknown-file': 'rename the file to an artefact the folder accepts, or remove it',
   'template-unreadable': 'rename or move the heading the message names so the parser can place it, or remove it',
+  'request-invalid': 'give request: the number of an issue of the project\'s repository, or take the key out',
+  'request-twice': 'name another request, or take request: out and say in the issue that the change waits for a person',
   'policy-record-invalid': 'run ivk verify on the change again; never write policy: by hand',
   'red-unknown': 'set `red:` to `required`, or leave the key out',
   'risk-statement-invalid': 'write each risk statement with capability, from, to and a reason, one per capability',
@@ -171,6 +173,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'readme-stale': 'run `ivk init` and commit the project README; move a README of your own elsewhere first',
   'readme-format-old': 'run `ivk init` and commit the project README',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
+  'machine-hooks-no-package': "add ivk to the project's packages (devDependencies), so the machine's ivk hands each call to the project's version",
 };
 
 /** The edit that resolves an issue code. */

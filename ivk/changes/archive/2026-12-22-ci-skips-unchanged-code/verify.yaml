@@ -1,0 +1,2508 @@
+runs:
+  - n: 1
+    kind: red
+    commit: da00889c550a55bf901bcc629a7d0b6b46fb1f70
+    clean: true
+    at: 2026-12-21T19:12:14.139Z
+    by: verify
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 2da40a0465425e5a848103658d42900d034f115cbc3559ca63f4284aa20ee225
+    checks: 26
+    passed: 1
+    failed: 25
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: failed
+        exit_code: 1
+        duration_ms: 4646
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 6515
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 5092
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4905
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 4269
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4040
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3745
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4752
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3694
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3424
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: failed
+        exit_code: 1
+        duration_ms: 3462
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3095
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: failed
+        exit_code: 1
+        duration_ms: 2884
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: failed
+        exit_code: 1
+        duration_ms: 3150
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 3026
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3072
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: failed
+        exit_code: 1
+        duration_ms: 2673
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: failed
+        exit_code: 1
+        duration_ms: 2739
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: failed
+        exit_code: 1
+        duration_ms: 2611
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: failed
+        exit_code: 1
+        duration_ms: 2722
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: failed
+        exit_code: 1
+        duration_ms: 2379
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3078
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3054
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: failed
+        exit_code: 1
+        duration_ms: 3223
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3230
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: failed
+        exit_code: 1
+        duration_ms: 3625
+        tests: 0
+        not_red: load failure
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval is an owner record
+        class: new
+        hash: 63c2983e0c6ec959e63e23347d253fa1fc662db72463df34dd0e924064c1eac9
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A new intent draft is a draft
+        class: new
+        hash: 302b3deb5913b0a956862eae7060edc9db6c3454117cf6448c0687afcd5a4160
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Any edit of a change with an open gate is code
+        class: new
+        hash: 21d6789ee219c666f081cd6675f07242d3bc87768aa66a9448098e3c1f6f4809
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A change opened by policy is code
+        class: new
+        hash: 24d2e247dc9ba2ba300fd6287a037cc7c474e09215534961e46930e1573d66e4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit of a change with a closed gate is a draft
+        class: new
+        hash: ae24b8c4893c99ec24591851a05dcfd1f5db9557a1ed47bec9a8f023478ff43c
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit that opens a gate is code
+        class: new
+        hash: 192fe6aa12814fe7a7320cbcae1e78600e9e5fab9cf1d1bed7f5afc6b9d6794e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A gate that cannot be read is code
+        class: new
+        hash: d1efce6d37c4a85da297592ddbef7474a880fd77de2322390a1dc536e7cd96c4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval together with an edit is code
+        class: new
+        hash: 249c368128611b9f2c7f61fe1c2aa552c81aa8999a2f822622cf5d7383d4f6e4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Everything else is code
+        class: new
+        hash: b968bb6569d3d35141158d1c9ef8dabe35ce49be91574d1d1af72f40367579f1
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A rewritten ledger line is code
+        class: new
+        hash: 2af3efacab86a09dbbac6df6e66bf107e111c498cbe6dab30db8013bcd272b1e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A push to main is decided against main before the push
+        class: new
+        hash: 07c900bc12d23314e3411ef5f21fad438c31a805eabfdc335b5eac295038f720
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An unknown commit before the push is code
+        class: new
+        hash: 1bc4891bbeed1b5acb0867488c9da6bdc05c89a55fb549d56777e762ffccb403
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run still checks what reads ivk/
+        name: The workflow's steps per class
+        class: new
+        hash: 795f2e66d3687bc38d29b163a4ab2ca11e9c34d2615c5aa65951b362fc8c2599
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The tests that read ivk/ are found by one rule
+        name: A test that reads the root without the rule
+        class: new
+        hash: 46a7d953705615e4fe5f4a1e9d1ee798ec23f8882c3af9791fc01b6d8b0e36c7
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: No path filter
+        class: new
+        hash: 8d687c3bccc555cd94b3490e43e61f56d7c3f99ec643f8e3961a4fd480831334
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: A pull request that changes no code reports every required check
+        class: new
+        hash: 6e59dc7e955a3d58ddf59fc4fa84803488a515b87ba23e96fc677f7c67d511df
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: The time saved
+        class: new
+        hash: 7d9b3aca3d2efa28c90b28dd02dcd4df4103bc533804953ecb9f270cb18cddaf
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: An owner record's notice
+        class: new
+        hash: 19587aa80c44402b5f4022e506ea1032f14bb6bb293060f49d869444c51ea6f0
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: Code names its path
+        class: new
+        hash: bc97004e8a3e68aaef1d186eb350a58e0237b409cc5c227ae0d933505dab8671
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: The pull request's copy is not run
+        class: new
+        hash: b99a301f9e218029cc5b6571dd109b7c179dbc214c5c36d44617c7a0c3817637
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A failed decision runs everything
+        class: new
+        hash: cfcd8913256a17fdd482600d7eabd51c778fbcf3ed83c1daeeb6160205719e92
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A pull request cannot make itself count as changing no code
+        class: new
+        hash: 106d8361cfdd07723d7f32f86dcaf7d4c64cb1933689a4411ca92d2a5ab6f71b
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: No merge base
+        class: new
+        hash: b0b09773de6ddd5249417a6b2b5c14f4f0fa4b98f47ff5772ecf94f38997142e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run answers no canonical check and says so
+        name: Nothing is answered
+        class: new
+        hash: b979171be0b42aaf530e4748c662c8f1cadc72b192838941ea7d61c60be62525
+        red: false
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: The archive job is unchanged
+        class: new
+        hash: 542a16bde93593658294acc9dd63e80dcbdd30e9e981f032c19bda766d8138eb
+        red: false
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the workflow
+        class: new
+        hash: 4444db20d77889788bb0bd4d1f941c88c49e9922358e6aa9cdb8bb06c38ac851
+        red: false
+  - n: 2
+    kind: red
+    commit: 336587a816356003c79d8ff62a0f44631acf2f0e
+    clean: true
+    at: 2026-12-21T19:13:59.321Z
+    by: verify
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 2da40a0465425e5a848103658d42900d034f115cbc3559ca63f4284aa20ee225
+    checks: 26
+    passed: 1
+    failed: 25
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: failed
+        exit_code: 1
+        duration_ms: 3294
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 3747
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3577
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3468
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 4055
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4415
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3608
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3169
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3868
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 5208
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: failed
+        exit_code: 1
+        duration_ms: 5449
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 5653
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: failed
+        exit_code: 1
+        duration_ms: 3638
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: failed
+        exit_code: 1
+        duration_ms: 3462
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 3476
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3680
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: failed
+        exit_code: 1
+        duration_ms: 3294
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: failed
+        exit_code: 1
+        duration_ms: 3425
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3332
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: failed
+        exit_code: 1
+        duration_ms: 2914
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: failed
+        exit_code: 1
+        duration_ms: 2590
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3490
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3243
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: failed
+        exit_code: 1
+        duration_ms: 3533
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3664
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: failed
+        exit_code: 1
+        duration_ms: 2479
+        tests: 1
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval is an owner record
+        class: new
+        hash: 63c2983e0c6ec959e63e23347d253fa1fc662db72463df34dd0e924064c1eac9
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A new intent draft is a draft
+        class: new
+        hash: 302b3deb5913b0a956862eae7060edc9db6c3454117cf6448c0687afcd5a4160
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Any edit of a change with an open gate is code
+        class: new
+        hash: 21d6789ee219c666f081cd6675f07242d3bc87768aa66a9448098e3c1f6f4809
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A change opened by policy is code
+        class: new
+        hash: 24d2e247dc9ba2ba300fd6287a037cc7c474e09215534961e46930e1573d66e4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit of a change with a closed gate is a draft
+        class: new
+        hash: ae24b8c4893c99ec24591851a05dcfd1f5db9557a1ed47bec9a8f023478ff43c
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit that opens a gate is code
+        class: new
+        hash: 192fe6aa12814fe7a7320cbcae1e78600e9e5fab9cf1d1bed7f5afc6b9d6794e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A gate that cannot be read is code
+        class: new
+        hash: d1efce6d37c4a85da297592ddbef7474a880fd77de2322390a1dc536e7cd96c4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval together with an edit is code
+        class: new
+        hash: 249c368128611b9f2c7f61fe1c2aa552c81aa8999a2f822622cf5d7383d4f6e4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Everything else is code
+        class: new
+        hash: b968bb6569d3d35141158d1c9ef8dabe35ce49be91574d1d1af72f40367579f1
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A rewritten ledger line is code
+        class: new
+        hash: 2af3efacab86a09dbbac6df6e66bf107e111c498cbe6dab30db8013bcd272b1e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A push to main is decided against main before the push
+        class: new
+        hash: 07c900bc12d23314e3411ef5f21fad438c31a805eabfdc335b5eac295038f720
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An unknown commit before the push is code
+        class: new
+        hash: 1bc4891bbeed1b5acb0867488c9da6bdc05c89a55fb549d56777e762ffccb403
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run still checks what reads ivk/
+        name: The workflow's steps per class
+        class: new
+        hash: 795f2e66d3687bc38d29b163a4ab2ca11e9c34d2615c5aa65951b362fc8c2599
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The tests that read ivk/ are found by one rule
+        name: A test that reads the root without the rule
+        class: new
+        hash: 46a7d953705615e4fe5f4a1e9d1ee798ec23f8882c3af9791fc01b6d8b0e36c7
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: No path filter
+        class: new
+        hash: 8d687c3bccc555cd94b3490e43e61f56d7c3f99ec643f8e3961a4fd480831334
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: A pull request that changes no code reports every required check
+        class: new
+        hash: 6e59dc7e955a3d58ddf59fc4fa84803488a515b87ba23e96fc677f7c67d511df
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: The time saved
+        class: new
+        hash: 7d9b3aca3d2efa28c90b28dd02dcd4df4103bc533804953ecb9f270cb18cddaf
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: An owner record's notice
+        class: new
+        hash: 19587aa80c44402b5f4022e506ea1032f14bb6bb293060f49d869444c51ea6f0
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: Code names its path
+        class: new
+        hash: bc97004e8a3e68aaef1d186eb350a58e0237b409cc5c227ae0d933505dab8671
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: The pull request's copy is not run
+        class: new
+        hash: b99a301f9e218029cc5b6571dd109b7c179dbc214c5c36d44617c7a0c3817637
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A failed decision runs everything
+        class: new
+        hash: cfcd8913256a17fdd482600d7eabd51c778fbcf3ed83c1daeeb6160205719e92
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A pull request cannot make itself count as changing no code
+        class: new
+        hash: 106d8361cfdd07723d7f32f86dcaf7d4c64cb1933689a4411ca92d2a5ab6f71b
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: No merge base
+        class: new
+        hash: b0b09773de6ddd5249417a6b2b5c14f4f0fa4b98f47ff5772ecf94f38997142e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run answers no canonical check and says so
+        name: Nothing is answered
+        class: new
+        hash: b979171be0b42aaf530e4748c662c8f1cadc72b192838941ea7d61c60be62525
+        red: true
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: The archive job is unchanged
+        class: new
+        hash: 542a16bde93593658294acc9dd63e80dcbdd30e9e981f032c19bda766d8138eb
+        red: true
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the workflow
+        class: new
+        hash: 4444db20d77889788bb0bd4d1f941c88c49e9922358e6aa9cdb8bb06c38ac851
+        red: true
+  - n: 3
+    kind: red
+    commit: 68d2ce46d80118828d7c9568093b75474423dfff
+    clean: true
+    at: 2026-12-21T19:15:47.218Z
+    by: verify
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: a387fcfa58e35e2d1d9be132be7d859b1e86fc2696be0cbfcd263874616c487f
+    checks: 26
+    passed: 1
+    failed: 25
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: failed
+        exit_code: 1
+        duration_ms: 3111
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 3246
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3599
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3385
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: failed
+        exit_code: 1
+        duration_ms: 3837
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3746
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3267
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3140
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3473
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3625
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: failed
+        exit_code: 1
+        duration_ms: 3740
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3879
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: failed
+        exit_code: 1
+        duration_ms: 4088
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: failed
+        exit_code: 1
+        duration_ms: 4201
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 3698
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3661
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: failed
+        exit_code: 1
+        duration_ms: 3922
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: failed
+        exit_code: 1
+        duration_ms: 4100
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4652
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: failed
+        exit_code: 1
+        duration_ms: 3389
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: failed
+        exit_code: 1
+        duration_ms: 3404
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3230
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: failed
+        exit_code: 1
+        duration_ms: 3900
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: failed
+        exit_code: 1
+        duration_ms: 3845
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: failed
+        exit_code: 1
+        duration_ms: 4130
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: failed
+        exit_code: 1
+        duration_ms: 3063
+        tests: 1
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval is an owner record
+        class: new
+        hash: 63c2983e0c6ec959e63e23347d253fa1fc662db72463df34dd0e924064c1eac9
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A new intent draft is a draft
+        class: new
+        hash: 302b3deb5913b0a956862eae7060edc9db6c3454117cf6448c0687afcd5a4160
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Any edit of a change with an open gate is code
+        class: new
+        hash: 21d6789ee219c666f081cd6675f07242d3bc87768aa66a9448098e3c1f6f4809
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A change opened by policy is code
+        class: new
+        hash: 24d2e247dc9ba2ba300fd6287a037cc7c474e09215534961e46930e1573d66e4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit of a change with a closed gate is a draft
+        class: new
+        hash: ae24b8c4893c99ec24591851a05dcfd1f5db9557a1ed47bec9a8f023478ff43c
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit that opens a gate is code
+        class: new
+        hash: 192fe6aa12814fe7a7320cbcae1e78600e9e5fab9cf1d1bed7f5afc6b9d6794e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A gate that cannot be read is code
+        class: new
+        hash: d1efce6d37c4a85da297592ddbef7474a880fd77de2322390a1dc536e7cd96c4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval together with an edit is code
+        class: new
+        hash: 249c368128611b9f2c7f61fe1c2aa552c81aa8999a2f822622cf5d7383d4f6e4
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Everything else is code
+        class: new
+        hash: b968bb6569d3d35141158d1c9ef8dabe35ce49be91574d1d1af72f40367579f1
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A rewritten ledger line is code
+        class: new
+        hash: 2af3efacab86a09dbbac6df6e66bf107e111c498cbe6dab30db8013bcd272b1e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A push to main is decided against main before the push
+        class: new
+        hash: 07c900bc12d23314e3411ef5f21fad438c31a805eabfdc335b5eac295038f720
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An unknown commit before the push is code
+        class: new
+        hash: 1bc4891bbeed1b5acb0867488c9da6bdc05c89a55fb549d56777e762ffccb403
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run still checks what reads ivk/
+        name: The workflow's steps per class
+        class: new
+        hash: 795f2e66d3687bc38d29b163a4ab2ca11e9c34d2615c5aa65951b362fc8c2599
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The tests that read ivk/ are found by one rule
+        name: A test that reads the root without the rule
+        class: new
+        hash: 46a7d953705615e4fe5f4a1e9d1ee798ec23f8882c3af9791fc01b6d8b0e36c7
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: No path filter
+        class: baseline
+        hash: 8d687c3bccc555cd94b3490e43e61f56d7c3f99ec643f8e3961a4fd480831334
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: A pull request that changes no code reports every required check
+        class: new
+        hash: 6e59dc7e955a3d58ddf59fc4fa84803488a515b87ba23e96fc677f7c67d511df
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: The time saved
+        class: new
+        hash: 7d9b3aca3d2efa28c90b28dd02dcd4df4103bc533804953ecb9f270cb18cddaf
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: An owner record's notice
+        class: new
+        hash: 19587aa80c44402b5f4022e506ea1032f14bb6bb293060f49d869444c51ea6f0
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: Code names its path
+        class: new
+        hash: bc97004e8a3e68aaef1d186eb350a58e0237b409cc5c227ae0d933505dab8671
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: The pull request's copy is not run
+        class: new
+        hash: b99a301f9e218029cc5b6571dd109b7c179dbc214c5c36d44617c7a0c3817637
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A failed decision runs everything
+        class: new
+        hash: cfcd8913256a17fdd482600d7eabd51c778fbcf3ed83c1daeeb6160205719e92
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A pull request cannot make itself count as changing no code
+        class: new
+        hash: 106d8361cfdd07723d7f32f86dcaf7d4c64cb1933689a4411ca92d2a5ab6f71b
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: No merge base
+        class: new
+        hash: b0b09773de6ddd5249417a6b2b5c14f4f0fa4b98f47ff5772ecf94f38997142e
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run answers no canonical check and says so
+        name: Nothing is answered
+        class: new
+        hash: b979171be0b42aaf530e4748c662c8f1cadc72b192838941ea7d61c60be62525
+        red: true
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: The archive job is unchanged
+        class: new
+        hash: 542a16bde93593658294acc9dd63e80dcbdd30e9e981f032c19bda766d8138eb
+        red: true
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the workflow
+        class: new
+        hash: 4444db20d77889788bb0bd4d1f941c88c49e9922358e6aa9cdb8bb06c38ac851
+        red: true
+  - n: 4
+    kind: red
+    commit: 3b7a593d11307b45e6e2bd64fbbe50e86f86bd9f
+    clean: true
+    at: 2026-12-21T20:22:45.114Z
+    by: verify
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 967b40225ab6dfd72591e82201ab429e8010882d6d4f13362d4180d319da8367
+    checks: 27
+    passed: 26
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: passed
+        exit_code: 0
+        duration_ms: 2957
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 1655
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3090
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2207
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 1897
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1700
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+          commit, not as git exports it"
+        status: failed
+        exit_code: 1
+        duration_ms: 1984
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1529
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1787
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 10975
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2679
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: passed
+        exit_code: 0
+        duration_ms: 3496
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2887
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 2155
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 1514
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1629
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1509
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: passed
+        exit_code: 0
+        duration_ms: 1103
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 1648
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1398
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: passed
+        exit_code: 0
+        duration_ms: 1916
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 4501
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1917
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1909
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2792
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 1122
+        tests: 1
+        not_red: passed
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval is an owner record
+        class: new
+        hash: 63c2983e0c6ec959e63e23347d253fa1fc662db72463df34dd0e924064c1eac9
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A new intent draft is a draft
+        class: new
+        hash: 302b3deb5913b0a956862eae7060edc9db6c3454117cf6448c0687afcd5a4160
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Any edit of a change with an open gate is code
+        class: new
+        hash: 21d6789ee219c666f081cd6675f07242d3bc87768aa66a9448098e3c1f6f4809
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A change opened by policy is code
+        class: new
+        hash: 24d2e247dc9ba2ba300fd6287a037cc7c474e09215534961e46930e1573d66e4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit of a change with a closed gate is a draft
+        class: new
+        hash: ae24b8c4893c99ec24591851a05dcfd1f5db9557a1ed47bec9a8f023478ff43c
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An edit that opens a gate is code
+        class: new
+        hash: 192fe6aa12814fe7a7320cbcae1e78600e9e5fab9cf1d1bed7f5afc6b9d6794e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A gate is read from the commit as committed
+        class: new
+        hash: f147881757622d3ab1cdb992acc8f7f156b01f60295d94e007cddb74231dcbb2
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A gate that cannot be read is code
+        class: new
+        hash: d1efce6d37c4a85da297592ddbef7474a880fd77de2322390a1dc536e7cd96c4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An approval together with an edit is code
+        class: new
+        hash: 249c368128611b9f2c7f61fe1c2aa552c81aa8999a2f822622cf5d7383d4f6e4
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: Everything else is code
+        class: new
+        hash: b968bb6569d3d35141158d1c9ef8dabe35ce49be91574d1d1af72f40367579f1
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A rewritten ledger line is code
+        class: new
+        hash: 2af3efacab86a09dbbac6df6e66bf107e111c498cbe6dab30db8013bcd272b1e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: A push to main is decided against main before the push
+        class: new
+        hash: 07c900bc12d23314e3411ef5f21fad438c31a805eabfdc335b5eac295038f720
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The changed paths decide the class
+        name: An unknown commit before the push is code
+        class: new
+        hash: 1bc4891bbeed1b5acb0867488c9da6bdc05c89a55fb549d56777e762ffccb403
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run still checks what reads ivk/
+        name: The workflow's steps per class
+        class: new
+        hash: 795f2e66d3687bc38d29b163a4ab2ca11e9c34d2615c5aa65951b362fc8c2599
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The tests that read ivk/ are found by one rule
+        name: A test that reads the root without the rule
+        class: new
+        hash: 46a7d953705615e4fe5f4a1e9d1ee798ec23f8882c3af9791fc01b6d8b0e36c7
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: No path filter
+        class: baseline
+        hash: 8d687c3bccc555cd94b3490e43e61f56d7c3f99ec643f8e3961a4fd480831334
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: A pull request that changes no code reports every required check
+        class: new
+        hash: 6e59dc7e955a3d58ddf59fc4fa84803488a515b87ba23e96fc677f7c67d511df
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The required jobs run on every pull request
+        name: The time saved
+        class: new
+        hash: 7d9b3aca3d2efa28c90b28dd02dcd4df4103bc533804953ecb9f270cb18cddaf
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: An owner record's notice
+        class: new
+        hash: 19587aa80c44402b5f4022e506ea1032f14bb6bb293060f49d869444c51ea6f0
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The run names its class and what it skipped
+        name: Code names its path
+        class: new
+        hash: bc97004e8a3e68aaef1d186eb350a58e0237b409cc5c227ae0d933505dab8671
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: The pull request's copy is not run
+        class: new
+        hash: b99a301f9e218029cc5b6571dd109b7c179dbc214c5c36d44617c7a0c3817637
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A failed decision runs everything
+        class: new
+        hash: cfcd8913256a17fdd482600d7eabd51c778fbcf3ed83c1daeeb6160205719e92
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: A pull request cannot make itself count as changing no code
+        class: new
+        hash: 106d8361cfdd07723d7f32f86dcaf7d4c64cb1933689a4411ca92d2a5ab6f71b
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: The class comes from the base branch and doubt runs everything
+        name: No merge base
+        class: new
+        hash: b0b09773de6ddd5249417a6b2b5c14f4f0fa4b98f47ff5772ecf94f38997142e
+        red: false
+      - capability: ci
+        kind: scenario
+        criterion: A skipped run answers no canonical check and says so
+        name: Nothing is answered
+        class: new
+        hash: b979171be0b42aaf530e4748c662c8f1cadc72b192838941ea7d61c60be62525
+        red: false
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: The archive job is unchanged
+        class: new
+        hash: 542a16bde93593658294acc9dd63e80dcbdd30e9e981f032c19bda766d8138eb
+        red: false
+      - capability: ci
+        kind: constraint
+        criterion: null
+        name: Only the owner changes the workflow
+        class: new
+        hash: 4444db20d77889788bb0bd4d1f941c88c49e9922358e6aa9cdb8bb06c38ac851
+        red: false
+  - n: 5
+    at: 2026-12-21T23:05:38.120Z
+    by: verify
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 967b40225ab6dfd72591e82201ab429e8010882d6d4f13362d4180d319da8367
+    state: eab220b82c40d411d900d50aa8110aadf502a0fbd2fdf0bd6f618f50a15ce027
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 58
+    passed: 58
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 4914
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 5995
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7651
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6155
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 4256
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 51919
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7318
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 5319
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7870
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6464
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 5843
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5759
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 4787
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 3969
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5968
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5800
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 14439
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5525
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 4304
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 4410
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 6199
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: passed
+        exit_code: 0
+        duration_ms: 7925
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 5913
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 7931
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 5573
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 6787
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 6788
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+          commit, not as git exports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 16513
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 6011
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 4427
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 18525
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 4582
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: passed
+        exit_code: 0
+        duration_ms: 5884
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 6693
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 4922
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 6133
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 4799
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 4310
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: passed
+        exit_code: 0
+        duration_ms: 4255
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 7215
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: passed
+        exit_code: 0
+        duration_ms: 5787
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: passed
+        exit_code: 0
+        duration_ms: 3461
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: passed
+        exit_code: 0
+        duration_ms: 7134
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 17004
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: passed
+        exit_code: 0
+        duration_ms: 8939
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: passed
+        exit_code: 0
+        duration_ms: 8846
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6510
+        tests: 2
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 8057
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 5994
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 11558
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 15254
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 11287
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 18442
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 7154
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 10050
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 6468
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 12282
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 6857
+        tests: 1
+  - n: 6
+    at: 2026-12-22T00:43:51.406Z
+    by: archive
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 967b40225ab6dfd72591e82201ab429e8010882d6d4f13362d4180d319da8367
+    state: 83752961a8956d7d8a86fedf5165ad6131541d40231d9a1686eb0d34e70ea8c7
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 58
+    passed: 58
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 1120
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 773
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 876
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 883
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 5512
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1002
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 791
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 922
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 799
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 973
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 918
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3049
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 844
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: passed
+        exit_code: 0
+        duration_ms: 1829
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2277
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1311
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 1213
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1197
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+          commit, not as git exports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 4757
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1662
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1126
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 7180
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1409
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: passed
+        exit_code: 0
+        duration_ms: 1729
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1380
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: passed
+        exit_code: 0
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 1199
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1147
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: passed
+        exit_code: 0
+        duration_ms: 1355
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2637
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1166
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: passed
+        exit_code: 0
+        duration_ms: 1061
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 2
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 1347
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 788
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1390
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2027
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1368
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3565
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1155
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1503
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1223
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2894
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+  - n: 7
+    at: 2026-12-22T01:14:17.475Z
+    by: archive
+    intent: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274
+    spec: 967b40225ab6dfd72591e82201ab429e8010882d6d4f13362d4180d319da8367
+    state: 47938d1bc7752a871c938251103a23c733b81603c10ac23adbaa612e940bd9b4
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 58
+    passed: 58
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+          commit, not as git exports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is decided
+          against main before the push"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+published: 7

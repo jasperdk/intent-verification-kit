@@ -154,6 +154,26 @@ Serves: A project names its owners
 - THEN each names `owners` and the part it covers
 - CHECK: `npx vitest run tests/owner-identities.test.ts -t "owner-identities: documented"`
 
+### Criterion: The guard asks GitHub about a request with read access only
+Serves: GitHub says who marked a request
+Where the base branch's policy requires a request at a class, the guard SHALL ask GitHub what each request a pull request relies on is and in which repository, who added and removed the label `ivk-request` and when, who changed its title or text and when, and how it was closed, judged by the owners on the base branch; the guard workflow `ivk hooks install` writes SHALL add read access to issues and no other permission.
+
+#### Scenario: The workflow for a request key
+- GIVEN a project with owners and `risk.standard.request: required`
+- WHEN `ivk hooks install` writes the guard workflow
+- THEN its permissions are those for a project with owners plus `issues: read`, and none other
+- CHECK: `npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin: the workflow for a request key reads issues and nothing more"`
+
+### Criterion: This repository's owners are named
+Serves: This repository names its owners
+This repository's `ivk/config.yaml` SHALL name at least one owner under `owners`, and its guard workflow SHALL be the one `ivk hooks install` writes for a project with owners.
+
+#### Scenario: The names and the workflow
+- GIVEN this repository's `ivk/config.yaml` and `.github/workflows/ivk-guard.yml`
+- WHEN the owners are read and the workflow is compared with the one `ivk hooks install` writes
+- THEN at least one owner is named and the workflow is the one for a project with owners
+- CHECK: `npx vitest run tests/self.test.ts -t "this repository names its owners"`
+
 ## Assumptions
 
 ### Assumption: The first names pass as the label does today
@@ -179,3 +199,9 @@ The delta to untrusted-pull-requests allows read-only access to what GitHub reco
 
 ### Assumption: The canonical sentences on the label stay
 `owner-step-publishing` and `untrusted-pull-requests` say only the owner adds the label. Without names that remains the owner's arrangement, as today; with names the guard now checks it. Neither sentence becomes false, so this change adds no delta to them.
+
+## Constraint Checks
+
+### Constraint: Not knowing a request fails
+- CHECK: `npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin: a request the guard cannot read fails"`
+- CHECK: `npx vitest run tests/owner-identities.test.ts -t "risk-policy-origin: no file or environment variable makes a request count"`

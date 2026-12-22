@@ -5,9 +5,12 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { resolvedNames } from '../hooks/harness.js';
+import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { riskPolicy, weakerPolicy } from '../risk-policy.js';
+import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import type { Risk } from '../intent/types.js';
+import { requestOf } from '../change/request.js';
+import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
@@ -177,7 +180,8 @@ function gate(
 /** A policy record as compared: its step, key and value; the commit is what the agent's checkout saw. */
 const recordKey = (entry: unknown): string => {
   const e = (entry ?? {}) as Record<string, unknown>;
-  return JSON.stringify([e.step, e.key, e.value]);
+  // A request is compared too where the record names one (risk-policy-origin).
+  return JSON.stringify(e.request === undefined ? [e.step, e.key, e.value] : [e.step, e.key, e.value, e.request]);
 };
 
 /** The `approvals` or `reviews` list of a change.yaml, as comparable text. */
@@ -368,12 +372,15 @@ function ledgerLine(line: string): { id: string; verdict: boolean } {
   }
 }
 
-/** The declared risk of a change: `risk:` in its change.yaml, else the project's `default_risk`. */
-function riskOf(root: string, id: string): string {
+/**
+ * The declared risk of a change: `risk:` in its change.yaml, else `default_risk` of `configRoot`:
+ * for a head, the base branch's, so a pull request's own config raises no change (policy-gate-gaps).
+ */
+function riskOf(root: string, id: string, configRoot = root): string {
   try {
     const risk = parse(read(root, `${CHANGES}/${id}/change.yaml`))?.risk;
     if (risk !== undefined) return String(risk);
-    return String(parse(read(root, CONFIG))?.default_risk ?? 'standard');
+    return String(parse(read(configRoot, CONFIG))?.default_risk ?? 'standard');
   } catch {
     return '';
   }
@@ -381,7 +388,8 @@ function riskOf(root: string, id: string): string {
 
 /** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
 function isCovering(root: string, id: string, policyFrom: string[]): boolean {
-  return riskOf(root, id) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
+  // The class comes from the base branch, as the gate's policy does: `policyFrom` names it first.
+  return riskOf(root, id, policyFrom[0] ?? root) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
 }
 
 export interface GuardOptions {
@@ -404,6 +412,12 @@ export interface GuardOptions {
    * branch's commit. Given by \`ivk guard\`, which has git; without it only the record's shape is judged.
    */
   onBaseBranch?: (commit: string) => boolean;
+  /**
+   * What GitHub says about a change's request (risk-policy-origin), asked only where the base
+   * branch's policy requires one and a pull request works on such a change. Without it every
+   * request it would ask about is a finding.
+   */
+  askRequest?: (request: number) => RequestAsked;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -415,6 +429,16 @@ function choiceIn(root: string): string[] | null {
     return resolvedNames(typeof config === 'object' && !Array.isArray(config) ? (config as Record<string, unknown>) : {});
   } catch {
     return null;
+  }
+}
+
+/** The harnesses a project lists under machine_hooks (machine-hooks); none when config.yaml does not parse. */
+function machineIn(root: string): string[] {
+  try {
+    const config = parse(read(root, CONFIG)) ?? {};
+    return typeof config === 'object' && !Array.isArray(config) ? machineNames(config as Record<string, unknown>) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -438,7 +462,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -819,7 +843,21 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
     ...(tip === undefined ? [] : weakened(readHookFiles(tip, false), readHookFiles(head, false)).filter((hook) => touchedKind(hook.file))),
   ].filter((hook, i, all) => all.findIndex((h) => h.id === hook.id && h.file === hook.file) === i);
-  for (const { id, file, note } of weakenedHooks) {
+  // A harness the base branch takes from the machine has no hook in the project to weaken, but the
+  // project's files still must not turn the machine's off (machine-hooks). The base's list decides.
+  const fromMachine = adapters().filter((a) => machineIn(base).includes(a.name));
+  const ownedBy = (file: string) => fromMachine.some((a) => a.files.includes(file) || a.owns?.(file) === true);
+  for (const harness of fromMachine) {
+    const [was, now] = [readHookFiles(base, false).files, readHookFiles(head, false).files];
+    if (harness.turnsOff === undefined || harness.turnsOff(was) || !harness.turnsOff(now)) continue;
+    const file = harness.files.find((f) => fingerprint(base, f) !== fingerprint(head, f)) ?? harness.files[0];
+    found.push(
+      `${file}: turns off the ${harness.name} hooks the machine provides (${MACHINE_HOOKS_KEY}). ` +
+        'Agents never weaken the hooks. ' +
+        putBack(file, 'the owner changes the hooks'),
+    );
+  }
+  for (const { id, file, note } of weakenedHooks.filter((hook) => !ownedBy(hook.file))) {
     found.push(
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         (note === undefined ? '' : `${note} `) +
@@ -856,6 +894,17 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       `${CONFIG}: the harness "${name}" was dropped from harnesses${headChoice === null ? ' (the file does not parse)' : ''}. ` +
         'An agent of a harness that is not chosen is checked only by the pre-push hook and the CI guard, so only the owner ' +
         `takes one out of the choice, with the label "owner-step". ${putBack(CONFIG, 'the owner changes the harnesses chosen')} ${OWNER_LABEL}`,
+    );
+  }
+
+  // E3. A harness is added to machine_hooks only by the owner (machine-hooks): the guard then stops
+  // reporting its hook files as removed, and cannot see whether a machine has the hooks.
+  const baseMachine = machineIn(base);
+  for (const name of machineIn(head).filter((n) => !baseMachine.includes(n))) {
+    byOwner(
+      `${CONFIG}: the harness "${name}" was added to ${MACHINE_HOOKS_KEY}. The project would then take its hooks from the machine, ` +
+        'which the guard cannot see, so only the owner switches it on, with the label "owner-step". ' +
+        `${putBack(CONFIG, 'the owner adds a harness to machine_hooks')} ${OWNER_LABEL}`,
     );
   }
 
@@ -955,6 +1004,23 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         byOwner(
           `${CONFIG}: a default is weaker: default_risk ${stricter.risk} -> ${headDefaults.risk}. ${defaultsOnly} ` +
             `${putBack(CONFIG, 'the owner lowers a default')} ${OWNER_LABEL}`,
+        );
+      }
+    }
+    // A higher default risk is stronger only where the rules of the new class are no looser
+    // for a step than those of the old one: the policy need not rise with the class (policy-gate-gaps).
+    const [was, now] = [startDefaults.risk, headDefaults.risk] as [Risk, Risk];
+    if ((RANK[now] ?? 1) > (RANK[was] ?? 1) && RANK[now] !== undefined && RANK[was] !== undefined) {
+      const [before, after] = [riskPolicy(base), headPolicy];
+      const looser = [
+        ...(intentGateRule(after, now) === 'policy' && intentGateRule(before, was) === 'person' ? ['the intent approval'] : []),
+        ...(ACCEPTANCE_RULES.indexOf(acceptanceRule(after, now)) < ACCEPTANCE_RULES.indexOf(acceptanceRule(before, was)) ? ['the acceptance'] : []),
+      ];
+      if (looser.length > 0) {
+        byOwner(
+          `${CONFIG}: a default is weaker: default_risk ${was} -> ${now} hands ${looser.join(' and ')} to the risk policy, ` +
+            `as its rules at ${now} are looser than at ${was}. ${defaultsOnly} ` +
+            `${putBack(CONFIG, 'the owner raises a default to a looser class')} ${OWNER_LABEL}`,
         );
       }
     }
@@ -1068,6 +1134,33 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         );
       }
     }
+  }
+
+  // T. The request of each change the pull request adds, changes, queues or archives (risk-policy-origin), where the
+  // base branch's policy requires one: GitHub decides whether it counts, and the label owner-step covers none of it.
+  if (policyFrom.some((root) => setsRequest(riskPolicy(root)))) {
+    const yamlRequest = (path: string): number | null => {
+      try {
+        return requestOf((parse(read(head, path) || '{}') as Record<string, unknown> | null)?.request);
+      } catch {
+        return null;
+      }
+    };
+    const changes: JudgedChange[] = [];
+    for (const id of headOpen) {
+      const dir = `${CHANGES}/${id}`;
+      if (changed(files(base, dir), files(head, dir)).length === 0) continue;
+      const g = gate(head, id, 'intent', base, policyFrom);
+      changes.push({ id, path: `${dir}/change.yaml`, gated: requestOf(g.policy?.request), named: yamlRequest(`${dir}/change.yaml`) });
+    }
+    for (const [id, folder] of archived) {
+      const value = policyValue(head, folder.slice(CHANGES.length + 1));
+      const intent = Array.isArray(value) ? (value as Array<Record<string, unknown> | null>).find((r) => r?.step === 'intent') : undefined;
+      changes.push({ id, path: `${folder}/change.yaml`, gated: requestOf(intent?.request), named: yamlRequest(`${folder}/change.yaml`), archivedAs: folder });
+    }
+    const requests = requestFindings({ base, head, tip, required: true, changes, ask: askRequest });
+    found.push(...requests.findings);
+    queuedNotices.push(...requests.notices);
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

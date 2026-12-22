@@ -333,6 +333,39 @@ describe('the round budget (loop-rounds-default)', () => {
   });
 });
 
+test('risk-policy-origin: the request key is documented', () => {
+  const readme = repoFile('README.md');
+  for (const text of ['risk.<class>.request', 'ivk-request']) expect(readme, `README.md: ${text}`).toContain(text);
+  for (const [path, texts] of [
+    // The key, what makes a request count, and the three limits.
+    [
+      'docs/workflow.md',
+      [
+        'risk.<class>.request: required',
+        'ivk-request',
+        'title starts with the change id and a colon',
+        'closed as not planned',
+        'not that the intent matches',
+        'the next pull request on the change',
+        'one GitHub account',
+      ],
+    ],
+    ['docs/file-formats.md', ['request:', 'risk.<class>.request', 'request: 12']],
+    // The findings.
+    [
+      'docs/commands/guard.md',
+      ['ivk-request', 'no issue of the base repository', 'title does not name the change', "the owner's labelling does not stand", 'closed as not planned', 'could not find out'],
+    ],
+    ['docs/commands/gate.md', ['risk.<class>.request', 'the guard checks']],
+    ['docs/commands/validate.md', ['request-invalid', 'request-twice']],
+    ['docs/ci.md', ['issues: read']],
+    ['docs/hooks.md', ['issues: read']],
+  ] as const) {
+    const page = repoFile(path);
+    for (const text of texts) expect(page, `${path}: ${text}`).toContain(text);
+  }
+});
+
 describe('the refusal record (refused-record-bound)', () => {
   /** The paragraphs of a text: blocks between blank lines. */
   const paragraphs = (text: string) => text.split(/\n\s*\n/);
@@ -367,6 +400,27 @@ describe('the refusal record (refused-record-bound)', () => {
       }
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a fixture's settings are its own", () => {
+  test("docs: the hooks page and the README say what a test may write in a fixture's config.yaml", () => {
+    const flat = (text: string) => text.replace(/\s+/g, ' ');
+    const page = flat(section(repoFile('docs/hooks.md'), "## A test's fixture repository"));
+    const readme = flat(repoFile('README.md'));
+    expect(readme).toMatch(/\(docs\/hooks\.md#a-tests-fixture-repository\)/);
+    for (const [name, text] of [['docs/hooks.md', page], ['README.md', readme]] as const) {
+      // How a test builds a fixture with other settings: at run time in the temporary folder, or committed and prepared by file edit.
+      expect(text, name).toMatch(/fixture[^.]*at run time in the system temporary folder/i);
+      expect(text, name).toMatch(/committed[^.]*file edit/i);
+      // The one shell case that passes.
+      expect(text, name).toMatch(/shell[^.]*absolute path inside the system temporary folder[^.]*not the project's (own )?`?config\.yaml/i);
+      // The four limits the hook does not see.
+      expect(text, name).toMatch(/a program that writes the project's `?config\.yaml/i);
+      expect(text, name).toMatch(/link made or swapped by a program or between calls/i);
+      expect(text, name).toMatch(/whole folder that holds it/i);
+      expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
     }
   });
 });

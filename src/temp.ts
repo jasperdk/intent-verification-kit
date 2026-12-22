@@ -33,6 +33,7 @@ export const TEMP_PREFIXES = [
   'ivk-archive-',
   'ivk-eval-',
   'ivk-scope-',
+  'ivk-pack-',
 ] as const;
 
 /** An entry older than this is a leftover: a run that holds a folder touches it more often (`verify/cleanup.ts`). */

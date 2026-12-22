@@ -188,16 +188,22 @@ What still holds:
 
 - **Checks decide.** `validate`, the red run, `verify`, the replay and the guard run as
   before. No setting opens a gate a failing check keeps closed.
-- **The setting counts from the default branch.** Gates read `intent` and `acceptance`
-  from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has it, nothing
-  fetched), so a pull request that edits the setting opens none of its own gates. Without
-  git or `origin/HEAD` the checkout's own config counts. While a checkout's config
-  weakens the default branch's policy, zones or `default_risk`, no gate in it opens by
-  policy. Once a new setting is merged, open changes follow it at the next command: a
+- **The setting counts from the default branch.** Gates read `intent`, `acceptance` and
+  `default_risk` from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has
+  it, nothing fetched), also for a change that declares no `risk`, so a pull request that
+  edits the setting opens none of its own gates. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
+  config weakens the default branch's policy, zones or `default_risk`, no gate in it opens
+  by policy. Once a new setting is merged, open changes follow it at the next command: a
   stronger rule closes the gates the policy opened, which then wait for `ivk approve`,
-  and a weaker one opens gates still waiting. A person's approval is never touched. The
-  owner's pull request that weakens the setting passes the guard with the label
-  `owner-step` while changes the policy opened are open.
+  and a weaker one opens gates still waiting. A person's approval is never touched. While
+  changes the policy opened are open, the owner's pull request that makes the setting
+  stronger, `default_risk` included, is no guard finding, and one that weakens it passes
+  the guard with the label `owner-step`. A higher `default_risk` counts as weaker where the
+  rules at the new class are looser than at the old one.
+- **The local copy of the default branch is a limit.** `gate` reads the default branch as
+  the checkout's git has it, so a stale or locally changed copy (an `origin/HEAD` that was
+  not fetched, moved or rewritten in this checkout) can open a gate by a policy the default
+  branch does not hold. The guard, which reads the base branch, is the check that binds.
 - **The record never claims a person.** `ivk verify` writes each gate the policy opened
   under `policy:` in the change's `change.yaml`, with the setting and the default
   branch's commit (`{ step: intent, key: risk.standard.intent, value: policy, commit: … }`),
@@ -217,6 +223,64 @@ What still holds:
 
 A lights-off archive is judged only by its checks, and the agent wrote them. Give those
 changes a verdict, and hand `high` over last.
+
+### Only work an owner asked for
+
+`risk.<class>.request: required` limits every opener of the `intent` gate other than a
+person to a change that names an owner's request: the policy then covers "the work I asked
+for, inside these limits", not any work an agent starts. It needs `owners` in
+`config.yaml`, and it combines with `intent: policy` at the same class:
+
+```yaml
+owners: [your-login]
+risk:
+  standard:
+    intent: policy
+    request: required
+```
+
+A change names its request under `request:` in its `change.yaml`, an issue number of the
+project's repository (`request: 12`). The request counts when GitHub says that:
+
+- it is an issue of the base repository, not a pull request, and not one GitHub answers
+  from another repository after a transfer;
+- its title starts with the change id and a colon (`c1: …`), compared exactly;
+- a named owner made its latest labelling with `ivk-request`, and the label is still on. A
+  later labelling by someone else, or the label renamed to or from that name, ends it; since
+  GitHub records no label rename, a label created or changed after the labelling fails until an
+  owner labels the issue again;
+- nobody outside the owners changed its title or text since that labelling (an owner's edit
+  is a notice); and
+- it is not closed as not planned, by its current state. Closed as completed counts: the
+  change's own pull request may close it.
+
+One request serves one change: `gate` and the guard refuse a change whose request another
+change, open or archived, names, and `validate` reports it (`request-twice`). A change without
+a request that counts waits for `ivk approve`, which opens the gate with or without one.
+
+`ivk gate` cannot ask GitHub. It checks the form and that no other change names the request,
+opens the gate and says the guard checks the rest
+(`open (by policy risk.standard.intent: policy, request #12, which the guard checks)`). The guard
+binds, as for the zones: on every pull request that adds or changes a file in the change's
+folder, and on the one that queues or archives it, it judges the request named on the pull
+request's head in full ([Requests](commands/guard.md#requests-what-an-owner-asked-for)). Where a
+request is required the agent quotes it in the intent and marks each element it added as
+*My call*. The record names the request beside the setting
+(`{ step: intent, key: risk.standard.intent, value: policy, commit: …, request: 12 }`), and so do
+the ledger line, `ivk status` and `ivk ledger` (`by policy, request #12`); no record says an
+owner asked, which is GitHub's word. Taking the key off a class is a weaker policy (the guard's
+finding H, the hook's refusal); adding it closes the policy-opened gates of that class's open
+changes that name no request, which then wait for a person.
+
+What a request proves, and what it does not:
+
+- A request proves an owner asked for a change by that name, not that the intent matches
+  what was asked: nobody approves the intent, the spec or `request:` by hash.
+- The guard reads the request at each run. An edit after its last run before the merge is
+  seen only by the next pull request on the change.
+- Where the owner and the agents share one GitHub account, the guard cannot tell who marked a
+  request, so it proves nothing about who asked (#31). Use the key only where agents work under
+  an identity of their own.
 
 ## Zones: the Autonomy Boundary
 

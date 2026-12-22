@@ -16,6 +16,13 @@ command given one refuses it with the same message. In a project of a version be
 rename, every command but `hook` and `guard` exits `2`, writes nothing and says how to move
 it ([An old project](old-project.md)).
 
+`ivk --version` prints the version and exits `0`. A kit the pack command packed
+(`npm run pack -- <folder>`) or a clone after `npm run build` prints it with the commit it was
+built from: `0.1.0+<first 12 characters of the commit>`, followed by `.modified` when that tree
+had changes. `ivk --version --json` prints one object, `{ "version", "commit", "modified" }`,
+with the full commit; `commit` and `modified` are `null` for a kit without a stamp. See
+[Install the CLI in a project](hooks.md#install-the-cli-in-a-project).
+
 Every refusal and usage error ends with a fix hint, a line that says what to do next
 and whose step it is:
 

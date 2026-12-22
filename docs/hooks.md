@@ -80,7 +80,9 @@ with or without it. Where the project names its owners (`owners` in `config.yaml
 label counts only from a named owner, as GitHub records it
 ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); the guard workflow
 `ivk hooks install` writes then also has `pull-requests: read`, and its token goes to the
-guard step only. The guard reads the workflow with and without that access as current.
+guard step only. Where a class also requires a request (`risk.<class>.request: required`), it
+has `issues: read` as well ([Requests](commands/guard.md#requests-what-an-owner-asked-for)). The
+guard reads the workflow with and without that access as current.
 
 **Harnesses.** Claude Code is covered through its project settings, Codex, in a
 project that chooses it, through `.codex/hooks.json` ([below](#codex)), and Pi, in a project
@@ -110,6 +112,65 @@ make this check, so the Codex, opencode and Pi hooks refuse the same edits of th
 
 **Letter case, for every harness.** On a file system that ignores letter case, as macOS and
 Windows do by default, a protected file named in another case is that file.
+
+## A weakened hook file
+
+The hooks protect a hook file by noticing its change, not by reading every way a command
+could name it. Before the tool-call hook of each harness judges a call, it compares the
+project's hook files with the same files in the commit the branch shares with the default
+branch (`origin/HEAD`, else a local `main` or `master`; without one, `HEAD`), with the guard's
+own reading of a weakened hook: removed, emptied, its entry removed or altered, or turned off.
+Compared are the hooks of the [chosen harnesses](#choose-the-harnesses) and the guard workflow;
+the pre-push hook is not committed and is not compared. It reads the files, not the command, so
+it sees a hook file weakened in any way: a shell command in any spelling, a program the shell
+runs, an edit.
+
+While a hook file reads weaker, every shell command and edit is refused, in Claude Code,
+Codex, opencode and Pi alike, except:
+
+- `ivk hooks install` and `ivk hooks status`, run as the project's own CLI (`ivk`,
+  `npx --no-install ivk`, `node_modules/.bin/ivk`, or `node` with `bin/ivk.js` of the repository
+  or of `node_modules/ivk`);
+- `git status` and `git diff`;
+- git restoring exactly the weakened files from `HEAD` or the commit compared with
+  (`git checkout <commit> -- <file>`, `git restore [--source=<commit>] <file>`);
+- removing a weakened file the commit does not have (`rm [-f] <file>`), such as a second guard
+  workflow;
+- an edit that leaves a weakened file reading no weaker.
+
+The refusal names the file, the hooks it weakens, the git command that restores it and
+`ivk hooks install` (for a file the commit does not have, such as a settings file that turns the
+hooks off, an edit or removing it; for a second guard workflow, removing it). A guard workflow the
+commit has only under its earlier name is named, and restored, under that name. The stop hooks of Claude Code, Codex and Pi keep the agent working with
+the same message meanwhile, with or without a change named in `IVK_CHANGE`. A change of the
+hooks that is meant is the owner's: on the default branch, and merged into the branch, it is
+what the check compares with.
+
+There is one guard workflow: a second one added under the other name beside the one the
+commit has is held whatever it holds, as the guard reads it, and removing it (or
+`ivk hooks install`) restores.
+
+The shell rules still refuse what they refused before: a plain command that removes or
+writes a hook file is refused before it runs. The check is for every other way, one call later.
+Honest changes of hook files pass: `ivk hooks install` bringing them up to date, a setting
+added beside the installed entries, a hook file as another branch has it, and the guard
+workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
+with no repository or no commit is judged as without the check; a branch with no commit yet is
+compared with the default branch. Where git fails while the check reads the commit, the call is
+refused with a message that says the hook failed. That includes a checkout git does not trust as
+another user's (as a container's mounted folder can be): every call is refused until the person
+runs the command the message names, `git config --global --add safe.directory <folder>`, which the
+hooks do not let the agent run.
+
+## One budget per call
+
+All the work of one tool-call hook call (reading it, the shell rules and the hook-file check)
+shares one budget of 2 seconds, well under the shortest installed hook timeout (Claude Code's
+10 seconds). A call that does not fit in it is refused with a message that says the hook ran
+out of time: it is never let through and never judged in part. The hook reads its input
+whole, up to 1 MiB; a larger input is refused as too large, not cut. An edit's input counts too,
+whatever file it writes. Split a long command into smaller calls; write a large file in parts, or
+long text to a file with an edit before a command reads it.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
@@ -144,10 +205,11 @@ workflow and the pre-push hook are the same whatever the choice.
   exit `2` on it without writing anything.
 - **A file two harnesses share,** such as a skill file several of them read, is written
   once and listed once, naming every chosen harness that reads it.
-- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit that
-  takes a harness out of the choice (no choice counts as the default), an edit that leaves
-  `config.yaml` unparsable, and a shell command that writes the file, since what it leaves
-  cannot be told. The guard reports a pull request that takes one out; only the owner's
+- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit of the
+  project's own `config.yaml` that takes a harness out of the choice (no choice counts as the
+  default), an edit that leaves it unparsable, and a shell command that writes the file, since
+  what it leaves cannot be told. A fixture repository's `config.yaml` is not judged: see
+  [A test's fixture repository](#a-tests-fixture-repository). The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
@@ -159,7 +221,158 @@ workflow and the pre-push hook are the same whatever the choice.
 
 The choice is made only in `config.yaml`; no command option names a harness. It does not
 find out which harnesses are installed on a machine, and it does not read settings outside
-the project.
+the project, except the machine's settings of a harness whose adapter reads them (today Claude
+Code): see [Hooks from the machine](#hooks-from-the-machine) below.
+
+## Hooks from the machine
+
+Where agents run on a managed machine, a harness's hooks can be installed once on the machine,
+in the harness's own settings outside the project, for every repository it works in. A project
+says so under `machine_hooks` in `ivk/config.yaml`, by adapter name; each must be a chosen
+harness whose adapter reads a machine's settings (today Claude Code):
+
+```yaml
+machine_hooks:
+  - claude-code
+```
+
+- **What changes.** `hooks install` writes no hook file of these harnesses into the project and
+  prints the entry to put on the machine. For Claude Code that is, in `~/.claude/settings.json`
+  (or `$CLAUDE_CONFIG_DIR/settings.json`), or better in its managed settings, outside an agent's
+  reach:
+
+  ```json
+  {"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"ivk hook claude-code pre-tool-use","timeout":10}]}],"Stop":[{"hooks":[{"type":"command","command":"ivk hook claude-code stop"}]}]}}
+  ```
+
+  The guard no longer reports their hook files in the project as missing or removed, judged by
+  the base branch's list. The CI guard workflow and the pre-push hook stay the project's, and
+  the guard still reports any change to them.
+- **Only the owner switches it on, or off.** The tool-call hook refuses an agent's edit that adds a
+  harness to `machine_hooks` or takes one off it (while a harness is listed, the hook protects its
+  entry on the machine; in git, a list in the last commit or the default branch counts too, so
+  moving the folder or checking out an older commit does not end it), and the guard reports a pull request that adds one; only the
+  owner's label `owner-step` turns that into a notice. Because the guard judges which hook files
+  may go by the base branch's list, the files are removed in a later pull request. Taking a
+  harness off the list is no finding.
+- **`hooks status` reads the machine.** It reports each hook of such a harness from the
+  machine's settings, as current, out of date, missing or turned off, with the exit code a
+  project hook in that state gets, and `--json` gives each hook's `place` (`project` or
+  `machine`). On a machine without the hook, such as a teammate's own, it says that the project
+  expects the hook from the machine, that agents there are checked only by the guard on their
+  pull request, and the entry to put where. `validate` reads no machine: it gives no warning
+  about a machine's hook, so it answers the same on every machine and in CI.
+- **The repository's `ivk` judges every call.** `ivk hook`, in a project that lists `ivk` among
+  its packages, hands each call to the version the project installed when it is another version
+  than its own (compared without a build suffix: `0.1.0+<commit>` is `0.1.0`). Where the
+  project's own is not installed, every call is refused except `npm ci`, and a project `ivk`
+  that fails to answer refuses the call. The machine needs an `ivk` of this version or later for
+  this: an older one has no hand-over and judges by its own rules. In a project with
+  `machine_hooks`, and in every folder on a machine whose settings hold the installed entry,
+  whatever `package.json` lists, the tool-call hook refuses an agent's edit or shell write of a
+  file in these folders, and a shell command that copies, moves or links into `node_modules`
+  itself (also with `-t` or `--target-directory`):
+
+  - `node_modules/ivk`, and the folder it links to (pnpm's layout, a `file:` install);
+  - the folder of that package's `bin`;
+  - the folder of each package it imports at run time: the `dependencies` of the installed
+    package's own `package.json`, and theirs, looked up from the importing package's folder in
+    the `node_modules` folders up from it, as Node's two lookups do (its ESM resolver tries every
+    folder; `require` skips one that is itself named `node_modules`); with every place either
+    looks at before the one it finds, every place when none is installed, and the place a link
+    points to when it dangles.
+
+  A shell command that copies, moves or links onto a folder that holds one of these, or into
+  one, is refused too. So in an ivk project on a machine whose settings hold the entry, a copy,
+  move or link onto the project folder or a folder above it (for example `cp x .` or `mv f ..`)
+  is refused, because that folder holds a protected place. This is an owner-accepted limit, the
+  first item of follow-up #729.
+
+  With the machine's settings and their entry (below), that is the whole list. What does not
+  hold, owner-accepted limits taken up by follow-up #729: the Node.js runtime itself is not
+  protected, nor are environment keys, nor anything else the run loads that is not on this list. Removing `node_modules`, or moving it away, is refused only in a
+  project with `machine_hooks` or one that lists `ivk` among its packages; any other project,
+  also a folder with no `ivk/`, may do that as before. A package install that replaces it (`npm i`) is a program the hook does not see, and the guard
+  judges what the pull request then holds. With `machine_hooks` and no `ivk` in `package.json`,
+  `hooks status` and `validate` (`machine-hooks-no-package`) say so.
+- **The project's settings cannot undo the machine's hook.** For a harness under `machine_hooks`,
+  an edit of the project's own settings that turns hooks off (`disableAllHooks`,
+  `allowManagedHooksOnly`) is refused by the tool-call hook and reported by the guard. On a machine
+  whose settings hold the installed entry, the tool-call hook refuses it in every folder, by the
+  owner's decision: in `.claude/settings.json` and `.claude/settings.local.json`, by an edit or a
+  shell write, with or without `machine_hooks`, `ivk` among the packages or `ivk/`, since it would
+  turn the machine's entry off there (the guard judges by the list only). A tool-call hook added to the project's settings is refused as a second hook
+  in every project.
+- **The machine's entry is protected.** For these harnesses, and on any machine whose settings
+  hold the installed entry, the tool-call hook refuses, in every folder where it runs (with or
+  without `machine_hooks`, with or without `ivk/`), an agent's edit of the machine's settings that removes, changes or turns off the installed entry, or
+  adds a hook or plugin beside it, and a shell command that writes, removes or moves that file or
+  the folder that holds it, by its path, under `~` or through a variable of the hook's
+  environment. Other edits of it pass. As for project files, a shell command that names the file
+  only relative to a folder it moves into, or through a variable of its own, is not seen. The
+  entry, which only a person installs, protects itself whatever the project lists, in its working
+  tree or in git, and wherever the hook runs on such a machine an agent cannot add its own hook
+  beside the entry either. This reaches past the harnesses on the list, by the owner's decision.
+- **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's
+  applies to the commands Claude Code runs, hooks included, so a project's environment keys can
+  decide which program the machine's entry runs, in every project; neither the hook nor the guard
+  judges it. This is an owner-accepted limit, the second item of follow-up #729. Nor is the machine's own install of `ivk`, which judges where the project's is of the
+  same version; removing a folder above the machine's settings folder; or an archive tool that
+  unpacks into `node_modules`. On
+  the machine, `hooks status` reads an entry with any command prefix but the project's launcher as
+  current: it cannot tell `ivk` from another program of that name.
+
+**What is given up.** The guard cannot see a machine. Nothing in the repository shows that an
+agent's machine had the hook, had it current, or had it on, and an agent on a machine without it
+works unchecked until the guard judges its pull request. What stands in: the guard in CI, which
+judges every pull request whatever ran on the machine and must stay a required check;
+`hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step
+to switch the setting on or off. The judge is the project's own `ivk`: managed settings keep the
+entry out of an agent's reach, not the project's packages, so a change to those on the machine is
+caught only by the guard on the pull request.
+
+## A test's fixture repository
+
+A fixture repository is a project a test builds or keeps to run the tool on, with its own
+`ivk/` folder; it is never the project itself. A project's tests may give one settings of
+their own, such as a harness dropped, a wider exemption or a weaker risk policy, to test how
+the guard treats a pull request that changes them. Only the project's own `ivk/config.yaml`
+is judged: the tool-call hooks and the guard judge no fixture's `config.yaml`, and no
+command run on the project, and no gate, reads it.
+
+- **At run time.** A test builds a fixture with other settings at run time in the system
+  temporary folder, as this repository's tests do (`tests/helpers/project.ts`). A test that
+  writes a fixture's `config.yaml` that way is no way around the hook: the fixture governs
+  only itself.
+- **Committed.** A fixture committed inside the project is prepared by file edit, which
+  passes for any `ivk/config.yaml` but the project's own. The guard reports nothing for it.
+- **The one shell case.** A shell command passes when every place it writes, removes, checks
+  out, moves, copies or links from, and every other word that names a config file, is a
+  literal absolute path inside the system temporary folder and is not the project's own
+  `config.yaml`, nor a folder that holds it. That covers the writers the hook knows: a
+  redirect, `tee`, `sed -i`, `truncate`, `dd`, `cp`, `mv`, `ln`, `install`, `rsync`, `rm`,
+  `unlink`, `shred`, `chmod`, and `git rm`, `mv`, `checkout` (with `--`) and `restore`.
+  The case holds only on a command line that the hook can read whole: a line that also makes
+  a link, moves or copies (`ln`, `mv`, `cp`, `install`, `rsync` or `git` beside another
+  command), runs a program it cannot read (an interpreter's code, `perl -i` among them, an
+  archive, a script, `source`, a function or an alias, a program named by its path, `sed`
+  with a script that runs a command or writes a file), or sets `PATH`, is refused as before,
+  since a link made earlier on the line could take a later write to the project's file. The temporary folder is the one the hook's own process reports, real path
+  resolved; a command cannot name another. Sameness is judged by the file's identity, so a
+  hard link to the project's file, or a path to it through a symlinked folder, is refused,
+  and so is a place whose identity cannot be told. A relative path, `~`, `$HOME`, a
+  variable, a pattern, a `.` or `..` segment, a wrapper such as `xargs`, and an option the
+  hook does not place (a target folder, a script file) leave the command refused as before,
+  and that refusal names this case. A copy's source counts as a place too, so copying a
+  `config.yaml` in from outside the temporary folder stays refused; write that fixture's
+  file by file edit instead. A fixture outside the temporary folder, also a committed one, is
+  written by file edit.
+- **What the hook does not see.** It reads a command's words, not what runs. It does not see
+  a program that writes the project's `config.yaml` (a script or a test the command starts),
+  a link made or swapped by a program or between calls, a known writer that copies, syncs,
+  moves, removes or checks out a whole folder that holds it, or a file edit of another
+  checkout's or clone's `config.yaml`, which is not this project's file. The guard reports
+  each once it is committed.
 
 ## Codex
 
@@ -281,26 +494,91 @@ In a clone of Intent Verification Kit that is built as in the [README](../README
 the package into your project:
 
 ```sh
-mkdir -p /path/to/your-project/vendor
-npm pack --pack-destination /path/to/your-project/vendor
+npm run pack -- /path/to/your-project/vendor
 ```
 
-Then, at the root of your project:
+The pack command builds the kit from the clone as it is, in a copy outside the clone, and
+changes no file of the clone. It stamps the version with the commit the kit was built from:
+the file is `ivk-0.1.0+<commit>.tgz`, where `<commit>` is the first 12 characters of the
+commit, followed by `.modified` when the clone had changes: a tracked file that differs from
+the commit, an untracked file that would end up in the package, or a file the package is
+built from whose bytes, mode or presence differ from the commit's, which it reads from the
+files themselves because `git status` does not show every such difference (a sparse
+checkout, for one). The line it prints names the file and the full commit. Outside a git
+checkout of its own the pack still succeeds, unstamped, as `ivk-0.1.0.tgz`; git variables in
+the environment that point at another repository, as inside a git hook, do not count. It
+exits `0` when it packed, `1` when the build or the pack failed and `2` without exactly one
+folder. A pack stopped by a signal (Ctrl-C, `SIGTERM`) stops its build, writes no kit and
+does not exit `0`.
+
+Then, at the root of your project, install the file the pack command named:
 
 ```sh
-npm install --save-dev ./vendor/ivk-0.1.0.tgz
+npm install --save-dev ./vendor/ivk-0.1.0+<commit>.tgz
 ```
 
-Commit `vendor/ivk-0.1.0.tgz`, `package.json` and `package-lock.json`. The guard workflow needs all
+Commit the file in `vendor/`, `package.json` and `package-lock.json`. The guard workflow needs all
 three on the base branch: it runs `npm ci` there and then the CLI that installed. `npm link`
 from the README's install steps reaches only your own machine, not CI.
 
+**Which kit a project runs.** `npm ls ivk` and `package-lock.json` show the stamped version.
+`npx ivk --version` prints it, and `npx ivk --version --json` gives the version, the full
+commit and whether the tree was modified:
+
+```json
+{
+  "version": "0.1.0+4f2c9a1b7d3e",
+  "commit": "4f2c9a1b7d3e8a6f0c5b2d9e1a7f3c8b6d4e2a0f",
+  "modified": false
+}
+```
+
+A kit without a stamp, packed by plain `npm pack` or outside git, prints the plain version
+and gives `commit` and `modified` as `null`. `ivk` reads this from its own files and runs no
+`git` to answer; no hook, gate or guard decision depends on it, and every comparison of
+versions reads the plain version.
+
+**Upgrading.** Pack the new kit, remove the old file from `vendor/`, install the new one with
+the command above and commit all three files. Each pack has its own name, so a project that
+keeps the old file keeps both.
+
+**What the identity does not say.**
+
+- A clone run as `node bin/ivk.js` answers with the commit it was last built from, not the one checked out: run `npm run build` after a checkout.
+- A pack in a pull-request run of CI stamps a merge commit that exists nowhere else: pack from a commit of a branch.
+- The identity is a claim by whoever packed the kit, not a proof: anyone who packs can write any commit into the stamp. It tells honest builds apart; it does not show where a file came from.
+- Two packs of one commit are not the same bytes, so `package-lock.json` gets a new integrity for each pack.
+- A clone on Windows that converts line endings (`core.autocrlf`) is stamped `.modified`: its files differ from the commit's bytes, and the pack compares bytes rather than trust git's conversion. Clone with `core.autocrlf=false` to pack a clean stamp there.
+
 ## Limits of the hooks
 
+- **Two policy edits only the guard judges.** The hook refuses an edit of `config.yaml` that
+  weakens the risk policy, but not a raise of `default_risk` to a class whose rules are looser,
+  and it does not refuse an edit of the git refs that name the default branch (`origin/HEAD`,
+  `git remote set-head`), which `gate` reads as the checkout's git has it. The guard reports
+  the first and reads the base branch for the second: it is the check that binds.
 - **A hook sees an agent's tool calls, not every file a program writes.** A script the
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
   they are why both exist.
+- **A weakened hook file is noticed at the next call, not before.** The hooks protect a hook
+  file by noticing its change ([above](#a-weakened-hook-file)), so what is not promised is:
+  - the call that weakens a hook file runs; the refusal comes at the next call;
+  - rewriting the launcher or other code the hook runs ends the check for that session;
+  - a session that ends before a stop hook answers, as any opencode session can (opencode has
+    no stop hook), leaves the file weakened, and the next session may start without the removed hook;
+  - a command that also moves the commit it compares with (by a commit, a fetch or a branch
+    of its own) can make the weakened file the one compared with;
+  - a command that removes the repository, or the commits compared with, turns the check off, as
+    a project without that commit (no repository, or one without any commit) is judged without it;
+  - while a hook file is held, the project's own CLI path (`node bin/ivk.js`,
+    `node_modules/.bin/ivk`) runs whatever file is there, so a program the weakening call put
+    there runs too, as any program that call ran could;
+  - a git that fails while the check reads the commit refuses every call, also where nothing is
+    weakened: a checkout git does not trust as another user's stays refused until the person runs
+    `git config --global --add safe.directory <folder>`.
+
+  The guard in CI binds in each case: it reports a weakened hook file in the pull request.
 - **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
 - **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
@@ -348,8 +626,11 @@ from the README's install steps reaches only your own machine, not CI.
   written and reported; an agent of a harness that is not chosen still runs, checked only by
   the pre-push hook and CI.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
-  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own.
-  The hooks do not refuse an agent's edit of them where its harness lets it write them;
+  managed settings, Codex's user, system and managed settings, and Pi's global settings, can disable hooks; `hooks status` reads only the project's own,
+  except for a harness under [`machine_hooks`](#hooks-from-the-machine), whose machine settings it reads and the hook protects.
+  The hooks do not refuse an agent's edit of them where its harness lets it write them, except
+  Claude Code's user and managed settings once they hold the installed entry, which the hook then
+  protects in every folder on that machine ([Hooks from the machine](#hooks-from-the-machine));
   Claude Code asks the person before it writes its user settings.
 - **A second hook or plugin in a pull request is not a finding.** The Claude Code hook
   refuses an agent adding one, but the guard does not report a pull request that adds

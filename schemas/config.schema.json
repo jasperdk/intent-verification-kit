@@ -69,6 +69,11 @@
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
     },
+    "machine_hooks": {
+      "description": "The chosen harnesses whose hooks the machine provides, in the harness's settings outside the project: hooks install writes no hook file of theirs, hooks status reads the machine's settings, and the guard does not report their project hook files as removed. Only the owner adds one. None when omitted.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "minLength": 1 }
+    },
     "on": {
       "description": "Event commands: shell commands run after a step has recorded its result.",
       "oneOf": [
@@ -133,7 +138,8 @@
       "properties": {
         "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
         "acceptance": { "enum": ["never", "when-unchecked", "always", null] },
-        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] }
+        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] },
+        "request": { "description": "required: an opener of the intent gate other than a person opens it only for a change that names an owner's request (risk-policy-origin). Needs owners.", "enum": ["required", null] }
       }
     },
     "seconds": { "type": "number", "exclusiveMinimum": 0 },
