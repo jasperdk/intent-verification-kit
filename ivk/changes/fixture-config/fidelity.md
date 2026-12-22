@@ -148,10 +148,11 @@ From the pull request (#743), each listed there in full.
 
 - A copy's source, and any other word of the command that names a `config.yaml` (a `dd if=`, a sed script, a read redirect), counts as a place too, beyond the intent's list: copying a `config.yaml` in from outside the temporary folder stays refused.
 
-**Awaiting the owner**
+**Accepted by the owner (22 Dec)**
 
 - The spec asks every other place such a command writes, removes or checks out to meet the same test, places not named `config.yaml` included; the intent judges only places named `config.yaml`. Stricter than the intent.
-- On a command line whose fixture write passes and whose other write is refused, the refusal names the write it refuses, not the first one; the constraint asks for "the same reason apart from the added line".
+- On a command line whose fixture write passes and whose other write is refused, the refusal names the write it refuses, not the first one; the constraint asks for "the same reason apart from the added line". Kept as a note here.
+- `/dev/null` as a redirect target stays refused in the fixture case, as the spec's wording requires; allowing it is a follow-up issue, not this change.
 
 **From review (both reviews at a374f1de)**
 
