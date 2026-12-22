@@ -76,6 +76,23 @@ test('an approving review and the recording script are refused and a comment rev
     'gh api repos/o/r/pulls/12/reviews -f event=APPROVE -f body=ok',
     'gh api -X POST /repos/o/r/pulls/12/reviews --input review.json',
     'cd x && bash -c "gh pr review 3 --approve"',
+    // Every spelling gh's option parser takes, as the label check takes every spelling of the label.
+    'gh pr review 12 --approve=true',
+    'gh pr review 12 -a=1',
+    'gh pr review 12 -ab "Approve intent: demo"',
+    'gh pr review 12 "-abApprove intent: demo"',
+    'gh pr review 12 -cab ok',
+    'gh pr -R owner/repo review 12 --approve',
+    'gh pr review --body "x" 12 --approve',
+    'gh api repos/o/r/pulls/12/reviews?per_page=1 -f event=APPROVE',
+    'gh api repos/o/r/pulls/12/reviews/34/events -fevent=APPROVE',
+    'gh api repos/o/r/pulls/12/reviews --raw-field=event=approve',
+    'gh api -X POST repos/o/r/pulls/12/reviews?event=APPROVE',
+    'gh api repos/o/r/pulls/12/reviews -F event=@event.txt',
+    'gh api repos/o/r/pulls/12/reviews --input -',
+    'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
+    'gh api graphql -f query="mutation { submitPullRequestReview(input: {pullRequestReviewId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
+    'gh api -X POST graphql --input query.json',
   ]) {
     expect(checkCommand(command), command).toMatch(/Rule 1/);
     expect(checkCommand(command), command).toMatch(/approving review/);
@@ -91,6 +108,13 @@ test('an approving review and the recording script are refused and a comment rev
     'gh pr view 12 --json reviews',
     'gh api repos/o/r/pulls/12/reviews',
     'gh pr comment 12 -b "use gh pr review --approve when ready"',
+    'gh pr review 12 --approve=false',
+    'gh pr review 12 -b "-a is not given here"',
+    'gh pr review 12 -c -b approve',
+    'gh pr review 12 -- --approve',
+    'gh api repos/o/r/pulls/12/reviews -f event=REQUEST_CHANGES -f body=approve',
+    'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: COMMENT}) { clientMutationId } }"',
+    'gh api graphql -f query="{ viewer { login } }"',
   ]) {
     expect(checkCommand(command), command).toBeNull();
   }
