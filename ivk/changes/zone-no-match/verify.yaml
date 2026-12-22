@@ -366,3 +366,291 @@ runs:
         exit_code: 0
         duration_ms: 6383
         tests: 1
+  - n: 3
+    at: 2026-12-22T00:49:52.126Z
+    by: verify
+    intent: 57dab6b1d4b36b0e27925aeb6821120985d4f4df70da9ce953fc86b973da5899
+    spec: a1671f56d16c67fb0e6cb3863ee91578e7879ea39c276eb12c6aa4a49beb3255
+    state: 546ba2062ad5fa402d133f7f317b9149551c94f21c0dd677d6cf39dfea31e3e8
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 48
+    passed: 48
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+        status: passed
+        exit_code: 0
+        duration_ms: 4398
+        tests: 14
+      - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+        status: passed
+        exit_code: 0
+        duration_ms: 1745
+        tests: 21
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+          list of patterns"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4522
+        tests: 7
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+          pattern that matches no file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2306
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+          a covering change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1722
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+          passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2047
+        tests: 2
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+        status: passed
+        exit_code: 0
+        duration_ms: 1500
+        tests: 4
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+          counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 1414
+        tests: 1
+      - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 2200
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+        status: passed
+        exit_code: 0
+        duration_ms: 1396
+        tests: 6
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1947
+        tests: 4
+      - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 2970
+        tests: 25
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 3334
+        tests: 1
+      - command: npx vitest run tests/self.test.ts -t "zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 2890
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 2782
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 3097
+        tests: 3
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+          zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4125
+        tests: 3
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 3445
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+          the zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 3205
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule
+          off and keys untouched, nothing new"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4105
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          reading the keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4628
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          broken values"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4350
+        tests: 6
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an
+          exempt pattern that matches nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4001
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          product code with no change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3384
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          covering changes at every risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4486
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          changes that do not cover"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4405
+        tests: 4
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          exempt and ivk paths"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3369
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5658
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          switching off and widening"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3346
+        tests: 7
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a
+          pull request cannot free itself"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2207
+        tests: 2
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          strengthening"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1793
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only
+          the owner label"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2021
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the
+          hook refuses a weaker rule"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1403
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1515
+        tests: 1
+      - command: "npx vitest run tests/commands/validate.test.ts -t \"force_high: a zone
+          that matches no file is the agent's step to go on\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1848
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "emptying a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 2152
+        tests: 1
+      - command: npx vitest run tests/guard/zone-findings.test.ts -t "an emptied zone
+          with the owner label"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: "npx vitest run tests/commands/validate.test.ts -t \"intent_exempt: a
+          pattern that matches no file stays the owner's step\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1858
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "a zone that matches no file is
+          documented as the agent's step to go on"
+        status: passed
+        exit_code: 0
+        duration_ms: 2150
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1154
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 2107
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1788
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4138
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1209
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 3253
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3016
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5753
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2240
+        tests: 1
