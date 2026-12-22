@@ -216,7 +216,13 @@ machine_hooks:
   - `node_modules/ivk`, and the folder it links to (pnpm's layout, a `file:` install);
   - the folder of that package's `bin`;
   - the folder of each package it imports at run time: the `dependencies` of the installed
-    package's own `package.json`, found from its folder as Node finds them, and theirs.
+    package's own `package.json`, and theirs, looked up from the importing package's folder in
+    the `node_modules` folders up from it, skipping one that is itself named `node_modules`, as
+    Node does; with every place looked at before the one found, every place when none is
+    installed, and the place a link points to when it dangles.
+
+  A shell command that copies, moves or links onto a folder that holds one of these, or into
+  one, is refused too.
 
   With the machine's settings and their entry (below), that is the whole list. Anything else the
   run loads, such as the Node.js runtime itself and environment keys, is not protected: a limit

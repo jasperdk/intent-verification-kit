@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
@@ -184,15 +184,21 @@ function optionTargets(rest: string[]): string[] {
     .filter((dir) => dir !== '');
 }
 
-/** What a simple command copies, moves or links into a folder the predicate names, or null. */
-function writesInto(words: string[], names: (word: string) => boolean): string | null {
+/**
+ * What a simple command copies, moves or links into a folder the predicate names, or null. With
+ * `lands`, also a target where what it leaves, given the command's sources, is judged by `lands`.
+ */
+function writesInto(words: string[], names: (word: string) => boolean, lands?: (target: string, sources: string[]) => boolean): string | null {
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
   const rest = w.slice(1);
   if (![...COPIERS, 'mv', 'ln'].includes(program)) return null;
-  const last = rest.filter((a) => !a.startsWith('-')).at(-1);
-  const targets = [...(last === undefined ? [] : [last]), ...(program === 'rsync' ? [] : optionTargets(rest))];
-  const named = targets.find(names);
+  const byOption = program === 'rsync' ? [] : optionTargets(rest);
+  const plain = rest.filter((a, i) => !a.startsWith('-') && !(['-t', '--target-directory'].includes(rest[i - 1] ?? '') && program !== 'rsync'));
+  const last = byOption.length > 0 ? undefined : plain.at(-1);
+  const targets = [...(last === undefined ? [] : [last]), ...byOption];
+  const sources = byOption.length > 0 ? plain : plain.slice(0, -1);
+  const named = targets.find((target) => names(target) || (lands?.(target, sources) ?? false));
   return named === undefined ? null : `"${program}" would write into ${named}`;
 }
 
@@ -339,7 +345,10 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       const linked = files.length === 0 ? [] : linkedIvk(opts.root);
       const root = opts.root;
       const ivk =
-        files.length === 0 ? null : (writesTo(words, (word) => namesIvkPackage(word) || within(root, word, linked)) ?? writesInto(words, namesModules));
+        files.length === 0
+          ? null
+          : (writesTo(words, (word) => namesIvkPackage(word) || within(root, word, linked)) ??
+            writesInto(words, namesModules, (target, sources) => landsOnProtected(root, target, sources, linked)));
       if (ivk) return PROJECT_IVK_REFUSAL(ivk);
       // Removing node_modules only where the project lists the harness or brings ivk (owner decision A2).
       const modules = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesModules);
@@ -529,8 +538,11 @@ function namesIvkPackage(word: string): boolean {
 /**
  * The real folders of what the project's `node_modules/ivk` runs: the package's folder, also when
  * it is a link (pnpm's layout, a `file:` install), that of its `bin`, and those of the packages it
- * imports at run time, read from the installed package's own `dependencies` and theirs, each found
- * as Node finds it, in the `node_modules` folders from the importing package's folder up.
+ * imports at run time, read from the installed package's own `dependencies` and theirs. Each is
+ * looked up as Node looks it up, in the `node_modules` folders from the importing package's folder
+ * up, skipping a folder that is itself named `node_modules`. Every place looked at before the one
+ * found counts too, all of them when none is found, and so does where a link points when it
+ * dangles: an agent must not be able to put a nearer module there, or recreate one moved away.
  */
 function linkedIvk(root: string): string[] {
   const blind = caseBlind(root);
@@ -541,17 +553,36 @@ function linkedIvk(root: string): string[] {
       return null;
     }
   };
-  const folder = real(join(root, 'node_modules', 'ivk'));
-  if (folder === null) return [];
+  /** Where a link that does not resolve points, or null. */
+  const dangling = (path: string) => {
+    try {
+      if (lstatSync(path).isSymbolicLink()) return destination(resolve(dirname(path), readlinkSync(path)), blind);
+    } catch {}
+    return null;
+  };
+  const top = join(root, 'node_modules', 'ivk');
+  const folder = real(top);
+  if (folder === null) {
+    const to = dangling(top);
+    return to === null ? [] : [to];
+  }
   const pkg = packageOf(join(folder, 'package.json'));
   const bin = typeof pkg?.bin === 'string' ? pkg.bin : (pkg?.bin as Record<string, unknown> | undefined)?.ivk;
   const file = typeof bin === 'string' ? real(resolve(folder, bin)) : null;
   const found = new Set([folder, ...(file === null ? [] : [dirname(file)])]);
-  const resolveFrom = (from: string, name: string): string | null => {
+  /** The places Node looks for a package from a folder, up to the one it finds; and that one. */
+  const lookUp = (from: string, name: string): { places: string[]; hit: string | null } => {
+    const places: string[] = [];
     for (let dir = from; ; dir = dirname(dir)) {
-      const hit = real(join(dir, 'node_modules', name));
-      if (hit !== null) return hit;
-      if (dirname(dir) === dir) return null;
+      if (basename(dir) !== 'node_modules') {
+        const place = join(dir, 'node_modules', name);
+        const hit = real(place);
+        if (hit !== null) return { places, hit };
+        places.push(destination(place, blind));
+        const to = dangling(place);
+        if (to !== null) places.push(to);
+      }
+      if (dirname(dir) === dir) return { places, hit: null };
     }
   };
   const queue: Array<[string, Record<string, unknown> | null]> = [[folder, pkg]];
@@ -560,13 +591,32 @@ function linkedIvk(root: string): string[] {
     const deps = manifest?.dependencies;
     if (typeof deps !== 'object' || deps === null) continue;
     for (const name of Object.keys(deps)) {
-      const dep = resolveFrom(from, name);
-      if (dep === null || found.has(dep)) continue;
-      found.add(dep);
-      queue.push([dep, packageOf(join(dep, 'package.json'))]);
+      const { places, hit } = lookUp(from, name);
+      for (const place of places) found.add(place);
+      if (hit === null || found.has(hit)) continue;
+      found.add(hit);
+      queue.push([hit, packageOf(join(hit, 'package.json'))]);
     }
   }
   return [...found];
+}
+
+/**
+ * Whether what a copy, move or link onto this target leaves (the target itself, or a source's name
+ * under it) would hold one of these folders or lie in one.
+ */
+function landsOnProtected(root: string, target: string, sources: string[], folders: string[]): boolean {
+  if (folders.length === 0) return false;
+  const blind = caseBlind(root);
+  const fold = (p: string) => (blind ? p.toLowerCase() : p);
+  const at = destination(isAbsolute(target) ? target : resolve(root, target), blind);
+  const lands = [at, ...sources.map((source) => join(at, basename(source.replace(/\/+$/, ''))))];
+  return lands.some((land) =>
+    folders.some((folder) => {
+      const [l, f] = [fold(land), fold(folder)];
+      return l === f || f.startsWith(l + sep) || l.startsWith(f + sep);
+    }),
+  );
 }
 
 /** Whether a path, its links resolved, lies in one of these folders. */
