@@ -30,7 +30,7 @@ export interface VerifyOptions {
   since?: string;
   /** Without a change: run only the canonical checks the changed files can affect (verify-affected); writes nothing. */
   affected?: boolean;
-  /** The environment: `GITHUB_BASE_REF` makes a failing full run say what an affected run would have done. */
+  /** The environment (the CLI passes its own; none otherwise): `GITHUB_BASE_REF` makes a failing full run say what an affected run would have done. */
   env?: NodeJS.ProcessEnv;
   now?: Date;
   runner?: Runner;
@@ -83,7 +83,9 @@ function noteFromBase(root: string, v: ProjectVerification, env: NodeJS.ProcessE
   const ref = env.GITHUB_BASE_REF;
   if (v.failures.length === 0 || ref === undefined || ref === '') return undefined;
   const base = `origin/${ref}`;
-  const { selection } = affectedSelection(root, [...projectCommands(root).keys()], base);
+  const { changed, selection } = affectedSelection(root, [...projectCommands(root).keys()], base);
+  // Without the changed files there is no answer to give: an affected run would run everything.
+  if (!changed.ok) return undefined;
   const failed = [...new Set(v.failures.map((f) => f.command))];
   const left_out = failed.filter((c) => selection.left.includes(c));
   const would_run = failed.filter((c) => !selection.left.includes(c)).map((command) => ({ command, by: selection.by.get(command) ?? selection.every ?? EVERY }));
@@ -98,7 +100,7 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
   const v = verifyProject(root, opts.runner ?? shellRunner, opts.results);
   const exitCode = v.ok ? 0 : 1;
   const hint = agentNext('make the failing checks of the canonical specs and decisions pass without weakening them, then run ivk verify again');
-  const note = noteFromBase(root, v, opts.env ?? process.env);
+  const note = noteFromBase(root, v, opts.env ?? {});
   if (opts.json) {
     const { ok, checks, capabilities, decisions, failures, results } = v;
     const failed = ok ? {} : { hint };

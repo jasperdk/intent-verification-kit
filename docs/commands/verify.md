@@ -399,8 +399,8 @@ files are known (a limit). `--json` prints `{ "affected": true, "ok", "base", "m
 
 `--affected` with a change, `--red`, `--replay`, `--list` or `--results` exits `2`.
 
-**When CI's full run fails.** In a pull request's run in GitHub Actions (`GITHUB_BASE_REF` set), a
-project-wide run with a failed check adds one line per failed command before the summary:
+**When CI's full run fails.** In a pull request's run in GitHub Actions (`GITHUB_BASE_REF` set), when
+the changed files against `origin/<base>` can be read, a project-wide run with a failed check adds one line per failed command before the summary:
 `` `<command>`: an affected run from origin/<base> would have left it out ``, or `` …would have
 run it (<why>) ``. `--json` adds `"affected_from_base": { "base", "left_out", "would_run" }`. So a
 rule that leaves out a check CI then fails is seen in the run that fails it.

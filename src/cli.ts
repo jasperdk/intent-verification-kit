@@ -254,7 +254,7 @@ export function buildProgram(): Command {
     .option('--affected', 'without a change: run only the canonical checks the changed files can affect, by the rules under verify.affected; records nothing and is never a full run')
     .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string; affected?: boolean }) => {
       const { json, results, list, red, replay, since, affected } = options;
-      finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since, affected }));
+      finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since, affected, env: process.env }));
     });
 
   program

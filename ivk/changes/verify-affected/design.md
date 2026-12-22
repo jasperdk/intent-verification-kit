@@ -119,14 +119,15 @@ writes, so no later step can see one.
 ## When CI's full run fails
 
 In a full project run (no change, no `--affected`) with a failed check, and with
-`GITHUB_BASE_REF` set (a pull request's run in GitHub Actions), the run computes the affected
+`GITHUB_BASE_REF` set (a pull request's run in GitHub Actions), and the changed files against the
+base readable, the run computes the affected
 selection from `origin/$GITHUB_BASE_REF` and adds one line per failed command before the
 summary:
 
 - `` `<command>`: an affected run from origin/main would have left it out ``, or
 - `` `<command>`: an affected run from origin/main would have run it (<reason>) ``.
 
-No workflow changes: the variable is GitHub's, and `fetch-depth: 0` gives the base. `--json`
+Only the CLI passes its environment; `runVerify` called from code reads none. No workflow changes: the variable is GitHub's, and `fetch-depth: 0` gives the base. `--json`
 adds `affected_from_base: { base, left_out: [...], would_run: [...] }`.
 
 ## This repository's rules and the test that checks them

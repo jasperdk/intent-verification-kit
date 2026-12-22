@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/verify.schema.json",
   "title": "ivk verify [change] --json",
-  "description": "The checks of every canonical spec; a change's check list (--list); a change's verify run; its red run (--red); its replay (--replay); or the replays of what a branch adds (--replay --since).",
+  "description": "The checks of every canonical spec; a change's check list (--list); a change's verify run; its red run (--red); its replay (--replay); the replays of what a branch adds (--replay --since); or an affected run (--affected).",
   "oneOf": [
     {
       "type": "object",
@@ -39,7 +39,8 @@
                   "state": {
                     "enum": [
                       "passed",
-                      "failed"
+                      "failed",
+                      "not run"
                     ]
                   }
                 }
@@ -93,7 +94,8 @@
                   "passed",
                   "failed",
                   "pending",
-                  "skipped"
+                  "skipped",
+                  "not run"
                 ]
               },
               "note": {
@@ -151,6 +153,250 @@
                 "type": "string"
               }
             }
+          }
+        },
+        "hint": {
+          "type": "string"
+        },
+        "affected_from_base": {
+          "description": "A failing run in a pull request's CI (GITHUB_BASE_REF set), when the changed files can be read: what an affected run from the base would have done with each failed command.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base",
+            "left_out",
+            "would_run"
+          ],
+          "properties": {
+            "base": {
+              "type": "string"
+            },
+            "left_out": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "would_run": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "command",
+                  "by"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "--affected: the canonical checks the changed files can affect; nothing is written and it is never a full run.",
+      "required": [
+        "affected",
+        "ok",
+        "base",
+        "merge_base",
+        "changed",
+        "checks",
+        "passed",
+        "selected",
+        "not_run",
+        "capabilities",
+        "failures"
+      ],
+      "properties": {
+        "affected": {
+          "const": true
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "merge_base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changed": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "every": {
+          "description": "Why every check runs.",
+          "type": "string"
+        },
+        "checks": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capabilities",
+              "command",
+              "by"
+            ],
+            "properties": {
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "command": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "not_run": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capabilities",
+              "command"
+            ],
+            "properties": {
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "command": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "not_found": {
+          "description": "The declared runners whose test files no check names are not found.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "capability",
+                  "state"
+                ],
+                "properties": {
+                  "capability": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "passed",
+                      "failed",
+                      "not run"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "capability",
+                  "state",
+                  "note"
+                ],
+                "properties": {
+                  "capability": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "skipped",
+                      "pending"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "decisions": {
+          "description": "Each current decision (decision-records); only when the project has one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "decision",
+              "scope",
+              "state"
+            ],
+            "properties": {
+              "decision": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "pending",
+                  "skipped",
+                  "not run"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/checkResult"
           }
         },
         "hint": {

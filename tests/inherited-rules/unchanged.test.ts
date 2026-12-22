@@ -54,7 +54,7 @@ test('no command, option or question is added', () => {
     'instructions: --json',
     'show: --json',
     'approve: --all --no-pr',
-    'verify: --json --list --red --replay --results --since',
+    'verify: --affected --json --list --red --replay --results --since',
     'accept: --no-pr',
     'verdict: --all --no-pr',
     'loop: --json',
