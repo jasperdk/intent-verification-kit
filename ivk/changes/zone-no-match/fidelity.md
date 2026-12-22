@@ -1,6 +1,6 @@
 # Fidelity: zone-no-match
 
-Verified: run 3 at 2026-12-22T00:49:52.126Z, 48 of 48 checks passed
+Verified: run 4 at 2026-12-22T07:12:34.175Z, 48 of 48 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -106,54 +106,54 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 4398 ms | 14 |
-| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 1745 ms | 21 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 4522 ms | 7 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 2306 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 1722 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 2047 ms | 2 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 1500 ms | 4 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 1414 ms | 1 |
-| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 2200 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 1396 ms | 6 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 1947 ms | 4 |
-| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 2970 ms | 25 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 3334 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 2890 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 2782 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 3097 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 4125 ms | 3 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 3445 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 3205 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | 0 | 4105 ms | 2 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | 0 | 4628 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | 0 | 4350 ms | 6 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | 0 | 4001 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | 0 | 3384 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | 0 | 4486 ms | 4 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | 0 | 4405 ms | 4 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | 0 | 3369 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 5658 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | 0 | 3346 ms | 7 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | 0 | 2207 ms | 2 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | 0 | 1793 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | 0 | 2021 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | 0 | 1403 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | 0 | 1515 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: a zone that matches no file is the agent's step to go on"` | passed | 0 | 1848 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "emptying a zone"` | passed | 0 | 2152 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "an emptied zone with the owner label"` | passed | 0 | 1855 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "intent_exempt: a pattern that matches no file stays the owner's step"` | passed | 0 | 1858 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "a zone that matches no file is documented as the agent's step to go on"` | passed | 0 | 2150 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1154 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 2107 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1788 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 4138 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1209 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 3253 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 3016 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 5753 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 2240 ms | 1 |
+| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 1465 ms | 14 |
+| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 1384 ms | 21 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 3778 ms | 7 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 2203 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 2193 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 2643 ms | 2 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 1828 ms | 4 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 2102 ms | 1 |
+| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 3295 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 1612 ms | 6 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 1604 ms | 4 |
+| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 1461 ms | 25 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 1852 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 1631 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 1018 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 1357 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 2130 ms | 3 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 1424 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 1726 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: rule off and keys untouched, nothing new"` | passed | 0 | 2220 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: reading the keys"` | passed | 0 | 1742 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: broken values"` | passed | 0 | 2494 ms | 6 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: an exempt pattern that matches nothing"` | passed | 0 | 2075 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: product code with no change"` | passed | 0 | 2200 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: covering changes at every risk"` | passed | 0 | 2943 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: changes that do not cover"` | passed | 0 | 2773 ms | 4 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: exempt and ivk paths"` | passed | 0 | 1814 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 2904 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: switching off and widening"` | passed | 0 | 1526 ms | 7 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: a pull request cannot free itself"` | passed | 0 | 1626 ms | 2 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: strengthening"` | passed | 0 | 1407 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: only the owner label"` | passed | 0 | 1474 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: the hook refuses a weaker rule"` | passed | 0 | 1671 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: documented"` | passed | 0 | 1453 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: a zone that matches no file is the agent's step to go on"` | passed | 0 | 1638 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "emptying a zone"` | passed | 0 | 1418 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "an emptied zone with the owner label"` | passed | 0 | 1356 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "intent_exempt: a pattern that matches no file stays the owner's step"` | passed | 0 | 1888 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "a zone that matches no file is documented as the agent's step to go on"` | passed | 0 | 1754 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1012 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 2507 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 2283 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 5160 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1716 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 2412 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1685 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 3931 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1632 ms | 1 |
 
 ## Dropped checks
 
