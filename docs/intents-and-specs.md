@@ -4,7 +4,8 @@
 
 An intent says why a capability exists and what must be true once it is built, in
 the language of the people it serves. It holds no scenarios and no checks. It has a
-title and up to six second-level headings, spelled as here (case does not matter):
+title and up to six second-level headings, spelled as here (case does not matter), and
+two optional ones for [a security promise](#a-security-promise):
 
 ```markdown
 # Shift handover
@@ -42,6 +43,58 @@ Who is affected, what harm could arise, whether this should exist.
 - An element that holds only an HTML comment counts as empty.
 
 Which elements a file needs depends on its risk; see [Risk classes](workflow.md#risk-classes).
+
+### A security promise
+
+An intent may hold two more elements, `## What Is Protected` and
+`## What Is Not Protected`. Writing either one is how an author marks the intent as
+making a security promise. Each is a list, one thing per list line: under the first one
+asset, file or path the promise covers, by name; under the second one limit the promise
+has.
+
+```markdown
+## What Is Protected
+
+- ivk/ledger.jsonl
+- every file under ivk/intents/
+
+## What Is Not Protected
+
+- a file written by a program that a shell command runs
+```
+
+- **The rule.** At `high`, `validate` requires both lists once an intent holds one, and
+  checks their form: list lines only, at least one, none ending open. An item ends open
+  when it ends in "etc.", "and so on" or "…" (also written `...`), before closing
+  punctuation. A list line is one line that starts with `-`, `*`, `+` or a number; a
+  wrapped second line is not one.
+- **The issues.** `security-list-missing` (one list without the other, at the line of the
+  one that is there), `security-list-empty` (a list with no text outside comments),
+  `security-list-not-a-list` (a line in a list that is not a list item) and
+  `security-list-open` (an item that ends open), each with its line. Each is an error in
+  an open change, where `status` names `ivk validate` as the next step, not the owner's
+  approval, and a warning in a canonical intent.
+- **Where it costs nothing.** Below `high` the two elements are accepted and not checked.
+  An intent with neither list gets no issue at any risk, so an intent written before the
+  lists existed stays valid. The lists hold no items: no criterion serves them, and the
+  gates, the approval by hash and the acceptance work as before. A
+  [rule set](rules.md) holds rules only, so a list there is `rule-set-section`.
+- **In a delta.** `## REPLACED What Is Protected` and `## REPLACED What Is Not Protected`
+  each hold the whole list. `REPLACED` adds the element where the canonical intent has
+  none, and `validate` judges the merged intent.
+- **What `new` writes and asks.** At `high`, `new` writes both headings into the intent
+  template, after Constraints, and into the delta template as `## REPLACED` headings,
+  each with a comment: fill in both when the change promises that something is protected,
+  delete both when it does not. Left empty they are reported (`security-list-empty`, in a
+  delta `delta-empty`), so the author decides once per high-risk change. At a terminal
+  `new` asks what the change promises to protect, one asset or file at a time, and then
+  what it does not protect ([the dialogue](commands/new.md)); `ivk instructions elicit`
+  gives an agent the same questions, for a delta too.
+
+The cost: high-risk intents get longer for the owner to read, and a list of what is
+protected reads as complete, which is why the list of what is not protected goes with it.
+`validate` checks the lists' form, not that each line names a real asset or that
+nothing is left out: that stays with the person who approves the intent.
 
 ### The length of an intent
 
@@ -320,7 +373,7 @@ The whole element as it should now read.
 
 | Delta | Title | Operations |
 |---|---|---|
-| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope or Ethical Considerations |
+| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope, Ethical Considerations, What Is Protected or What Is Not Protected |
 | Spec (`specs/<capability>/delta.md`) | `# Delta: <capability>` or `# Spec delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Criteria, Constraint Checks or Assumptions |
 
 - `ADDED` names an item the canonical file lacks; `MODIFIED` and `REMOVED` one it has.

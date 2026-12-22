@@ -537,7 +537,9 @@ export function validateFiles(
     const ruleSet = place?.ruleSet === true;
     // A canonical item nobody filled in is named, not failed: the file may no longer be edited.
     const emptyItems = place !== null ? 'warning' : 'error';
-    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet, emptyItems }) });
+    // A canonical intent's lists of a security promise are named too, not failed (security-promise-lists).
+    const securityLists = place !== null ? 'warning' : 'error';
+    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet, emptyItems, securityLists }) });
   }
   for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
@@ -652,7 +654,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability), capability.capability);
   // A canonical intent is settled: it may no longer be edited.
   const ruleSet = isRuleSetName(capability.capability);
-  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet, emptyItems: 'off' }), MERGED);
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet, emptyItems: 'off', securityLists: 'warning' }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }

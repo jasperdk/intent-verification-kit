@@ -218,7 +218,7 @@ describe('elicit', () => {
     const out = runInstructions({ cwd: project(), artefact: 'elicit' }).stdout;
     let at = 0;
     for (const step of GUIDE) {
-      for (const q of [...(step.kind === 'items' ? [step.name] : []), step.question, ...step.followUps]) {
+      for (const q of step.kind === 'list' ? [step.first, step.next] : [...(step.kind === 'items' ? [step.name] : []), step.question, ...step.followUps]) {
         const found = out.indexOf(q, at);
         expect(found, q).toBeGreaterThanOrEqual(at);
         at = found + q.length;
@@ -231,7 +231,8 @@ describe('elicit', () => {
     const json = JSON.parse(r.stdout);
     expect(json.artefact).toBe('elicit');
     expect(json.template).toBe('');
-    expect(json.contains.join('\n')).toContain(GUIDE[0].question);
+    expect(GUIDE[0].kind).toBe('text');
+    expect(json.contains.join('\n')).toContain(GUIDE[0].kind === 'text' ? GUIDE[0].question : '(no question)');
   });
 });
 

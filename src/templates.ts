@@ -1,4 +1,5 @@
-import { elicitSteps } from './guide.js';
+import { elicitSteps, PLACEMENT_QUESTION } from './guide.js';
+import { NOT_PROTECTED, OPEN_ENDINGS, PROTECTED, SECURITY_LISTS } from './intent/security-lists.js';
 import { DONE_ANSWER, PROBE, vagueProbe } from './probes.js';
 import { INTENT_WORD_LIMIT } from './intent/intent-file.js';
 import { README_PATH } from './readme/render.js';
@@ -26,6 +27,17 @@ const RISK_STATEMENT_RULE =
   'change.yaml that keeps that risk, so the change does not raise it for good: "risk_statements:", a list of ' +
   'entries with "capability", "from" (the risk stored now), "to" (no higher than "from") and a "reason". The ' +
   "owner's approval covers it; the owner may also lower a risk this way.";
+
+/** The rule on the two lists of a security promise (security-promise-lists). */
+const SECURITY_PROMISE_RULE =
+  `"## ${PROTECTED}" and "## ${NOT_PROTECTED}" are optional, and hold list lines only. Writing either one marks the ` +
+  'intent as making a security promise. At risk high "ivk validate" then requires both and checks their form, not ' +
+  `their content: list lines only, at least one, none ending open (${OPEN_ENDINGS}). One list without the other is ` +
+  'security-list-missing, a list without a line security-list-empty, a line that is no list item ' +
+  'security-list-not-a-list and an item that ends open security-list-open: errors in an open change, warnings in a ' +
+  'canonical intent. Whether a line names a real asset is not checked. Below high the two lists are accepted and not ' +
+  'checked, and an intent with neither gets no issue at any risk. At high "ivk new" writes both headings into the ' +
+  'template: fill in both when the change promises that something is protected, and delete both when it does not.';
 
 /** A YAML double-quoted scalar: JSON strings are valid YAML, so no value can add a key. */
 const quote = (value: string) => JSON.stringify(value);
@@ -55,12 +67,28 @@ export function changeYaml(o: {
   ].join('\n');
 }
 
+/** What every comment under a heading of a security promise starts with: the author decides once, for both lists. */
+const BOTH_OR_NEITHER =
+  'Fill in both lists when the change promises that something is protected, and delete\nboth headings when it does not.';
+
+/** The comment under each of the two headings of a security promise, in the order of `SECURITY_LISTS`. */
+const LIST_COMMENTS = [
+  `${BOTH_OR_NEITHER} Here: what the promise covers, by name, one\nasset, file or path per list line ("- <name>"). No line ends open:\n${OPEN_ENDINGS}.`,
+  `${BOTH_OR_NEITHER} Here: the limits of the promise, one per\nlist line ("- <limit>"): what a reader might take as protected and is not.`,
+];
+
+/** The two headings of a security promise, each with its comment; `prefix` is `REPLACED ` in a delta. */
+const securityListBlocks = (prefix = '') => SECURITY_LISTS.map((name, i) => `## ${prefix}${name}\n\n<!--\n${LIST_COMMENTS[i]}\n-->\n`);
+
 /**
  * The intent template; `sections` are the project sections the risk policy requires at
- * the change's class, added as empty headings after Ethical Considerations.
+ * the change's class, added as empty headings after Ethical Considerations. With `lists`,
+ * as `new` writes it at risk high, it holds the two headings of a security promise after
+ * Constraints (security-promise-lists).
  */
-export function intentTemplate(capability: string, sections: readonly string[] = []): string {
+export function intentTemplate(capability: string, sections: readonly string[] = [], lists = false): string {
   const extra = sections.map(projectSectionBlock).join('');
+  const promise = lists ? securityListBlocks().map((block) => `${block}\n`).join('') : '';
   return `# ${capability}
 
 ## Intent
@@ -99,7 +127,7 @@ Shape:
 \`\`\`
 -->
 
-## Out of Scope
+${promise}## Out of Scope
 
 <!--
 What this deliberately does not do. Required at risk high.
@@ -158,7 +186,13 @@ export function withSections(template: string, sections: readonly string[]): str
   return `${template.endsWith('\n') ? template : `${template}\n`}${missing.map(projectSectionBlock).join('')}`;
 }
 
-export function deltaTemplate(capability: string): string {
+/**
+ * The delta template. With `lists`, as `new` writes it at risk high, it ends with the two
+ * headings of a security promise as REPLACED operations, each empty until it is filled
+ * in or deleted (security-promise-lists).
+ */
+export function deltaTemplate(capability: string, lists = false): string {
+  const promise = lists ? securityListBlocks('REPLACED ').map((block) => `\n${block}`).join('') : '';
   return `# Delta: ${capability}
 
 <!--
@@ -203,7 +237,7 @@ appear once and must not be empty. Names match the canonical items case-insensit
 Domain Context and Ethical Considerations>
 \`\`\`
 -->
-`;
+${promise}`;
 }
 
 export function specTemplate(capability: string): string {
@@ -325,6 +359,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Constraints: one "### Constraint: <name>" per limit the solution must respect.',
       'Out of Scope: what this deliberately does not do, as prose.',
       'Ethical Considerations: who is affected, what harm could arise, and whether this should exist.',
+      `${PROTECTED}: optional, for an intent that makes a security promise: the assets, files and paths the promise ` +
+        'covers, by name, one per list line.',
+      `${NOT_PROTECTED}: optional, and written together with it: the limits of the promise, one per list line.`,
     ],
     rules: [
       'Required by risk class: low needs Intent and at least one outcome or one constraint; standard ' +
@@ -333,6 +370,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'An outcome has no scenarios. A "#### Scenario:" heading or a GIVEN, WHEN or THEN line in an ' +
         'intent is the error scenario-in-intent: scenarios belong in the spec.',
       'An element that holds only an HTML comment counts as empty.',
+      SECURITY_PROMISE_RULE,
       'Names of outcomes and constraints are unique, compared case-insensitively.',
       'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
         'afterwards closes the intent gate.',
@@ -364,8 +402,12 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     rules: [
       'Intent operations: ADDED Outcomes, MODIFIED Outcomes, REMOVED Outcomes, ADDED Constraints, ' +
         'MODIFIED Constraints, REMOVED Constraints, and REPLACED <element> for Intent, Domain Context, ' +
-        'Out of Scope or Ethical Considerations. Any other operation heading is delta-unknown-operation; ' +
+        `Out of Scope, Ethical Considerations, ${PROTECTED} or ${NOT_PROTECTED}. Any other operation heading is delta-unknown-operation; ` +
         'REPLACED of an element with items is delta-replace-not-allowed.',
+      `A security promise is written in a delta as "## REPLACED ${PROTECTED}" and "## REPLACED ${NOT_PROTECTED}", each ` +
+        'holding the whole list: REPLACED adds the element where the canonical intent has none, and "ivk validate" judges ' +
+        'the merged intent by the rule "ivk instructions intent" gives. At risk high "ivk new" writes both headings ' +
+        'into delta.md: fill in both when the change promises that something is protected, and delete both when it does not.',
       'Spec operations: ADDED, MODIFIED and REMOVED Criteria, Constraint Checks and Assumptions. A ' +
         'modified criterion is written whole, with its Serves: line and all its scenarios and checks.',
       'ADDED needs a name the canonical file does not have (delta-item-exists); MODIFIED and REMOVED ' +
@@ -631,6 +673,10 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Write intent.md only from the user\'s answers: put each answer, as given, under the element or ' +
         'item it answers, and a follow-up\'s answer as its own paragraph after it. Add only headings and ' +
         'the names the user gave. Do not reword, complete or summarise.',
+      "Write both lists only from the user's words, one answer per list line, as given, at risk high for a complete " +
+        'intent and for a delta. For anything the outcomes or constraints protect that neither list names, do not place ' +
+        `it yourself: name it to the user and ask "${PLACEMENT_QUESTION}". When the user names what is protected and no ` +
+        'limit, say that "ivk validate" will report the missing list, and fill nothing in.',
       'Where something seems missing, ask instead of filling the gap yourself. An empty answer skips ' +
         'the question: leave that element as the template has it, and tell the user which elements ' +
         'their risk class still requires.',

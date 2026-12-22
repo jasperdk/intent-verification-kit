@@ -6,6 +6,7 @@ import { loadChange } from '../../src/change/load.js';
 import { type NewOptions, runNew, runNewGuided } from '../../src/commands/new.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/intent-file.js';
+import { BUILT_IN_SECTIONS } from '../../src/risk-policy.js';
 import { deltaTemplate, intentTemplate } from '../../src/templates.js';
 import { GUIDE } from '../../src/guide.js';
 import { cli, fakeTerminal, words } from '../helpers/cli.js';
@@ -38,7 +39,9 @@ describe('A change can be started with one command', () => {
     const text = readFileSync(file, 'utf8');
     expect(text).toBe(intentTemplate('reports'));
     const doc = parseIntentFile(text).doc;
-    expect(doc.sections.map((s) => s.name)).toEqual(INTENT_SCHEMA.sections.map((s) => s.name));
+    // The six elements every class gets; the two lists of a security promise are written at high only (security-promise-lists).
+    expect(doc.sections.map((s) => s.name)).toEqual([...BUILT_IN_SECTIONS]);
+    expect(INTENT_SCHEMA.sections.map((s) => s.name).filter((name) => !doc.sections.some((found) => found.name === name))).toEqual(['What Is Protected', 'What Is Not Protected']);
     expect(text).toContain('## Outcomes');
     expect(text).toContain('## Out of Scope');
     expect(isOldFormat(text)).toBe(false);
@@ -513,6 +516,8 @@ describe('guided', () => {
       // At high risk each outcome and constraint is probed for its counter-case (intent-elicitation); an empty reply declines it.
       said[5], said[6], '', said[8], '', '', '',
       said[9], said[10], '', said[12], '', '', '',
+      // At high the dialogue asks what the change promises to protect (security-promise-lists); an empty answer declines it.
+      '',
       said[13], '', said[14], '',
       said[15], '', said[16], '', said[17], '',
     ]);
@@ -618,7 +623,8 @@ describe('security-promise-lists', () => {
     writeFileSync(changePath(root, 'h', 'intents/billing/intent.md'), without(intent));
     writeFileSync(changePath(root, 'h', 'intents/reports/delta.md'), without(delta));
     expect(readFileSync(changePath(root, 'h', 'intents/billing/intent.md'), 'utf8')).toBe(intentTemplate('billing'));
-    expect(readFileSync(changePath(root, 'h', 'intents/reports/delta.md'), 'utf8')).toBe(deltaTemplate('reports'));
+    // The delta's headings are its last lines: what is left differs from the plain template by a blank line at most.
+    expect(`${readFileSync(changePath(root, 'h', 'intents/reports/delta.md'), 'utf8').trimEnd()}\n`).toBe(deltaTemplate('reports'));
     expect(codes(root, intentPath).filter((issue) => issue.code.startsWith('security-list-'))).toEqual([]);
 
     // The instructions describe the two elements and the rule, for an intent and for a delta.

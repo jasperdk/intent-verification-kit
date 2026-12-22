@@ -102,8 +102,7 @@ sequenceDiagram
 ```
 
 - **Before work starts**, you run `ivk approve <change>` in a terminal. It opens a pull request. Merge it and pull:
-  then the agent can start. That approval covers the intent and the
-  change settings that affect the gate. When another change's archive edits the text it was written
+  then the agent can start. That approval covers the intent and the change settings that affect the gate. When another change's archive edits the text it was written
   against and the agent takes that edit over word for word, the approval is kept and you are not asked
   again: `status` names each [carried edit](docs/workflow.md#carried-edits).
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
@@ -130,6 +129,7 @@ Who writes which files, when a design or a task list is worth writing, the risk 
 - **Contexts and rules**: capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
 - **Decisions** about how something is built: `### Decision: <name>` in `design.md`, published under `ivk/decisions/` and listed by `ivk decisions` ([docs/decisions.md](docs/decisions.md)).
 - **Ids and states**: every outcome, constraint, criterion and decision has an id that never changes (`<capability>#O3`, `D<n>`), kept in `items.yaml`, and a state: `proposed`, `active`, `superseded` or `removed`. A `MODIFIED` item with `Supersedes: <id>` replaces one, which the owner approves under `items.supersede` in `change.yaml`; it closes the intent gate of every open change that names the item, also under the same name and text. Only a criterion leaves its `Serves:` and check lines out of what it promises, and a `Serves:` line names only its own capability's items ([Ids and states](docs/intents-and-specs.md#ids-and-states)).
+- **A security promise**: an intent may hold two more elements, `## What Is Protected` and `## What Is Not Protected`; writing either one marks it as making a security promise. One asset, file or path the promise covers, or one limit it has, per list line. At `high`, `validate` then requires both and checks list lines only, at least one, none ending open (`security-list-missing`, `security-list-empty`, `security-list-not-a-list`, `security-list-open`: errors in an open change, warnings in a canonical intent); below `high` they are not checked, and an intent with neither gets no issue. At `high`, `new` writes both headings into its templates and, at a terminal, asks what the change protects and what it does not. The cost: high-risk intents get longer for the owner to read, and a list of what is protected reads as complete, which is why the list of what is not protected goes with it. `validate` checks the lists' form, not that each line names a real asset ([A security promise](docs/intents-and-specs.md#a-security-promise)).
 
 ## Terminology
 

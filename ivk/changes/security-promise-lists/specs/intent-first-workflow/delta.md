@@ -69,3 +69,17 @@ Serves: An intent holds outcomes, not scenarios
 
 ### Constraint: Earlier intents stay valid
 - CHECK: `npx vitest run tests/intent/security-promise-lists.test.ts -t "security-promise-lists: this repository's intents get no new issue"`
+
+## ADDED Assumptions
+
+### Assumption: A list line is one line
+The intent says "list lines only". A list line is taken as one Markdown list item on one line (`-`, `*`, `+` or a number, indented or not, with text after the marker); a wrapped second line is reported as a line that is not a list item, because one asset per line is what makes a line checkable.
+
+### Assumption: Spellings of an open ending
+The intent names "etc.", "and so on" and "…". "etc" without its full stop and "..." for "…" are taken as the same endings, and closing punctuation after the ending does not hide it: an author who writes them means the same thing.
+
+### Assumption: A project's own template is written as it is
+The intent speaks of the template `new` writes. Where a project has its own intent or delta template, `new` writes that one unchanged at `high`, without the two headings, and the dialogue asks for the lists only where the template holds them: the project chose its template, and the rule still applies to whatever its authors write.
+
+### Assumption: The instructions print the template of every class
+`instructions intent` and `instructions delta` take no risk, so they print the template without the two headings, and their rules name the headings and say when `new` adds them.
