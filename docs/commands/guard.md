@@ -150,6 +150,14 @@ anything else is judged:
   links too: nothing is followed on the disk, where in CI a target that leaves the project
   could land in the folder the pull request is checked out into;
 - the guard workflow, or a folder above it, as a link of any kind;
+- a link of any kind, new on the pull request, at the project folder or anything in it, also one
+  that stays inside the project and leads to the same contents
+  (`ivk/changes/c1: is a link (to ../../elsewhere/c1), and nothing in the project folder is a link: …`):
+  put the folder or file itself there. This one does not end the judging: the guard reads through
+  the link, so what the other rules find behind it is reported beside it. A link the base already
+  holds is not reported; [`ivk validate`](validate.md) reports a change folder that is a link
+  (`change-folder-link`). Outside the project folder, a link that stays within the project stays
+  allowed;
 - a submodule in the project folder, or the project folder as a submodule;
 - a project folder or guard workflow under more than one name (`ivk/` and the folder under
   the product's earlier name of [an old project](../old-project.md), in any capitals), and two
@@ -192,7 +200,11 @@ fails with or without it. A change the base does not have open, because it was o
 renamed in the same pull request, cannot be archived there: that is finding **C**, which
 the label does not cover.
 
-A change folder that is a symbolic link is judged like any other.
+A change folder is a plain folder: an entry under `ivk/changes/` that is a link is no open change,
+for the guard as for every command, and names no [request](#requests-what-an-owner-asked-for).
+A pull request that makes one is a finding (above). The files behind such a link are still judged
+by their paths under `ivk/changes/<id>/`: an edit of an approved file, of `loop.yaml` or of
+`refused.yaml` behind it is the finding it is in a plain folder.
 
 ## What is archived is what was approved
 

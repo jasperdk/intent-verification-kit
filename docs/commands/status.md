@@ -159,7 +159,9 @@ owner's, never the implementer's; any other broken project file still exits `2`.
 [earlier workflow](../earlier-workflow.md) is listed the same way, as `<id>  earlier workflow  owner: …`,
 with how to go on. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
-An unknown change exits `2`.
+An unknown change exits `2`. So does a change whose folder `ivk/changes/<id>` is a link, wherever it
+leads (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder, and the
+list of open changes leaves a link out ([`validate`](validate.md) reports it).
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
 "fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "queue", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
