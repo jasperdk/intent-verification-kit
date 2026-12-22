@@ -207,7 +207,8 @@ describe('the rule and the canonical intents name the documentation', () => {
           const name = /^### (?:Outcome|Constraint): (.+)$/m.exec(item)?.[1].trim() ?? '';
           const body = item.slice(item.indexOf('\n') + 1);
           if (!namesTheReadme(body)) continue;
-          if (/docs\/|documentation/.test(body)) continue; // re-pointed (after the archive)
+          // Says "documentation" or `docs/` itself, in its name or its text (the scenario).
+          if (/docs\/|documentation/.test(item)) continue; // re-pointed (after the archive)
           if (modified.has(`${capability}|${name.toLowerCase()}`)) continue; // re-pointed by this change's delta
           if (!delta.has(capability) && lastArchive(capability) >= created) continue;
           unmet.push(`${capability}: ${name}`);
