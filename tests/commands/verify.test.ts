@@ -265,7 +265,8 @@ test('verify.timeout_seconds sets the limit; an invalid one is exit 2 and runs n
 });
 
 test('--json', () => {
-  const root = project(flow2Files('c1'));
+  // An outcome that names something observable: an unapproved draft of the helper's text gets a draft finding (draft-checks).
+  const root = project(flow2Files('c1', { intent: INTENT_OK.replace('Something is true.', 'It prints `o`.') }));
   const r = verify(root, fake({ 'check-a': 'failed' }).runner, true);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('');
