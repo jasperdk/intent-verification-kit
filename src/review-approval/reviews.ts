@@ -54,8 +54,8 @@ export type Counted =
  * The reviews that count (approve-by-review): of each login in `owners`, the latest review at
  * or before the merge that approves or asks for changes. Comment, dismissed and pending reviews
  * and reviews of other logins are left out. When any owner's counted review asks for changes,
- * nothing counts. A counted approval whose text was edited at all, by any login and at any time,
- * names nothing.
+ * nothing counts. A counted approval whose text another login last edited, or that was edited
+ * after the merge, names nothing.
  */
 export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt: string): Counted {
   const merged = time(mergedAt);
@@ -86,13 +86,16 @@ export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt:
       continue;
     }
     if (review.editedAt !== null || review.editor !== null) {
-      // An edit by anyone, the owner's account included, names nothing: through that account an
-      // approval that named no change could be edited to name one.
       const editor = review.editor ?? '';
-      const edited = time(review.editedAt ?? '');
-      const when = !Number.isNaN(edited) && edited > merged ? ' after the merge' : '';
-      notes.push(`the approval of ${review.login} (${review.url}) was edited${when} (last by ${editor || 'someone GitHub does not name'}), so it names nothing: give a new approving review instead`);
-      continue;
+      if (editor === '' || loginKey(editor) !== loginKey(review.login)) {
+        notes.push(`the approval of ${review.login} (${review.url}) was last edited by ${editor || 'someone GitHub does not name'}, so it names nothing`);
+        continue;
+      }
+      const edited = time(review.editedAt);
+      if (Number.isNaN(edited) || edited > merged) {
+        notes.push(`the approval of ${review.login} (${review.url}) was edited after the merge, so it names nothing`);
+        continue;
+      }
     }
     named.push({ change, review });
   }
