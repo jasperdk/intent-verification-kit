@@ -162,7 +162,7 @@ test('the verify step runs when the tests failed', () => {
   expect(steps().find((s) => s.id === 'build')?.run).toBe('npm run build');
 });
 
-test('the local rule: without the variable nothing is added, and the four commands are still required', async () => {
+test('the local rule: without the variable nothing is added, and the local done condition is the affected run', async () => {
   const local = await config(undefined);
   expect(local).not.toHaveProperty('reporters');
   expect(local).not.toHaveProperty('outputFile');
@@ -170,7 +170,7 @@ test('the local rule: without the variable nothing is added, and the four comman
   expect(local.include).toEqual(['tests/**/*.test.ts']);
   expect(JSON.parse(read('package.json')).scripts.test).toBe('vitest run');
   expect(flat(read('CLAUDE.md'))).toContain(
-    'Before saying a task is done: `npm run build`, `npm test`, `node bin/ivk.js validate` and `node bin/ivk.js verify` all exit `0`.',
+    'Before saying a task is done: `npm run build`, `node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>` all exit `0`.',
   );
 });
 

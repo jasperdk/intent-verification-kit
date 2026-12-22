@@ -243,10 +243,7 @@ file that imports nothing else from it.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on Intent Verification Kit itself. The local done condition is `npm run build`, `node bin/ivk.js validate`,
-`node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`: the full suite
-and the full `verify` are CI's, and the pull request lists what its local run left out
-([docs/development.md](docs/development.md#the-affected-run)). Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
+on Intent Verification Kit itself. [Done locally](docs/development.md#the-affected-run): `npm run build`, `node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`; the full suite and the full `verify` are CI's, and the pull request lists what its local run left out. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License
 
