@@ -16,8 +16,10 @@ const SAYS = [
   /The help of an owner command \([^)]*`ivk <command> --help`[^)]*\) may be run and records nothing/,
   /every other call of (?:it|one|them|an owner command) is the owner's/,
 ];
-/** The four commands and the three spellings of the help, named where the help is. */
-const NAMES = ['`approve`', '`accept`', '`verdict`', '`override`', '`-h`', '`ivk help <command>`'];
+/** The four commands and the short spelling of the help, named where the help is. */
+const NAMES = ['`approve`', '`accept`', '`verdict`', '`override`', '`-h`'];
+/** The documentation names the third spelling too; the rules text names only commands the CLI registers. */
+const HELP_COMMAND = '`ivk help <command>`';
 
 test('the rules and the documentation say the help may be read', () => {
   // The rules text as `ivk init` writes it into a new project.
@@ -34,5 +36,6 @@ test('the rules and the documentation say the help may be read', () => {
     for (const says of SAYS) expect(text, `${name}: ${says}`).toMatch(says);
     const sentence = SAYS[0].exec(text)![0];
     for (const named of NAMES) expect(sentence, `${name} names ${named} with the help`).toContain(named);
+    if (name !== 'the rules text ivk init writes') expect(sentence, `${name} names ${HELP_COMMAND}`).toContain(HELP_COMMAND);
   }
 });

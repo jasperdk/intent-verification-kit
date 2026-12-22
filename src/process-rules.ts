@@ -30,7 +30,7 @@ export const PROCESS_RULES: readonly string[] = [
     ' belong to the owner and need an interactive terminal. Do not run them, script them or pipe ' +
     'answers into them, and do not write `approvals:` or `reviews:` into a `change.yaml`. When a step ' +
     'needs the owner, stop and say which command they need to run. The help of an owner command ' +
-    '(`ivk <command> --help`, also `-h` and `ivk help <command>`, for `approve`, `accept`, `verdict` and ' +
+    '(`ivk <command> --help`, also `-h`, for `approve`, `accept`, `verdict` and ' +
     "`override`) may be run and records nothing; every other call of one is the owner's.",
   '**Never edit the approved files of an open change.** In `ivk/changes/<id>/` these are ' +
     '`change.yaml` and everything under `intents/`. They are approved by hash: an edit closes the gate. ' +
