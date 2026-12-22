@@ -372,12 +372,15 @@ function ledgerLine(line: string): { id: string; verdict: boolean } {
   }
 }
 
-/** The declared risk of a change: `risk:` in its change.yaml, else the project's `default_risk`. */
-function riskOf(root: string, id: string): string {
+/**
+ * The declared risk of a change: `risk:` in its change.yaml, else `default_risk` of `configRoot`:
+ * for a head, the base branch's, so a pull request's own config raises no change (policy-gate-gaps).
+ */
+function riskOf(root: string, id: string, configRoot = root): string {
   try {
     const risk = parse(read(root, `${CHANGES}/${id}/change.yaml`))?.risk;
     if (risk !== undefined) return String(risk);
-    return String(parse(read(root, CONFIG))?.default_risk ?? 'standard');
+    return String(parse(read(configRoot, CONFIG))?.default_risk ?? 'standard');
   } catch {
     return '';
   }
@@ -385,7 +388,8 @@ function riskOf(root: string, id: string): string {
 
 /** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
 function isCovering(root: string, id: string, policyFrom: string[]): boolean {
-  return riskOf(root, id) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
+  // The class comes from the base branch, as the gate's policy does: `policyFrom` names it first.
+  return riskOf(root, id, policyFrom[0] ?? root) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
 }
 
 export interface GuardOptions {

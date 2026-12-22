@@ -48,6 +48,12 @@ rule reports a raise as a weaker default, which only the owner's label covers, w
 rules at the new class are looser for the intent approval or the acceptance than those at
 the old class.
 
+The guard's zone rule reads a change's class itself (`riskOf`), to see whether a high-risk
+change covers a zone path. For an undeclared `risk:` of a head it now reads the base
+branch's `default_risk`, so a pull request that raises its own `default_risk` makes no
+change the policy opened (which has no approval, and so no `risk:` written by `approve`) a
+covering change.
+
 ### A step has one policy record
 
 `policyRecordsProblem` reports an entry whose `step` an earlier entry already has:
@@ -80,7 +86,7 @@ and tested with fixtures.
   `sourceDefaultRisk`, `withSourceRisk`; the repeat check in `policyRecordsProblem`.
 - `src/change/load.ts`: an undeclared `risk` from the policy source; `Change.riskDeclared`.
 - `src/commands/gate.ts`: `withSourceRisk` once `policyFrom` is set.
-- `src/guard/guard.ts`: the defaults rule, a raise to a looser class.
+- `src/guard/guard.ts`: the defaults rule, a raise to a looser class; `riskOf` for zone cover.
 - `schemas/change.schema.json`: the description of `policy`.
 - `tests/policy-gate-gaps.test.ts` (new), `tests/self.test.ts`.
 - `README.md` (Limits), `docs/workflow.md`, `docs/file-formats.md`,
