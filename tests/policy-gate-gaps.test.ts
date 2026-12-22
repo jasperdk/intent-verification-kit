@@ -148,3 +148,16 @@ test('policy-gate-gaps: a raise to a looser class is a weaker default', () => {
   expect(guard({ base, head }).violations.some(weaker)).toBe(true);
   expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
 });
+
+test('policy-gate-gaps: a raise lets no change the policy opened cover a zone', () => {
+  const zoned = (risk: string) =>
+    `version: 1\ndefault_risk: ${risk}\nrisk:\n  standard:\n    intent: policy\n  high:\n    intent: policy\nforce_high:\n  - "src/**"\n`;
+  const base = project(undeclared('c3'), zoned('standard'));
+  expect(gate(base, 'c3').exitCode).toBe(0);
+  const zone = (v: string) => v.includes('src/a.ts') && v.includes('force_high');
+  for (const risk of ['standard', 'high']) {
+    const head = copyOf(base);
+    write(head, { [CONFIG]: zoned(risk), 'src/a.ts': 'export {};\n', 'ivk/changes/c3/design.md': '# Design\nchanged\n' });
+    expect(guard({ base, head }).violations.some(zone), risk).toBe(true);
+  }
+});

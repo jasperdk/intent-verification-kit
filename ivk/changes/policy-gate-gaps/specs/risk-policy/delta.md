@@ -40,6 +40,12 @@ Gates SHALL read the intent and acceptance rules and `default_risk` from the def
 - THEN the intent gate stays closed, the acceptance is still asked, the guard reports the record with the owner's label too, and the zone path is reported as uncovered
 - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"`
 
+#### Scenario: A zone and a change the policy opened
+- GIVEN a base branch with zones, `risk.standard.intent: policy` and `risk.high.intent: policy`, and an open change that declares no `risk`, opened by policy
+- WHEN the guard judges a pull request that changes a zone path and the change's folder, with `default_risk` as on the base and raised to `high`
+- THEN in both the zone path is reported as covered by no change at high risk
+- CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise lets no change the policy opened cover a zone"`
+
 #### Scenario: The limit is documented
 - GIVEN `README.md` and `docs/workflow.md`
 - WHEN their limits are read
