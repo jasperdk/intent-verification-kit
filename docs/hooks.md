@@ -298,8 +298,7 @@ checkout of its own the pack still succeeds, unstamped, as `ivk-0.1.0.tgz`; git 
 the environment that point at another repository, as inside a git hook, do not count. It
 exits `0` when it packed, `1` when the build or the pack failed and `2` without exactly one
 folder. A pack stopped by a signal (Ctrl-C, `SIGTERM`) stops its build, writes no kit and
-does not exit `0`. A clone checked out on Windows with converted line endings packs as
-`.modified`, since its files differ from the commit's bytes.
+does not exit `0`.
 
 Then, at the root of your project, install the file the pack command named:
 
@@ -338,6 +337,7 @@ keeps the old file keeps both.
 - A pack in a pull-request run of CI stamps a merge commit that exists nowhere else: pack from a commit of a branch.
 - The identity is a claim by whoever packed the kit, not a proof: anyone who packs can write any commit into the stamp. It tells honest builds apart; it does not show where a file came from.
 - Two packs of one commit are not the same bytes, so `package-lock.json` gets a new integrity for each pack.
+- A clone on Windows that converts line endings (`core.autocrlf`) is stamped `.modified`: its files differ from the commit's bytes, and the pack compares bytes rather than trust git's conversion. Clone with `core.autocrlf=false` to pack a clean stamp there.
 
 ## Limits of the hooks
 
