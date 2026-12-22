@@ -423,7 +423,7 @@ test("zone-no-match: a zone that matches no file is documented as the agent's st
   const guardPage = repoFile('docs/commands/guard.md');
   const item = guardPage.split('\n- **').find((entry) => entry.startsWith('G2.**'));
   expect(item, 'a G2 finding on the guard page').toBeDefined();
-  for (const text of ['matched at least one file on the base and matches none on the head', 'owner-step', 'partly emptied', 'content moves', 'something else is left in their place']) {
+  for (const text of ['matched at least one file on the base and matches none on the head', 'owner-step', 'partly emptied', 'content moves', 'something else is left in their place', 'one new file added after every file it had was removed or moved']) {
     expect(item!.replace(/\s+/g, ' '), text).toContain(text);
   }
 });
