@@ -21,8 +21,8 @@ beside the command. It removes what the command held as soon as the command has 
 
 Names ivk chooses there begin with one of its own prefixes, kept in one list in
 `src/temp.ts`: `ivk-run-`, `ivk-replay-`, `ivk-guard-`, `ivk-bench-`, `ivk-moved-`,
-`ivk-owner-`, `ivk-report-`, `ivk-release-`, `ivk-archive-`, `ivk-eval-` and `ivk-scope-` (CI's
-class step, `scripts/ci-scope.mjs`). A command's
+`ivk-owner-`, `ivk-report-`, `ivk-release-`, `ivk-archive-`, `ivk-eval-`, `ivk-scope-` (CI's
+class step, `scripts/ci-scope.mjs`) and `ivk-pack-` (the pack command, `scripts/pack.mjs`). A command's
 folders sit in one folder per run, `ivk-run-<random>`; a replay's checkout is
 `ivk-replay-<random>`.
 
