@@ -486,8 +486,9 @@ why:
 - For each login in `owners`, the review that counts is that owner's latest review before the
   merge that approves or asks for changes. Comment reviews and dismissed reviews are left out.
   If any owner's counted review asks for changes, nothing is recorded.
-- A review whose text was last edited by another login, or edited after the merge, names
-  nothing.
+- A review whose text was edited at all, by any login and at any time, names nothing: through
+  the owner's account an approval that named no change could otherwise be edited to name one.
+  Give a new approving review instead.
 - At the commit of every counted review that names the change, the change's approved files and
   the canonical intents it amends are the same as at the merge. A push after the review, or a
   change on `main` to a capability the change amends, records nothing.
@@ -506,8 +507,9 @@ keep it that way:
   `owner-step` turns that finding into a notice.
 - The guard fails a pull request that changes or removes the workflow or the script, as it does
   for the archive job's files. Both are also in `force_high` here.
-- The tool-call hook refuses an agent's approving review (`gh pr review --approve`, or
-  `gh api …/reviews` with `event=APPROVE`) and refuses starting the script. A comment review,
+- The tool-call hook refuses an agent's approving review in every spelling `gh` takes
+  (`gh pr review --approve`, `gh api` with `event=APPROVE` or a GraphQL approving review; see
+  [the hooks](hooks.md)) and refuses starting the script. A comment review,
   such as a review verdict, passes.
 
 The job `judge` holds a read-only token (`contents: read`, `pull-requests: read`) and writes a
@@ -516,7 +518,9 @@ hash, builds the same tool, records, commits only the `change.yaml` files and pu
 force. A refused push, for example because `main` moved first, records nothing, and the run
 fails saying so. The workflow shares the archive job's concurrency group, so the two never push
 at once. A run that GitHub cancels while it waits (a newer push to the same group) records
-nothing either. Run it again, or approve at a terminal.
+nothing either. Running it again helps only while `main` has not moved: a re-run commits on top
+of the same merge and pushes without force, so once `main` has a later commit it can never push.
+Then the owner approves at a terminal with `ivk approve`.
 
 **What an approval by review proves.** It proves that a login named in `owners` gave it at that
 commit. It also covers the change's `change.yaml` and `contexts/` that the diff may not show,

@@ -230,14 +230,14 @@ test('approve-by-review: an edited review text records nothing', async () => {
   for (const [name, review] of [
     ['edited by another', { commit: head, body: NAMES, editor: 'someone-else', editedAt: '2026-12-20T11:30:00Z' }],
     ['edited after the merge', { commit: head, body: NAMES, editor: OWNER, editedAt: AFTER_MERGE }],
+    // Through the owner's account an approval that named nothing could be edited to name a change,
+    // so an edit by the owner before the merge names nothing either.
+    ['edited by the owner', { commit: head, body: NAMES, editor: OWNER, editedAt: '2026-12-20T11:30:00Z' }],
   ] as const) {
     const judged = await judgeRun(repo, m, github([pullAt(m.sha)], [review]).api);
     expect(judged.plan?.records, name).toEqual([]);
     expect(judged.log, name).toMatch(/edited/);
   }
-  // Edited by the owner before the merge, it counts.
-  const own = await judgeRun(repo, m, github([pullAt(m.sha)], [{ commit: head, body: NAMES, editor: OWNER, editedAt: '2026-12-20T11:30:00Z' }]).api);
-  expect(own.plan?.records).toHaveLength(1);
 });
 
 test('approve-by-review: the record names the review it came from', async () => {

@@ -376,26 +376,88 @@ export function addsOwnerStepLabel(words: string[]): boolean {
 }
 
 /**
- * Whether a simple command gives a pull request an approving review with `gh` (approve-by-review):
- * `gh pr review … --approve` (or `-a`), or `gh api` on a pull request's `reviews` with the field
- * `event=APPROVE` or a body read from a file (`--input`), which cannot be told. A review that only
- * comments or asks for changes is not one.
+ * Whether a simple command gives a pull request an approving review with `gh` (approve-by-review),
+ * read as gh reads its options, as the label check reads them:
+ * - `gh pr review … --approve` in any spelling gh accepts: `--approve`, `--approve=<true>`, `-a`,
+ *   `-a=<true>` and `-a` among other short options (`-ab <body>`, `-abApprove…`), with gh's own
+ *   options before or after `pr`;
+ * - `gh api` with the field `event=APPROVE` (`-f`, `-F`, `--field`, `--raw-field`, glued or not)
+ *   on any path, or `event=APPROVE` in the query of a path;
+ * - `gh api` on a pull request's reviews with a body or a field read from a file or stdin
+ *   (`--input`, `-F <name>=@<file>`), which cannot be told;
+ * - `gh api graphql` with a mutation that adds or submits a review with the event `APPROVE`, or a
+ *   query read from a file or stdin.
+ * A review that only comments or asks for changes is not one.
  */
 export function givesApprovingReview(words: string[]): boolean {
   const all = commandWords(words);
   if (basename(all[0] ?? '') !== 'gh') return false;
-  let at = 1;
-  while (at < all.length && all[at].startsWith('-')) at += ['-R', '--repo', '--hostname'].includes(all[at]) ? 2 : 1;
-  const w = all.slice(at);
-  if (w[0] === 'pr' && w[1] === 'review') {
-    return w.slice(2).some((word) => word === '--approve' || word === '-a' || /^-[a-zA-Z]*a[a-zA-Z]*$/.test(word) && !word.startsWith('--') && word.length <= 4);
+  const valued = ['-R', '--repo', '--hostname'];
+  const skip = (from: number) => {
+    let at = from;
+    while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+    return at;
+  };
+  let at = skip(1);
+  if (all[at] === 'pr') {
+    at = skip(at + 1);
+    return all[at] === 'review' && approvesInReview(all.slice(at + 1));
   }
-  if (w[0] === 'api' && w.some((word) => /\/pulls\/\d+\/reviews(\/\d+\/events)?\/?$/.test(word))) {
-    if (w.some((word) => word === '--input' || word.startsWith('--input='))) return true;
-    return w.some((word, i) => {
-      const value = ['-f', '-F', '--field', '--raw-field'].includes(word) ? (w[i + 1] ?? '') : word.replace(/^--(?:raw-)?field=/, '').replace(/^-[fF](?=event=)/, '');
-      return /^event=approve$/i.test(value);
-    });
+  if (all[at] !== 'api') return false;
+  const w = all.slice(at + 1);
+  const fieldValues: string[] = [];
+  let fromFile = false;
+  for (let i = 0; i < w.length; i++) {
+    const word = w[i];
+    if (word === '--input' || word.startsWith('--input=')) fromFile = true;
+    let value: string | null = null;
+    if (['-f', '-F', '--field', '--raw-field'].includes(word)) value = w[i + 1] ?? '';
+    else if (/^--(?:raw-)?field=/.test(word)) value = word.replace(/^--(?:raw-)?field=/, '');
+    else if (/^-[fF]./.test(word)) value = word.slice(2);
+    if (value === null) continue;
+    fieldValues.push(value);
+    if ((word === '-F' || word.startsWith('-F') || word.startsWith('--field')) && /^[^=]*=@/.test(value)) fromFile = true;
+  }
+  if (fieldValues.some((v) => /^event=approve$/i.test(v.trim()))) return true;
+  const paths = w.filter((word) => !word.startsWith('-'));
+  if (paths.some((p) => /[?&]event=approve(&|$)/i.test(p))) return true;
+  if (paths.some((p) => /\/pulls\/[^/?]+\/reviews(\/[^/?]+(\/events)?)?\/?(\?|$)/.test(p)) && fromFile) return true;
+  if (paths.includes('graphql')) {
+    if (fromFile) return true;
+    return fieldValues.some((v) => /(add|submit)PullRequestReview/i.test(v) && /\bAPPROVE\b/.test(v));
+  }
+  return false;
+}
+
+/** Whether the arguments after `gh pr review` turn `--approve` on, read as gh's option parser reads them. */
+function approvesInReview(args: string[]): boolean {
+  const on = (value: string) => !/^(false|f|0)$/i.test(value);
+  const valuedLong = ['--body', '--body-file', '--repo'];
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i];
+    if (word === '--') return false;
+    if (word === '--approve') return true;
+    if (word.startsWith('--approve=')) {
+      if (on(word.slice('--approve='.length))) return true;
+      continue;
+    }
+    if (valuedLong.includes(word)) { i++; continue; }
+    if (word.startsWith('--') || !word.startsWith('-') || word === '-') continue;
+    // A cluster of short options: `-a` is a switch; `-b`, `-F` and `-R` take the rest, or the next word.
+    for (let c = 1; c < word.length; c++) {
+      const flag = word[c];
+      if (flag === 'a') {
+        if (word[c + 1] === '=') {
+          if (on(word.slice(c + 2))) return true;
+          break;
+        }
+        return true;
+      }
+      if ('bFR'.includes(flag)) {
+        if (c === word.length - 1) i++;
+        break;
+      }
+    }
   }
   return false;
 }

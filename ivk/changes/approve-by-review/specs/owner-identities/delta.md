@@ -66,7 +66,7 @@ The step SHALL record only when the change's digest, `base` and bound items at t
 
 ### Criterion: The counted reviews are each owner's latest decision
 Serves: Only a named owner's review counts
-The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes, and SHALL record nothing from a review whose text was last edited by another login or after the merge.
+The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes, and SHALL record nothing from a review whose text was edited at all: by another login, after the merge, or by the owner before it.
 
 #### Scenario: Reviews that do not count
 - GIVEN the same pull request approved by a login not in `owners`; approved by the owner and then asked for changes by the owner; approved with a dismissed approval; approved only after the merge; and approved by one owner while another owner's latest review asks for changes
@@ -81,7 +81,7 @@ The step SHALL count, of each login in `owners`, the latest review before the me
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a later comment review does not undo an approval"`
 
 #### Scenario: Text edited by another
-- GIVEN the owner's approval whose text another login edited, and one the owner edited after the merge
+- GIVEN the owner's approval whose text another login edited, one the owner edited after the merge, and one the owner edited before it
 - WHEN the review-approval step runs
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: an edited review text records nothing"`
