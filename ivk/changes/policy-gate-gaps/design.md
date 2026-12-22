@@ -48,6 +48,10 @@ rule reports a raise as a weaker default, which only the owner's label covers, w
 rules at the new class are looser for the intent approval or the acceptance than those at
 the old class.
 
+A canonical capability without a stored risk (no `risk:` in its `capability.yaml`) counts at
+`default_risk` in `storedRisk`, and so in the effective risk and the governing class. That
+default is now the policy source's too (`currentRisk` takes it as a fallback).
+
 The guard's zone rule reads a change's class itself (`riskOf`), to see whether a high-risk
 change covers a zone path. For an undeclared `risk:` of a head it now reads the base
 branch's `default_risk`, so a pull request that raises its own `default_risk` makes no
@@ -85,6 +89,7 @@ and tested with fixtures.
 - `src/change/policy.ts`: `GatePolicy.defaultRisk`; `governingClass`, `personNeeded`;
   `sourceDefaultRisk`, `withSourceRisk`; the repeat check in `policyRecordsProblem`.
 - `src/change/load.ts`: an undeclared `risk` from the policy source; `Change.riskDeclared`.
+- `src/change/merged.ts`, `src/change/risk-statements.ts`: an unstored capability risk from the policy source.
 - `src/commands/gate.ts`: `withSourceRisk` once `policyFrom` is set.
 - `src/guard/guard.ts`: the defaults rule, a raise to a looser class; `riskOf` for zone cover.
 - `schemas/change.schema.json`: the description of `policy`.
