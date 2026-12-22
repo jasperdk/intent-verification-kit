@@ -5,7 +5,9 @@
 //   node scripts/pending-reinstall.mjs                 a warning annotation per overdue entry; exit 0
 //   node scripts/pending-reinstall.mjs --base <ref>    also exit 1 when the base's list has an
 //                                                      overdue entry and this branch does hook work
-//                                                      without leaving the list empty
+//                                                      without leaving the list empty, or when this
+//                                                      branch gives a listed tool a later date than
+//                                                      the base's (pending-reinstall-renewal)
 //
 // Exit 2 when the list cannot be read or git fails.
 import { execFileSync } from 'node:child_process';
@@ -70,11 +72,48 @@ export function hookWork(path) {
 }
 
 /**
- * The overdue rule for a pull request: when the base's list has an overdue entry and the
- * pull request changes a hook file, the adapter or the list without leaving the list
- * empty, one line per overdue tool. Empty otherwise.
+ * The rules for a pull request, one line per problem; empty when it passes. The overdue
+ * rule: when the base's list has an overdue entry and the pull request changes a hook file,
+ * the adapter or the list without leaving the list empty, one line per overdue tool. The
+ * renewal rule (laterRule): no listed tool's date moves later than the base's.
  */
 export function judgePull({ baseList, headList, changed, today: now }) {
+  return [...overdueRule({ baseList, headList, changed, today: now }), ...laterRule({ baseList, headList })];
+}
+
+/**
+ * The renewal rule (pending-reinstall-renewal): for a tool the base lists with a date, no
+ * entry of the pull request's list gives it a later date, or one that is not a date. The
+ * base's earliest date for a tool binds. One line per such entry; empty otherwise.
+ */
+export function laterRule({ baseList, headList }) {
+  const bound = new Map();
+  for (const entry of Array.isArray(baseList) ? baseList : []) {
+    if (typeof entry?.tool !== 'string' || !isDate(entry?.until)) continue;
+    const known = bound.get(entry.tool);
+    if (known === undefined || entry.until < known) bound.set(entry.tool, entry.until);
+  }
+  const problems = [];
+  for (const entry of Array.isArray(headList) ? headList : []) {
+    const base = typeof entry?.tool === 'string' ? bound.get(entry.tool) : undefined;
+    if (base === undefined) continue;
+    if (!isDate(entry?.until)) {
+      problems.push(
+        `${entry.tool} is listed until ${base} on the base, and this pull request gives it ${JSON.stringify(entry?.until)}, ` +
+          `which is not a date: a pending reinstall's date cannot move later. Keep ${base} or an earlier date.`,
+      );
+    } else if (entry.until > base) {
+      problems.push(
+        `${entry.tool} is listed until ${base} on the base, and this pull request moves it to ${entry.until}: ` +
+          `a pending reinstall's date cannot move later. Keep ${base} or an earlier date.`,
+      );
+    }
+  }
+  return problems;
+}
+
+/** The overdue rule: hook work that leaves the list non-empty while the base has an overdue entry. */
+function overdueRule({ baseList, headList, changed, today: now }) {
   const late = overdue(baseList, now);
   if (late.length === 0) return [];
   const work = changed.filter(hookWork);
@@ -126,9 +165,11 @@ function main(argv) {
     console.error(`pending-reinstall: ${String(error.stderr || error.message).trim()}`);
     return 2;
   }
-  const problems = judgePull({ baseList, headList, changed, today: now });
-  for (const problem of problems) console.error(`::error title=Hook reinstall overdue::${problem}`);
-  return problems.length === 0 ? 0 : 1;
+  const late = overdueRule({ baseList, headList, changed, today: now });
+  const moved = laterRule({ baseList, headList });
+  for (const problem of late) console.error(`::error title=Hook reinstall overdue::${problem}`);
+  for (const problem of moved) console.error(`::error title=Hook reinstall date moved later::${problem}`);
+  return late.length + moved.length === 0 ? 0 : 1;
 }
 
 /** Whether this file is the script node was started with, also through a linked path. */
