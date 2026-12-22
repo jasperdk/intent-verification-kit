@@ -223,9 +223,13 @@ workflow and the pre-push hook are the same whatever the choice.
   submits a review, unless its query gives a comment or a change request as the event and no
   field says `APPROVE`. On a project where agents act through an owner's account this is
   the only check against an agent that approves in the owner's name; an approval whose text was
-  edited names nothing, so editing one in that account gains nothing. An approving review given
-  other than through `gh` is not recognised
-  ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)).
+  edited names nothing, so editing one in that account gains nothing. It also refuses defining or
+  importing a `gh` alias (`gh alias set`, `gh alias import`), which could otherwise give an
+  approving review or add the label under another name; listing and deleting aliases passes.
+  Not covered ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)): an
+  approving review given other than through `gh`, and arguments that reach `gh` from standard
+  input. Starting the recording script in other ways than `node <path>` is not refused either;
+  the guard fails any approval it would write in a pull request.
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
   weaker: a section no longer required, an acceptance asked less often, or `intent: policy`

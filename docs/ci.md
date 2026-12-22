@@ -578,11 +578,13 @@ keep it that way:
   `owner-step` turns that finding into a notice.
 - The guard fails a pull request that changes or removes the workflow or the script, as it does
   for the archive job's files. Both are also in `force_high` here.
-- The tool-call hook refuses an agent's approving review in every spelling `gh` takes
-  (`gh pr review --approve`, `gh api` with `event=APPROVE` or a GraphQL approving review; see
-  [the hooks](hooks.md)) and refuses starting the script. A comment review, such as a review
-  verdict, passes. An approving review given other than through `gh` is not recognised: a named
-  limit of the hook ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)).
+- The tool-call hook refuses an agent's approving review given with `gh pr review` or `gh api`
+  (REST or GraphQL), defining or importing a `gh` alias, and starting the script with
+  `node <path>`. A comment review, such as a review verdict, passes. It does not cover an
+  approving review given other than through `gh`, arguments that reach `gh` from standard input,
+  or other ways of starting the script: named limits
+  ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)); the guard still fails
+  any approval written in a pull request. See [the hooks](hooks.md).
 
 The job `judge` holds a read-only token (`contents: read`, `pull-requests: read`) and writes a
 plan. The job `record` is the only one that names `ARCHIVE_DEPLOY_KEY`. It checks the plan's

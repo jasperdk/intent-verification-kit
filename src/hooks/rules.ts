@@ -12,7 +12,7 @@ import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, createsOwnerStepLabel, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, createsOwnerStepLabel, definesGhAlias, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -29,8 +29,9 @@ import { README_PATH } from '../readme/render.js';
  * The rules are the ones the project's agent instructions list as never broken
  * (`RuleOptions.rules` names that file in the messages):
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
- *   - a shell command that gives a pull request an approving review with `gh`, or starts
- *     `scripts/review-approval.mjs` (rule 1, approve-by-review); a comment review passes;
+ *   - a shell command that gives a pull request an approving review with `gh`, defines or imports a
+ *     `gh` alias, or starts `scripts/review-approval.mjs` (rule 1, approve-by-review); a comment
+ *     review passes;
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
  *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
@@ -389,6 +390,14 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
         "an owner's approving review that names a change records its intent approval, so only the owner approves a pull request. " +
         `A review that only comments, such as a review verdict, is allowed. ${STOP} ` +
         ownerNext('the owner reviews the pull request')
+      );
+    }
+    if (definesGhAlias(words)) {
+      return (
+        `Refused by Rule 1 in ${rulesOf(opts)}: never define or import a gh alias. An alias can give a pull request an ` +
+        'approving review or add the label "owner-step" under a name these rules do not read. Use the gh command itself; ' +
+        `listing and deleting aliases is allowed. ${STOP} ` +
+        ownerNext('the owner defines gh aliases, if any are needed')
       );
     }
     if (startsReviewApprovalScript(words)) {

@@ -429,7 +429,12 @@ export function givesApprovingReview(words: string[]): boolean {
   if (paths.some((p) => /\/pulls\/[^/?]+\/reviews(\/[^/?]+(\/events)?)?\/?(\?|$)/.test(p)) && fromFile) return true;
   if (paths.includes('graphql')) {
     if (fromFile) return true;
-    return fieldValues.some((v) => /(add|submit)PullRequestReview/i.test(v) && /\bAPPROVE\b/.test(v));
+    // A mutation that adds or submits a review fails closed: it passes only when the query gives a
+    // comment or a change request as the event itself and no field says APPROVE (a variable, say).
+    const reviewing = fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v));
+    if (!reviewing) return false;
+    if (fieldValues.some((v) => /\bAPPROVE\b/i.test(v))) return true;
+    return !fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v) && /\bevent\s*:\s*(COMMENT|REQUEST_CHANGES)\b/.test(v));
   }
   return false;
 }
@@ -465,6 +470,23 @@ function approvesInReview(args: string[]): boolean {
     }
   }
   return false;
+}
+
+/**
+ * Whether a simple command defines or imports a `gh` alias (`gh alias set`, `gh alias import`): an
+ * alias can give an approving review or add the label `owner-step` under a name the checks above
+ * do not read. Listing and deleting aliases, and using `gh`, are not.
+ */
+export function definesGhAlias(words: string[]): boolean {
+  const all = commandWords(words);
+  if (basename(all[0] ?? '') !== 'gh') return false;
+  const valued = ['-R', '--repo', '--hostname'];
+  let at = 1;
+  while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+  if (all[at] !== 'alias') return false;
+  at++;
+  while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+  return all[at] === 'set' || all[at] === 'import';
 }
 
 /** The script that records approvals by review (approve-by-review); only its workflow starts it. */
