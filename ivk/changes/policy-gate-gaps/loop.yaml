@@ -18,3 +18,12 @@ events:
     at: 2026-12-21T19:57:31.721Z
     type: stop
     reason: blocked
+  - n: 4
+    at: 2026-12-21T23:47:40.514Z
+    type: lift
+  - n: 5
+    at: 2026-12-22T00:05:04.985Z
+    type: round
+    run: 10
+    failing: []
+    spec: f0a79bb2d87a1eaf6c4517b4af72442910829068106ad89791b2142b288095a8
