@@ -169,7 +169,7 @@ export function check(call, root, opts = {}) {
 
   if (tool === 'shell') {
     if (typeof args.command !== 'string') return unreadable('the shell call has no command');
-    return checkCommand(args.command, rules);
+    return checkCommand(args.command, { ...rules, root });
   }
   if (tool === 'write' || tool === 'edit') {
     if (typeof args.path !== 'string' || args.path === '') return unreadable(`the ${tool} call names no file`);

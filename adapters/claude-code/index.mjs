@@ -201,7 +201,7 @@ export function check(input, root, opts = {}) {
       if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
       return unreadable(`the ${tool} call has no command`);
     }
-    return pluginCommand(args.command) ?? checkCommand(args.command, rules);
+    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rules, root });
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
