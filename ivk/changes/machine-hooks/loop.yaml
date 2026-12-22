@@ -12,3 +12,9 @@ events:
     failing:
       - npx vitest run tests/loop/no-harness.test.ts
     spec: 3eeda6cbe93c444b14a059754bc7be2cd6c9bc0750eab839315ff55d24fa1ca2
+  - n: 3
+    at: 2026-12-22T05:38:04.694Z
+    type: round
+    run: 38
+    failing: []
+    spec: 20e8f4d3fb4f44c3671f8436885b0c1fa12c2b4417893326f88515d5eaf3f406
