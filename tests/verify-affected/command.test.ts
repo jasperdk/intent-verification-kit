@@ -206,6 +206,7 @@ test('an affected run writes nothing', () => {
   for (const failing of [[], ['plain-two']]) {
     const r = verify(root, fake(failing).runner);
     expect(r.exitCode).toBe(failing.length === 0 ? 0 : 1);
+    expect(r.stdout.split('\n')[0]).toMatch(/^Affected run, not a full run: /);
     expect(snapshot(root)).toEqual(before);
     expect(git(root, 'status', '--porcelain')).toBe(gitStatus);
     expect(existsSync(join(root, 'events.txt'))).toBe(false);
