@@ -316,7 +316,7 @@ machine_hooks:
 - **What the hooks do not judge.** The `env` setting of the project's settings and of the machine's
   applies to the commands Claude Code runs, hooks included, so a project's environment keys can
   decide which program the machine's entry runs, in every project; neither the hook nor the guard
-  judges it. This is an owner-accepted limit, the first item of follow-up #729. Nor is the machine's own install of `ivk`, which judges where the project's is of the
+  judges it. This is an owner-accepted limit, the second item of follow-up #729. Nor is the machine's own install of `ivk`, which judges where the project's is of the
   same version; removing a folder above the machine's settings folder; or an archive tool that
   unpacks into `node_modules`. On
   the machine, `hooks status` reads an entry with any command prefix but the project's launcher as
