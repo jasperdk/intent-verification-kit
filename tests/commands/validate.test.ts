@@ -1137,3 +1137,56 @@ test('an item moved before the draft was created stays an error', () => {
   expect(r.stdout).not.toContain('delta-item-moved');
   expect(r.stdout).toMatch(/[1-9]\d* error\(s\)/);
 });
+
+// --- the intent-only state (draft-checks) ------------------------------------
+
+test('an intent may stand without its spec', () => {
+  const root = deltaProject({
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]:
+      '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n\n## ADDED Constraints\n\n### Constraint: C\nIt exits 0.\n',
+  });
+  const unserved = (stdout: string) => stdout.split('\n').filter((l) => /outcome-not-served|constraint-not-covered/.test(l));
+  // No spec file of its own for the capability: neither added item is reported as unserved.
+  const alone = runValidate({ cwd: root });
+  expect(unserved(alone.stdout)).toEqual([]);
+  expect(alone.exitCode, alone.stdout).toBe(0);
+  const aloneJson = runValidate({ cwd: root, json: true });
+  expect(aloneJson.exitCode).toBe(0);
+  expect(aloneJson.stdout).not.toMatch(/outcome-not-served|constraint-not-covered/);
+  // The change writes the spec file, and its criteria serve neither: both are errors again.
+  write(root, {
+    'ivk/changes/x/specs/cap/delta.md':
+      '# Spec delta: cap\n\n## ADDED Criteria\n\n### Criterion: D\nServes: O\nIt SHALL also work.\n\n' +
+      '#### Scenario: T\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-t`\n',
+  });
+  const written = runValidate({ cwd: root });
+  expect(written.exitCode, written.stdout).toBe(1);
+  expect(unserved(written.stdout).join('\n')).toMatch(/error outcome-not-served Outcome "B"/);
+  expect(unserved(written.stdout).join('\n')).toMatch(/error constraint-not-covered Constraint "C"/);
+  const writtenJson = runValidate({ cwd: root, json: true });
+  expect(writtenJson.exitCode).toBe(1);
+  expect(writtenJson.stdout).toMatch(/outcome-not-served/);
+  expect(writtenJson.stdout).toMatch(/constraint-not-covered/);
+});
+
+test('an intent without its spec still reports what the change leaves alone or removes', () => {
+  // An outcome of the canonical intent that the canonical spec never served is not the change's: still an error.
+  const root = deltaProject({
+    'ivk/intents/cap/intent.md': INTENT_OK.replace('## Constraints', '### Outcome: P\nIt prints `p`.\n## Constraints'),
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).toMatch(/outcome-not-served Outcome "P"/);
+  expect(r.stdout).not.toMatch(/outcome-not-served Outcome "B"/);
+  // A delta that removes an item the canonical spec serves still needs a spec delta.
+  const gone = deltaProject({
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]:
+      '# Delta: cap\n\n## REMOVED Outcomes\n\n### Outcome: O\nReason: gone.\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n',
+  });
+  const r2 = runValidate({ cwd: gone });
+  expect(r2.exitCode, r2.stdout).toBe(1);
+  expect(r2.stdout).toMatch(/unknown-serves/);
+});

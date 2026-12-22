@@ -544,3 +544,30 @@ test('results: through the built binary', () => {
   expect(r.stdout).toContain('2 of 2 checks passed, 1 answered from the test results, 1 run');
   expect(r.exitCode).toBe(0);
 }, 30_000);
+
+// The intent-only state (draft-checks): validate lets an intent stand alone; a build still does not count.
+test('an intent without its spec is refused by verify', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${C}/intents/cap/intent.md`];
+  const root = project({
+    ...files,
+    [`${C}/intents/cap/delta.md`]:
+      '# Delta: cap\n## ADDED Outcomes\n### Outcome: B\nThe command prints `b`.\n## ADDED Constraints\n### Constraint: C\nIt exits 0.\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+  });
+  expect(cli(root, ['gate', 'c1', 'intent']).exitCode).toBe(1);
+  approveIntentAs(root, 'c1');
+  expect(cli(root, ['gate', 'c1', 'intent']).exitCode).toBe(0);
+  const before = snapshot(root);
+  for (const red of [false, true]) {
+    const { calls, runner } = fake();
+    const r = runVerify({ cwd: root, change: 'c1', now: NOW, runner, red });
+    expect(r.exitCode, String(red)).toBe(1);
+    expect(r.stderr).toContain(`cap: outcome "B" is changed by c1 but no criterion of the change's own spec serves it`);
+    expect(r.stderr).toContain(`cap: constraint "C" is changed by c1 but the change's own spec has no criterion that serves it and no constraint check for it`);
+    expect(r.stderr).toContain(`${C}/specs/cap/delta.md`);
+    expect(calls).toEqual([]);
+  }
+  expect(snapshot(root)).toEqual(before);
+}, 30_000);
