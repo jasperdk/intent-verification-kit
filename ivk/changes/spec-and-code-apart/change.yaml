@@ -1,0 +1,9 @@
+id: "spec-and-code-apart"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-22"
+approvals: []
