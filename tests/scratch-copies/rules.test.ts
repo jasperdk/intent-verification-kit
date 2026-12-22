@@ -237,6 +237,9 @@ describe('a shell write to a hook file in a scratch copy', () => {
           `ln -s ${own} ${into}`,
           `mv ${own} ${into}`,
           `mv ${own} ${join(fx, '.claude')}/`,
+          // A hook file outside the temporary folder spelt with a doubled slash, beside one inside it.
+          `rm ${into} ${join(away, '.claude')}//settings.json`,
+          `rm ${into} ${away}//.claude/settings.json`,
           // A hook file copied in from outside the temporary folder.
           `cp ${join(away, SETTINGS)} ${into}`,
           `mv ${join(away, SETTINGS)} ${into}`,
@@ -281,6 +284,16 @@ describe('a shell write to a hook file in a scratch copy', () => {
       expect(existsSync(join(bare, '.git/hooks'))).toBe(false);
       mkdirSync(join(fx, '.codex'), { recursive: true });
       mkdirSync(join(fx, '.git/hooks'), { recursive: true });
+      // A hook folder in a sub-folder of the project that holds no hook file yet, spelt with a doubled slash.
+      mkdirSync(join(bare, 'sub/.opencode'), { recursive: true });
+      mkdirSync(join(fx, '.opencode/plugins'), { recursive: true });
+      for (const command of [
+        `mv ${join(fx, '.opencode/plugins')} ${bare}/sub/.opencode//plugins`,
+        `ln -s ${join(fx, '.opencode/plugins')} ${bare}/sub//.opencode/plugins`,
+        `mv ${join(fx, '.claude')} ${bare}/sub//.claude`,
+      ]) {
+        for (const [where, answer] of Object.entries(shells(bare, command))) expect(answer ?? 'passed', `${where}: ${command}`).toMatch(/^Refused/);
+      }
       // By its own path, and through a symlinked folder that leads into it.
       const via = join(inner, 'via-bare');
       symlinkSync(bare, via);

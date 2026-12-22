@@ -20,7 +20,7 @@ import { hookConfigFiles, ownedHookFile, prePushPath, treeHookFiles } from './in
  * the guard workflow under either name, the archive job's, and those an adapter owns anywhere
  * in the tree), the pre-push hook git runs for the project wherever its git data sits, and
  * each settings file an adapter finds outside the project from the hook's own environment.
- * The case judges the same files without listing them all (`scratchOf`, `fits`).
+ * The case compares a place with this list last, once every cheaper test has passed (`fits`).
  */
 export function projectHookFiles(root: string): string[] {
   const inside = [...hookConfigFiles(), ...treeHookFiles(root)].map((path) => join(root, path));
@@ -52,12 +52,6 @@ interface Scratch {
 }
 
 /**
- * What the case is judged against; null when the temporary folder, the project folder or one of
- * its fixed hook files cannot be placed. It holds what is cheap to tell: the hook files an adapter
- * owns elsewhere in the project are judged by their path (`fits`), never by a walk of the tree, and
- * the pre-push hook is asked of git only for a place that could be it.
- */
-/**
  * What one call is judged against, computed once: the hook judges a call before it runs, so nothing
  * these read changes while it does. `newCall` clears it; a call that never clears it still gets
  * answers as fresh as its own first one.
@@ -88,6 +82,10 @@ function scratchOf(root: string): Scratch | null {
   return call.scratch.get(root)!;
 }
 
+/**
+ * What the case is judged against before the full list: the temporary folder, the project folder
+ * and the settings outside it; null when one of them cannot be placed.
+ */
 function placeScratch(root: string): Scratch | null {
   const temp = tempOfCall();
   const at = temp === null ? null : placeOf(root);
@@ -112,16 +110,19 @@ function namesHookFile(rel: string): boolean {
  * folder, which could hold one. Inside the project folder a folder counts as holding one, and a
  * file with another name for it (a hard link) counts as one whose identity cannot be told.
  */
-function fits(word: string, scratch: Scratch, named: boolean): boolean {
+function fits(word: string, scratch: Scratch, names: (word: string) => boolean): boolean {
   if (!plainPath(word)) return false;
   const place = placeOf(word);
   if (place === null || isOrHolds(place, scratch.files)) return false;
+  // The rule's predicate asked of the word and of where it really lands: a doubled slash, or a link, names no other place.
+  const named = names(word) || names(place.real);
   const folder = place.rest.length === 0 && place.found.isDirectory();
   if (place.rest.length === 0 && !folder && place.found.nlink > 1) return false;
   // Inside the project folder: a folder, a place the rule names (a hook folder that is not there yet among them),
-  // or a path that names a hook file, is the project's.
+  // or a path that names a hook file, is the project's; the project path is asked too.
   const inProject = relative(scratch.root, place.real);
-  if (inProject !== '' && !inProject.startsWith('..') && !isAbsolute(inProject) && (folder || named || namesHookFile(inProject.split(sep).join('/')))) return false;
+  const projectPath = inProject.split(sep).join('/');
+  if (inProject !== '' && !inProject.startsWith('..') && !isAbsolute(inProject) && (folder || named || names(projectPath) || namesHookFile(projectPath))) return false;
   if (!place.real.startsWith(scratch.temp + sep) && (named || folder)) return false;
   // Last, the exact comparison with every hook file of the project: its pre-push hook wherever its git data sits,
   // a hook file that is a link to a file elsewhere, and the folders that hold them.
@@ -152,7 +153,7 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
   if (temp === null || !read.places.every((place) => !named.get(place)! || lexicallyScratch(place, temp, root))) return false;
   if (!read.places.every((place) => roughlyFits(place, temp, named.get(place)!))) return false;
   const scratch = scratchOf(root);
-  return scratch !== null && read.places.every((place) => fits(place, scratch, named.get(place)!));
+  return scratch !== null && read.places.every((place) => fits(place, scratch, names));
 }
 
 /**
@@ -210,5 +211,6 @@ export function scratchPath(word: string, root: string, startsIn: string): strin
   const temp = tempOfCall();
   if (temp === null || !lexicallyScratch(abs, temp, root) || !roughlyFits(abs, temp, true)) return null;
   const scratch = scratchOf(root);
-  return scratch !== null && fits(abs, scratch, true) ? abs : null;
+  // The refusal names a path only for a word the rule names: every place counts as named.
+  return scratch !== null && fits(abs, scratch, () => true) ? abs : null;
 }
