@@ -3,7 +3,7 @@
 ## ADDED Outcomes
 
 ### Outcome: A copy into the project folder passes again
-On a machine whose settings hold ivk's entry, a shell command that copies, moves or links into the project folder or a folder above it is judged by where what it writes lands: it passes unless that is the project's `ivk`, a package it loads, or a place Node.js would look for one, which stay protected. *Owner's decision.*
+On a machine whose settings hold ivk's entry, in an ivk project and in any folder with an installed `ivk` even without an `ivk/` folder, a shell command that copies, moves or links into the project folder or a folder above it is judged by where what it writes lands: it passes unless that is the project's `ivk`, a package it loads, or a place Node.js would look for one, which stay protected. *Owner's decision.*
 
 ### Outcome: Optional and peer packages are protected too
 The packages the project's `ivk` loads include its optional and peer dependencies, protected as its other dependencies are. *My call (recommended).*
