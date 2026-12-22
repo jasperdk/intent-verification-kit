@@ -156,30 +156,6 @@ test('a link inside the project is reported at every level of the project folder
   expect(r.exitCode, r.out).toBe(0);
 });
 
-/** A repository whose base already holds the change folder `demo` as a link inside the project. */
-const linkedOnBase = (more: Record<string, string> = {}) =>
-  repository({ ...flow2Files('demo'), ...more }, undefined, {
-    prepare: (r) => {
-      approveIntentAs(r, 'demo');
-      linkTo(r, `${CHANGES}/demo`, 'elsewhere/demo');
-    },
-  });
-
-test('a link the base already holds is left to validate', () => {
-  const root = linkedOnBase();
-  write(root, { 'notes.md': 'a file elsewhere\n' });
-  commit(root, 'a file elsewhere');
-  for (const label of [false, true]) {
-    const r = judge(root, { label, actions: true });
-    expect(r.out, `label ${label}`).not.toMatch(LINK);
-    expect(r.exitCode, `label ${label}\n${r.out}`).toBe(0);
-  }
-  withCurrentReadme(root);
-  const validate = runValidate({ cwd: root });
-  expect(validate.exitCode).toBe(1);
-  expect(validate.stdout + validate.stderr).toMatch(/ivk\/changes\/demo.*is a link/);
-});
-
 const LOOP = 'events:\n  - at: 2026-12-01T10:00:00.000Z\n    type: round\n    run: null\n';
 const REFUSED = 'at: 2026-12-01T10:00:00.000Z\nreason: a check fails\n';
 /** Each edit behind the link, and the finding it gets today. */
@@ -201,23 +177,65 @@ const EDITS: Array<[string, (dir: string) => void, RegExp]> = [
   ],
 ];
 
-test('findings behind a linked change folder stay', () => {
-  expect(INTENT_OK).toContain('why');
+/** An approved change `demo` with a loop record, whose folder the pull request turns into a link and edits behind it. */
+function linkedAndEdited(edit: (dir: string) => void): string {
+  const root = repository({ ...flow2Files('demo'), [`${CHANGES}/demo/loop.yaml`]: LOOP }, undefined, { prepare: (r) => approveIntentAs(r, 'demo') });
+  linkTo(root, `${CHANGES}/demo`, 'elsewhere/demo');
+  edit(join(root, 'elsewhere/demo'));
+  commit(root, 'link and edit');
+  return root;
+}
+
+/** A repository whose base already holds the change folder `demo` as a link inside the project. */
+const linkedOnBase = (more: Record<string, string> = {}) =>
+  repository({ ...flow2Files('demo'), ...more }, undefined, {
+    prepare: (r) => {
+      approveIntentAs(r, 'demo');
+      linkTo(r, `${CHANGES}/demo`, 'elsewhere/demo');
+    },
+  });
+
+test('a link beside an edit behind it: both are findings, and the label covers neither the link nor a record', () => {
   for (const [name, edit, finding] of EDITS) {
-    // The pull request makes the link and edits behind it: the finding of the edit, beside the link's.
-    const made = repository({ ...flow2Files('demo'), [`${CHANGES}/demo/loop.yaml`]: LOOP }, undefined, { prepare: (r) => approveIntentAs(r, 'demo') });
-    linkTo(made, `${CHANGES}/demo`, 'elsewhere/demo');
-    edit(join(made, 'elsewhere/demo'));
-    commit(made, `link and edit ${name}`);
+    const made = linkedAndEdited(edit);
     const both = judge(made, { actions: true });
     expect(both.exitCode, `${name}\n${both.out}`).toBe(1);
     expect(both.out, name).toMatch(finding);
     expect(both.out, name).toMatch(errorAt(`${CHANGES}/demo`));
-    // The label covers neither the link nor, for the records, the edit.
     const labelled = judge(made, { label: true, actions: true });
     expect(labelled.exitCode, `${name}, label\n${labelled.out}`).toBe(1);
     expect(labelled.out, name).toMatch(errorAt(`${CHANGES}/demo`));
     if (name !== 'an approved file') expect(labelled.out, name).toMatch(finding);
+  }
+});
+
+test('a link the base already holds is left to validate', () => {
+  const root = linkedOnBase();
+  write(root, { 'notes.md': 'a file elsewhere\n' });
+  commit(root, 'a file elsewhere');
+  for (const label of [false, true]) {
+    const r = judge(root, { label, actions: true });
+    expect(r.out, `label ${label}`).not.toMatch(LINK);
+    expect(r.exitCode, `label ${label}\n${r.out}`).toBe(0);
+  }
+  withCurrentReadme(root);
+  const validate = runValidate({ cwd: root });
+  expect(validate.exitCode).toBe(1);
+  expect(validate.stdout + validate.stderr).toMatch(/ivk\/changes\/demo.*is a link/);
+});
+
+test('findings behind a linked change folder stay', () => {
+  // A baseline: each of these is a finding before linked-change-folders too. That the link is reported
+  // beside it is the test "a change folder replaced by a link inside the project is a finding".
+  expect(INTENT_OK).toContain('why');
+  for (const [name, edit, finding] of EDITS) {
+    // The pull request makes the link and edits behind it.
+    const made = linkedAndEdited(edit);
+    const both = judge(made, { actions: true });
+    expect(both.exitCode, `${name}\n${both.out}`).toBe(1);
+    expect(both.out, name).toMatch(finding);
+    // The label does not cover an edit of a record.
+    if (name !== 'an approved file') expect(judge(made, { label: true, actions: true }).out, name).toMatch(finding);
 
     // The base holds the link already: the edit behind it is the finding it was.
     const held = linkedOnBase({ [`${CHANGES}/demo/loop.yaml`]: LOOP });

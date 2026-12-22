@@ -28,6 +28,12 @@ The guard SHALL fail, with or without the label, when the pull request makes the
 - THEN the guard reports the link with its path, with and without the label
 - CHECK: `npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a change folder replaced by a link inside the project is a finding"`
 
+#### Scenario: A link with an edit behind it
+- GIVEN an approved open change with a loop record
+- WHEN a pull request puts a link in place of its folder and edits an approved file, `loop.yaml` or `refused.yaml` behind it
+- THEN the guard reports the link beside the finding of the edit, and the label covers neither the link nor an edit of a record
+- CHECK: `npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link beside an edit behind it"`
+
 #### Scenario: At every level of the project folder
 - GIVEN a project
 - WHEN a pull request turns the project folder, `ivk/changes`, a canonical intent's folder and a file inside a change folder, each in turn, into a link inside the project
