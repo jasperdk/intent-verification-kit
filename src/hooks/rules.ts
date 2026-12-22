@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
 import { adapters, resolvedNames } from './harness.js';
+import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
@@ -60,6 +61,11 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
+  /**
+   * The project folder. With it a shell write to a fixture's config.yaml inside the system
+   * temporary folder passes (fixture-config); without it that write is refused like any other.
+   */
+  root?: string;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -270,7 +276,37 @@ export function commandsRun(command: string, depth = 0): Words[] {
   return all;
 }
 
+/**
+ * Whether a command line leaves the fixture case judged against the disk as the line finds
+ * it (fixture-config): no command of it, as deep as the rules follow, makes a link, moves or
+ * copies beside another command, runs a program the rule cannot read, or sets PATH.
+ */
+function steadyLine(command: string): boolean {
+  let linker = false;
+  let commands = 0;
+  const walk = (text: string, depth: number): boolean => {
+    for (const words of simpleCommands(text)) {
+      if (words.some((word) => SETS_PATH.test(word))) return false;
+      const program = commandWords(words);
+      const texts = textsRun(words, program);
+      if (texts.length > 0 && (depth >= 3 || !texts.every((inner) => walk(inner, depth + 1)))) return false;
+      if (program.length === 0) continue;
+      const name = program[0];
+      // A shell or eval runs only the texts followed above.
+      if ((SHELLS.includes(name) || name === 'eval') && texts.length > 0) continue;
+      commands++;
+      const role = lineRole(program);
+      if (role === null) return false;
+      if (role === 'linker') linker = true;
+    }
+    return true;
+  };
+  return walk(command, 0) && (!linker || commands <= 1);
+}
+
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
+  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, root: undefined };
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
@@ -305,6 +341,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
     const config = writesTo(words, namesProjectConfig);
+    if (config && opts.root !== undefined && writesFixtureConfig(words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
@@ -313,10 +350,15 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
 const CHOICE_REFUSAL = (what: string, shell = false) =>
   `Refused: ${what}. ${PROJECT_FOLDER}/config.yaml names the harnesses whose agents the hooks check (harnesses), and ` +
   'agents never take one out of that choice: an agent of a harness that is not chosen is checked only by the pre-push ' +
-  `hook and the CI guard. ${STOP} ` +
+  `hook and the CI guard. ${shell ? FIXTURE_LINE() : ''}${STOP} ` +
   (shell
     ? agentNext(`make the change to ${PROJECT_FOLDER}/config.yaml as a file edit, which the hook judges by its text`)
     : ownerNext(`the owner takes a harness out of harnesses in ${PROJECT_FOLDER}/config.yaml`));
+
+/** The one shell case that passes, named in each refusal of a shell write to config.yaml (fixture-config). */
+const FIXTURE_LINE = () =>
+  "One shell write passes: a test's fixture, when every config.yaml the command names is an absolute path inside the " +
+  `system temporary folder (${tempFolder() ?? 'the one this process reports'}) and none of them is this project's own. `;
 
 /** The harnesses config.yaml text chooses (the default when it names none), or null when the text does not parse. */
 function choiceOf(text: string | null): string[] | null {
