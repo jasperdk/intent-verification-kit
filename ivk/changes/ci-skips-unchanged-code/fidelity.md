@@ -1,6 +1,6 @@
 # Fidelity: ci-skips-unchanged-code
 
-Verified: run 5 at 2026-12-21T23:05:38.120Z, 58 of 58 checks passed
+Verified: run 6 at 2026-12-22T00:43:51.406Z, 58 of 58 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -114,64 +114,64 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/ci.test.ts -t "each test runs once in CI"` | passed | 0 | 4914 ms | 1 |
-| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 5995 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selection is answered from the reports and not run"` | passed | 0 | 7651 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a test in two reports fails the run"` | passed | 0 | 6155 ms | 1 |
-| `npx vitest run tests/verify/selection.test.ts -t "placeCheck"` | passed | 0 | 4256 ms | 35 |
-| `npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"` | passed | 0 | 51919 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selected test that failed fails its capability and is named"` | passed | 0 | 7318 ms | 1 |
-| `npx vitest run tests/verify/results.test.ts -t "a file that failed to load fails"` | passed | 0 | 5319 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: an other check that fails or times out fails the run"` | passed | 0 | 7870 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a failed test fails the run even when no check selects it"` | passed | 0 | 6464 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the verify step runs when the tests failed"` | passed | 0 | 5843 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selection that matches no test fails"` | passed | 0 | 5759 ms | 1 |
-| `npx vitest run tests/verify/results.test.ts -t "only skipped tests select no test"` | passed | 0 | 4787 ms | 1 |
-| `npx vitest run tests/verify/selection.test.ts -t "unplaceable"` | passed | 0 | 3969 ms | 18 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a check that cannot be placed fails, even when pending"` | passed | 0 | 5968 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a failing selection of a pending capability is pending"` | passed | 0 | 5800 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "^(?!project: this repository verifies)(?!results: )"` | passed | 0 | 14439 ms | 27 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: usage errors"` | passed | 0 | 5525 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the local rule"` | passed | 0 | 4304 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the documents say what CI runs"` | passed | 0 | 4410 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the README states CI's duration before and after"` | passed | 0 | 6199 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "an approval is an owner record"` | passed | 0 | 7925 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a draft"` | passed | 0 | 5913 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an open gate is code"` | passed | 0 | 7931 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is code"` | passed | 0 | 5573 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a closed gate is a draft"` | passed | 0 | 6787 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is code"` | passed | 0 | 6788 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a gate is read from the commit, not as git exports it"` | passed | 0 | 16513 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is code"` | passed | 0 | 6011 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "an approval together with an edit is code"` | passed | 0 | 4427 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "everything else is code"` | passed | 0 | 18525 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is code"` | passed | 0 | 4582 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a push to main is decided against main before the push"` | passed | 0 | 5884 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the push is code"` | passed | 0 | 6693 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the verify job runs the steps of its class"` | passed | 0 | 4922 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "every test that reads the repository is selected"` | passed | 0 | 6133 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"` | passed | 0 | 4799 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "a required check reports for a pull request that changes no code"` | passed | 0 | 4310 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the page states the time an owner record saves"` | passed | 0 | 4255 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "the notice names the class and what was skipped"` | passed | 0 | 7215 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "code names the path that made it code"` | passed | 0 | 5787 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the class is decided by the base branch's script"` | passed | 0 | 3461 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "a failed decision runs everything"` | passed | 0 | 7134 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make itself count as changing no code"` | passed | 0 | 17004 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"` | passed | 0 | 8939 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no canonical check"` | passed | 0 | 8846 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 6510 ms | 2 |
-| `npx vitest run tests/ci-scope.test.ts -t "a queued change is code"` | passed | 0 | 8057 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding script are zones"` | passed | 0 | 5994 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 11558 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 15254 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 11287 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 18442 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 7154 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 10050 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 6468 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 12282 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 6857 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "each test runs once in CI"` | passed | 0 | 1120 ms | 1 |
+| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 773 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selection is answered from the reports and not run"` | passed | 0 | 876 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a test in two reports fails the run"` | passed | 0 | 883 ms | 1 |
+| `npx vitest run tests/verify/selection.test.ts -t "placeCheck"` | passed | 0 | 679 ms | 35 |
+| `npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"` | passed | 0 | 5512 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selected test that failed fails its capability and is named"` | passed | 0 | 1002 ms | 1 |
+| `npx vitest run tests/verify/results.test.ts -t "a file that failed to load fails"` | passed | 0 | 791 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: an other check that fails or times out fails the run"` | passed | 0 | 922 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a failed test fails the run even when no check selects it"` | passed | 0 | 812 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the verify step runs when the tests failed"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selection that matches no test fails"` | passed | 0 | 767 ms | 1 |
+| `npx vitest run tests/verify/results.test.ts -t "only skipped tests select no test"` | passed | 0 | 799 ms | 1 |
+| `npx vitest run tests/verify/selection.test.ts -t "unplaceable"` | passed | 0 | 709 ms | 18 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a check that cannot be placed fails, even when pending"` | passed | 0 | 973 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a failing selection of a pending capability is pending"` | passed | 0 | 918 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "^(?!project: this repository verifies)(?!results: )"` | passed | 0 | 3049 ms | 27 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: usage errors"` | passed | 0 | 816 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the local rule"` | passed | 0 | 724 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the documents say what CI runs"` | passed | 0 | 750 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the README states CI's duration before and after"` | passed | 0 | 844 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "an approval is an owner record"` | passed | 0 | 1829 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a draft"` | passed | 0 | 1312 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an open gate is code"` | passed | 0 | 2277 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is code"` | passed | 0 | 1311 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a closed gate is a draft"` | passed | 0 | 1213 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is code"` | passed | 0 | 1197 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a gate is read from the commit, not as git exports it"` | passed | 0 | 4757 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is code"` | passed | 0 | 1662 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "an approval together with an edit is code"` | passed | 0 | 1126 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "everything else is code"` | passed | 0 | 7180 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is code"` | passed | 0 | 1409 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a push to main is decided against main before the push"` | passed | 0 | 1729 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the push is code"` | passed | 0 | 1380 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the verify job runs the steps of its class"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "every test that reads the repository is selected"` | passed | 0 | 917 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "a required check reports for a pull request that changes no code"` | passed | 0 | 682 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the page states the time an owner record saves"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "the notice names the class and what was skipped"` | passed | 0 | 1199 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "code names the path that made it code"` | passed | 0 | 1147 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the class is decided by the base branch's script"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "a failed decision runs everything"` | passed | 0 | 1355 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make itself count as changing no code"` | passed | 0 | 2637 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"` | passed | 0 | 1166 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no canonical check"` | passed | 0 | 1061 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 641 ms | 2 |
+| `npx vitest run tests/ci-scope.test.ts -t "a queued change is code"` | passed | 0 | 1347 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding script are zones"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1390 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 2027 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1368 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3565 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1155 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1503 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1223 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2894 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1036 ms | 1 |
 
 ## Dropped checks
 
