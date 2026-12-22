@@ -50,7 +50,7 @@ ivk init --dry-run
 ivk init
 ```
 
-`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
+`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. It also writes `ivk/README.md`, an overview of the project. If you need a line in `.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring `ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project). From the clone, `npm run pack -- /path/to/your-project/vendor` writes the kit there as `ivk-0.1.0+<commit>.tgz`, named after the commit it was built from (`.modified` when the clone had changes), and `ivk --version` (`--version --json` for the full commit) says which kit a project runs. On an upgrade, remove the old file from `vendor/` before you install the new one. The stamp is a claim by whoever packed, not a proof of where the file came from; a clone answers with the commit it was last built from, not the one checked out, and a pull-request run of CI stamps a merge commit that exists nowhere else.
 The hooks cover Claude Code unless you choose otherwise. For Codex, opencode or Pi, name them under `harnesses:` in `ivk/config.yaml`, then run `ivk hooks install`: see [Choose the harnesses](docs/hooks.md#choose-the-harnesses).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its

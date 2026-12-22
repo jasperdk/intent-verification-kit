@@ -163,4 +163,4 @@ A tracked file that differs anywhere counts, as the intent says. An untracked fi
 When git is missing, there is no commit, `git status` fails, or the clone is a folder inside another project's checkout, the pack is unstamped and the identity unknown. The ethical considerations rule out showing an unknown tree as a clean commit, and another project's commit is not the kit's.
 
 ### Assumption: The JSON form is `--version --json`
-The intent leaves the spelling to the build. `--json` follows `--version`, as other commands take `--json` after the command; `ivk --json --version` stays a usage error, since `--json` is no option of the program itself.
+The intent leaves the spelling to the build. The documentation writes `ivk --version --json`, as other commands take `--json` after the command; `ivk --json --version` answers the same.
