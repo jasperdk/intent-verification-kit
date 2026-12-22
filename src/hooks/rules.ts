@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
 import { adapters, resolvedNames } from './harness.js';
-import { tempFolder, writesFixtureConfig } from './fixture.js';
+import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
@@ -276,7 +276,37 @@ export function commandsRun(command: string, depth = 0): Words[] {
   return all;
 }
 
+/**
+ * Whether a command line leaves the fixture case judged against the disk as the line finds
+ * it (fixture-config): no command of it, as deep as the rules follow, makes a link, moves or
+ * copies beside another command, runs a program the rule cannot read, or sets PATH.
+ */
+function steadyLine(command: string): boolean {
+  let linker = false;
+  let commands = 0;
+  const walk = (text: string, depth: number): boolean => {
+    for (const words of simpleCommands(text)) {
+      if (words.some((word) => SETS_PATH.test(word))) return false;
+      const program = commandWords(words);
+      const texts = textsRun(words, program);
+      if (texts.length > 0 && (depth >= 3 || !texts.every((inner) => walk(inner, depth + 1)))) return false;
+      if (program.length === 0) continue;
+      const name = program[0];
+      // A shell or eval runs only the texts followed above.
+      if ((SHELLS.includes(name) || name === 'eval') && texts.length > 0) continue;
+      commands++;
+      const role = lineRole(program);
+      if (role === null) return false;
+      if (role === 'linker') linker = true;
+    }
+    return true;
+  };
+  return walk(command, 0) && (!linker || commands <= 1);
+}
+
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
+  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, root: undefined };
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);

@@ -183,9 +183,14 @@ command run on the project, and no gate, reads it.
   out, moves, copies or links from, and every other word that names a config file, is a
   literal absolute path inside the system temporary folder and is not the project's own
   `config.yaml`, nor a folder that holds it. That covers the writers the hook knows: a
-  redirect, `tee`, `sed -i`, `perl -i`, `truncate`, `dd`, `cp`, `mv`, `ln`, `install`,
-  `rsync`, `rm`, `unlink`, `shred`, `chmod`, and `git rm`, `mv`, `checkout` (with `--`) and
-  `restore`. The temporary folder is the one the hook's own process reports, real path
+  redirect, `tee`, `sed -i`, `truncate`, `dd`, `cp`, `mv`, `ln`, `install`, `rsync`, `rm`,
+  `unlink`, `shred`, `chmod`, and `git rm`, `mv`, `checkout` (with `--`) and `restore`.
+  The case holds only on a command line that the hook can read whole: a line that also makes
+  a link, moves or copies (`ln`, `mv`, `cp`, `install`, `rsync` or `git` beside another
+  command), runs a program it cannot read (an interpreter's code, `perl -i` among them, an
+  archive, a script, `source`, a function or an alias, a program named by its path, `sed`
+  with a script that runs a command or writes a file), or sets `PATH`, is refused as before,
+  since a link made earlier on the line could take a later write to the project's file. The temporary folder is the one the hook's own process reports, real path
   resolved; a command cannot name another. Sameness is judged by the file's identity, so a
   hard link to the project's file, or a path to it through a symlinked folder, is refused,
   and so is a place whose identity cannot be told. A relative path, `~`, `$HOME`, a

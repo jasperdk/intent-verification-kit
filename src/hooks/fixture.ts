@@ -161,43 +161,42 @@ function moving(ops: string[]): Reading | null {
   return { places: ops, joins: { folder, sources } };
 }
 
-function readSed(args: string[]): Reading | null {
+/** A sed script that only substitutes, deletes or prints: no `e` that runs a command, no `w` that writes a file. */
+const SED_ITEM =
+  /^\s*(?:(?:\d+|\$|\/(?:\\.|[^/\\])*\/)(?:,(?:\d+|\$|\/(?:\\.|[^/\\])*\/))?)?\s*(?:s([^\\\n\s])(?:\\.|(?!\1)[^\\\n])*\1(?:\\.|(?!\1)[^\\\n])*\1[gIip0-9]*|[dp])?\s*$/;
+
+/** The files and the scripts of a sed command line; null when an option is not one the reading knows. */
+function sedLine(args: string[]): { files: string[]; scripts: string[] } | null {
   const files: string[] = [];
+  const scripts: string[] = [];
   let script = false;
   let first = true;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '-e' || a === '--expression') {
       if (i + 1 >= args.length) return null;
-      i++;
+      scripts.push(args[++i]);
       script = true;
-    } else if (a.startsWith('--expression=')) script = true;
+    } else if (a.startsWith('--expression=')) {
+      scripts.push(a.slice('--expression='.length));
+      script = true;
+    }
     else if (/^-[nErsuz]*i$/.test(a)) {
       // BSD takes the next word as the backup suffix: empty, or one that starts with a dot.
       if (args[i + 1] === '' || /^\.[\w.-]*$/.test(args[i + 1] ?? '')) i++;
     } else if (/^-[nErsuz]*i[\w.-]+$/.test(a) || /^-[nErsuz]+$/.test(a) || /^--in-place(=[\w.-]*)?$/.test(a)) continue;
     else if (a.startsWith('-') && a !== '-') return null;
-    else if (!script && first) first = false;
-    else files.push(a);
+    else if (!script && first) {
+      first = false;
+      scripts.push(a);
+    } else files.push(a);
   }
-  return { places: files };
+  return { files, scripts };
 }
 
-function readPerl(args: string[]): Reading | null {
-  const files: string[] = [];
-  let code = false;
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    if (/^-[pnlwa]*[eE]$/.test(a)) {
-      if (i + 1 >= args.length) return null;
-      i++;
-      code = true;
-    } else if (/^-[pnlwa]*i?[pnlwa]*$/.test(a) || /^-[pnlwa]*i\.[\w.-]+$/.test(a)) continue;
-    else if (a.startsWith('-')) return null;
-    else files.push(a);
-  }
-  // Without -e the first word is a program file, which the rule cannot read.
-  return code ? { places: files } : null;
+function readSed(args: string[]): Reading | null {
+  const line = sedLine(args);
+  return line && sedSteady(args) !== null ? { places: line.files } : null;
 }
 
 function readGit(args: string[]): Reading | null {
@@ -284,8 +283,6 @@ function readWriter(program: string[]): Reading | null {
     case 'sed':
     case 'gsed':
       return readSed(args);
-    case 'perl':
-      return readPerl(args);
     case 'git':
       return readGit(args);
     default:
@@ -293,8 +290,36 @@ function readWriter(program: string[]): Reading | null {
   }
 }
 
+/**
+ * Programs that cannot make a link, move or copy a path, or run code of their own: on a
+ * command line of these, a fixture write is judged against the disk as the line finds it.
+ */
+const STEADY = ['echo', 'printf', 'cat', 'true', 'false', 'test', '[', 'ls', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'touch', 'mkdir', 'cd', 'pwd', 'sleep', 'rm', 'rmdir', 'unlink', 'tee', 'truncate', 'chmod', 'shred', 'dd'];
+/** Writers the rules know that make a link, or move or copy a path, which a later write on the line could go through. */
+const LINKERS = ['ln', 'mv', 'cp', 'install', 'rsync', 'git'];
+/** An assignment that changes which program a name runs, or what a shell reads first. */
+export const SETS_PATH = /^(PATH|BASH_ENV|ENV|CDPATH|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_[A-Z_]+)=/;
+
+/**
+ * What a program of a command line is to the fixture case: steady, a writer that links,
+ * moves or copies, or null for one the rule cannot read (an interpreter, an archive, a
+ * program named by its path, sed with a script that runs or writes).
+ */
+export function lineRole(program: string[]): 'steady' | 'linker' | null {
+  const name = program[0] ?? '';
+  if (name.includes('/') || name.includes('\\')) return null;
+  if (LINKERS.includes(name)) return 'linker';
+  if (name === 'sed' || name === 'gsed') return sedSteady(program.slice(1));
+  return STEADY.includes(name) ? 'steady' : null;
+}
+
+function sedSteady(args: string[]): 'steady' | null {
+  const line = sedLine(args);
+  return line && line.scripts.every((script) => script.split(/[;\n]/).every((item) => SED_ITEM.test(item))) ? 'steady' : null;
+}
+
 /** The writers `readWriter` reads, the ones the shell rule knows. */
-const KNOWN = ['rm', 'unlink', 'rmdir', 'shred', 'tee', 'truncate', 'chmod', 'dd', 'mv', 'cp', 'ln', 'install', 'rsync', 'sed', 'gsed', 'perl', 'git'];
+const KNOWN = ['rm', 'unlink', 'rmdir', 'shred', 'tee', 'truncate', 'chmod', 'dd', 'mv', 'cp', 'ln', 'install', 'rsync', 'sed', 'gsed', 'git'];
 
 const REDIRECT = /^\d*(?:>>?|>\||&>>?)(.*)$/;
 
