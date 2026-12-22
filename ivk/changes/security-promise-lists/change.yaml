@@ -6,7 +6,7 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-22"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-22T07:17:08.713Z, digest: d638fa51379a60b28dac6548a7d4d6cafc98fd045281adcd4badec91a4b2caf2, base: 7ac7ba49dc94409fcfaaa394e553485122e4ea70f2cec1854560eb950d0702b4, bound: { 'guided-intent: Outcome "A high-risk dialogue asks what is protected"': null, 'guided-intent: Outcome "The elicit guide asks for both lists"': null, 'intent-first-workflow: Outcome "A security promise names what it covers and what it does not"': null, 'intent-first-workflow: Outcome "A missing or open list is reported before the owner reads it"': null, 'intent-first-workflow: Outcome "A delta adds or changes the lists"': null, 'intent-first-workflow: Outcome "The templates and the instructions ask for both"': null, 'intent-first-workflow: Outcome "The documentation says what the lists cost"': null, 'intent-first-workflow: Outcome "An intent holds outcomes, not scenarios"': 0e617b8dc47bf43d8fe7480bd4b2ac998092943786f62c38d06b323cf7826399, 'intent-first-workflow: Constraint "Cheap where it does not help"': null, 'intent-first-workflow: Constraint "Earlier intents stay valid"': null }, bound_ids: { 'intent-first-workflow: Outcome "An intent holds outcomes, not scenarios"': O1 } } ]
 risk_statements:
   - capability: "guided-intent"
     from: "standard"
