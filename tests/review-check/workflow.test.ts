@@ -186,3 +186,49 @@ test('the documentation reads a verdict at the start or after the commit referen
   }).state;
   expect(state).toBe('success');
 });
+
+// The change verdict-carries-merge (#709).
+test('no other workflow reads the review check', () => {
+  const dir = '.github/workflows';
+  const others = readdirSync(join(REPO, dir)).filter((name) => /\.ya?ml$/.test(name) && ![WORKFLOW, EVENT_WORKFLOW].includes(`${dir}/${name}`));
+  expect(others.length).toBeGreaterThan(0);
+  for (const name of others) {
+    const source = text(`${dir}/${name}`);
+    // No step runs the check's script, names its status, or reads a carry.
+    expect(source, name).not.toMatch(/review-check|carried|\bcarry\b/i);
+    const parsed = parse(source) as Workflow;
+    for (const job of Object.values(parsed.jobs ?? {})) {
+      for (const step of job.steps ?? []) {
+        const all = JSON.stringify(step);
+        expect(all, name).not.toMatch(/statuses|context\W+review\b|'review'|"review"/);
+      }
+      expect(JSON.stringify(job), name).not.toMatch(/needs\W+(?:decide|review)\b/);
+    }
+  }
+  // The review workflow runs only the check's script and gives nothing on to another job.
+  const own = workflow();
+  expect(Object.keys(own.jobs)).toEqual(['decide']);
+  expect(JSON.stringify(own)).not.toMatch(/outputs|upload-artifact|GITHUB_OUTPUT/);
+});
+
+test('the documentation says when a verdict carries', () => {
+  const ci = text('docs/ci.md');
+  const rules = text('CLAUDE.md');
+  const pages = {
+    'docs/ci.md': ci.slice(ci.indexOf('## The review check'), ci.indexOf('## The archive job')),
+    'README.md': text('README.md'),
+    'CLAUDE.md': rules.slice(rules.indexOf('## Commits and pull requests')),
+  };
+  for (const [path, page] of Object.entries(pages)) {
+    const flat = page.replace(/\s+/g, ' ');
+    expect(flat, path).toContain('carries over a clean merge of `main` and nothing else');
+    expect(flat, path).toContain('a rebase never carries');
+    expect(flat, path).toContain('a merge of `main` pushed with a fix needs a new verdict');
+    expect(flat, path).toContain('CI, not a reviewer, judged the code with `main`');
+  }
+  // The CI page gives the whole rule.
+  const flat = pages['docs/ci.md'].replace(/\s+/g, ' ');
+  for (const phrase of ['no file changed on both sides', 'zone', 'more than 20 commits', 'not carried:', 'carried to']) expect(flat).toContain(phrase);
+  // The agents' rules no longer say that every push needs a new review.
+  expect(pages['CLAUDE.md'].replace(/\s+/g, ' ')).not.toContain('A push after an approval, including a rebase, needs a new review;');
+});
