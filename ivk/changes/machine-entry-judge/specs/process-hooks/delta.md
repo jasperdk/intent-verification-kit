@@ -7,72 +7,102 @@ The builder rewrites it from the approved intent.
 
 ## ADDED Criteria
 
-### Criterion: The keys that choose the judge are refused in project settings
-Serves: Settings cannot choose the machine's judge
-Wherever the machine's settings hold ivk's entry, the tool-call hook SHALL refuse an agent's edit or shell write of a project's settings that adds, changes or removes one of the keys that choose the program the entry runs, its runtime options, the home folder or the harness's config folder, in any letter case, and SHALL let other `env` keys through.
+### Criterion: A copy into the project folder passes
+Serves: A copy into the project folder passes again
+On a machine whose settings hold ivk's entry, a shell command that copies, moves or links into the project folder or a folder above it SHALL pass unless what it writes lands on the project's `ivk`, a package it loads or a place Node.js would look for one, which SHALL stay refused.
 
-#### Scenario: Project env keys
+#### Scenario: Copy into the project folder
 - GIVEN a machine whose settings hold ivk's entry, and a project
-- WHEN an agent's edit sets each of those keys in the project's settings, and another sets an unrelated key
-- THEN each of the first is refused and the second passes
-- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: project env keys"`
+- WHEN an agent copies a file into the project folder and a folder above it, and copies a package onto a place Node.js would look for one
+- THEN the first two pass and the last is refused
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: copy into the project folder"`
 
-### Criterion: The same keys are refused in the machine's settings
-Serves: The machine's settings cannot choose it either
-The tool-call hook SHALL refuse an agent's edit of the machine's settings that holds the entry when it adds, changes or removes one of those keys.
+### Criterion: Optional and peer packages are protected
+Serves: Optional and peer packages are protected too
+On a machine whose settings hold ivk's entry, an agent's write into an optional or peer dependency of the project's `ivk` SHALL be refused as one into its other dependencies.
 
-#### Scenario: Machine env keys
-- GIVEN a machine whose settings hold ivk's entry
-- WHEN an agent's edit sets one of those keys in the machine's settings
-- THEN it is refused
-- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: machine env keys"`
-
-### Criterion: The machine's ivk is protected
-Serves: The machine's ivk is not an agent's to edit
-Wherever the machine's settings hold ivk's entry, the tool-call hook SHALL refuse an agent's edit or shell write of a file of the `ivk` the entry runs.
-
-#### Scenario: The machine's ivk
-- GIVEN a machine whose settings hold ivk's entry
-- WHEN an agent's edit and a shell command would write a file of the `ivk` that entry runs
+#### Scenario: Optional and peer packages
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent writes into an optional and a peer dependency of the project's `ivk`
 - THEN both are refused
-- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: the machine's ivk"`
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: optional and peer packages"`
+
+### Criterion: The keys that choose the judge are refused
+Serves: Settings cannot choose the machine's judge
+On a machine whose settings hold ivk's entry, an agent's edit or shell write that adds, changes or removes one of the keys that choose the program the entry runs, its runtime options, the home folder or the harness's config folder, in a project's settings or the machine's, in any letter case, SHALL be refused, and other `env` keys SHALL pass.
+
+#### Scenario: Env keys
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent sets each of those keys in a project's settings and in the machine's, and an unrelated key
+- THEN each of the first is refused and the unrelated key passes
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: env keys"`
+
+### Criterion: The machine's ivk and runtime are protected
+Serves: The machine's ivk and its runtime are not an agent's to edit
+On a machine whose settings hold ivk's entry, an agent's edit or shell write of a file of the `ivk` the entry runs or of the Node.js program that runs it SHALL be refused.
+
+#### Scenario: The machine's ivk and runtime
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent writes a file of the machine's `ivk` and the Node.js program by an edit and by a shell command
+- THEN each is refused
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: the machine's ivk and runtime"`
+
+### Criterion: A turn-off in another folder is refused
+Serves: No folder's settings turn the entry off
+On a machine whose settings hold ivk's entry, an agent's edit or shell write that turns hooks off in a harness's project settings of any folder SHALL be refused.
+
+#### Scenario: Another folder's settings
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent working in one project turns hooks off in another folder's settings
+- THEN it is refused
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: another folder's settings"`
 
 ### Criterion: Folders above the settings are kept
 Serves: Folders above the machine's settings are kept
-Wherever the machine's settings hold ivk's entry, the tool-call hook SHALL refuse a shell command that removes or moves a folder holding that file at any depth.
+On a machine whose settings hold ivk's entry, a shell command that removes or moves a folder holding the machine's settings file at any depth SHALL be refused.
 
 #### Scenario: Folders above
-- GIVEN a machine whose settings hold ivk's entry
-- WHEN a shell command would remove or move the home folder, or a folder above the harness's config folder
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN a shell command would remove or move the home folder or a folder above the harness's config folder
 - THEN it is refused
 - CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: folders above"`
 
-### Criterion: Hooks status names an entry within reach
-Serves: Hooks status says when the entry is within reach
-`hooks status` SHALL say, for an entry installed in user settings of a harness that has managed settings, that it is within reach of a program an agent runs and that managed settings put it out of reach, with its exit code unchanged.
+### Criterion: A missing package is named
+Serves: A missing package says why
+On a machine whose settings hold ivk's entry, after a folder holding the project's `ivk` or a package it loads is moved away, the refusal of the next call SHALL name what is missing and how to restore it, and the move SHALL pass.
 
-#### Scenario: Entry in user settings
-- GIVEN a machine whose user settings hold ivk's entry
-- WHEN `hooks status` runs
-- THEN it says so and recommends managed settings, and exits as it does today
-- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: entry in user settings"`
+#### Scenario: Moved away
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent moves such a folder away and makes another call
+- THEN the move passes and the call is refused with a message naming the missing package and `npm ci`
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: moved away"`
+
+### Criterion: Hooks status reads the entry exactly
+Serves: Hooks status reads the entry exactly
+`hooks status` SHALL read the machine's entry as current only in the forms the outcome names, and SHALL say for an entry in user settings of a harness with managed settings that it is within reach and that managed settings put it out of reach.
+
+#### Scenario: Entry forms
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN `hooks status` reads the printed entry, the entry with an absolute `ivk`, an entry with another prefix, and an entry in user settings
+- THEN the first two read current, the third out of date, and the last carries the managed-settings advice
+- CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: entry forms"`
 
 ### Criterion: The pages name what is left
 Serves: The pages name what is left
-The hooks page, the pages of `hooks` and `hook`, and the README SHALL name what the intent's outcome lists.
+The hooks page, the pages of `hooks` and `hook`, and the README SHALL say what the outcome lists.
 
 #### Scenario: The pages
-- GIVEN the documentation
-- WHEN it is read
-- THEN it names the refused keys, the protected machine `ivk` and folders, and the limits that stay, and no longer calls `env` a limit
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN the documentation is read
+- THEN it says what is refused and let through, and names the limits that stay
 - CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: the pages"`
 
 ### Criterion: Ordinary work is not refused
 Serves: Ordinary work keeps passing
-On a machine whose settings do not hold the entry nothing SHALL change, and where they hold it, other `env` keys, permissions and other settings edits SHALL pass.
+On a machine without the entry nothing SHALL change, and where it holds it, other `env` keys, permissions, other settings edits and an agent's own command environment SHALL pass.
 
 #### Scenario: Ordinary work
-- GIVEN a machine with and one without ivk's entry
-- WHEN an agent adds an unrelated `env` key and a permission, and sets a variable for its own command
+- GIVEN a machine whose settings hold ivk's entry, and a project
+- WHEN an agent adds an unrelated `env` key and a permission and sets a variable for its own command, on a machine with and one without the entry
 - THEN each passes
 - CHECK: `npx vitest run tests/hooks/machine-entry-judge.test.ts -t "machine-entry-judge: ordinary work"`
