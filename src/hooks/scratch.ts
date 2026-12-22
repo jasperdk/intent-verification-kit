@@ -69,17 +69,28 @@ function fits(word: string, scratch: Scratch, named: boolean): boolean {
  * this file). `names` is the rule's own predicate: whether a word names a hook file or folder.
  */
 export function writesScratchHookFile(words: string[], root: string, names: (word: string) => boolean): boolean {
-  const scratch = scratchOf(root);
-  if (scratch === null) return false;
+  // The command's own words first: most commands leave the case here, before the project's hook files are listed.
+  const temp = tempFolder();
   const read = readPlaces(words);
-  if (read === null || read.before.some((word) => GIT_ENV.test(word))) return false;
-  if (!read.places.every((place) => fits(place, scratch, names(place)))) return false;
+  if (temp === null || read === null || read.before.some((word) => GIT_ENV.test(word))) return false;
   // Every word the rule names is one of those places: no option value or script hides another.
   const judged = new Set(read.places);
-  return words.every((_, i) => {
+  const hidden = words.some((_, i) => {
     const value = placeWord(words, i, read.program);
-    return value === undefined || !names(value) || judged.has(value);
+    return value !== undefined && names(value) && !judged.has(value);
   });
+  if (hidden || !read.places.every((place) => roughlyFits(place, temp, names(place)))) return false;
+  const scratch = scratchOf(root);
+  return scratch !== null && read.places.every((place) => fits(place, scratch, names(place)));
+}
+
+/** What `fits` asks of a place before the project's hook files are known: a literal path that lands, inside the temporary folder where it must. */
+function roughlyFits(word: string, temp: string, named: boolean): boolean {
+  if (!literal(word)) return false;
+  const place = placeOf(word);
+  if (place === null) return false;
+  if (place.real.startsWith(temp + sep)) return true;
+  return !named && !(place.rest.length === 0 && place.found.isDirectory());
 }
 
 /**
@@ -90,8 +101,9 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
  */
 export function scratchPath(word: string, root: string, startsIn: string): string | null {
   if (word === '' || isAbsolute(word) || /[$`~*?[\]{}]/.test(word) || !isAbsolute(startsIn)) return null;
-  const scratch = scratchOf(root);
-  if (scratch === null) return null;
+  const temp = tempFolder();
   const abs = resolve(startsIn, word);
-  return abs.startsWith(scratch.temp + sep) && fits(abs, scratch, true) ? abs : null;
+  if (temp === null || !roughlyFits(abs, temp, true)) return null;
+  const scratch = scratchOf(root);
+  return scratch !== null && fits(abs, scratch, true) ? abs : null;
 }
