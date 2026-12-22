@@ -235,7 +235,7 @@ root, after every record is written. It reads the step as one line of JSON on st
 |---|---|
 | `version` | `1`; a later shape gets a new version |
 | `step` | `approve`, `accept`, `verdict` or `override` |
-| `changes` | The changes the step recorded on; several for `approve --all` |
+| `changes` | The changes the step recorded on; several for `approve --all` and for `approve` with several named changes |
 | `files` | The files to publish, relative to the project root: those the step wrote and, for a change new to the default branch, its approved intent files |
 | `subject`, `body` | The commit subject and body the route `github` would use |
 | `branch` | The branch name that route would use, with `-2`, `-3` … added when the checkout knows the name is taken |

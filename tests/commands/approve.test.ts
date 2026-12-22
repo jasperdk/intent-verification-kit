@@ -961,13 +961,11 @@ test('approve several: --no-pr prints the commands for one commit', async () => 
   expect(result.stdout).toContain('Not published: --no-pr was given.');
   const both = 'ivk/changes/a/change.yaml ivk/changes/b/change.yaml';
   expect(result.stdout).toContain(`  git add -- ${both}`);
-  // Every printed commit, the local one and the pull request's, is one commit of the two files.
-  const commits = result.stdout.split('\n').filter((line) => line.trimStart().startsWith('git commit '));
-  expect(commits).toHaveLength(2);
-  for (const line of commits) {
-    expect(line).toContain("-m 'change: approve 2 intents'");
-    expect(line.endsWith(`-- ${both}`)).toBe(true);
-  }
+  // Every printed commit, the local one and the pull request's (whose body runs over several
+  // lines), is one commit of the two files: two `git add` and two `git commit` end with them.
+  expect(result.stdout.match(/^ {2}git commit /gm)).toHaveLength(2);
+  expect(result.stdout.match(/^ {2}git commit -m 'change: approve 2 intents' /gm)).toHaveLength(2);
+  expect(result.stdout.split(`-- ${both}\n`)).toHaveLength(5);
   expect(result.stdout).toContain('  git push -u origin owner-step/approve-all');
   expect(remoteOwnerBranches(r)).toBe('');
   expect(r.ghCalls().filter((call) => call.startsWith('pr '))).toEqual([]);
