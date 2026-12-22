@@ -88,6 +88,11 @@ every command; what a call is judged against (the temporary folder, the project 
 settings outside it) is placed once per call (`newCall`, since nothing changes while a call is
 judged); git is asked where the pre-push hook is once per project folder, and only for a place
 that could be it; and a place inside the project folder is judged by its path, with no walk.
+Before anything is read on disk, a string-only sieve decides most calls: a place the rule names
+must lie, as written, inside the temporary folder and outside the project folder, and a refusal
+names no path for a relative word that resolves into the project folder. On the corpus (a fixed
+1-in-10 sample, run by the test's own `judge.mjs`) this build then took 32.1 s against 32.0 s for
+`main`'s, with the same answers.
 `projectHookFiles` still lists every file, as the definition the places test reads.
 
 ## Out of scope

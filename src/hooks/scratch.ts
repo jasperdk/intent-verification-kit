@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isOrHolds, literal, placeOf, placeWord, type Protected, protectedOf, readPlaces, tempFolder } from './fixture.js';
 import { adapters } from './harness.js';
@@ -137,9 +138,21 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
   });
   if (hidden) return false;
   const named = new Map(read.places.map((place) => [place, names(place)]));
+  // By the words alone: a place the rule names lies inside the temporary folder, and not in the project folder.
+  if (!read.places.every((place) => literal(place) && (!named.get(place)! || lexicallyScratch(place, temp, root)))) return false;
   if (!read.places.every((place) => roughlyFits(place, temp, named.get(place)!))) return false;
   const scratch = scratchOf(root);
   return scratch !== null && read.places.every((place) => fits(place, scratch, named.get(place)!));
+}
+
+/**
+ * Whether a path, as written, lies inside the temporary folder (as the process reports it, or
+ * with links resolved) and outside the project folder as given. Only a first sieve that reads
+ * nothing on disk: what passes it is placed and judged by `fits`.
+ */
+function lexicallyScratch(path: string, temp: string, root: string): boolean {
+  const under = (base: string) => base !== '' && path.startsWith(base.endsWith(sep) ? base : base + sep);
+  return (under(temp) || under(tmpdir())) && !under(root) && path !== root;
 }
 
 /** What `fits` asks of a place before the project's hook files are known: a literal path that lands, inside the temporary folder where it must. */
@@ -159,9 +172,11 @@ function roughlyFits(word: string, temp: string, named: boolean): boolean {
  */
 export function scratchPath(word: string, root: string, startsIn: string): string | null {
   if (word === '' || isAbsolute(word) || /[$`~*?[\]{}]/.test(word) || !isAbsolute(startsIn)) return null;
-  const temp = tempOfCall();
   const abs = resolve(startsIn, word);
-  if (temp === null || !roughlyFits(abs, temp, true)) return null;
+  // By the words alone first: a path in the project folder, or outside the temporary folder, names nothing.
+  if (abs === root || abs.startsWith(root.endsWith(sep) ? root : root + sep)) return null;
+  const temp = tempOfCall();
+  if (temp === null || !lexicallyScratch(abs, temp, root) || !roughlyFits(abs, temp, true)) return null;
   const scratch = scratchOf(root);
   return scratch !== null && fits(abs, scratch, true) ? abs : null;
 }
