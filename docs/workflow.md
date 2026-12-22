@@ -319,6 +319,14 @@ a backslash, an empty segment or a `.` or `..` segment, as `force-high-invalid`
 (error), and a pattern that matches no file of the project as `force-high-no-match`
 (warning).
 
+A zone may name a path that does not exist yet: an instruction file at any depth, or a
+folder a later change will create. `force-high-no-match` stays a warning on every
+`validate`, so a typo stays in sight, but its step is the agent's: the agent goes on with
+its work and names the zone in its report or pull request, changes nothing in
+`force_high`, and creates no file only to make the zone match. The owner corrects the
+pattern if it is a typo. A pull request that empties a zone, by removing or moving every
+file it matched, is a guard finding (below).
+
 The [guard](commands/guard.md) enforces the zones on every pull request:
 
 - **A zone path needs a covering change.** Each file the pull request adds, changes or
@@ -341,6 +349,11 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
   `ivk/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
   or widening one is not. Whether a new pattern covers an old one is decided from the
   two patterns; where the guard cannot show it, it reports.
+- **A zone is not emptied unnoticed.** A zone that matches at least one file on the
+  base branch and none on the pull request, because the pull request removed or moved
+  every file it matched, is a finding, whatever covering change the pull request has:
+  `ivk/config.yaml: the zone "docs/x.md" matched files on the base and matches none on the head: …`.
+  The owner corrects the zone, or adds the label when it is meant to stay as it is.
 
 Only the owner's label `owner-step` turns these findings into notices. No option,
 environment variable or file an agent can set waives them. Changes archived before a

@@ -147,7 +147,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'decision-unknown-rule': 'name a rule of a rule set the change adds or alters, or of a canonical rule set, or take the Rule: line out',
   'change-empty': 'write its intent: ivk instructions intent says how, under intents/<capability>/intent.md of the change',
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
-  'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
+  'force-high-no-match': 'go on with the work, and name the zone in your report or pull request, so that the owner corrects the pattern if it is a typo; change nothing in `force_high`, and create no file only to make the zone match (a file the task needs there is created as usual). A zone this pull request emptied is a guard finding for the owner',
   'owners-no-value': 'list the owners\' GitHub logins under `owners`, or remove the key (an empty list `[]` names no one on purpose); the owner changes it, with the label owner-step',
   'owners-invalid': 'write `owners` as a list of GitHub logins (letters, digits and single hyphens, at most 39 characters); the owner changes it, with the label owner-step',
   'require-intent-invalid': 'write `require_intent` as true or false, and `intent_exempt` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',

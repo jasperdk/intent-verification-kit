@@ -63,6 +63,8 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   G2. empties a zone: a zone that matches at least one file on the base and none on the
+ *      head, whatever covering change the pull request has (zone-no-match); or
  *   P. with the coverage rule on (`require_intent`), changes a file outside `ivk/` and the
  *      exempt paths without a change with an open intent gate behind it; Q. switches that
  *      rule off or widens its exemptions (see `intent-coverage.ts`); or
@@ -90,7 +92,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P, Q and R, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, G2, H, I, J, P, Q and R, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -934,6 +936,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
           'Zones under force_high are shrunk only by the owner, with the label "owner-step". ' +
           `${putBack(CONFIG, 'the owner shrinks zones')} ${OWNER_LABEL}`,
+      );
+    }
+  }
+
+  // G2. A zone the pull request's own work emptied (zone-no-match): it matched files on the
+  // base and matches none on the head. Decided by paths only; a covering change does not waive it.
+  for (const zone of [...new Set([...baseZones, ...headZones])]) {
+    if (matchingFiles(base, zone).length > 0 && matchingFiles(head, zone).length === 0) {
+      byOwner(
+        `${CONFIG}: the zone "${zone}" matched files on the base and matches none on the head: this pull request ` +
+          'removed or moved every file it protects. A covering change does not waive it; only the owner\'s label "owner-step" does. ' +
+          ownerNext('correct the zone in force_high so that it protects the files where they are now, or, when the zone is meant to stay as it is, add the label owner-step'),
       );
     }
   }
