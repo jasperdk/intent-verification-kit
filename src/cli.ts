@@ -232,7 +232,7 @@ export function buildProgram(): Command {
     .description(
       "Approve a change's intent, before any work is built (interactive terminal only); opens a pull request labelled owner-step",
     )
-    .argument('[changes...]', 'the change ID; several are asked about one after the other, each in full; none with --all. "<change> intent" names the step, which may be left out')
+    .argument('[changes...]', 'the change ID; several are asked about one after the other, each in full; none with --all. After one change, the step: intent (it may be left out)')
     .option('--all', 'go through every intent-driven change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
     .action(async (names: string[], options: { all?: boolean; pr: boolean }) => {
