@@ -152,7 +152,7 @@ export function check(call, root) {
   const rules = rulesOf(root);
   if (SHELL_TOOLS.includes(tool)) {
     if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
-    return checkCommand(args.command, rules);
+    return checkCommand(args.command, { ...rules, root });
   }
   if (typeof args.path !== 'string' || args.path === '') return unreadable(`the ${tool} call names no file`);
   const base = typeof call.cwd === 'string' && call.cwd !== '' ? call.cwd : root;

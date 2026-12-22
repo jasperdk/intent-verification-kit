@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { caseBlind } from './case.js';
 import { adapters, resolvedNames } from './harness.js';
+import { tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
@@ -60,6 +61,11 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
+  /**
+   * The project folder. With it a shell write to a fixture's config.yaml inside the system
+   * temporary folder passes (fixture-config); without it that write is refused like any other.
+   */
+  root?: string;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -305,6 +311,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
     const config = writesTo(words, namesProjectConfig);
+    if (config && opts.root !== undefined && writesFixtureConfig(words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
@@ -313,10 +320,15 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
 const CHOICE_REFUSAL = (what: string, shell = false) =>
   `Refused: ${what}. ${PROJECT_FOLDER}/config.yaml names the harnesses whose agents the hooks check (harnesses), and ` +
   'agents never take one out of that choice: an agent of a harness that is not chosen is checked only by the pre-push ' +
-  `hook and the CI guard. ${STOP} ` +
+  `hook and the CI guard. ${shell ? FIXTURE_LINE() : ''}${STOP} ` +
   (shell
     ? agentNext(`make the change to ${PROJECT_FOLDER}/config.yaml as a file edit, which the hook judges by its text`)
     : ownerNext(`the owner takes a harness out of harnesses in ${PROJECT_FOLDER}/config.yaml`));
+
+/** The one shell case that passes, named in each refusal of a shell write to config.yaml (fixture-config). */
+const FIXTURE_LINE = () =>
+  "One shell write passes: a test's fixture, when every config.yaml the command names is an absolute path inside the " +
+  `system temporary folder (${tempFolder() ?? 'the one this process reports'}) and none of them is this project's own. `;
 
 /** The harnesses config.yaml text chooses (the default when it names none), or null when the text does not parse. */
 function choiceOf(text: string | null): string[] | null {

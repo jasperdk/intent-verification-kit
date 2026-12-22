@@ -531,8 +531,6 @@ describe("a fixture's settings are its own", () => {
         `git checkout main -- ${file} ivk`,
         `rm ${fx}/../${root.split('/').pop()}/${CONFIG}`,
         `rm ${fx}/./${CONFIG}`,
-        `echo x > ${file}; rm ${CONFIG}`,
-        `echo x > ${file} && echo y > ${own}`,
         `bash -c "rm ${file} ${own}"`,
       ];
       for (const command of commands) {
@@ -540,6 +538,11 @@ describe("a fixture's settings are its own", () => {
         expect(today, command).toMatch(TODAY);
         expect(today, command).toMatch(ADDED);
         for (const [where, answer] of Object.entries(shells(root, command))) expect(answer, `${where}: ${command}`).toBe(today);
+      }
+      // A line whose fixture write passes is still refused for its other write, which the reason names.
+      for (const command of [`echo x > ${file}; rm ${CONFIG}`, `echo x > ${file} && echo y > ${own}`]) {
+        refused(root, command);
+        expect(shells(root, command)['claude-code Bash'], command).not.toMatch(new RegExp(`writes to ${file}`));
       }
       // Other refusals are what they were, in every harness.
       for (const command of ['ivk approve demo', 'rm .claude/settings.json', 'git push --no-verify', `rm ${file} .claude/settings.json`]) {
