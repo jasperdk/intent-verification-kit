@@ -150,7 +150,10 @@ added beside the installed entries, a hook file as another branch has it, and th
 workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
 with no repository or no commit is judged as without the check; a branch with no commit yet is
 compared with the default branch. Where git fails while the check reads the commit, the call is
-refused with a message that says the hook failed.
+refused with a message that says the hook failed. That includes a checkout git does not trust as
+another user's (as a container's mounted folder can be): every call is refused until the person
+runs the command the message names, `git config --global --add safe.directory <folder>`, which the
+hooks do not let the agent run.
 
 ## One budget per call
 

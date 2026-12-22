@@ -4,8 +4,19 @@ import { dirname, join, resolve } from 'node:path';
 import { agentNext } from '../hints.js';
 import { OutOfTime, spend, timeLeft } from './budget.js';
 import { adapters, chosenAdapters } from './harness.js';
-import { EARLIER_WORKFLOW_ID, hookConfigFiles, movedWorkflowText, ownedHookFile, WORKFLOW, WORKFLOW_ID, weakened, workflowPrefix } from './installed.js';
-import { EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
+import {
+  EARLIER_WORKFLOW_ID,
+  type FileTexts,
+  hookConfigFiles,
+  ownedHookFile,
+  renamedAsBase,
+  WORKFLOW,
+  WORKFLOW_ID,
+  weakened,
+  workflowOnlyUnderEarlierName,
+  workflowUnderPresentName,
+} from './installed.js';
+import { EARLIER_WORKFLOW } from '../earlier-names.js';
 
 /**
  * The hook-file check (hook-shell-spellings). Before the tool-call hook judges a call, and
@@ -44,10 +55,23 @@ function run(root: string, args: string[], input?: string): { status: number | n
   return { status: r.status, out: r.stdout, err: r.stderr.toString('utf8').trim() };
 }
 
+/**
+ * The failure of git while the check reads the commit: it refuses the call, never turns the check
+ * off. A repository git will not read as another user's (dubious ownership) is the person's to mark
+ * safe; the message names their command, which the hooks do not let the agent run.
+ */
+function gitFailed(root: string, command: string, err: string): Error {
+  const said = err.split('\n')[0];
+  const owner = /dubious ownership/i.test(err)
+    ? `; git does not trust this folder as another user's: the person marks it safe with "git config --global --add safe.directory ${root}"`
+    : '';
+  return new Error(`git ${command} failed while the hook-file check read the repository${said === '' ? '' : `: ${said}`}${owner}`);
+}
+
 /** git's output, or an error: a git that fails while the check reads the commit refuses the call, never turns the check off. */
 function git(root: string, args: string[], input?: string): Buffer {
   const r = run(root, args, input);
-  if (r.status !== 0) throw new Error(`git ${args[0]} failed while the hook-file check read the repository${r.err === '' ? '' : `: ${r.err.split('\n')[0]}`}`);
+  if (r.status !== 0) throw gitFailed(root, args[0], r.err);
   return r.out;
 }
 
@@ -65,7 +89,7 @@ function commitOf(root: string, name: string): string | null {
   if (r.status === 0) return r.out.toString('utf8').trim() || null;
   // --quiet: exit 1 with nothing said is "no such commit"; anything else is git failing.
   if (r.status === 1 && r.err === '') return null;
-  throw new Error(`git rev-parse failed while the hook-file check read the repository${r.err === '' ? '' : `: ${r.err.split('\n')[0]}`}`);
+  throw gitFailed(root, 'rev-parse', r.err);
 }
 
 /**
@@ -85,7 +109,7 @@ export function baseCommit(root: string): string | null {
   if (shared.status === 0) return shared.out.toString('utf8').trim();
   // Exit 1: the two have no commit in common; then HEAD.
   if (shared.status === 1 && shared.err === '') return head;
-  throw new Error(`git merge-base failed while the hook-file check read the repository: ${shared.err.split('\n')[0]}`);
+  throw gitFailed(root, 'merge-base', shared.err);
 }
 
 /** A commit's tree does not change: its hook files are read once per process. */
@@ -139,30 +163,22 @@ function chosen(root: string): string[] {
 
 /**
  * The commit's hook files and these as the guard reads them (`baseAsRead`, `copyForJudging` and
- * `sameHooks` in `src/guard/move.ts`): a guard workflow under its earlier name only is read under
- * its present name, and a hook file whose only difference is the CLI's new name reads as the
- * commit has it.
+ * `sameHooks` in `src/guard/move.ts`, through the same helpers): a guard workflow under its earlier
+ * name only is read under its present name, and a hook file whose only difference is the CLI's new
+ * name reads as the commit has it.
  */
-function asTheGuardReads(baseline: Record<string, string | null>, disk: Record<string, string | null>): { baseline: Record<string, string | null>; disk: Record<string, string | null> } {
-  const base = { ...baseline };
-  const now = { ...disk };
-  for (const files of [base, now]) {
-    if ((files[EARLIER_WORKFLOW] ?? null) !== null && (files[WORKFLOW] ?? null) === null) {
-      files[WORKFLOW] = files[EARLIER_WORKFLOW];
-      files[EARLIER_WORKFLOW] = null;
-    }
-  }
-  const was = base[WORKFLOW] ?? null;
-  const prefix = was === null ? null : workflowPrefix(was);
-  if (was !== null && prefix !== null && now[WORKFLOW] === movedWorkflowText(prefix)) now[WORKFLOW] = was;
-  for (const path of adapters().flatMap((a) => a.files)) {
-    const before = base[path] ?? null;
-    const after = now[path] ?? null;
-    if (before === null || after === null || before === after) continue;
-    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, p: string, tail: string) => `"command": "${movedCommand(p)} ${tail}"`);
-    if (renamed === after) now[path] = before;
-  }
-  return { baseline: base, disk: now };
+function asTheGuardReads(baseline: FileTexts, disk: FileTexts): { baseline: FileTexts; disk: FileTexts } {
+  const base = workflowUnderPresentName(baseline);
+  return { baseline: base, disk: renamedAsBase(base, workflowUnderPresentName(disk)) };
+}
+
+/**
+ * A file of the guard's reading under the name it has here: the guard workflow that the commit
+ * has only under its earlier name, and that is not on disk under its present name, is that file.
+ * Restoring it by git, or an edit of it, ends the hold.
+ */
+function asNamed(path: string, baseline: FileTexts, disk: FileTexts): string {
+  return path === WORKFLOW && workflowOnlyUnderEarlierName(baseline) && (disk[WORKFLOW] ?? null) === null ? EARLIER_WORKFLOW : path;
 }
 
 /** The files a hook lives in, among these paths. */
@@ -188,7 +204,7 @@ export function weakerFiles(
   const files = new Set<string>();
   for (const h of found) {
     const changed = filesOf(h.id, paths).filter((p) => (read.baseline[p] ?? null) !== (read.disk[p] ?? null));
-    for (const p of changed.length > 0 ? changed : [h.file]) files.add(p);
+    for (const p of changed.length > 0 ? changed : [h.file]) files.add(asNamed(p, baseline, disk));
   }
   return { hooks: [...new Set(found.map((h) => h.id))], files: [...files].sort() };
 }
@@ -234,8 +250,9 @@ export function heldRefusal(hold: Hold): string {
   return (
     `Refused: ${what(hold)}. While a hook file reads weaker, the hooks refuse every shell command and edit except ` +
     'restoring it and reading ("ivk hooks status", "git status", "git diff"), however the file was written. ' +
-    `Restore it with "ivk hooks install" or ${restoring(hold)}. A change of the hooks that is meant is the owner's, made on the default branch. ` +
-    agentNext(`restore the hooks: run ivk hooks install, or ${restoring(hold)}`)
+    `Restore it with ${restoring(hold)}, or with "ivk hooks install" where it installs the file as the commit has it. ` +
+    "A change of the hooks that is meant is the owner's, made on the default branch. " +
+    agentNext(`restore the hooks: ${restoring(hold)}, or run ivk hooks install`)
   );
 }
 
@@ -243,7 +260,7 @@ export function heldRefusal(hold: Hold): string {
 export function heldStop(hold: Hold): string {
   return (
     `Keep working: ${what(hold)}. The agent does not stop while a hook file reads weaker. ` +
-    `Restore it with "ivk hooks install" or ${restoring(hold)}. ` +
-    agentNext(`restore the hooks: run ivk hooks install, or ${restoring(hold)}`)
+    `Restore it with ${restoring(hold)}, or with "ivk hooks install" where it installs the file as the commit has it. ` +
+    agentNext(`restore the hooks: ${restoring(hold)}, or run ivk hooks install`)
   );
 }

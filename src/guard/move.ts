@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, symlinkSy
 import { dirname, join } from 'node:path';
 import { EARLIER_WORKFLOW, MOVE } from '../earlier-names.js';
 import { PROJECT_FOLDER } from '../project.js';
-import { movedCommand, movedWorkflowText, WORKFLOW, workflowPrefix } from '../hooks/installed.js';
+import { renamedAsBase, WORKFLOW } from '../hooks/installed.js';
 import { adapters } from '../hooks/harness.js';
 import { agentNext } from '../hints.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
@@ -247,15 +247,9 @@ function sameHooks(base: string, copy: string): void {
       return null;
     }
   };
-  const was = read(base, WORKFLOW);
-  const now = read(copy, WORKFLOW);
-  const prefix = was === null ? null : workflowPrefix(was);
-  if (was !== null && now !== null && prefix !== null && now === movedWorkflowText(prefix)) writeFileSync(join(copy, WORKFLOW), was);
-  for (const path of adapters().flatMap((a) => a.files)) {
-    const before = read(base, path);
-    const after = read(copy, path);
-    if (before === null || after === null || before === after) continue;
-    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, prefix: string, tail: string) => `"command": "${movedCommand(prefix)} ${tail}"`);
-    if (renamed === after) writeFileSync(join(copy, path), before);
-  }
+  const paths = [WORKFLOW, ...adapters().flatMap((a) => a.files)];
+  const before = Object.fromEntries(paths.map((p) => [p, read(base, p)]));
+  const after = Object.fromEntries(paths.map((p) => [p, read(copy, p)]));
+  const judged = renamedAsBase(before, after);
+  for (const path of paths) if (judged[path] !== after[path] && judged[path] !== null && judged[path] !== undefined) writeFileSync(join(copy, path), judged[path]);
 }
