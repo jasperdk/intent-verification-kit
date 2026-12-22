@@ -223,7 +223,10 @@ machine_hooks:
     points to when it dangles.
 
   A shell command that copies, moves or links onto a folder that holds one of these, or into
-  one, is refused too.
+  one, is refused too. So in an ivk project on a machine whose settings hold the entry, a copy,
+  move or link onto the project folder or a folder above it (for example `cp x .` or `mv f ..`)
+  is refused, because that folder holds a protected place. This is an owner-accepted limit, the
+  first item of follow-up #729.
 
   With the machine's settings and their entry (below), that is the whole list. What does not
   hold, owner-accepted limits taken up by follow-up #729: the Node.js runtime itself is not
