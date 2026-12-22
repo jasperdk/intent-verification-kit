@@ -1,0 +1,4 @@
+# Who may approve a change to this repository. The ruleset "factory gate" requires a review from a code owner,
+# so this file is where the approval gate is enforced. Its rules are declared in the Proofworks repository,
+# infra/modules/product-repo.
+* @jasperdk
