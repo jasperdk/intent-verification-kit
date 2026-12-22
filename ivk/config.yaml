@@ -1,5 +1,7 @@
 version: 1
 project: intent-verification-kit
+owners:
+  - jasperdk
 default_risk: standard
 verify:
   # Replay: these files are the test side; every other file comes from the red commit.
