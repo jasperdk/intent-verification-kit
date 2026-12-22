@@ -1,0 +1,4 @@
+queued_at: "fc70681e872681b4dc8b015580f66e90850b0371"
+reason: "its archive commit is not sound: the canonical check `npx vitest run tests/docs.test.ts -t \"re-pointed or met by the documentation\"` fails; the canonical check `npx vitest run tests/docs.test.ts` fails (answered from the reports of the archive commit). Next (implementer): correct the change in a new pull request that runs ivk verify machine-hooks until it passes and ivk archive machine-hooks --queue again, merged with a merge commit"
+check: "npx vitest run tests/docs.test.ts -t \"re-pointed or met by the documentation\""
+left_out: true
