@@ -28,6 +28,7 @@ import type { CommandResult } from './project.js';
 import { earlierProjectError, findProjectRoot, usageFailure } from './project.js';
 import { createTerminal } from './prompt.js';
 import { gitUserName } from './git.js';
+import { readBuildIdentity } from './build-identity.js';
 import { agentNext, ownerNext, usage } from './hints.js';
 
 const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
@@ -49,8 +50,8 @@ function finish(raw: CommandResult): void {
   process.exitCode = result.exitCode;
 }
 
-function packageJson(): { version: string; description: string } {
-  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string; description: string };
+function packageJson(): { description: string } {
+  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { description: string };
 }
 
 /** A command as it is typed: `ivk hooks install`. */
@@ -84,7 +85,16 @@ const either = (steps: readonly string[]) => (steps.length === 1 ? steps[0] : `$
 export function buildProgram(): Command {
   const program = new Command();
   const pkg = packageJson();
-  program.name('ivk').description(pkg.description).version(pkg.version);
+  const build = readBuildIdentity();
+  program.name('ivk').description(pkg.description);
+  // `--version --json` gives the build as one object. Registered before commander's own
+  // listener, which prints the version and exits; this one answers first when --json follows.
+  program.on('option:version', () => {
+    if (!process.argv.slice(2).includes('--json')) return;
+    process.stdout.write(`${JSON.stringify(build, null, 2)}\n`);
+    process.exit(0);
+  });
+  program.version(build.version, '-V, --version', 'output the version, with the commit of the build when it has one (--json: version, commit, modified)');
   // In a project of a version before the move every command but hook and guard stops with
   // the way to move, before it reads or writes anything: the hook keeps protecting the old
   // folder, and the guard judges the move.
