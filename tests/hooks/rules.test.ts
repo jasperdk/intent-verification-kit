@@ -93,6 +93,11 @@ test('an approving review and the recording script are refused and a comment rev
     'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
     'gh api graphql -f query="mutation { submitPullRequestReview(input: {pullRequestReviewId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
     'gh api -X POST graphql --input query.json',
+    // The event as a GraphQL variable, or not given in the query at all: refused unless the query names a comment or change request.
+    'gh api graphql -f query="mutation($e: PullRequestReviewEvent!) { addPullRequestReview(input: {pullRequestId: \\"x\\", event: $e}) { clientMutationId } }" -f e=APPROVE',
+    'gh api graphql -f query="mutation($input: AddPullRequestReviewInput!) { addPullRequestReview(input: $input) { clientMutationId } }" -f input[pullRequestId]=x -f input[event]=APPROVE',
+    'gh api graphql -f query="mutation($id: ID!) { submitPullRequestReview(input: {pullRequestReviewId: $id, event: $ev}) { clientMutationId } }" -F id=x -F ev=APPROVE',
+    'gh api graphql -F query=@review.graphql',
   ]) {
     expect(checkCommand(command), command).toMatch(/Rule 1/);
     expect(checkCommand(command), command).toMatch(/approving review/);
@@ -115,6 +120,7 @@ test('an approving review and the recording script are refused and a comment rev
     'gh api repos/o/r/pulls/12/reviews -f event=REQUEST_CHANGES -f body=approve',
     'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: COMMENT}) { clientMutationId } }"',
     'gh api graphql -f query="{ viewer { login } }"',
+    'gh api graphql -f query="mutation { submitPullRequestReview(input: {pullRequestReviewId: \\"x\\", event: REQUEST_CHANGES}) { clientMutationId } }"',
   ]) {
     expect(checkCommand(command), command).toBeNull();
   }

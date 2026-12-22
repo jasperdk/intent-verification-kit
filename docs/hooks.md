@@ -220,7 +220,8 @@ workflow and the pre-push hook are the same whatever the choice.
   `gh pr review` with `--approve` in any spelling (`--approve=true`, `-a`, `-a` among other short
   options), and `gh api` with the field `event=APPROVE` on any path, `event=APPROVE` in a path's
   query, a review body or field read from a file or stdin, or a GraphQL mutation that adds or
-  submits an approving review. On a project where agents act through an owner's account this is
+  submits a review, unless its query gives a comment or a change request as the event and no
+  field says `APPROVE`. On a project where agents act through an owner's account this is
   the only check against an agent that approves in the owner's name; an approval whose text was
   edited names nothing, so editing one in that account gains nothing. An approving review given
   other than through `gh` is not recognised

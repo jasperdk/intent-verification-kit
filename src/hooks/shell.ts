@@ -389,8 +389,9 @@ export function addsOwnerStepLabel(words: string[]): boolean {
  *   on any path, or `event=APPROVE` in the query of a path;
  * - `gh api` on a pull request's reviews with a body or a field read from a file or stdin
  *   (`--input`, `-F <name>=@<file>`), which cannot be told;
- * - `gh api graphql` with a mutation that adds or submits a review with the event `APPROVE`, or a
- *   query read from a file or stdin.
+ * - `gh api graphql` with a mutation that adds or submits a review, unless the query itself gives
+ *   the event `COMMENT` or `REQUEST_CHANGES` and no field says `APPROVE`; or a query read from a
+ *   file or stdin.
  * A review that only comments or asks for changes is not one.
  */
 export function givesApprovingReview(words: string[]): boolean {
@@ -428,7 +429,12 @@ export function givesApprovingReview(words: string[]): boolean {
   if (paths.some((p) => /\/pulls\/[^/?]+\/reviews(\/[^/?]+(\/events)?)?\/?(\?|$)/.test(p)) && fromFile) return true;
   if (paths.includes('graphql')) {
     if (fromFile) return true;
-    return fieldValues.some((v) => /(add|submit)PullRequestReview/i.test(v) && /\bAPPROVE\b/.test(v));
+    // A mutation that adds or submits a review fails closed: it passes only when the query gives a
+    // comment or a change request as the event itself and no field says APPROVE (a variable, say).
+    const reviewing = fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v));
+    if (!reviewing) return false;
+    if (fieldValues.some((v) => /\bAPPROVE\b/i.test(v))) return true;
+    return !fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v) && /\bevent\s*:\s*(COMMENT|REQUEST_CHANGES)\b/.test(v));
   }
   return false;
 }
