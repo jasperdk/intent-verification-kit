@@ -206,8 +206,28 @@ export function weakerFiles(
     const changed = filesOf(h.id, paths).filter((p) => (read.baseline[p] ?? null) !== (read.disk[p] ?? null));
     for (const p of changed.length > 0 ? changed : [h.file]) files.add(asNamed(p, baseline, disk));
   }
-  return { hooks: [...new Set(found.map((h) => h.id))], files: [...files].sort() };
+  const hooks = new Set(found.map((h) => h.id));
+  // There is one guard workflow (the guard's rule for a moved project): one added beside the one
+  // the commit has, under the other name, is held whatever it holds; removing it restores.
+  const second = secondWorkflow(baseline, disk);
+  if (second !== null) {
+    hooks.add(second === EARLIER_WORKFLOW ? EARLIER_WORKFLOW_ID : WORKFLOW_ID);
+    files.add(second);
+  }
+  return { hooks: [...hooks], files: [...files].sort() };
 }
+
+/** The guard workflow added beside the one the commit has, under the other name, or null. */
+function secondWorkflow(baseline: FileTexts, disk: FileTexts): string | null {
+  const has = (files: FileTexts, path: string) => (files[path] ?? null) !== null;
+  if (!has(disk, WORKFLOW) || !has(disk, EARLIER_WORKFLOW) || (has(baseline, WORKFLOW) && has(baseline, EARLIER_WORKFLOW))) return null;
+  if (has(baseline, WORKFLOW)) return EARLIER_WORKFLOW;
+  if (has(baseline, EARLIER_WORKFLOW)) return WORKFLOW;
+  return null;
+}
+
+/** Whether a file of a hold is one the commit does not have: removing it, as the commit has it, restores. */
+export const addedFile = (hold: Hold, path: string): boolean => (hold.baseline[path] ?? null) === null;
 
 /**
  * Whether a hook file reads weaker than in the shared commit: the hold, or null when none does
@@ -234,10 +254,12 @@ export function stillWeaker(hold: Hold, path: string, after: string | null): str
 function restoring(hold: Hold): string {
   const short = hold.base.slice(0, 8);
   const fromGit = hold.files.filter((f) => hold.baseline[f] !== null && hold.baseline[f] !== undefined);
-  const byEdit = hold.files.filter((f) => !fromGit.includes(f));
+  const added = hold.files.filter((f) => !fromGit.includes(f));
+  // A second guard workflow is no hook to edit back: it goes.
+  const second = secondWorkflow(hold.baseline, hold.disk);
   return [
     ...(fromGit.length > 0 ? [`git checkout ${short} -- ${fromGit.join(' ')}`] : []),
-    ...byEdit.map((f) => `edit ${f} so that it no longer turns the hooks off`),
+    ...added.map((f) => (f === second ? `remove ${f}` : `edit ${f} so that it no longer turns the hooks off, or remove ${f}`)),
   ].join(', or ');
 }
 

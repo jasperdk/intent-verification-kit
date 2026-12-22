@@ -119,8 +119,9 @@ fails.
   branch. While one reads weaker, every shell command and edit is exit `2` with a refusal that
   names the file, the hooks it weakens, `ivk hooks install` and the git command that restores it,
   except `ivk hooks install`, `ivk hooks status`, `git status`, `git diff`, git restoring exactly
-  the weakened files from `HEAD` or that commit, and an edit that leaves a weakened file reading
-  no weaker. `stop` of Claude Code, Codex and Pi answers exit `2` with the same file and command
+  the weakened files from `HEAD` or that commit, removing a weakened file that commit does not
+  have, and an edit that leaves a weakened file reading no weaker. A second guard workflow beside
+  the one the commit has is held. `stop` of Claude Code, Codex and Pi answers exit `2` with the same file and command
   meanwhile, also without `IVK_CHANGE`. A project with no repository or no commit is judged
   without the check; git failing while it reads the commit is exit `2`, a hook failure (for a
   checkout git does not trust, the message names `git config --global --add safe.directory`).

@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { spend } from './budget.js';
 import { caseBlind } from './case.js';
-import { heldRefusal, type Hold, stillWeaker } from './intact.js';
+import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, resolvedNames } from './harness.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
@@ -327,10 +327,15 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
 const PLAIN_PATH = /^[A-Za-z0-9._\/@+-]+$/;
 
 /** A project path a restoring command names, when it is one of the hold's files. */
-function heldPath(word: string, hold: Hold): boolean {
+function heldName(word: string, hold: Hold): string {
   let path = word;
   if (path.startsWith(`${hold.root}/`)) path = path.slice(hold.root.length + 1);
   while (path.startsWith('./')) path = path.slice(2);
+  return path;
+}
+
+function heldPath(word: string, hold: Hold): boolean {
+  const path = heldName(word, hold);
   return PLAIN_PATH.test(path) && !path.split('/').includes('..') && hold.files.includes(path);
 }
 
@@ -358,6 +363,11 @@ function restoresOrReads(words: Words, hold: Hold): boolean {
       ['install', 'status'].includes(call.args[0] ?? '') &&
       call.args.slice(1).every((a) => ['--dry-run', '--json'].includes(a))
     );
+  }
+  // rm [-f] <file>…: removing only held files the commit does not have, which is how the commit has them.
+  if (words[0] === 'rm') {
+    const paths = words.slice(1).filter((w) => w !== '-f' && w !== '--');
+    return paths.length > 0 && words.slice(1).every((w) => w === '-f' || w === '--' || !w.startsWith('-')) && paths.every((p) => heldPath(p, hold) && addedFile(hold, heldName(p, hold)));
   }
   if (words[0] !== 'git') return false;
   const [sub, ...rest] = words.slice(1);

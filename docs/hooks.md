@@ -134,14 +134,21 @@ Codex, opencode and Pi alike, except:
 - `git status` and `git diff`;
 - git restoring exactly the weakened files from `HEAD` or the commit compared with
   (`git checkout <commit> -- <file>`, `git restore [--source=<commit>] <file>`);
+- removing a weakened file the commit does not have (`rm [-f] <file>`), such as a second guard
+  workflow;
 - an edit that leaves a weakened file reading no weaker.
 
-The refusal names the file, the hooks it weakens, `ivk hooks install` and the git command
-that restores it (for a file the commit does not have, such as a settings file that turns the
-hooks off, an edit). The stop hooks of Claude Code, Codex and Pi keep the agent working with
+The refusal names the file, the hooks it weakens, the git command that restores it and
+`ivk hooks install` (for a file the commit does not have, such as a settings file that turns the
+hooks off, an edit or removing it; for a second guard workflow, removing it). A guard workflow the
+commit has only under its earlier name is named, and restored, under that name. The stop hooks of Claude Code, Codex and Pi keep the agent working with
 the same message meanwhile, with or without a change named in `IVK_CHANGE`. A change of the
 hooks that is meant is the owner's: on the default branch, and merged into the branch, it is
 what the check compares with.
+
+There is one guard workflow: a second one added under the other name beside the one the
+commit has is held whatever it holds, as the guard reads it, and removing it (or
+`ivk hooks install`) restores.
 
 The shell rules still refuse what they refused before: a plain command that removes or
 writes a hook file is refused before it runs. The check is for every other way, one call later.
@@ -363,7 +370,14 @@ from the README's install steps reaches only your own machine, not CI.
     no stop hook), leaves the file weakened, and the next session may start without the removed hook;
   - a command that also moves the commit it compares with (by a commit, a fetch or a branch
     of its own) can make the weakened file the one compared with;
-  - a project without that commit (no repository, or one without any commit) is judged without the check.
+  - a command that removes the repository, or the commits compared with, turns the check off, as
+    a project without that commit (no repository, or one without any commit) is judged without it;
+  - while a hook file is held, the project's own CLI path (`node bin/ivk.js`,
+    `node_modules/.bin/ivk`) runs whatever file is there, so a program the weakening call put
+    there runs too, as any program that call ran could;
+  - a git that fails while the check reads the commit refuses every call, also where nothing is
+    weakened: a checkout git does not trust as another user's stays refused until the person runs
+    `git config --global --add safe.directory <folder>`.
 
   The guard in CI binds in each case: it reports a weakened hook file in the pull request.
 - **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
