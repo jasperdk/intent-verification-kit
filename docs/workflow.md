@@ -164,9 +164,13 @@ With `policy` at a class, the `intent` gate of a change opens once its intent
 validates, and `status`, `gate`, `loop` and `archive` follow it. The class is the
 change's governing class: the highest of its own `risk`, `default_risk` and the stored
 risk of every capability it touches. A change cannot declare a lower class to get past
-a person, and a pull request that touches a zone needs a change of risk `high` (see
-[Zones](#zones-the-autonomy-boundary)). A person's approval still opens the gate as it
-always did.
+a person. Zones are not part of the class: `gate` cannot know which paths a change will
+touch, so a zone raise is the guard's. A pull request that touches a zone needs a change
+of risk `high` (see [Zones](#zones-the-autonomy-boundary)), and the guard reports one without
+it. Where the policy opens the `intent` gate of a change whose own `risk` is below `high` in a
+project with zones, `gate` says so in a second line:
+`Note: a zone path needs a change of risk high (force_high in ivk/config.yaml): …`.
+A person's approval still opens the gate as it always did.
 
 A project with every person step handed over is a **lights-off** project: a change goes
 from `ivk new` to `ivk archive` with nobody answering a question. Set `high` last, and
@@ -190,8 +194,9 @@ What still holds:
   before. No setting opens a gate a failing check keeps closed.
 - **The setting counts from the default branch.** Gates read `intent`, `acceptance` and
   `default_risk` from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has
-  it, nothing fetched), also for a change that declares no `risk`, so a pull request that
-  edits the setting opens none of its own gates. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
+  it, nothing fetched), also in a project that sets no intent rule and for a change that
+  declares no `risk`, so a pull request that edits the setting opens none of its own gates
+  and a branch's own `acceptance` changes no answer. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
   config weakens the default branch's policy, zones or `default_risk`, no gate in it opens
   by policy. Once a new setting is merged, open changes follow it at the next command: a
   stronger rule closes the gates the policy opened, which then wait for `ivk approve`,
@@ -325,6 +330,14 @@ a backslash, an empty segment or a `.` or `..` segment, as `force-high-invalid`
 (error), and a pattern that matches no file of the project as `force-high-no-match`
 (warning).
 
+A zone may name a path that does not exist yet: an instruction file at any depth, or a
+folder a later change will create. `force-high-no-match` stays a warning on every
+`validate`, so a typo stays in sight, but its step is the agent's: the agent goes on with
+its work and names the zone in its report or pull request, changes nothing in
+`force_high`, and creates no file only to make the zone match. The owner corrects the
+pattern if it is a typo. A pull request that empties a zone, by removing or moving every
+file it matched, is a guard finding (below).
+
 The [guard](commands/guard.md) enforces the zones on every pull request:
 
 - **A zone path needs a covering change.** Each file the pull request adds, changes or
@@ -347,6 +360,11 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
   `ivk/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
   or widening one is not. Whether a new pattern covers an old one is decided from the
   two patterns; where the guard cannot show it, it reports.
+- **A zone is not emptied unnoticed.** A zone that matches at least one file on the
+  base branch and none on the pull request, because the pull request removed or moved
+  every file it matched, is a finding, whatever covering change the pull request has:
+  `ivk/config.yaml: the zone "docs/x.md" matched files on the base and matches none on the head: …`.
+  The owner corrects the zone, or adds the label when it is meant to stay as it is.
 
 Only the owner's label `owner-step` turns these findings into notices. No option,
 environment variable or file an agent can set waives them. Changes archived before a

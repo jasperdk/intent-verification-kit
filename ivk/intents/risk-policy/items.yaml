@@ -1,0 +1,294 @@
+- id: O1
+  kind: outcome
+  name: The required sections per class are a setting
+  state: active
+- id: O2
+  kind: outcome
+  name: A project can add its own section
+  state: active
+- id: O3
+  kind: outcome
+  name: When an acceptance is asked is a setting per class
+  state: active
+- id: O4
+  kind: outcome
+  name: The policy is checked
+  state: active
+- id: O5
+  kind: outcome
+  name: A weaker policy needs the owner
+  state: active
+- id: O6
+  kind: outcome
+  name: The README documents the policy
+  state: active
+- id: O7
+  kind: outcome
+  name: The person steps are listed
+  state: active
+- id: O8
+  kind: outcome
+  name: The intent approval is a setting per class
+  state: active
+- id: O9
+  kind: outcome
+  name: Lights off is possible
+  state: active
+- id: O10
+  kind: outcome
+  name: The record says a policy opened it
+  state: active
+- id: O11
+  kind: outcome
+  name: The setting counts from the default branch
+  state: active
+- id: O12
+  kind: outcome
+  name: Open changes follow a new setting
+  state: active
+- id: O13
+  kind: outcome
+  name: What passed without a person stays visible
+  state: active
+- id: O14
+  kind: outcome
+  name: Nobody to hand to, still blocked
+  state: active
+- id: O15
+  kind: outcome
+  name: An intent without a person
+  state: active
+- id: O16
+  kind: outcome
+  name: The policy can require an owner's request
+  state: active
+- id: O17
+  kind: outcome
+  name: A request is an issue an owner marked
+  state: active
+- id: O18
+  kind: outcome
+  name: One request, one change
+  state: active
+- id: O19
+  kind: outcome
+  name: A later edit of the request
+  state: active
+- id: O20
+  kind: outcome
+  name: gate holds the form, the guard holds who
+  state: active
+- id: O21
+  kind: outcome
+  name: The intent quotes its request
+  state: active
+- id: O22
+  kind: outcome
+  name: The record names the request
+  state: active
+- id: O23
+  kind: outcome
+  name: Dropping the request is a weaker policy
+  state: active
+- id: O24
+  kind: outcome
+  name: The documentation says what a request proves
+  state: active
+- id: C1
+  kind: constraint
+  name: A project without a risk map behaves as before
+  state: active
+- id: C2
+  kind: constraint
+  name: The three classes stay
+  state: active
+- id: C3
+  kind: constraint
+  name: Existing records stay valid
+  state: active
+- id: C4
+  kind: constraint
+  name: No new step for a person unless the project asks for one
+  state: active
+- id: C5
+  kind: constraint
+  name: Never an agent-settable bypass
+  state: active
+- id: C6
+  kind: constraint
+  name: No new runtime dependency
+  state: active
+- id: C7
+  kind: constraint
+  name: Checks never switch off
+  state: active
+- id: C8
+  kind: constraint
+  name: Some steps are always a person's
+  state: active
+- id: C9
+  kind: constraint
+  name: The default is today
+  state: active
+- id: C10
+  kind: constraint
+  name: A policy is never a person
+  state: active
+- id: C11
+  kind: constraint
+  name: Without the request key, nothing changes
+  state: active
+- id: C12
+  kind: constraint
+  name: A person needs no request
+  state: active
+- id: C13
+  kind: constraint
+  name: Off here until agents have their own identity
+  state: active
+- id: R1
+  kind: criterion
+  name: The policy is read per class with today's rules as defaults
+  state: active
+- id: R2
+  kind: criterion
+  name: validate requires the sections the policy lists
+  state: active
+- id: R3
+  kind: criterion
+  name: A project section is read, required, written and shown like the others
+  state: active
+- id: R4
+  kind: criterion
+  name: The acceptance rule decides when a person is asked
+  state: active
+- id: R5
+  kind: criterion
+  name: validate reports a policy it cannot use
+  state: active
+- id: R6
+  kind: criterion
+  name: A weaker policy is a finding only the owner's label waives
+  state: active
+- id: R7
+  kind: criterion
+  name: Approved and canonical intents stay valid under a stricter policy
+  state: active
+- id: R8
+  kind: criterion
+  name: The documentation describes the policy
+  state: active
+- id: R9
+  kind: criterion
+  name: The person steps are documented
+  state: active
+- id: R10
+  kind: criterion
+  name: The intent rule opens the gate per class
+  state: active
+- id: R11
+  kind: criterion
+  name: A lights-off change needs nobody
+  state: active
+- id: R12
+  kind: criterion
+  name: A policy-opened gate is recorded as such
+  state: active
+- id: R13
+  kind: criterion
+  name: Only the default branch's policy opens a gate
+  state: superseded
+  ended_by: gate-zone-raise
+  successor: R26
+  text: |-
+    Serves: The setting counts from the default branch
+    Gates SHALL read the intent and acceptance rules and `default_risk` from the default branch's `config.yaml`, also for a change that declares no `risk`, and the guard SHALL report a policy record the base branch's policy does not give. The documentation's limits SHALL say that the gate reads the default branch as the checkout's git has it, and that the guard is the check that binds.
+
+    #### Scenario: A pull request hands its own step over
+    - GIVEN a branch that sets `risk.standard.intent: policy` while the default branch has `person`
+    - WHEN `gate <change> intent` runs on the branch, and the guard judges a policy record written there
+    - THEN the gate stays closed and the guard reports the record
+    - CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"`
+
+    #### Scenario: A branch's default risk
+    - GIVEN a default branch with `risk.standard.intent: policy` and `default_risk: standard`, and a standard change
+    - WHEN a branch raises `default_risk` to `high` in its own `config.yaml`, and another lowers it below the default branch's
+    - THEN the gate follows the default branch's `default_risk`: it stays open by policy on the first branch, and stays closed on the second
+    - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: default_risk counts from the default branch"`
+
+    #### Scenario: A change that declares no risk
+    - GIVEN a default branch whose policy is looser at `high` than at `standard`, and a change whose `change.yaml` declares no `risk`
+    - WHEN a branch raises `default_risk` to `high` in its own `config.yaml` and writes a policy record, and a branch with a zone path and a person's approval of that change does the same
+    - THEN the intent gate stays closed, the acceptance is still asked, the guard reports the record with the owner's label too, and the zone path is reported as uncovered
+    - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"`
+
+    #### Scenario: A capability without a stored risk
+    - GIVEN a default branch whose policy is looser at `high` than at `standard`, and a change that declares `risk: standard` and touches a canonical capability with no stored risk
+    - WHEN a branch raises `default_risk` to `high` in its own `config.yaml` and writes a policy record
+    - THEN the intent gate stays closed, the acceptance is still asked, and the guard reports the record
+    - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a capability's unstored risk follows the default branch"`
+
+    #### Scenario: A zone and a change the policy opened
+    - GIVEN a base branch with zones, `risk.standard.intent: policy` and `risk.high.intent: policy`, and an open change that declares no `risk`, opened by policy
+    - WHEN the guard judges a pull request that changes a zone path and the change's folder, with `default_risk` as on the base and raised to `high`
+    - THEN in both the zone path is reported as covered by no change at high risk
+    - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise lets no change the policy opened cover a zone"`
+
+    #### Scenario: The limit is documented
+    - GIVEN `README.md` and `docs/workflow.md`
+    - WHEN their limits are read
+    - THEN they say that `gate` reads the default branch as the checkout's git has it, that a stale or locally changed copy can open a gate the default branch does not, and that the guard is the check that binds
+    - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: the local default branch is a documented limit"`
+- id: R14
+  kind: criterion
+  name: A new setting moves open changes
+  state: active
+- id: R15
+  kind: criterion
+  name: Policy-opened changes are shown
+  state: active
+- id: R16
+  kind: criterion
+  name: The agent still blocks and marks its calls
+  state: active
+- id: R17
+  kind: criterion
+  name: Some steps never go to the policy
+  state: active
+- id: R18
+  kind: criterion
+  name: The request key limits every opener but a person
+  state: active
+- id: R19
+  kind: criterion
+  name: The guard counts a request by its kind, its label and its history
+  state: active
+- id: R20
+  kind: criterion
+  name: A request serves one change
+  state: active
+- id: R21
+  kind: criterion
+  name: An owner's later edit is a notice
+  state: active
+- id: R22
+  kind: criterion
+  name: The instructions ask to quote the request
+  state: active
+- id: R23
+  kind: criterion
+  name: The record names the request
+  state: active
+- id: R24
+  kind: criterion
+  name: Dropping the request is a weaker policy
+  state: active
+- id: R25
+  kind: criterion
+  name: The documentation describes the request key
+  state: active
+- id: R26
+  kind: criterion
+  name: Only the default branch's policy opens a gate
+  state: active
+  since: gate-zone-raise

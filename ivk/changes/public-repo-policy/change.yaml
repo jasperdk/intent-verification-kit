@@ -1,5 +1,5 @@
 id: "public-repo-policy"
-risk: "standard"
+risk: "high"
 flow: 2
 loop:
   max_rounds: 20
