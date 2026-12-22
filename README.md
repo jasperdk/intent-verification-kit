@@ -242,8 +242,8 @@ file that imports nothing else from it.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on Intent Verification Kit itself. [Done locally](docs/development.md#the-affected-run): `npm run build`, `node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`; the full suite and the full `verify` are CI's, and the pull request lists what its local run left out. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working on Intent Verification Kit itself. [Done locally](docs/development.md#the-affected-run): `npm run build`, `node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`; the full suite and the full `verify` are CI's, and the pull request lists what its local run left out. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
+a merge of `main` pushed with a fix needs a new verdict, and CI, not a reviewer, judged the code with `main`. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License
 

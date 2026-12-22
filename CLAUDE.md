@@ -304,8 +304,12 @@ not done.
 - Do not push to `main` directly; open a pull request.
 - Do not merge your own pull request.
 - A pull request is not ready to merge until the latest review verdict on it is
-  "approved" **at the head commit**. A push after an approval, including a rebase,
-  needs a new review; requested changes need a re-review of the fixes. Do not report
+  "approved" **at the head commit**. A verdict carries over a clean merge of `main` and
+  nothing else (`docs/ci.md#the-review-check`): a merge of the default branch, with no file
+  or zone changed on both sides and no change of its own, keeps it counting. Any other push
+  after an approval needs a new review: a rebase never carries, and a merge of `main`
+  pushed with a fix needs a new verdict. CI, not a reviewer, judged the code with `main`.
+  Requested changes need a re-review of the fixes. Do not report
   a pull request as ready, and do not merge it, without that verdict. Reviews are
   posted from the owner's account, so GitHub shows them as comments, not approvals:
   read the verdict and the commit it was given at, not GitHub's review state. The
