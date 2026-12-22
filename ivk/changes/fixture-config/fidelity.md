@@ -1,6 +1,6 @@
 # Fidelity: fixture-config
 
-Verified: run 4 at 2026-12-22T01:05:21.421Z, 39 of 39 checks passed
+Verified: run 5 at 2026-12-22T01:06:40.980Z, 39 of 39 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -92,45 +92,45 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the adapters named in config.yaml are the ones acted on"` | passed | 0 | 1392 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate reports a name the package has no adapter for"` | passed | 0 | 1439 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate refuses a value that is not a list of names"` | passed | 0 | 1696 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a command that acts on the choice refuses one it cannot read and writes nothing"` | passed | 0 | 1720 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status lists the hooks of chosen harnesses only"` | passed | 0 | 1398 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "skills install and status cover chosen harnesses only"` | passed | 0 | 1379 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate warns about the hooks of chosen harnesses only"` | passed | 0 | 1811 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "init notes only the instruction files of chosen harnesses"` | passed | 0 | 1207 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status names the chosen harnesses and what the others rely on"` | passed | 0 | 1569 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the default comes from the adapters"` | passed | 0 | 1218 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "an empty list is no choice"` | passed | 0 | 2175 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "without a choice the hooks, skill and notes are those of today"` | passed | 0 | 1840 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a hook file two chosen harnesses share holds the hooks of both"` | passed | 0 | 1322 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a skill file two chosen harnesses share is written once and listed once"` | passed | 0 | 1271 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "two chosen harnesses that disagree on a shared skill file are refused and nothing is written"` | passed | 0 | 1478 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hook refuses an edit that drops a chosen harness"` | passed | 0 | 1121 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hook fails closed on a config.yaml edit it cannot read"` | passed | 0 | 1179 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the guard reports a branch that drops a chosen harness"` | passed | 0 | 1071 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the files of a harness that is not chosen stay protected"` | passed | 0 | 1261 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "install leaves the files of a harness that is no longer chosen"` | passed | 0 | 1638 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hooks page, the command pages and the file formats describe the choice"` | passed | 0 | 963 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's config.yaml is not the project's"` | passed | 0 | 2386 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a config.yaml inside the temporary folder passes"` | passed | 0 | 1134 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a config.yaml outside the temporary folder keeps today's refusal"` | passed | 0 | 1297 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "the project's config.yaml reached from inside the temporary folder is refused"` | passed | 0 | 1208 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "a link or move earlier on the same command line keeps the fixture case refused"` | passed | 0 | 1595 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the hooks page and the README say what a test may write in a fixture's config.yaml"` | passed | 0 | 830 ms | 1 |
-| `npx vitest run tests/loop/no-harness.test.ts -t "no file under src/ names a harness or reads its environment"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies: the runtime dependencies are commander and yaml only"` | passed | 0 | 1025 ms | 1 |
-| `npx vitest run tests/hooks/harness-choice.test.ts -t "no shell write outside the temporary-folder case that the default branch refuses passes"` | passed | 0 | 1223 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1374 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1757 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1348 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3727 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 1106 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1403 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1265 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 3080 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 983 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the adapters named in config.yaml are the ones acted on"` | passed | 0 | 3132 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate reports a name the package has no adapter for"` | passed | 0 | 1122 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate refuses a value that is not a list of names"` | passed | 0 | 1533 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a command that acts on the choice refuses one it cannot read and writes nothing"` | passed | 0 | 1385 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status lists the hooks of chosen harnesses only"` | passed | 0 | 1137 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "skills install and status cover chosen harnesses only"` | passed | 0 | 1023 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "validate warns about the hooks of chosen harnesses only"` | passed | 0 | 1453 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "init notes only the instruction files of chosen harnesses"` | passed | 0 | 1508 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status names the chosen harnesses and what the others rely on"` | passed | 0 | 1308 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the default comes from the adapters"` | passed | 0 | 1040 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "an empty list is no choice"` | passed | 0 | 1839 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "without a choice the hooks, skill and notes are those of today"` | passed | 0 | 1643 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a hook file two chosen harnesses share holds the hooks of both"` | passed | 0 | 1237 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a skill file two chosen harnesses share is written once and listed once"` | passed | 0 | 1468 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "two chosen harnesses that disagree on a shared skill file are refused and nothing is written"` | passed | 0 | 1497 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hook refuses an edit that drops a chosen harness"` | passed | 0 | 1059 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hook fails closed on a config.yaml edit it cannot read"` | passed | 0 | 1000 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the guard reports a branch that drops a chosen harness"` | passed | 0 | 951 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the files of a harness that is not chosen stay protected"` | passed | 0 | 1208 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "install leaves the files of a harness that is no longer chosen"` | passed | 0 | 1705 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the hooks page, the command pages and the file formats describe the choice"` | passed | 0 | 991 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's config.yaml is not the project's"` | passed | 0 | 2729 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a config.yaml inside the temporary folder passes"` | passed | 0 | 1368 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to a config.yaml outside the temporary folder keeps today's refusal"` | passed | 0 | 1312 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "the project's config.yaml reached from inside the temporary folder is refused"` | passed | 0 | 1381 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "a link or move earlier on the same command line keeps the fixture case refused"` | passed | 0 | 1434 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the hooks page and the README say what a test may write in a fixture's config.yaml"` | passed | 0 | 1733 ms | 1 |
+| `npx vitest run tests/loop/no-harness.test.ts -t "no file under src/ names a harness or reads its environment"` | passed | 0 | 1012 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies: the runtime dependencies are commander and yaml only"` | passed | 0 | 1068 ms | 1 |
+| `npx vitest run tests/hooks/harness-choice.test.ts -t "no shell write outside the temporary-folder case that the default branch refuses passes"` | passed | 0 | 1855 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1791 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 2220 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1549 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 4374 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 3077 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 3491 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 2710 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 5411 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1807 ms | 1 |
 
 ## Dropped checks
 
@@ -139,3 +139,20 @@ None.
 ## Failures
 
 None.
+
+## Deviations
+
+From the pull request (#743), each listed there in full.
+
+**Decided by the owner (22 Dec)**
+
+- A copy's source, and any other word of the command that names a `config.yaml` (a `dd if=`, a sed script, a read redirect), counts as a place too, beyond the intent's list: copying a `config.yaml` in from outside the temporary folder stays refused.
+
+**Awaiting the owner**
+
+- The spec asks every other place such a command writes, removes or checks out to meet the same test, places not named `config.yaml` included; the intent judges only places named `config.yaml`. Stricter than the intent.
+- On a command line whose fixture write passes and whose other write is refused, the refusal names the write it refuses, not the first one; the constraint asks for "the same reason apart from the added line".
+
+**From review (both reviews at a374f1de)**
+
+- The fixture case holds only on a line the hook can read whole: a link, move or copy beside another command, a program the rule cannot read (interpreter code, `perl -i` among them, an archive, `source`, a function or alias, a program named by its path, `sed` with a script that runs or writes) or a `PATH` assignment refuses the whole line, as on the default branch. `perl -i` left the fixture case for this reason.

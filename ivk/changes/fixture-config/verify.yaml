@@ -697,3 +697,252 @@ runs:
         exit_code: 0
         duration_ms: 983
         tests: 1
+  - n: 5
+    at: 2026-12-22T01:06:40.980Z
+    by: archive
+    intent: 1e24040067481a23cc11284718509d16abea1f068373456aad0fc936ff351553
+    spec: 82086e0c251071486b9fe116b77e5987fee8120758a506a9a2e6c37871ea0770
+    state: 51614fd9670216e98acfaadd2a165a56da6b2f3d09c9e374105580debdf815ed
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 39
+    passed: 39
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the adapters
+          named in config.yaml are the ones acted on"
+        status: passed
+        exit_code: 0
+        duration_ms: 3132
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate reports
+          a name the package has no adapter for"
+        status: passed
+        exit_code: 0
+        duration_ms: 1122
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate refuses
+          a value that is not a list of names"
+        status: passed
+        exit_code: 0
+        duration_ms: 1533
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a command that
+          acts on the choice refuses one it cannot read and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1385
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status
+          lists the hooks of chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1137
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "skills install
+          and status cover chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1023
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "validate warns
+          about the hooks of chosen harnesses only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1453
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "init notes only
+          the instruction files of chosen harnesses"
+        status: passed
+        exit_code: 0
+        duration_ms: 1508
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "hooks status
+          names the chosen harnesses and what the others rely on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1308
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the default comes
+          from the adapters"
+        status: passed
+        exit_code: 0
+        duration_ms: 1040
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "an empty list is
+          no choice"
+        status: passed
+        exit_code: 0
+        duration_ms: 1839
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "without a choice
+          the hooks, skill and notes are those of today"
+        status: passed
+        exit_code: 0
+        duration_ms: 1643
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a hook file two
+          chosen harnesses share holds the hooks of both"
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a skill file two
+          chosen harnesses share is written once and listed once"
+        status: passed
+        exit_code: 0
+        duration_ms: 1468
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "two chosen
+          harnesses that disagree on a shared skill file are refused and nothing
+          is written"
+        status: passed
+        exit_code: 0
+        duration_ms: 1497
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hook refuses
+          an edit that drops a chosen harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 1059
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hook fails
+          closed on a config.yaml edit it cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1000
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the guard reports
+          a branch that drops a chosen harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 951
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the files of a
+          harness that is not chosen stay protected"
+        status: passed
+        exit_code: 0
+        duration_ms: 1208
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "install leaves
+          the files of a harness that is no longer chosen"
+        status: passed
+        exit_code: 0
+        duration_ms: 1705
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the hooks page,
+          the command pages and the file formats describe the choice"
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a fixture's
+          config.yaml is not the project's"
+        status: passed
+        exit_code: 0
+        duration_ms: 2729
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to
+          a config.yaml inside the temporary folder passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1368
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a shell write to
+          a config.yaml outside the temporary folder keeps today's refusal"
+        status: passed
+        exit_code: 0
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "the project's
+          config.yaml reached from inside the temporary folder is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1381
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a link or move
+          earlier on the same command line keeps the fixture case refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1434
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hooks page and the README say
+          what a test may write in a fixture's config.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1733
+        tests: 1
+      - command: npx vitest run tests/loop/no-harness.test.ts -t "no file under src/
+          names a harness or reads its environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 1012
+        tests: 1
+      - command: 'npx vitest run tests/scripts.test.ts -t "dependencies: the runtime
+          dependencies are commander and yaml only"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1068
+        tests: 1
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "no shell write
+          outside the temporary-folder case that the default branch refuses
+          passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 1791
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2220
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1549
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4374
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3077
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 3491
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 2710
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5411
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 1807
+        tests: 1
