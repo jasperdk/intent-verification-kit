@@ -551,3 +551,141 @@ runs:
         exit_code: 0
         duration_ms: 3199
         tests: 1
+  - n: 4
+    kind: red
+    commit: 17166ebb11869764a25401fda227f5c9b6021e53
+    clean: true
+    at: 2026-12-22T18:05:34.032Z
+    by: verify
+    intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+    spec: e1742198bbc3406b7b3854a3a9fac22f634f70e9985fbbd1a5e6b7cd5e0a81fa
+    checks: 9
+    passed: 8
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+          merged before gets a new finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 42927
+        tests: 1
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+          list leaves out a linked change folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 3947
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+          command that names a linked change folder exits 2"
+        status: passed
+        exit_code: 0
+        duration_ms: 12771
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+          change folder replaced by a link inside the project is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 4481
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+          beside an edit behind it"
+        status: passed
+        exit_code: 0
+        duration_ms: 5715
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+          inside the project is reported at every level of the project folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 6976
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+          the base already holds is left to validate"
+        status: passed
+        exit_code: 0
+        duration_ms: 4536
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+          request behind a link the base holds is still judged"
+        status: failed
+        exit_code: 1
+        duration_ms: 4067
+        tests: 1
+      - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+          "findings behind a linked change folder stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 6717
+        tests: 1
+    items:
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: Honest history passes
+        name: Every merged pull request
+        class: baseline
+        hash: ef8d0f55d01db94ff333bf112711143d24db34d7e4239bd23564d517540422fe
+        red: true
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A linked change folder is no change
+        name: The lists agree
+        class: new
+        hash: 30ecc97f67ba51bc453c789ac22207454ffa37ae17c898d3c27fe5f43161d960
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A linked change folder is no change
+        name: A command that names it
+        class: new
+        hash: 4e0dc4e4dcf6239cacb2e6e61c8cfe8f313a94f5d40f5dcb02d797849f873e30
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A link the pull request adds in the project folder is a finding
+        name: A change folder replaced by a link to the same contents
+        class: new
+        hash: 2e66cd19c474299edda1138c4ff2bb041c3173c79edc66afe21897c3359ffb62
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A link the pull request adds in the project folder is a finding
+        name: A link with an edit behind it
+        class: new
+        hash: ebff671bdbbd8e88e8762cc87badc40a451cb9dae65bb1ea519effca81394316
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A link the pull request adds in the project folder is a finding
+        name: At every level of the project folder
+        class: new
+        hash: a6be8e7b66ab3c82be835110764af4b277903e2003fde3da83327a12a6db35e8
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A link the pull request adds in the project folder is a finding
+        name: A link the base holds
+        class: new
+        hash: 4eafbb2b6a5633a81a2f09989c48aeb0deab2836c123c5cdcc78b9e517180b15
+        red: false
+      - capability: untrusted-pull-requests
+        kind: scenario
+        criterion: A link the pull request adds in the project folder is a finding
+        name: A request behind a link the base holds
+        class: new
+        hash: a6da07ede51702331826cb52c994ffdb8a4dd6ed369d1783cd297edf077f4265
+        red: true
+      - capability: untrusted-pull-requests
+        kind: constraint
+        criterion: null
+        name: Findings behind a link stay
+        class: baseline
+        hash: 622c8ab02f2289c43c4213d3ae2126603cc70b87e72c59f1ae827ff4d2db1e22
+        red: true
