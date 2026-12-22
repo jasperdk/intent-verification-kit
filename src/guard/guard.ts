@@ -53,7 +53,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `ivk loop` and `ivk block` do, and passes; or
- *   T. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
+ *   U. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
  *      in any case or Unicode form of its name; an archive moves it unchanged (see `refused.ts`); or
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
@@ -774,7 +774,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     );
   }
 
-  // T. The archive job's refusal record (refused-record-bound): no owner step writes it.
+  // U. The archive job's refusal record (refused-record-bound): no owner step writes it.
   found.push(...refusalFindings({ base, head, archived }));
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.

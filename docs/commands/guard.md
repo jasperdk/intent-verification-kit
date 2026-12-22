@@ -22,7 +22,7 @@ project exits `2`. The findings:
 - **D.** an event in the `loop.yaml` of an open change was removed or altered, or the loop
   record in the archive of a change the pull request archives does not start with every
   event the base has for it, unaltered (also when the record is gone);
-- **T.** a change's [`refused.yaml`](../file-formats.md#queuedyaml-and-refusedyaml) was
+- **U.** a change's [`refused.yaml`](../file-formats.md#queuedyaml-and-refusedyaml) was
   added, altered or removed. Only the [archive job](../ci.md#the-archive-job) writes that
   refusal record, on the default branch, so the guard fails the pull request with or without
   the label `owner-step`. The name counts in any letter case or Unicode form, also where the
