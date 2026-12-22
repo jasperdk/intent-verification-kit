@@ -214,6 +214,26 @@ test('approve-by-review: reviews that do not count record nothing', async () => 
   }
 });
 
+test('approve-by-review: a dismissed later review records nothing', async () => {
+  const { repo, head, m } = addedChange();
+  // A dismissal is someone else's act on the owner's later decision: doubt, so nothing counts.
+  for (const later of ['Not yet', NAMES]) {
+    const reviews = [
+      { commit: head, body: NAMES, at: '2026-12-20T10:00:00Z' },
+      { commit: head, body: later, state: 'DISMISSED' as const, at: '2026-12-20T11:00:00Z' },
+    ];
+    const judged = await judgeRun(repo, m, github([pullAt(m.sha)], reviews).api);
+    expect(judged.plan?.records, later).toEqual([]);
+    expect(judged.log, later).toMatch(/later review of the-owner .*was dismissed/);
+  }
+  // A dismissed review before the counted approval leaves it standing.
+  const earlier = [
+    { commit: head, body: 'Not yet', state: 'DISMISSED' as const, at: '2026-12-20T09:00:00Z' },
+    { commit: head, body: NAMES, at: '2026-12-20T10:00:00Z' },
+  ];
+  expect((await judgeRun(repo, m, github([pullAt(m.sha)], earlier).api)).plan?.records).toHaveLength(1);
+});
+
 test('approve-by-review: a later comment review does not undo an approval', async () => {
   const { repo, head, m } = addedChange();
   const reviews = [

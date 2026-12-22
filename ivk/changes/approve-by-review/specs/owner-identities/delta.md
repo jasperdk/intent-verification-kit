@@ -66,13 +66,19 @@ The step SHALL record only when the change's digest, `base` and bound items at t
 
 ### Criterion: The counted reviews are each owner's latest decision
 Serves: Only a named owner's review counts
-The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes, and SHALL record nothing from a review whose text was last edited by another login or after the merge.
+The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes or a review of that owner after it was dismissed, and SHALL record nothing from a review whose text was last edited by another login or after the merge.
 
 #### Scenario: Reviews that do not count
 - GIVEN the same pull request approved by a login not in `owners`; approved by the owner and then asked for changes by the owner; approved with a dismissed approval; approved only after the merge; and approved by one owner while another owner's latest review asks for changes
 - WHEN the review-approval step runs for each
 - THEN no approval is recorded and the run's log names the reason
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: reviews that do not count record nothing"`
+
+#### Scenario: A later review that was dismissed
+- GIVEN the owner's approval naming the change, followed by a review of the owner that asks for changes, or approves again, and that was then dismissed
+- WHEN the review-approval step runs
+- THEN no approval is recorded and the run's log says a later review of that owner was dismissed
+- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a dismissed later review records nothing"`
 
 #### Scenario: A comment review after the approval
 - GIVEN the owner's approval naming the change, followed by the owner's comment review
