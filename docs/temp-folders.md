@@ -44,10 +44,10 @@ it yourself once the files are back.
 - The archive job (`scripts/archive-job.mjs`) is changed only by the repository owner.
   Until its fix is applied, it leaves one empty `ivk-archive-commit-` folder per run.
 
-- `npm publish` can still leave a `node-compile-cache` folder: the user's own npm writes it
-  before the release check (`scripts/prepublish.mjs`) starts. The check starts its own npm
-  runs without that cache, but the npm that runs it is not ivk's, and the sweep never takes
-  that name.
+- `npm publish` and `npm run pack` can still leave a `node-compile-cache` folder: the user's
+  own npm writes it before the release check (`scripts/prepublish.mjs`) or the pack command
+  (`scripts/pack.mjs`) starts. Both start their own npm runs without that cache, but the npm
+  that runs them is not ivk's, and the sweep never takes that name.
 
 Each of the `ivk-` folders above stays until the next sweep that reaches it.
 

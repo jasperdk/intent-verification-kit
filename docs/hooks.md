@@ -289,11 +289,17 @@ npm run pack -- /path/to/your-project/vendor
 The pack command builds the kit from the clone as it is, in a copy outside the clone, and
 changes no file of the clone. It stamps the version with the commit the kit was built from:
 the file is `ivk-0.1.0+<commit>.tgz`, where `<commit>` is the first 12 characters of the
-commit, followed by `.modified` when the clone had changes (a tracked file that differs from
-the commit, or an untracked file that would end up in the package). The line it prints names
-the file and the full commit. Outside a git checkout of its own the pack still succeeds,
-unstamped, as `ivk-0.1.0.tgz`. It exits `0` when it packed, `1` when the build or the pack
-failed and `2` without exactly one folder.
+commit, followed by `.modified` when the clone had changes: a tracked file that differs from
+the commit, an untracked file that would end up in the package, or a file the package is
+built from whose bytes, mode or presence differ from the commit's, which it reads from the
+files themselves because `git status` does not show every such difference (a sparse
+checkout, for one). The line it prints names the file and the full commit. Outside a git
+checkout of its own the pack still succeeds, unstamped, as `ivk-0.1.0.tgz`; git variables in
+the environment that point at another repository, as inside a git hook, do not count. It
+exits `0` when it packed, `1` when the build or the pack failed and `2` without exactly one
+folder. A pack stopped by a signal (Ctrl-C, `SIGTERM`) stops its build, writes no kit and
+does not exit `0`. A clone checked out on Windows with converted line endings packs as
+`.modified`, since its files differ from the commit's bytes.
 
 Then, at the root of your project, install the file the pack command named:
 

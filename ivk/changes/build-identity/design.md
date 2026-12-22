@@ -12,8 +12,10 @@ whether the tree had changes.
 - **`npm run pack -- <folder>`** runs `scripts/pack.mjs`. It reads the identity of the tree,
   compiles `src/` into a staged copy in the temporary folder (`tsc --outDir`), copies the
   packed folders there, stamps the staged `package.json` (version and `buildIdentity`) and
-  runs `npm pack --ignore-scripts` in the staged copy into the folder. It writes nothing in
-  the clone, not even `dist/`, and removes the staged copy however it ends.
+  runs `npm pack --ignore-scripts` in the staged copy, then copies the kit into the folder. It
+  writes nothing in the clone, not even `dist/`, and removes the staged copy however it ends.
+  Each child runs in its own process group; a signal stops the group, so a stopped pack writes
+  no kit and ends by the signal.
 - **`ivk --version`** reads the identity from the kit's own files
   (`src/build-identity.ts`): the `buildIdentity` of its `package.json` (a stamped pack),
   else `dist/build.json` (a clone), else none. No git runs.
@@ -35,7 +37,11 @@ Modified when `git status` lists a tracked file that differs from the commit (st
 not, anywhere in the tree), or an untracked file, ignored or not, under what is packed or
 built into the pack: the `files` folders, `src/`, `package.json`, `tsconfig.json`,
 `README.md` and `LICENSE`. An untracked note elsewhere (say `docs/`) is not packed and
-does not count. (npm packs a file under a `files` folder even when git ignores it, and `tsc` compiles an ignored source.) When git cannot answer (no git, no commit, the folder is not the top of
+does not count. (npm packs a file under a `files` folder even when git ignores it, and `tsc` compiles an ignored source.) Then every file under those paths is compared with the commit's tree, by blob id, mode and
+presence, read from the files themselves: `git status` does not show every way a tree differs
+from its commit (a sparse checkout, index entries told to be left alone, filters). git runs
+with the caller's `GIT_*` variables left out and with fsmonitor off, so the identity is the
+checkout's own. When git cannot answer (no git, no commit, the folder is not the top of
 its own checkout, `git status` fails) the identity is unknown and the pack is unstamped:
 an unknown tree is never shown as a clean commit.
 
