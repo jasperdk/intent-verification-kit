@@ -286,11 +286,14 @@ the project README or a canonical file.
 
 It runs no code of a merged pull request with write access, and it pushes no archive commit
 on which `ivk validate` reports an error or a canonical check fails
-(archive-keeps-main-green). Five jobs:
+(archive-keeps-main-green). An **attempt** is five jobs, and a run holds up to four attempts
+(below) and a last job, `report`:
 
-- `queued` lists the queued changes with the shell;
+- `queued` checks out `main` as it is when the job starts, the attempt's **tip**, and lists the
+  queued changes there with the shell. Every other job of the attempt works on that tip, not on
+  the commit whose push started the run;
 - `results`, without any credential, builds the merged code and runs
-  `node scripts/archive-job.mjs retest` on the pushed commit: CI's test command
+  `node scripts/archive-job.mjs retest` on the tip: CI's test command
   (`npm test -- --exclude 'tests/invariants/**'`) with `IVK_TEST_RESULTS` set, then that commit's own `node bin/ivk.js validate --json` and
   `node bin/ivk.js verify --results <reports> --json`, as `main`'s CI runs them. It uploads the
   reports and the **verdict** (`verdict.json`);
@@ -301,21 +304,67 @@ on which `ivk validate` reports an error or a canonical check fails
   and runs that build's `ivk archive <change> --results <reports> --no-run`, then its
   `ivk guard <commit before> --head <the archive commit>` and `ivk ledger --check`. A check the
   reports do not answer is refused, never run. It also runs that build's `ivk validate` before
-  and after each archive (see waiting, below). It chains the archive commits on the pushed
-  commit, pushes nothing, and hands them on as a git bundle with a plan (`plan.json`); the
+  and after each archive (see waiting, below). It judges the tip only on a verdict of the tip
+  itself, never on one of another commit. It chains the archive commits on the tip, pushes nothing, and hands them on as a git bundle with a plan (`plan.json`); the
   commits, the last commit and the plan's hash are job outputs, which no other job can change;
 - `retest`, without any credential, one runner per archive commit (a matrix), runs
   `node scripts/archive-job.mjs retest` on that commit: the same tests, `validate` and `verify`
   as `results`, on what the archive made canonical, and uploads its verdict;
-- `archive` is the only job that names the credential. It checks out the pushed commit with
+- `archive` is the only job of the attempt that names the credential. It checks out the tip with
   the deploy key and starts only `node scripts/archive-job.mjs push`. That checks that `plan.json`
-  has the hash `prepare` gave and that the bundle's commits are the plan's, on the pushed commit
+  has the hash `prepare` gave and that the bundle's commits are the plan's, on the tip
   (else it pushes nothing and exits `2`); runs the guard and `ivk ledger --check` of each pinned
   build on each archive commit again; reads each commit's verdict, and pushes the archive
   commits up to the first one that is not **sound** (a `validate` error, a failing canonical
-  check, or no verdict), then the refusal records. It starts no test and no command a check
-  names. When `main` has moved past the pushed commit by the time it pushes, it pushes nothing
-  and leaves every change queued: the run of the newer push archives them.
+  check, or no verdict), then the refusal records, as a fast-forward, never forced. It starts no
+  test and no command a check names. When `main` has moved past the tip by the time it pushes,
+  it pushes nothing and the run follows `main` (below).
+
+**A run follows a moving `main`** (archive-follows-main). When `main` has moved past the tip
+the attempt tested by the time `archive` pushes, or `git push` is rejected as not a
+fast-forward because a merge came in the last moment, the job pushes nothing (no archive
+commit, no refusal record) and the next attempt of the same run starts on `main`'s new tip. It
+makes the archive commits again there for every change still queued, each with its own pin and
+in queuing order, and tests the new tip and each new archive commit again, as `results` and
+`retest` do: no verdict of another commit is used, also when the new tip's tree equals the old
+one's. Then it pushes the sound ones. The output names each tip it followed. When a followed tip
+is not sound before any archive, the run archives nothing on it, follows no further and fails
+naming that tip and what fails on it.
+
+The run follows `main` up to three times after its first attempt: the workflow holds four
+attempts as fixed jobs (the follows' jobs end in `_2`, `_3` and `_4`), because a workflow cannot
+loop. An attempt is two test runs one after the other (`results`, then `retest`), some 20 to 30
+minutes here, so a run that follows three times and then gives up has taken about 1.5 to 2
+hours. When `main` has moved again after the third follow, the run **gives up**: it pushes
+nothing, records no refusal and leaves every change queued, and it fails. Its output and step
+summary say that it gave up on a moving default branch, name each tip it tested and the tip
+`main` moved to, and list the changes queued there in archive order, each with its queuing
+commit and the date of that merge. The next run on `main` starts over.
+
+**The order.** Queued changes are archived in the order their queuing merges entered `main`,
+oldest first, in every attempt and every run: a change queued by a move the run follows comes
+after the changes already in the run, and a run that gives up, fails or is interrupted moves no
+change back in line, so the next run starts with the change queued longest. This is an order,
+not a promise that the queue drains: a busy branch can still hold the queue. While merges come
+faster than one attempt, every run gives up, nothing is archived, and the failed runs are the
+only signal.
+
+**A newer push's run.** Runs are one at a time and a run under way is never cancelled by a
+newer push (`concurrency: archive`, `cancel-in-progress: false`). GitHub keeps one pending run
+and replaces it with the run of a newer push; the replaced run's changes stay queued, and the
+run that replaces it starts on `main`'s tip when it starts, so it finds them. The run of a push
+that an earlier run followed and pushed on starts on the tip after that push, so it archives no
+change twice.
+
+**Every failed run names a cause.** Every non-zero exit of `scripts/archive-job.mjs` prints its
+cause and writes it to the step summary: each failing check by its test selection, each
+`validate` error, each refusal, why it gave up, and an error of the script itself. A verdict
+that marks a commit not sound but names no failing check and no `validate` error (no test
+report, or one it cannot read) is reported as such, naming the commit and the job and step whose
+output holds the reason. The last job, `report`, runs whatever happened before and names each
+job that failed (a timeout is a failure), was cancelled, or was skipped because a job it needs
+did not succeed, with its result. A job skipped by its own condition (nothing queued, no move)
+is not named.
 
 **A left-out archive.** The archive commits after the first one that is not sound were made on
 top of it, so they are not pushed either. The push starts the workflow again (a push with a
@@ -405,7 +454,8 @@ missing acceptance (as `--queue` reads it) is left queued without a refusal and 
 failing the job; the first run after `ivk accept` is on `main` archives it.
 
 **Job time.** One more full test run per archive commit, on runners of their own, so about one
-test run of wall time (some 8 minutes here) whatever the number of archives. A left-out archive
+test run of wall time (some 8 minutes here) whatever the number of archives, in each attempt; a
+follow costs one more attempt (above). A left-out archive
 costs one more run for the changes queued after it. An archive that waits for another change
 costs no test run.
 

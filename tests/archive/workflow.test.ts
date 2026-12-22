@@ -40,9 +40,9 @@ test('the archive commits are tested without the credential', () => {
   expect(prepare, 'a job "prepare" makes the archive commits').toBeDefined();
   expect(retest, 'a job "retest" tests them').toBeDefined();
 
-  // Only the job that pushes names a secret; every other job may only read.
+  // Only the jobs that push (one per attempt) name a secret; every other job may only read.
   for (const [name, job] of Object.entries(jobs)) {
-    if (name === 'archive') continue;
+    if (/^archive(_\d+)?$/.test(name)) continue;
     expect(JSON.stringify(job), name).not.toContain('secrets.');
     expect(job.permissions ?? { contents: 'read' }, name).toEqual({ contents: 'read' });
     for (const step of job.steps) {
@@ -70,8 +70,10 @@ test('the archive commits are tested without the credential', () => {
   for (const run of runs) expect(run).not.toMatch(/\bnpm\b|\bnpx\b|bin\/ivk\.js|vitest/);
   const push = runs.find((run) => run.includes('node scripts/archive-job.mjs push'));
   expect(push).toBeDefined();
-  expect(push).toContain('${{ needs.prepare.outputs.plan_sha256 }}');
-  expect(push).toContain('${{ needs.prepare.outputs.tip }}');
+  // prepare's outputs reach the push through the job's matrix (archive-follows-main).
+  expect(push).toContain('${{ matrix.plan_sha256 }}');
+  expect(push).toContain('${{ matrix.plan_tip }}');
+  expect(archive.strategy?.matrix).toMatchObject({ plan_sha256: ['${{ needs.prepare.outputs.plan_sha256 }}'], plan_tip: ['${{ needs.prepare.outputs.tip }}'] });
   expect(push).toContain('--push');
 });
 
@@ -90,7 +92,9 @@ const stepOf = (job: { steps: Array<{ run?: string; env?: Record<string, unknown
 test('every test-running job of the archive workflow tests as CI does', () => {
   expect(compareWorkflows(ciWorkflow(), archiveWorkflow())).toEqual([]);
   const archive = archiveWorkflow();
-  expect(Object.keys(archive.jobs).filter((name) => runsTests(archive.jobs[name])).sort()).toEqual(['results', 'retest']);
+  // The first attempt and each follow (archive-follows-main).
+  const attempts = ['', '_2', '_3', '_4'];
+  expect(Object.keys(archive.jobs).filter((name) => runsTests(archive.jobs[name])).sort()).toEqual(attempts.flatMap((s) => [`results${s}`, `retest${s}`]).sort());
 });
 
 test('a test condition on only one side of the comparison fails it', () => {
