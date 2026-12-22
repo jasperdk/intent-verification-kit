@@ -45,8 +45,12 @@ A simple command passes when all of these hold; otherwise it is refused as today
 2. Only assignments stand before the program, none of them `GIT_…=`; the program is read by
    `readPlaces`, where git takes no option before its subcommand but `-C`.
 3. Every place is a literal absolute path whose landing can be told, and neither is nor holds
-   one of the project's hook files (by path, by identity, by the identity of a folder above
-   one), nor is a file an adapter owns inside the project folder that does not exist yet.
+   one of the project's hook files. That is judged without listing them all (see "Cost" below):
+   a place inside the project folder (real path) is refused when it is a folder or names a hook
+   file by its path there; a place that is or holds the project folder, or a settings file found
+   from the environment, by path or identity, is refused; a file with a second name (a hard link)
+   is refused as one whose identity cannot be told; and a folder, or a file named `pre-push`, is
+   compared with the pre-push hook git names for the project.
 4. Every place the rule names as a hook file or hook folder, and every place that is a folder,
    lands inside the temporary folder. A folder outside it could hold a hook file, and the rule
    does not walk it to find out. A place that is neither (a plain file the command reads or
@@ -73,6 +77,18 @@ A simple command passes when all of these hold; otherwise it is refused as today
 - **Red and the baselines.** The four baseline scenarios assert today's reason only; the added
   line is asserted by the new scenario "Refusals near the temporary folder", since a baseline
   has to pass before the code.
+
+## Cost
+
+The hook has one budget of 2 seconds per call, and `hook-shell-spellings` judges a corpus of
+about 228,000 calls. A first build listed every hook file of the project for each judged command
+(a walk of the tree, git, a real path and the folders above each file) and made that corpus about
+four times slower. Now: the command's own words are judged first, which ends the case for almost
+every command; what a call is judged against (the temporary folder, the project folder, the
+settings outside it) is placed once per call (`newCall`, since nothing changes while a call is
+judged); git is asked where the pre-push hook is once per project folder, and only for a place
+that could be it; and a place inside the project folder is judged by its path, with no walk.
+`projectHookFiles` still lists every file, as the definition the places test reads.
 
 ## Out of scope
 

@@ -403,10 +403,11 @@ writes such files without touching the project. One case passes for that.
   project wherever its git data sits, which another worktree of the same repository shares, and
   the settings a harness reads for the project from outside it, where its adapter finds them
   from the hook's own environment: Claude Code's user and managed settings, and so the
-  [machine's entry](#hooks-from-the-machine). Sameness is judged by the file's identity, or
-  that of its nearest existing folder: a hard link to one, a path through a symlinked folder
-  (also to a hook file that is not there yet) and a folder above one are the project's, and so
-  is a place whose identity cannot be told.
+  [machine's entry](#hooks-from-the-machine). Sameness is judged by where a path really lands
+  and by identity: a path through a symlinked folder (also to a hook file that is not there yet)
+  and a folder above one are the project's, and so is a place whose identity cannot be told,
+  which includes a file with a second name (a hard link) and any folder inside the project
+  folder.
 - **git.** git passes only where it finds its repository from the folder it starts in, also
   by `-C <folder>`, and every path is absolute: `git -C <clone> checkout <commit> -- <clone>/scripts/archive-job.mjs`,
   or the same after `cd <clone> &&`. An option or a variable that names its work tree or its

@@ -7,7 +7,7 @@ import { caseBlind } from './case.js';
 import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { lineRole, placeWord, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
-import { GIT_ENV, scratchPath, writesScratchHookFile } from './scratch.js';
+import { GIT_ENV, newCall, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
@@ -250,7 +250,8 @@ function scratchLine(words: string[], opts: RuleOptions): string {
   const program = commandWords(words);
   for (let i = 0; i < words.length; i++) {
     const word = placeWord(words, i, program);
-    if (word === undefined || !namesConfig(word)) continue;
+    // Only a relative word can name a path of its own; the rule's predicate after the cheap test.
+    if (word === undefined || word === '' || isAbsolute(word) || !namesConfig(word)) continue;
     const path = scratchPath(word, opts.root, opts.startsIn);
     if (path !== null) return `${line}Written that way, ${word} is ${path}. `;
   }
@@ -405,6 +406,7 @@ function steadyLine(command: string): { fixture: boolean; scratch: boolean } {
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
+  if (depth === 0) newCall();
   if (depth === 0 && opts.root !== undefined) {
     const steady = steadyLine(command);
     if (!steady.fixture) opts = { ...opts, fixtureCase: false };
