@@ -55,8 +55,12 @@ change queued longest.
   gave up. The constant `MAX_FOLLOWS = 3` is the script's; the workflow has that many follows,
   and a test checks the two agree.
 - `prepare` refuses to judge the default branch on a verdict of another commit: that is a
-  default branch that is not sound, named with both commits. Its plan gains `queue`, the
-  queued changes in archive order with their queuing commit and its date.
+  default branch that is not sound, named with both commits. Its plan is unchanged: the
+  queue a give-up names is computed by `push` at the give-up, on the new tip, in archive order
+  with each change's queuing commit and its date.
+- Each attempt runs the script from its own tip, the default branch as `queued_<n>` checked it
+  out, not from the run's first commit. A change to the script merged during a run is used by
+  the next attempt; the workflow file stays the one the run started with.
 - `retest` writes the job it ran in (`GITHUB_JOB`) into the verdict. A verdict that marks a
   commit not sound and names no failing check and no `validate` error is reported as
   "the verdict of <commit> names no failure", with the job and step to read.
