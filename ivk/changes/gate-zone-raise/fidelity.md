@@ -1,6 +1,6 @@
 # Fidelity: gate-zone-raise
 
-Verified: run 2 at 2026-12-21T23:48:03.979Z, 76 of 76 checks passed
+Verified: run 4 at 2026-12-22T02:52:03.892Z, 84 of 84 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -68,13 +68,21 @@ Removed: none
 | risk-policy | criterion | A lights-off change needs nobody | From new to archive at every class, A failing check still refuses | passed |  |  |  |
 | risk-policy | scenario | From new to archive at every class | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: lights off from new to archive"` | passed |  | regression | regression |
 | risk-policy | scenario | A failing check still refuses | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: checks still decide"` | passed |  | regression | regression |
-| risk-policy | criterion | A policy-opened gate is recorded as such | The records | passed |  |  |  |
+| risk-policy | criterion | A policy-opened gate is recorded as such | The records, A step recorded twice | passed |  |  |  |
 | risk-policy | scenario | The records | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the record names the policy"` | passed |  | regression | regression |
-| risk-policy | criterion | Only the default branch's policy opens a gate | A pull request hands its own step over, A branch's own acceptance rule | passed | yes |  |  |
+| risk-policy | scenario | A step recorded twice | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a step has one policy record"` | passed |  | regression | regression |
+| risk-policy | criterion | Only the default branch's policy opens a gate | A pull request hands its own step over, A branch's default risk, A change that declares no risk, A capability without a stored risk, A zone and a change the policy opened, The limit is documented, A branch's own acceptance rule | passed | yes |  |  |
 | risk-policy | scenario | A pull request hands its own step over | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed |  | regression | regression |
+| risk-policy | scenario | A branch's default risk | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: default_risk counts from the default branch"` | passed |  | regression | regression |
+| risk-policy | scenario | A change that declares no risk | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"` | passed |  | regression | regression |
+| risk-policy | scenario | A capability without a stored risk | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a capability's unstored risk follows the default branch"` | passed |  | regression | regression |
+| risk-policy | scenario | A zone and a change the policy opened | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise lets no change the policy opened cover a zone"` | passed |  | regression | regression |
+| risk-policy | scenario | The limit is documented | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: the local default branch is a documented limit"` | passed |  | regression | regression |
 | risk-policy | scenario | A branch's own acceptance rule | `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the acceptance rule comes from the default branch"` | passed | yes | baseline | baseline |
-| risk-policy | criterion | A new setting moves open changes | Stronger, then weaker | passed |  |  |  |
+| risk-policy | criterion | A new setting moves open changes | Stronger, then weaker, The owner's pull request moves the setting, A raise to a looser class | passed |  |  |  |
 | risk-policy | scenario | Stronger, then weaker | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: open changes follow the setting"` | passed |  | regression | regression |
+| risk-policy | scenario | The owner's pull request moves the setting | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a stronger setting is no finding"` | passed |  | regression | regression |
+| risk-policy | scenario | A raise to a looser class | `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise to a looser class is a weaker default"` | passed |  | regression | regression |
 | risk-policy | criterion | Policy-opened changes are shown | Status and ledger | passed |  |  |  |
 | risk-policy | scenario | Status and ledger | `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: policy changes are shown"` | passed |  | regression | regression |
 | risk-policy | criterion | The agent still blocks and marks its calls | Blocked in a lights-off project, The instructions | passed |  |  |  |
@@ -161,82 +169,90 @@ The criteria this change revises or supersedes. The agent decides a revision; a 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/risk-policy.test.ts -t "no risk map gives today's rules"` | passed | 0 | 4539 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "a class or a field left out keeps today's rule"` | passed | 0 | 5054 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "the project file"` | passed | 0 | 5693 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "names match case-insensitively"` | passed | 0 | 5288 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "without a risk map the issues are today's"` | passed | 0 | 4964 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "a listed section is required at its class"` | passed | 0 | 6167 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "the outcome rule holds"` | passed | 0 | 5702 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "project section: read like a built-in section"` | passed | 0 | 4513 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "a delta replaces it"` | passed | 0 | 5832 ms | 1 |
-| `npx vitest run tests/project-sections.test.ts -t "new: the intent includes"` | passed | 0 | 5122 ms | 1 |
-| `npx vitest run tests/project-sections.test.ts -t "new, guided"` | passed | 0 | 4555 ms | 1 |
-| `npx vitest run tests/project-sections.test.ts -t "show: a project section"` | passed | 0 | 4718 ms | 1 |
-| `npx vitest run tests/project-sections.test.ts -t "approve summary"` | passed | 0 | 4472 ms | 1 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance always"` | passed | 0 | 6267 ms | 1 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance never"` | passed | 0 | 6528 ms | 1 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance when-unchecked at standard"` | passed | 0 | 5958 ms | 1 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "without a risk map the rule is today's"` | passed | 0 | 6239 ms | 1 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "approve says what else"` | passed | 0 | 4713 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "policy issues: each value"` | passed | 0 | 5249 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "policy issues: a risk value that is not a map"` | passed | 0 | 4846 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "policy check"` | passed | 0 | 5105 ms | 1 |
-| `npx vitest run tests/guard/policy-findings.test.ts -t "a dropped section and a lower acceptance rule"` | passed | 0 | 4719 ms | 1 |
-| `npx vitest run tests/guard/policy-findings.test.ts -t "removing the risk map"` | passed | 0 | 5361 ms | 1 |
-| `npx vitest run tests/guard/policy-findings.test.ts -t "a value the head cannot use"` | passed | 0 | 5287 ms | 1 |
-| `npx vitest run tests/guard/policy-findings.test.ts -t "a stronger policy, or a rewrite"` | passed | 0 | 5007 ms | 1 |
-| `npx vitest run tests/guard/policy-findings.test.ts -t "only the owner label"` | passed | 0 | 4818 ms | 1 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "settled intents"` | passed | 0 | 5090 ms | 1 |
-| `npx vitest run tests/risk-policy.test.ts -t "docs: the risk policy is documented"` | passed | 0 | 3535 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the person steps are documented"` | passed | 0 | 4031 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the intent rule per class"` | passed | 0 | 5499 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: no intent rule is today"` | passed | 0 | 6932 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: an unknown intent rule"` | passed | 0 | 4624 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: lights off from new to archive"` | passed | 0 | 8118 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: checks still decide"` | passed | 0 | 5489 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the record names the policy"` | passed | 0 | 5321 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 5994 ms | 1 |
-| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the acceptance rule comes from the default branch"` | passed | 0 | 6127 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: open changes follow the setting"` | passed | 0 | 9821 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: policy changes are shown"` | passed | 0 | 9958 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a block stands"` | passed | 0 | 9397 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: instructions without a person"` | passed | 0 | 7241 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: risk statements stay a person's"` | passed | 0 | 7404 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the governing class decides"` | passed | 0 | 9872 ms | 1 |
-| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: a zone raise is the guard's"` | passed | 0 | 11334 ms | 1 |
-| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: no zone line for a high change or without zones"` | passed | 0 | 7693 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the hook refuses a weaker policy"` | passed | 0 | 7092 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a change with a request opens by the policy"` | passed | 0 | 7432 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a change without a request waits for a person"` | passed | 0 | 10071 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a person's step still waits with a request"` | passed | 0 | 7269 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: validate reports a request key that cannot work"` | passed | 0 | 8771 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an issue an owner marked counts"` | passed | 0 | 9436 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an item that is no issue of the base repository is no request"` | passed | 0 | 8410 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request that does not count is a finding"` | passed | 0 | 9753 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only a title that starts with the id names the change"` | passed | 0 | 7909 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only the owner's latest labelling under that name counts"` | passed | 0 | 7835 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a reopened request counts by its current state"` | passed | 0 | 7633 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the guard judges the head's request on the change's pull requests only"` | passed | 0 | 8454 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request named twice"` | passed | 0 | 13213 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an archived change of the same id holds its request"` | passed | 0 | 10363 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an owner's later edit is a notice"` | passed | 0 | 6974 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the instructions ask to quote the request"` | passed | 0 | 6587 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the record names the request"` | passed | 0 | 9540 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: dropping the request is a weaker policy"` | passed | 0 | 7881 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the hook refuses dropping the request"` | passed | 0 | 6618 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request key is documented"` | passed | 0 | 6783 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 7890 ms | 1 |
-| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: without the request key nothing changes"` | passed | 0 | 8954 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "risk-policy-origin: this repository requires no request and opens no gate by policy"` | passed | 0 | 6899 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 8979 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 12161 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 16172 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 9777 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 12484 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 7693 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 12794 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 5775 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "no risk map gives today's rules"` | passed | 0 | 740 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "a class or a field left out keeps today's rule"` | passed | 0 | 671 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "the project file"` | passed | 0 | 706 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "names match case-insensitively"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "without a risk map the issues are today's"` | passed | 0 | 793 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "a listed section is required at its class"` | passed | 0 | 961 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "the outcome rule holds"` | passed | 0 | 881 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "project section: read like a built-in section"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "a delta replaces it"` | passed | 0 | 946 ms | 1 |
+| `npx vitest run tests/project-sections.test.ts -t "new: the intent includes"` | passed | 0 | 808 ms | 1 |
+| `npx vitest run tests/project-sections.test.ts -t "new, guided"` | passed | 0 | 766 ms | 1 |
+| `npx vitest run tests/project-sections.test.ts -t "show: a project section"` | passed | 0 | 837 ms | 1 |
+| `npx vitest run tests/project-sections.test.ts -t "approve summary"` | passed | 0 | 808 ms | 1 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance always"` | passed | 0 | 1668 ms | 1 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance never"` | passed | 0 | 1295 ms | 1 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance when-unchecked at standard"` | passed | 0 | 1144 ms | 1 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "without a risk map the rule is today's"` | passed | 0 | 1080 ms | 1 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "approve says what else"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "policy issues: each value"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "policy issues: a risk value that is not a map"` | passed | 0 | 695 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "policy check"` | passed | 0 | 861 ms | 1 |
+| `npx vitest run tests/guard/policy-findings.test.ts -t "a dropped section and a lower acceptance rule"` | passed | 0 | 849 ms | 1 |
+| `npx vitest run tests/guard/policy-findings.test.ts -t "removing the risk map"` | passed | 0 | 888 ms | 1 |
+| `npx vitest run tests/guard/policy-findings.test.ts -t "a value the head cannot use"` | passed | 0 | 980 ms | 1 |
+| `npx vitest run tests/guard/policy-findings.test.ts -t "a stronger policy, or a rewrite"` | passed | 0 | 935 ms | 1 |
+| `npx vitest run tests/guard/policy-findings.test.ts -t "only the owner label"` | passed | 0 | 865 ms | 1 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts -t "settled intents"` | passed | 0 | 1053 ms | 1 |
+| `npx vitest run tests/risk-policy.test.ts -t "docs: the risk policy is documented"` | passed | 0 | 707 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the person steps are documented"` | passed | 0 | 919 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the intent rule per class"` | passed | 0 | 1236 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: no intent rule is today"` | passed | 0 | 1792 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: an unknown intent rule"` | passed | 0 | 978 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: lights off from new to archive"` | passed | 0 | 2397 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: checks still decide"` | passed | 0 | 1462 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the record names the policy"` | passed | 0 | 1306 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a step has one policy record"` | passed | 0 | 1050 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1420 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: default_risk counts from the default branch"` | passed | 0 | 1838 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"` | passed | 0 | 2430 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a capability's unstored risk follows the default branch"` | passed | 0 | 1927 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise lets no change the policy opened cover a zone"` | passed | 0 | 1157 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: the local default branch is a documented limit"` | passed | 0 | 883 ms | 1 |
+| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the acceptance rule comes from the default branch"` | passed | 0 | 1307 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: open changes follow the setting"` | passed | 0 | 2523 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a stronger setting is no finding"` | passed | 0 | 1097 ms | 1 |
+| `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a raise to a looser class is a weaker default"` | passed | 0 | 1014 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: policy changes are shown"` | passed | 0 | 1707 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a block stands"` | passed | 0 | 1160 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: instructions without a person"` | passed | 0 | 867 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: risk statements stay a person's"` | passed | 0 | 925 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the governing class decides"` | passed | 0 | 942 ms | 1 |
+| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: a zone raise is the guard's"` | passed | 0 | 1117 ms | 1 |
+| `npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: no zone line for a high change or without zones"` | passed | 0 | 1242 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: the hook refuses a weaker policy"` | passed | 0 | 890 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a change with a request opens by the policy"` | passed | 0 | 1045 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a change without a request waits for a person"` | passed | 0 | 1143 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a person's step still waits with a request"` | passed | 0 | 882 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: validate reports a request key that cannot work"` | passed | 0 | 819 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an issue an owner marked counts"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an item that is no issue of the base repository is no request"` | passed | 0 | 835 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request that does not count is a finding"` | passed | 0 | 1405 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only a title that starts with the id names the change"` | passed | 0 | 875 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: only the owner's latest labelling under that name counts"` | passed | 0 | 844 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a reopened request counts by its current state"` | passed | 0 | 856 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the guard judges the head's request on the change's pull requests only"` | passed | 0 | 950 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: a request named twice"` | passed | 0 | 1234 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an archived change of the same id holds its request"` | passed | 0 | 1556 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: an owner's later edit is a notice"` | passed | 0 | 947 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the instructions ask to quote the request"` | passed | 0 | 874 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the record names the request"` | passed | 0 | 1758 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: dropping the request is a weaker policy"` | passed | 0 | 1781 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: the hook refuses dropping the request"` | passed | 0 | 1032 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request key is documented"` | passed | 0 | 1022 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 775 ms | 1 |
+| `npx vitest run tests/risk-policy-origin.test.ts -t "risk-policy-origin: without the request key nothing changes"` | passed | 0 | 1109 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "risk-policy-origin: this repository requires no request and opens no gate by policy"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1129 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1677 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3139 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 953 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1267 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 864 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2194 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 756 ms | 1 |
 
 ## Dropped checks
 
