@@ -27,7 +27,9 @@ base lists a later date, with no owner exception: a reinstall that needs longer 
 overdue, which stops only hook work. *My call:* the base's code judges the overdue rule,
 the renewal rule and the 14-day limit of a new entry, the way the class of a CI run is
 decided: CI runs the base branch's copy of the script. A pull request that edits the CI
-step itself can still weaken it; `docs/ci.md` says so. *My call:* re-listing is closed,
+step itself can still weaken it; `docs/ci.md` says so. *My call:* that edit to
+`.github/workflows/ci.yml` is the owner's: the agent hands it over as a patch with the
+commands to apply it, and never makes it. *My call:* re-listing is closed,
 not documented as a limit: a tool the base lists stays listed until the settings name it,
 also when the pull request makes the adapter stop checking it, so there is no fresh date
 to give. *My call:* the pull requests of hook-reinstall-lag land in this order: its
