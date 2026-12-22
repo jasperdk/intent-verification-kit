@@ -35,8 +35,9 @@ under `src/commands/` or `src/cli.ts` imports it, so no command reaches it.
   `countReviews(owners, reviews, mergedAt)` gives, for each login in `owners`
   (case-insensitive), the latest review submitted at or before the merge whose state is
   `APPROVED` or `CHANGES_REQUESTED`. `COMMENTED`, `DISMISSED` and `PENDING` reviews, and
-  reviews from other logins, are left out. When any counted review asks for changes, the result
-  is a reason and nothing else. A counted approval whose text was last edited by another login,
+  reviews from other logins, are left out. When any counted review asks for changes, or a review
+  of that owner after the counted one was dismissed (review of #745: doubt records nothing),
+  the result is a reason and nothing else. A counted approval whose text was last edited by another login,
   or edited after the merge, names nothing and gives a reason.
 - `job.ts` also holds `routeSetting(root)` and `approvalState(root, id)`. `approvalState`
   gives what `ivk approve` records for the change as it is in that checkout: `digest`, `base`,

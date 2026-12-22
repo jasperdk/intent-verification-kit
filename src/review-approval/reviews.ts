@@ -53,8 +53,8 @@ export type Counted =
 /**
  * The reviews that count (approve-by-review): of each login in `owners`, the latest review at
  * or before the merge that approves or asks for changes. Comment, dismissed and pending reviews
- * and reviews of other logins are left out. When any owner's counted review asks for changes,
- * nothing counts. A counted approval whose text another login last edited, or that was edited
+ * and reviews of other logins are left out. When any owner's counted review asks for changes, or
+ * a later review of that owner was dismissed, nothing counts. A counted approval whose text another login last edited, or that was edited
  * after the merge, names nothing.
  */
 export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt: string): Counted {
@@ -72,6 +72,16 @@ export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt:
   }
   if (latest.size === 0) {
     return { ok: false, reason: `no owner's review counts: no login in owners (${owners.join(', ')}) approved or asked for changes before the merge` };
+  }
+  // A review of the owner after the counted one that was dismissed is someone's act on the owner's
+  // later decision (a change request taken back by another login, say): doubt, so nothing counts.
+  for (const counted of latest.values()) {
+    const dismissed = reviews.find(
+      (r) => r.state === 'DISMISSED' && loginKey(r.login) === loginKey(counted.login) && time(r.submittedAt) > time(counted.submittedAt) && time(r.submittedAt) <= merged,
+    );
+    if (dismissed !== undefined) {
+      return { ok: false, reason: `a later review of ${counted.login} (${dismissed.url}) was dismissed after their counted review (${counted.url}), so nothing counts: the owner gives a new review` };
+    }
   }
   const asking = [...latest.values()].filter((r) => r.state === 'CHANGES_REQUESTED');
   if (asking.length > 0) {

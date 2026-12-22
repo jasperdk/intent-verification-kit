@@ -21,7 +21,8 @@
 //                                   [--build <command>] [--push]
 //     With the push credential, in a checkout of the merge. Checks the plan, builds the same tool
 //     again, records the plan's approvals, commits only those change.yaml files and pushes without
-//     force. A refused push records nothing.
+//     force. A refused push records nothing; once the branch has moved, running it again cannot
+//     push either, and the owner approves at a terminal with ivk approve.
 //
 // --tools  a folder outside the checkout: the tool is built in <tools>/<commit>
 // --build  how the tool is built in its folder (default: npm ci && npm run build)
@@ -260,7 +261,7 @@ export async function record(opts) {
     const pushed = tryGit(cwd, 'push', 'origin', `HEAD:refs/heads/${branch}`);
     if (!pushed.ok) {
       git(cwd, 'reset', '-q', '--hard', head);
-      log(`Nothing recorded: the push to ${branch} was refused (${pushed.err.split('\n').slice(-1)[0]}). Run the workflow again, or approve at a terminal with ivk approve.`);
+      log(`Nothing recorded: the push to ${branch} was refused (${pushed.err.split('\n').slice(-1)[0]}). A run again commits on top of the same merge and pushes without force, so once ${branch} has moved it cannot push: then the owner approves at a terminal with ivk approve.`);
       return 1;
     }
   }

@@ -482,10 +482,15 @@ why:
 
 - The pull request is the one GitHub reports as merged into `main` at the commit the push left,
   and that commit's first parent is `main`'s tip before the push. A rebase merge does not
-  qualify; a merge commit or a squash merge does.
+  qualify; a merge commit or a squash merge does. After a squash merge the reviewed commits are
+  not in `main`'s history, and the judge fetches them without a credential: on a private
+  repository whose head branch is deleted at the merge it cannot get them, so nothing is recorded.
+  Use a merge commit there, or approve at a terminal.
 - For each login in `owners`, the review that counts is that owner's latest review before the
   merge that approves or asks for changes. Comment reviews and dismissed reviews are left out.
-  If any owner's counted review asks for changes, nothing is recorded.
+  If any owner's counted review asks for changes, nothing is recorded. If a review of that owner
+  after the counted one was dismissed, nothing is recorded either: a dismissal is someone's act
+  on the owner's later decision, and doubt records nothing. The owner then gives a new review.
 - A review whose text was last edited by another login, or edited after the merge, names
   nothing.
 - At the commit of every counted review that names the change, the change's approved files and
@@ -516,15 +521,19 @@ hash, builds the same tool, records, commits only the `change.yaml` files and pu
 force. A refused push, for example because `main` moved first, records nothing, and the run
 fails saying so. The workflow shares the archive job's concurrency group, so the two never push
 at once. A run that GitHub cancels while it waits (a newer push to the same group) records
-nothing either. Run it again, or approve at a terminal.
+nothing either. Running it again helps only while `main` has not moved: a re-run commits on top
+of the same merge and pushes without force, so once `main` has a later commit it can never push.
+Then the owner approves at a terminal with `ivk approve`.
 
 **What an approval by review proves.** It proves that a login named in `owners` gave it at that
 commit. It also covers the change's `change.yaml` and `contexts/` that the diff may not show,
 so read them too. Where agents act through an owner's account, it proves no more than the label
 `owner-step`, and only the tool-call hook stands in the way of an agent that approves in the
 owner's name. Before you turn it on, give your agents their own GitHub identity, so that only an
-owner can give the review. GitHub already refuses an approving review from a pull request's
-author.
+owner can give the review. GitHub refuses an approving review from a pull request's author, so
+where the owner's account opens the pull requests, as agents acting through it do, the owner
+cannot approve them at all and the route cannot be used until the agents have their own
+identity.
 
 **Setting it up (the owner).**
 
