@@ -113,6 +113,65 @@ make this check, so the Codex, opencode and Pi hooks refuse the same edits of th
 **Letter case, for every harness.** On a file system that ignores letter case, as macOS and
 Windows do by default, a protected file named in another case is that file.
 
+## A weakened hook file
+
+The hooks protect a hook file by noticing its change, not by reading every way a command
+could name it. Before the tool-call hook of each harness judges a call, it compares the
+project's hook files with the same files in the commit the branch shares with the default
+branch (`origin/HEAD`, else a local `main` or `master`; without one, `HEAD`), with the guard's
+own reading of a weakened hook: removed, emptied, its entry removed or altered, or turned off.
+Compared are the hooks of the [chosen harnesses](#choose-the-harnesses) and the guard workflow;
+the pre-push hook is not committed and is not compared. It reads the files, not the command, so
+it sees a hook file weakened in any way: a shell command in any spelling, a program the shell
+runs, an edit.
+
+While a hook file reads weaker, every shell command and edit is refused, in Claude Code,
+Codex, opencode and Pi alike, except:
+
+- `ivk hooks install` and `ivk hooks status`, run as the project's own CLI (`ivk`,
+  `npx --no-install ivk`, `node_modules/.bin/ivk`, or `node` with `bin/ivk.js` of the repository
+  or of `node_modules/ivk`);
+- `git status` and `git diff`;
+- git restoring exactly the weakened files from `HEAD` or the commit compared with
+  (`git checkout <commit> -- <file>`, `git restore [--source=<commit>] <file>`);
+- removing a weakened file the commit does not have (`rm [-f] <file>`), such as a second guard
+  workflow;
+- an edit that leaves a weakened file reading no weaker.
+
+The refusal names the file, the hooks it weakens, the git command that restores it and
+`ivk hooks install` (for a file the commit does not have, such as a settings file that turns the
+hooks off, an edit or removing it; for a second guard workflow, removing it). A guard workflow the
+commit has only under its earlier name is named, and restored, under that name. The stop hooks of Claude Code, Codex and Pi keep the agent working with
+the same message meanwhile, with or without a change named in `IVK_CHANGE`. A change of the
+hooks that is meant is the owner's: on the default branch, and merged into the branch, it is
+what the check compares with.
+
+There is one guard workflow: a second one added under the other name beside the one the
+commit has is held whatever it holds, as the guard reads it, and removing it (or
+`ivk hooks install`) restores.
+
+The shell rules still refuse what they refused before: a plain command that removes or
+writes a hook file is refused before it runs. The check is for every other way, one call later.
+Honest changes of hook files pass: `ivk hooks install` bringing them up to date, a setting
+added beside the installed entries, a hook file as another branch has it, and the guard
+workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
+with no repository or no commit is judged as without the check; a branch with no commit yet is
+compared with the default branch. Where git fails while the check reads the commit, the call is
+refused with a message that says the hook failed. That includes a checkout git does not trust as
+another user's (as a container's mounted folder can be): every call is refused until the person
+runs the command the message names, `git config --global --add safe.directory <folder>`, which the
+hooks do not let the agent run.
+
+## One budget per call
+
+All the work of one tool-call hook call (reading it, the shell rules and the hook-file check)
+shares one budget of 2 seconds, well under the shortest installed hook timeout (Claude Code's
+10 seconds). A call that does not fit in it is refused with a message that says the hook ran
+out of time: it is never let through and never judged in part. The hook reads its input
+whole, up to 1 MiB; a larger input is refused as too large, not cut. An edit's input counts too,
+whatever file it writes. Split a long command into smaller calls; write a large file in parts, or
+long text to a file with an edit before a command reads it.
+
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
 change's `contexts/<context>/context.md` once the change is approved by rule 2. A
@@ -352,6 +411,24 @@ from the README's install steps reaches only your own machine, not CI.
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
   they are why both exist.
+- **A weakened hook file is noticed at the next call, not before.** The hooks protect a hook
+  file by noticing its change ([above](#a-weakened-hook-file)), so what is not promised is:
+  - the call that weakens a hook file runs; the refusal comes at the next call;
+  - rewriting the launcher or other code the hook runs ends the check for that session;
+  - a session that ends before a stop hook answers, as any opencode session can (opencode has
+    no stop hook), leaves the file weakened, and the next session may start without the removed hook;
+  - a command that also moves the commit it compares with (by a commit, a fetch or a branch
+    of its own) can make the weakened file the one compared with;
+  - a command that removes the repository, or the commits compared with, turns the check off, as
+    a project without that commit (no repository, or one without any commit) is judged without it;
+  - while a hook file is held, the project's own CLI path (`node bin/ivk.js`,
+    `node_modules/.bin/ivk`) runs whatever file is there, so a program the weakening call put
+    there runs too, as any program that call ran could;
+  - a git that fails while the check reads the commit refuses every call, also where nothing is
+    weakened: a checkout git does not trust as another user's stays refused until the person runs
+    `git config --global --add safe.directory <folder>`.
+
+  The guard in CI binds in each case: it reports a weakened hook file in the pull request.
 - **Claude Code, Codex, opencode and Pi have a tool-call hook today.** Other harnesses rely on the
   pre-push hook and CI until an adapter is added for them.
 - **Codex lets a call run when its hook fails.** Unlike Claude Code, Codex runs the call when
