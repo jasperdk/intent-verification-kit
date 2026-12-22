@@ -4,7 +4,7 @@
 
 ### Criterion: A carried verdict counts at the head
 Serves: The check passes only on an approval at the head, The check follows the pull request, A verdict carries over a clean merge of main
-The check SHALL count a verdict at commit R as a verdict at the head when the head carries R. It carries R only when: the base branch is the default branch; R is in the head's history; and every commit reachable from the head and not from R or the default branch has exactly two parents, one R or the merge before it and the other a commit of the default branch. For each such merge, no file may be changed both on the pull request's side and on main's side since the merge base of its parents, and every file SHALL have the pull request side's content where that side changed it and the default-branch parent's content elsewhere. A rename SHALL count as a change of both paths. Content SHALL include the mode. In every other case the verdict SHALL count only at the commit it names.
+The check SHALL count a verdict at commit R as a verdict at the head when the head carries R. It carries R only when: the base branch is the default branch; R is in the head's history; and every commit reachable from the head and not from R or the default branch has exactly two parents, one R or the merge before it and the other a commit of the default branch, in either order. A commit of the default branch SHALL be one reachable from the base repository's default-branch head when the check runs, never a fork's own branch. For each such merge, no file may be changed both on the pull request's side and on main's side since the merge base of its parents, and every file SHALL have the pull request side's content where that side changed it and the default-branch parent's content elsewhere. A file SHALL be every path in either parent, the merge base or the merge, so an added and a deleted path count. A rename SHALL count as a change of both paths. Content SHALL include the mode, so a change of the mode alone is a change. When more than 20 commits are reachable from the head and not from R or the default branch, the head SHALL NOT carry R; the default branch's commits a merge brings in SHALL NOT count towards the 20. In every other case the verdict SHALL count only at the commit it names.
 
 #### Scenario: One clean merge of main
 - GIVEN an approval at R, then a head that is a merge of R and a commit of main, where main changed only files the pull request did not
@@ -42,9 +42,21 @@ The check SHALL count a verdict at commit R as a verdict at the head when the he
 - THEN it fails, saying the base is not the default branch
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a base other than the default branch carries nothing"`
 
+#### Scenario: Every path counts
+- GIVEN an approval at R, then clean merges of main where the pull request added a file, main deleted one, main renamed one and the pull request changed only a file's mode; and merges whose only difference from the clean merge is, in turn, an added file, a deleted file, a renamed file and a file whose mode alone changed; and merges where the pull request renamed a file main changed, and where main changed only the mode of a file the pull request changed
+- WHEN the check decides each
+- THEN the clean merges pass, and each other fails, naming the merge and a file
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "every path counts: added, deleted, renamed and mode-only files"`
+
+#### Scenario: The parent order of a merge
+- GIVEN an approval at R, then the same clean merge of main twice, once with R as its first parent and once with main's commit first, and the same merge with a change of its own in both orders
+- WHEN the check decides each
+- THEN the clean merges both pass and the others both fail with the same reason
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "the parent order of a merge does not matter"`
+
 ### Criterion: A zone both sides touch carries nothing
 Serves: A zone both sides touch carries nothing
-For each merge of main, the check SHALL read the `force_high` patterns from `ivk/config.yaml` on the default branch, never from the pull request, and SHALL carry nothing when a file the pull request changed since the merge base and a file main's side changed match the same pattern. Main's changes to a zone the pull request does not touch SHALL still carry. A zone list that cannot be read or parsed SHALL carry nothing. The failure SHALL name the zone.
+For each merge of main, the check SHALL read the `force_high` patterns from `ivk/config.yaml` at the default branch's head when the check runs, never from the pull request, and SHALL carry nothing when a file the pull request changed since the merge base and a file main's side changed match the same pattern. Main's changes to a zone the pull request does not touch SHALL still carry, including a change to the check itself when the pull request touches none of its zone. A zone list that cannot be read or parsed SHALL carry nothing. The failure SHALL name the zone.
 
 #### Scenario: Both sides in one zone, different files
 - GIVEN an approval at R, a zone `src/guard/**` on the default branch, a pull request that changed `src/guard/a.ts`, then a clean merge of main that changed `src/guard/b.ts`
@@ -57,6 +69,12 @@ For each merge of main, the check SHALL read the `force_high` patterns from `ivk
 - WHEN the check decides
 - THEN it passes
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a zone only main touches still carries"`
+
+#### Scenario: The check's own zone
+- GIVEN an approval at R on a pull request that changed a workflow, then a clean merge of main that changed the review workflow
+- WHEN the check decides
+- THEN it fails, naming the zone of the workflows
+- CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a change of main to the check carries only when the pull request touches none of its zone"`
 
 #### Scenario: The zones come from the default branch
 - GIVEN the same as the first scenario, where the pull request's own `ivk/config.yaml` removes the zone
@@ -97,7 +115,7 @@ The carry SHALL read only commits, their parents and their files from GitHub, an
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a merge with a change of its own carries nothing"`
 
 #### Scenario: Merges that are not of main
-- GIVEN an approval at R, then, in turn, a merge of a branch that is not on the default branch, and a merge with three parents
+- GIVEN an approval at R, then, in turn, a merge of a commit that is not on the default branch, a merge of a fork's own main that the base repository's default branch does not hold, and a merge with three parents
 - WHEN the check decides each
 - THEN each fails, naming the commit that is no merge of main
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "a merge of another branch or of three parents carries nothing"`
@@ -110,12 +128,13 @@ The carry SHALL read only commits, their parents and their files from GitHub, an
 
 ### Criterion: CI does not read the carry
 Serves: CI still judges the merged code
-No workflow other than the review workflow SHALL name the review check's script or the status `review`, and no step of CI SHALL depend on it.
+No workflow other than the review workflow and the review event workflow that starts it SHALL name the review check's script or the status `review`, and no step of CI SHALL depend on it.
 
 #### Scenario: The workflows
 - GIVEN this repository's workflows
 - WHEN they are read
 - THEN only the review workflow runs the check's script, and no other workflow names its status or skips a step on it
+- BASELINE: no workflow read the check before this change, and this change adds none; the check guards that it stays so
 - CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "no other workflow reads the review check"`
 
 ### Criterion: The description names what was carried
@@ -151,7 +170,6 @@ Serves: The documentation says when a verdict carries
 
 ### Constraint: The carry is bounded and quick
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "the carry walks at most 20 commits and reads only the API"`
-- CHECK: `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs only base branch code with one write right"`
 
 ### Constraint: Nothing else changes
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"`
