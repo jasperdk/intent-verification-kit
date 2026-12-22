@@ -557,8 +557,9 @@ why:
   If any owner's counted review asks for changes, nothing is recorded. If a review of that owner
   after the counted one was dismissed, nothing is recorded either: a dismissal is someone's act
   on the owner's later decision, and doubt records nothing. The owner then gives a new review.
-- A review whose text was last edited by another login, or edited after the merge, names
-  nothing.
+- A review whose text was edited at all, by any login and at any time, names nothing: through
+  the owner's account an approval that named no change could otherwise be edited to name one.
+  Give a new approving review instead.
 - At the commit of every counted review that names the change, the change's approved files and
   the canonical intents it amends are the same as at the merge. A push after the review, or a
   change on `main` to a capability the change amends, records nothing.
@@ -577,9 +578,11 @@ keep it that way:
   `owner-step` turns that finding into a notice.
 - The guard fails a pull request that changes or removes the workflow or the script, as it does
   for the archive job's files. Both are also in `force_high` here.
-- The tool-call hook refuses an agent's approving review (`gh pr review --approve`, or
-  `gh api …/reviews` with `event=APPROVE`) and refuses starting the script. A comment review,
-  such as a review verdict, passes.
+- The tool-call hook refuses an agent's approving review in every spelling `gh` takes
+  (`gh pr review --approve`, `gh api` with `event=APPROVE` or a GraphQL approving review; see
+  [the hooks](hooks.md)) and refuses starting the script. A comment review, such as a review
+  verdict, passes. An approving review given other than through `gh` is not recognised: a named
+  limit of the hook ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)).
 
 The job `judge` holds a read-only token (`contents: read`, `pull-requests: read`) and writes a
 plan. The job `record` is the only one that names `ARCHIVE_DEPLOY_KEY`. It checks the plan's

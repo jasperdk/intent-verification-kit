@@ -214,11 +214,17 @@ workflow and the pre-push hook are the same whatever the choice.
 - **An agent gives no approving review.** Where `approve_by_review` is on, an owner's approving
   review that names a change records its intent approval
   ([the review-approval job](ci.md#the-review-approval-job)). The tool-call hook refuses a shell
-  command that gives a pull request an approving review (`gh pr review --approve`, or `gh api`
-  on a pull request's `reviews` with `event=APPROVE` or an `--input` file) and one that starts
+  command that gives a pull request an approving review and one that starts
   `scripts/review-approval.mjs`, under Rule 1. A review that only comments, such as a review
-  verdict, passes. On a project where agents act through an owner's account this is the only
-  check against an agent that approves in the owner's name.
+  verdict, passes. It reads the options as `gh` does, as it reads the label `owner-step`:
+  `gh pr review` with `--approve` in any spelling (`--approve=true`, `-a`, `-a` among other short
+  options), and `gh api` with the field `event=APPROVE` on any path, `event=APPROVE` in a path's
+  query, a review body or field read from a file or stdin, or a GraphQL mutation that adds or
+  submits an approving review. On a project where agents act through an owner's account this is
+  the only check against an agent that approves in the owner's name; an approval whose text was
+  edited names nothing, so editing one in that account gains nothing. An approving review given
+  other than through `gh` is not recognised
+  ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)).
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
   weaker: a section no longer required, an acceptance asked less often, or `intent: policy`
