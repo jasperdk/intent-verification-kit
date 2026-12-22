@@ -31,7 +31,9 @@ test('the job that pushes runs only the tool from before the merge', () => {
   expect(workflow.permissions).toEqual({ contents: 'read' });
   expect(workflow.concurrency).toEqual({ group: 'archive', 'cancel-in-progress': false });
 
-  const { archive, ...others } = workflow.jobs;
+  const { archive, ...rest } = workflow.jobs;
+  // The jobs that push of the follows (archive-follows-main) are tested in tests/archive/workflow.test.ts.
+  const others = Object.fromEntries(Object.entries(rest).filter(([name]) => !/^archive_\d+$/.test(name)));
   // The jobs that run the merged code hold no credential: no secret, read-only.
   for (const [name, job] of Object.entries(others)) {
     expect(JSON.stringify(job), name).not.toContain('secrets.');
@@ -51,10 +53,13 @@ test('the job that pushes runs only the tool from before the merge', () => {
   expect(job[0]).toContain('--tools "$RUNNER_TEMP/');
   const checkout = archive.steps.find((step) => step.uses?.startsWith('actions/checkout'));
   expect(checkout?.with).toMatchObject({ 'ssh-key': '${{ secrets.ARCHIVE_DEPLOY_KEY }}', 'fetch-depth': 0 });
-  // The commit the reports are of, never main's tip at the time (review of #560); the push goes to main.
-  expect(checkout?.with?.ref).toBe('${{ github.sha }}');
+  // The commit the reports are of, never main's tip at the time of the push (review of #560): the
+  // attempt's tip, which results tested too (archive-follows-main); the push goes to main.
+  expect(checkout?.with?.ref).toBe('${{ matrix.tip }}');
   const resultsCheckout = others.results.steps.find((step) => step.uses?.startsWith('actions/checkout'));
-  expect(resultsCheckout?.with?.ref ?? '${{ github.sha }}').toBe('${{ github.sha }}');
+  expect(resultsCheckout?.with?.ref).toBe('${{ matrix.tip }}');
+  expect((archive as { strategy?: { matrix?: { tip?: unknown } } }).strategy?.matrix?.tip).toEqual(['${{ needs.queued.outputs.tip }}']);
+  expect((others.results as { strategy?: { matrix?: { tip?: unknown } } }).strategy?.matrix?.tip).toEqual(['${{ needs.queued.outputs.tip }}']);
   expect(job[0]).toContain('--branch main');
   // Without the secret the job fails at once, and says what the owner sets up.
   const first = archive.steps[0];

@@ -140,6 +140,12 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
         ownerNext(`lift or record a stop with ivk block ${change.id}, or approve again with ivk approve ${change.id}`),
       );
     }
+    if (file.normalize('NFC').toLowerCase() === 'refused.yaml') {
+      return refuse(
+        `refused.yaml is the archive job's refusal record: only the archive job writes it, on the default branch, and the hook and the guard refuse any other edit of it`,
+        agentNext(`correct the change in a new pull request that verifies and runs ivk archive ${change.id} --queue again`),
+      );
+    }
     const steps = stepsOf(file);
     if (steps === null) {
       return refuse(
