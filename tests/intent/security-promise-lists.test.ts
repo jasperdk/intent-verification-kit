@@ -1,6 +1,6 @@
 // security-promise-lists: an intent that makes a security promise names what is protected
 // and what is not, as two lists `validate` checks the form of at risk high.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runStatus } from '../../src/commands/status.js';
@@ -114,7 +114,10 @@ test('security-promise-lists: open lists are reported', () => {
   expect(lists(issues(project(canonical(high(PROTECTED))))).map((issue) => [issue.level, issue.code])).toEqual([['warning', 'security-list-missing']]);
 
   // A word that only holds an open ending is none, and neither is one inside the line.
-  const closed = change(high(`## What Is Protected\n- the file named etcetera.md\n- etc. is not a file\n1. a numbered line is a list line too\n${NOT_PROTECTED}`));
+  // A path that ends in a folder named etc names that folder, and is closed (review of #771).
+  const closed = change(
+    high(`## What Is Protected\n- the file named etcetera.md\n- etc. is not a file\n1. a numbered line is a list line too\n- /etc\n- config/etc\n- everything under /etc.\n- C:\\etc\n- ~etc\n- my-etc\n- .etc\n- my_etc\n${NOT_PROTECTED}`),
+  );
   expect(lists(issues(closed))).toEqual([]);
 
   // A draft that is not started yet waits for the agent: the open list is an error there as well as after an approval.
@@ -131,7 +134,8 @@ test('security-promise-lists: a delta adds the lists', () => {
 
   // Only What Is Protected: the merged intent holds one list without the other.
   const first = lists(issues(root));
-  expect(first.map((issue) => [issue.path, issue.level, issue.code])).toEqual([[DELTA, 'error', 'security-list-missing']]);
+  // At the heading of the list the delta holds (review of #771).
+  expect(first.map((issue) => [issue.path, issue.level, issue.code, issue.line])).toEqual([[DELTA, 'error', 'security-list-missing', 3]]);
   expect(first[0].message).toContain('"## What Is Not Protected"');
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
 
@@ -143,7 +147,19 @@ test('security-promise-lists: a delta adds the lists', () => {
 
   // Where the canonical intent has them, the delta replaces them, and the merged intent is judged.
   const has = project({ ...canonical(high(PROTECTED + NOT_PROTECTED)), ...yaml, [DELTA]: '# Delta: cap\n\n## REPLACED What Is Protected\n\n- ivk/ledger.jsonl, etc.\n' });
-  expect(lists(issues(has)).map((issue) => [issue.path, issue.level, issue.code])).toEqual([[DELTA, 'error', 'security-list-open']]);
+  // Each issue of a list the delta holds names its line in delta.md (review of #771).
+  expect(lists(issues(has)).map((issue) => [issue.path, issue.level, issue.code, issue.line])).toEqual([[DELTA, 'error', 'security-list-open', 5]]);
+  write(has, { [DELTA]: '# Delta: cap\n\n## REPLACED What Is Not Protected\n\n<!-- the limits -->\n- a program\nand the like\n' });
+  expect(lists(issues(has)).map((issue) => [issue.path, issue.level, issue.code, issue.line])).toEqual([[DELTA, 'error', 'security-list-not-a-list', 7]]);
+  // A list that comes from the canonical intent has no line in the delta: its issue says so.
+  const fromCanonical = project({
+    ...canonical(high(`## What Is Protected\n- the ledger, etc.\n${NOT_PROTECTED}`)),
+    ...yaml,
+    [DELTA]: '# Delta: cap\n\n## REPLACED What Is Not Protected\n\n- a program\n',
+  });
+  const kept = lists(issues(fromCanonical)).filter((issue) => issue.path === DELTA);
+  expect(kept.map((issue) => [issue.level, issue.code, issue.line])).toEqual([['error', 'security-list-open', undefined]]);
+  expect(kept[0].message).toContain('(in the merged intent)');
   write(has, { [DELTA]: '# Delta: cap\n\n## REPLACED What Is Protected\n\n- only the ledger\n' });
   expect(issues(has).filter((issue) => issue.level === 'error')).toEqual([]);
 
@@ -199,9 +215,14 @@ test("security-promise-lists: this repository's intents get no new issue", () =>
   expect(files.flatMap((file) => file.issues.filter((issue) => issue.code.startsWith('security-list-')).map((issue) => `${file.path} ${issue.code}`))).toEqual([]);
   expect(r.exitCode).toBe(0);
 
-  // No intent written before this change holds either heading, so none is judged by the new rule:
-  // canonical, open or archived. This change's own files name the headings in prose only.
+  // No intent written before this change holds either heading: the archive folders dated before it, which
+  // never change. Canonical and open intents are judged above, so a later change may use the lists (review of #771).
+  const created = /^created: "?(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(join(REPO, 'ivk/changes/security-promise-lists/change.yaml'), 'utf8'))?.[1];
+  expect(created).toBe('2026-12-22');
   const holding: string[] = [];
+  const archive = join(REPO, 'ivk/changes/archive');
+  const earlier = readdirSync(archive).filter((name) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(0, 10) < created!);
+  expect(earlier.length).toBeGreaterThan(50);
   const walk = (dir: string): void => {
     for (const entry of readdirSync(join(REPO, dir), { withFileTypes: true })) {
       const path = `${dir}/${entry.name}`;
@@ -211,6 +232,6 @@ test("security-promise-lists: this repository's intents get no new issue", () =>
       }
     }
   };
-  for (const dir of ['ivk/intents', 'ivk/contexts', 'ivk/changes']) if (existsSync(join(REPO, dir))) walk(dir);
+  for (const name of earlier) walk(`ivk/changes/archive/${name}`);
   expect(holding).toEqual([]);
 });

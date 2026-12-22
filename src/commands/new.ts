@@ -78,7 +78,8 @@ function capabilityFile(root: string, capability: string, risk: Risk): [string, 
   const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
   const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
   // At high the built-in templates hold the two headings of a security promise (security-promise-lists).
-  const lists = risk === 'high';
+  // A rule set holds rules only, so its delta gets neither (review of #771).
+  const lists = risk === 'high' && !isRuleSetName(capability);
   if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability, lists)];
   // A rule set holds rules only: its own template, whatever the project's intent template has.
   if (isRuleSetName(capability)) return [`intents/${capability}/intent.md`, ruleSetTemplate(capability)];

@@ -45,8 +45,13 @@ already has `ivk validate` as the implementer's next step.
   `security-list-not-a-list`, a wrapped continuation line too: one asset per line is what
   makes a line checkable.
 - An item ends open when its text, before closing punctuation, ends in `etc.` (also
-  without the full stop), `and so on` or `…` (also written `...`).
-- A rule set holds rules only, so a list in it stays `rule-set-section`.
+  without the full stop), `and so on` or `…` (also written `...`). `etc` straight after
+  `/`, `\`, `.`, `-`, `_` or `~` is part of a path (`/etc`) and does not end it open.
+- In a delta, a list the delta replaces is judged on its `REPLACED` operation, so each
+  issue names its line in `delta.md` (`validate.ts`, `deltaSecurityListIssues`); a list
+  the canonical intent gives is judged in the merged intent, without a line.
+- A rule set holds rules only: a list in it stays `rule-set-section`, and at `high` its
+  delta template gets neither heading.
 - The risk is the one the file is validated at: for a delta, the higher of the change's
   risk and the capability's stored risk, as for every other rule.
 - A project's own intent or delta template is written as the project has it: the two

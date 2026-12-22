@@ -66,7 +66,8 @@ has.
 - **The rule.** At `high`, `validate` requires both lists once an intent holds one, and
   checks their form: list lines only, at least one, none ending open. An item ends open
   when it ends in "etc.", "and so on" or "…" (also written `...`), before closing
-  punctuation. A list line is one line that starts with `-`, `*`, `+` or a number; a
+  punctuation; "etc" right after `/`, `\`, `.`, `-`, `_` or `~` names a path, such as
+  `/etc`, and is closed. A list line is one line that starts with `-`, `*`, `+` or a number; a
   wrapped second line is not one.
 - **The issues.** `security-list-missing` (one list without the other, at the line of the
   one that is there), `security-list-empty` (a list with no text outside comments),
@@ -81,7 +82,9 @@ has.
   [rule set](rules.md) holds rules only, so a list there is `rule-set-section`.
 - **In a delta.** `## REPLACED What Is Protected` and `## REPLACED What Is Not Protected`
   each hold the whole list. `REPLACED` adds the element where the canonical intent has
-  none, and `validate` judges the merged intent.
+  none, and `validate` judges the merged intent. An issue in a list the delta holds names
+  its line in `delta.md`; one in a list the canonical intent gives has no line there and
+  says it is in the merged intent.
 - **What `new` writes and asks.** At `high`, `new` writes both headings into the intent
   template, after Constraints, and into the delta template as `## REPLACED` headings,
   each with a comment: fill in both when the change promises that something is protected,

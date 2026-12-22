@@ -76,7 +76,7 @@ Serves: An intent holds outcomes, not scenarios
 The intent says "list lines only". A list line is taken as one Markdown list item on one line (`-`, `*`, `+` or a number, indented or not, with text after the marker); a wrapped second line is reported as a line that is not a list item, because one asset per line is what makes a line checkable.
 
 ### Assumption: Spellings of an open ending
-The intent names "etc.", "and so on" and "…". "etc" without its full stop and "..." for "…" are taken as the same endings, and closing punctuation after the ending does not hide it: an author who writes them means the same thing.
+The intent names "etc.", "and so on" and "…". "etc" without its full stop and "..." for "…" are taken as the same endings, and closing punctuation after the ending does not hide it: an author who writes them means the same thing. "etc" right after "/", "\\", ".", "-", "_" or "~" is part of a path, such as "/etc", which is what a list line names, and does not end it open.
 
 ### Assumption: A project's own template is written as it is
 The intent speaks of the template `new` writes. Where a project has its own intent or delta template, `new` writes that one unchanged at `high`, without the two headings, and the dialogue asks for the lists only where the template holds them: the project chose its template, and the rule still applies to whatever its authors write.

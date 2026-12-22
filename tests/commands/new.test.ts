@@ -598,6 +598,13 @@ describe('security-promise-lists', () => {
       }
     }
 
+    // A rule set holds rules only: at high its delta gets neither heading (review of #771).
+    const rules = project({ ...CANONICAL, 'ivk/rules/intent.md': '# rules\n\n## Intent\n\nWhy.\n\n## Constraints\n\n### Constraint: R\n\nIt holds.\n' });
+    expect(runNew({ cwd: rules, id: 'r', risk: 'high', capabilities: ['rules'], now: NOW }).exitCode).toBe(0);
+    const ruleDelta = readFileSync(changePath(rules, 'r', 'intents/rules/delta.md'), 'utf8');
+    expect(ruleDelta).toBe(deltaTemplate('rules'));
+    expect(ruleDelta).not.toMatch(/What Is (Not )?Protected/);
+
     // Below high neither: the templates are the ones every class had.
     for (const id of ['s', 'l']) {
       const plain = readFileSync(changePath(root, id, 'intents/billing/intent.md'), 'utf8');

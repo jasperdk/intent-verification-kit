@@ -15,7 +15,10 @@ import { storedRisk } from '../change/merged.js';
 import { otherHolders, requestOf, requestProblem } from '../change/request.js';
 import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
-import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import { INTENT_WORD_LIMIT, intentSchema, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import { parseSectionDelta } from '../intent/section-delta.js';
+import { parseSections } from '../intent/sections.js';
+import { deltaSecurityListIssues, SECURITY_LISTS } from '../intent/security-lists.js';
 import { emptyDeltaItemIssues } from '../intent/empty-items.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
@@ -637,6 +640,19 @@ function ruleIssues(root: string, path: string, changes: Map<string, { change: C
   return inheritedDifferIssues(m.intent.text, rulesFor([contextAfter(change, capability)], changeRuleSets(change)));
 }
 
+/** The issues of the lists of a security promise in a delta's merged intent, each list the delta replaces with its line in the delta. */
+function deltaListIssues(delta: string, mergedText: string, policy: RiskPolicy): Issue[] {
+  const schema = intentSchema(policy);
+  const replaced = new Map<string, { line: number; endLine: number; body: string }>();
+  for (const op of parseSectionDelta(delta, schema).operations) {
+    // The first of a doubled operation: the second is delta-duplicate-operation, and the merge applies the first.
+    if (op.kind === 'replace' && SECURITY_LISTS.some((name) => name === op.section) && !replaced.has(op.section.toLowerCase())) {
+      replaced.set(op.section.toLowerCase(), { line: op.line, endLine: op.endLine, body: op.body });
+    }
+  }
+  return deltaSecurityListIssues(parseSections(mergedText, schema), replaced, 'error', MERGED);
+}
+
 /** The ids of a capability's outcomes and constraints as they are now (`item-states`). */
 const entryIds = (m: MergedCapability) =>
   new Map((m.entries ?? []).filter((e) => e.state === 'active' && (e.kind === 'outcome' || e.kind === 'constraint')).map((e) => [e.id, e.name]));
@@ -739,7 +755,13 @@ function changeFileReport(
     } else {
       issues.push(...mergedFile.issues, ...emptyDeltaItemIssues(text, 'error'));
       if (mergedFile.text !== null && !hasErrors(mergedFile.issues)) {
-        issues.push(...merged(validateIntentFile(parse(mergedFile.text), fileRisk, { ...check, emptyItems: 'off' }), MERGED));
+        const mergedIssues = merged(validateIntentFile(parse(mergedFile.text), fileRisk, { ...check, emptyItems: 'off' }), MERGED);
+        // The lists of a security promise the delta replaces are judged on the delta, with their lines (security-promise-lists).
+        const ownLists = fileRisk === 'high' && !check.ruleSet;
+        issues.push(
+          ...mergedIssues.filter((issue) => !(ownLists && issue.code.startsWith('security-list-'))),
+          ...(ownLists ? deltaListIssues(text, mergedFile.text, policy) : []),
+        );
       }
     }
     // The change keeps the canonical spec: it must still hold for the changed intent.
