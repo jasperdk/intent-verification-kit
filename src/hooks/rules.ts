@@ -12,7 +12,7 @@ import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, ownerHelp, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -31,6 +31,7 @@ import { README_PATH } from '../readme/render.js';
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
+ *     the help of one of the four passes when it is the whole call (`ownerHelp`);
  *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
  *     `loop.yaml` or `refused.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
@@ -90,11 +91,18 @@ const STOP = 'Stop and report: say which step needs the owner, or what looks wro
 
 type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
 
+/**
+ * The help call a refusal of an owner command names (owner-command-help). The usage itself is
+ * not printed here: the CLI's help is the one source, and a copy would drift from it.
+ */
+const HELP_LINE = (cmd: string) => `To read its options, run "ivk ${cmd} --help": the help records nothing. `;
+
 function ownerOnly(command: string, args: string[], rules: string): string | null {
   const called = ['ivk', command, ...args].join(' ');
   const refuse = (what: string, cmd: string) =>
     `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${cmd}" belongs to the ` +
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
+    HELP_LINE(cmd) +
     ownerNext(called);
   if (command === 'approve') return refuse('an approval', 'approve');
   // Gone from this version, but an older one may still be installed and run them.
@@ -113,6 +121,7 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
       `Refused by Rule 1 in ${rules}: never apply an owner override. "ivk override" lets an edit through ` +
       `that the owner has decided on, and needs the owner at an interactive terminal. ${STOP} ` +
       'Write the proposed file outside the change and name the command the owner needs to run. ' +
+      HELP_LINE('override') +
       `${agentNext('write the proposed file outside the change, then stop')} ${ownerNext(called)}`
     );
   }
@@ -383,6 +392,9 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const call = cliCall(words);
     if (call) {
+      // The help of an owner command, as the whole call, records nothing (owner-command-help).
+      // Only on the line itself: a text another program has a shell run gets the answer below.
+      if (depth === 0 && ownerHelp(command, words)) continue;
       const refusal = ownerOnly(call.command, call.args, rulesOf(opts));
       if (refusal) return refusal;
       continue;

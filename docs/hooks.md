@@ -17,6 +17,37 @@ ships the checks, and one command puts them in a project:
 | `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
 
+### The owner's commands
+
+The tool-call hook of every harness refuses an agent's shell command that runs `ivk approve`,
+`ivk accept`, `ivk verdict` or `ivk override`: they record the owner's decision.
+The help of an owner command (`ivk <command> --help`, also `-h` and `ivk help <command>`, for `approve`, `accept`, `verdict` and `override`) may be run and records nothing; every other call of one is the owner's.
+An agent that prepares an owner step reads the command's options there and names the exact
+command for the owner. A refusal of an owner command names its help call.
+
+The help passes only when it is the whole call:
+
+- the words the CLI gets are the command and `--help` or `-h`, or `help` and the command, and
+  nothing more: no change, step, other option, value or `--`;
+- the CLI is started by its name or path (`ivk`, `./node_modules/.bin/ivk`), by `node` with no
+  option and the CLI's path (`node bin/ivk.js`), or by a package runner with no option and the
+  CLI's name (`npx ivk`, `npm exec ivk`), with no assignment (`FOO=1`), wrapper (`sudo`, `env`,
+  `timeout`) or keyword before it;
+- it is written as plain words on one line, with no quote, escape or line continuation, which
+  the shells a harness runs may read differently, and no redirect: pipe it instead
+  (`ivk override --help | head -40`);
+- it stands on the line itself, between the line's ends, a newline, `;`, `|`, `&&` or `||`, not
+  in a text another program has a shell run (`bash -c`, `eval`, `$(…)`).
+
+Anything else gets the answer every other call of the command gets, with the same reason, so
+the rule never judges what the rest of a call, or the program that starts the CLI, would do.
+Every other command on the same line is judged on its own. `fidelity --review` and `review`,
+commands only [older versions](earlier-workflow.md#commands-that-are-gone) have, stay refused
+whatever their words. A rule that refuses every call refuses the help too: before a build, where
+`ivk` is missing, and while [a hook file reads weaker](#a-weakened-hook-file).
+
+### Install the hooks
+
 First [install the CLI in the project](#install-the-cli-in-a-project), so that the hooks and CI find it. Then:
 
 ```sh

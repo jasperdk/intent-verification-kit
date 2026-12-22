@@ -311,6 +311,12 @@ const otherwise = (c: string) => [
   `ivk ${c} --help &`,
   // A path the shell expands.
   `~/bin/ivk ${c} --help`,
+  // Whitespace that is no space or tab, and a redirect that takes the call as its target.
+  `ivk ${c} --help\r`,
+  `ivk ${c}\u00a0--help`,
+  `ls >| ivk ${c} --help`,
+  `ls >&ivk ${c} --help`,
+  `ls |& ivk ${c} --help`,
 ];
 
 test('help started in another way is refused as before', () => {

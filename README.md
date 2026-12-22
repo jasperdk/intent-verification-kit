@@ -179,6 +179,10 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses, and name where it leaves intent and spec disagreeing; the agent's spec edit may share its pull request | a person |
 
+The [hooks](docs/hooks.md#the-owners-commands) refuse an agent's call of `approve`, `accept`, `verdict` and `override`.
+The help of an owner command (`ivk <command> --help`, also `-h` and `ivk help <command>`, for `approve`, `accept`, `verdict` and `override`) may be run and records nothing; every other call of one is the owner's.
+The help passes only as the whole call, written as plain words: with a change, another option or a redirect it is refused like any other call.
+
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). With a remote `origin` a step first checks that git has an identity and `gh` is logged in, and asks and records nothing when it could not publish; where you are the only code owner, you merge its pull request as an administrator ([why](docs/commands.md#an-owner-step-opens-its-own-pull-request)). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
 run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). `owners` in `config.yaml` names the owners' GitHub logins: the guard then counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it, and fails when it cannot find out ([Owners](docs/commands/guard.md#owners-who-may-make-an-owner-step)). A project can replace the templates, in
