@@ -597,11 +597,14 @@ describe("a fixture's settings are its own", () => {
         refused(root, command);
         expect(shells(root, command)['claude-code Bash'], command).not.toMatch(new RegExp(`writes to ${file}`));
       }
-      // Other refusals are what they were, in every harness.
+      // Other refusals are what they were, in every harness: none adds the fixture's line. A shell write to a
+      // hook file adds a line of its own, which names the system temporary folder too (scratch-copies).
       for (const command of ['ivk approve demo', 'rm .claude/settings.json', 'git push --no-verify', `rm ${file} .claude/settings.json`]) {
         const today = checkCommand(command);
         expect(today, command).toMatch(/^Refused/);
-        expect(today, command).not.toMatch(ADDED);
+        expect(today, command).not.toMatch(/One shell write passes: a test's fixture/);
+        if (command.includes('.claude/')) expect(today, command).toMatch(/One shell write passes: a scratch copy/);
+        else expect(today, command).not.toMatch(ADDED);
         for (const [where, answer] of Object.entries(shells(root, command))) expect(answer, `${where}: ${command}`).toMatch(/Refused/);
       }
       // Without its project folder the rule lets nothing through.

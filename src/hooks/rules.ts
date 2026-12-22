@@ -6,7 +6,8 @@ import { spend } from './budget.js';
 import { caseBlind } from './case.js';
 import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
-import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
+import { lineRole, placeWord, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
+import { GIT_ENV, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
@@ -83,6 +84,16 @@ export interface RuleOptions {
    * the project folder's other rules (machine-hooks) still judge the line.
    */
   fixtureCase?: boolean;
+  /**
+   * False once a line leaves the scratch case (`steadyLine`): a shell write to a hook file
+   * inside the system temporary folder then stays refused (scratch-copies).
+   */
+  scratchCase?: boolean;
+  /**
+   * The folder the harness says the call starts in. Only a refusal's wording uses it, to name
+   * the absolute path a relative one stands for (scratch-copies); no decision does.
+   */
+  startsIn?: string;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -152,9 +163,9 @@ const WIDENS_REFUSAL = (shown: string, added: string[]) =>
   `Agents never add a hook or a plugin beside the installed hooks; the owner adds them by hand. ${STOP} ` +
   ownerNext(`the owner adds it to ${shown} by hand`);
 
-const HOOKS_REFUSAL = (what: string) =>
+const HOOKS_REFUSAL = (what: string, added = '') =>
   `Refused: ${what}, which wires Intent Verification Kit's hooks. Agents never remove or weaken the hooks; ` +
-  `"ivk hooks install" adds or updates them, and the owner changes them by hand. ${STOP} ` +
+  `"ivk hooks install" adds or updates them, and the owner changes them by hand. ${added}${STOP} ` +
   agentNext('run ivk hooks install when a hook is missing or out of date; any other change to the hooks is the owner\'s');
 
 /**
@@ -227,10 +238,39 @@ function namesProjectConfig(word: string): boolean {
   return [MOVE.from, MOVE.to].some((folder) => w === `${folder}/config.yaml` || w.endsWith(`/${folder}/config.yaml`));
 }
 
+/**
+ * The one shell case that passes, named in each refusal of a shell write to a hook file
+ * (scratch-copies), with the absolute path a relative one stands for where that path would pass.
+ */
+function scratchLine(words: string[], opts: RuleOptions): string {
+  const line =
+    'One shell write passes: a scratch copy, when every hook file and hook folder the command names is an absolute path ' +
+    `inside the system temporary folder (${tempFolder() ?? 'the one this process reports'}) and none is this project's own. `;
+  if (opts.root === undefined || opts.startsIn === undefined) return line;
+  const program = commandWords(words);
+  for (let i = 0; i < words.length; i++) {
+    const word = placeWord(words, i, program);
+    if (word === undefined || !namesConfig(word)) continue;
+    const path = scratchPath(word, opts.root, opts.startsIn);
+    if (path !== null) return `${line}Written that way, ${word} is ${path}. `;
+  }
+  return line;
+}
+
+/** Where a call is after a `cd`, for a refusal's wording: undefined when the words do not say. */
+function afterCd(program: string[], from: string | undefined): string | undefined {
+  const [target, ...more] = program.slice(1).filter((a) => a !== '--' && !/^-[LPe]+$/.test(a));
+  if (target === undefined || more.length > 0 || target === '-' || /[$`~*?[\]{}]/.test(target)) return undefined;
+  if (isAbsolute(target)) return resolve(target);
+  return from === undefined ? undefined : resolve(from, target);
+}
+
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[]): string | null {
+function checkHookCommand(words: string[], opts: RuleOptions = {}): string | null {
   const written = writesTo(words, namesConfig);
-  if (written) return HOOKS_REFUSAL(written);
+  // One case passes: every place it names lies in a scratch copy inside the temporary folder (scratch-copies).
+  const scratch = written !== null && opts.root !== undefined && opts.scratchCase !== false && writesScratchHookFile(words, opts.root, namesConfig);
+  if (written && !scratch) return HOOKS_REFUSAL(written, scratchLine(words, opts));
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
   const rest = w.slice(1);
@@ -326,14 +366,18 @@ export function commandsRun(command: string, depth = 0): Words[] {
 /**
  * Whether a command line leaves the fixture case judged against the disk as the line finds
  * it (fixture-config): no command of it, as deep as the rules follow, makes a link, moves or
- * copies beside another command, runs a program the rule cannot read, or sets PATH.
+ * copies beside another command, runs a program the rule cannot read, or sets PATH. It answers
+ * for the scratch case too (scratch-copies), which differs in two points named below.
  */
-function steadyLine(command: string): boolean {
+function steadyLine(command: string): { fixture: boolean; scratch: boolean } {
   let linker = false;
   let commands = 0;
+  let moves = 0;
+  let gitEnv = false;
   const walk = (text: string, depth: number): boolean => {
     for (const words of simpleCommands(text)) {
       if (words.some((word) => SETS_PATH.test(word))) return false;
+      if (words.some((word) => GIT_ENV.test(word))) gitEnv = true;
       const program = commandWords(words);
       const texts = textsRun(words, program);
       if (texts.length > 0 && (depth >= 3 || !texts.every((inner) => walk(inner, depth + 1)))) return false;
@@ -342,23 +386,36 @@ function steadyLine(command: string): boolean {
       // A shell or eval runs only the texts followed above.
       if ((SHELLS.includes(name) || name === 'eval') && texts.length > 0) continue;
       commands++;
+      if (name === 'cd') moves++;
       const role = lineRole(program);
       if (role === null) return false;
       if (role === 'linker') linker = true;
     }
     return true;
   };
-  return walk(command, 0) && (!linker || commands <= 1);
+  const read = walk(command, 0);
+  return {
+    fixture: read && (!linker || commands <= 1),
+    // The scratch case (scratch-copies) names every place by an absolute path, so a `cd` beside the one
+    // writer changes nothing it judges; git told where its work tree or git data is leaves the case.
+    scratch: read && !gitEnv && (!linker || commands - moves <= 1),
+  };
 }
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
-  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, fixtureCase: false };
+  if (depth === 0 && opts.root !== undefined) {
+    const steady = steadyLine(command);
+    if (!steady.fixture) opts = { ...opts, fixtureCase: false };
+    if (!steady.scratch) opts = { ...opts, scratchCase: false };
+  }
   for (const words of simpleCommands(command)) {
     spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
+    // A `cd` moves where the commands after it start: only a refusal's wording follows it.
+    if (program[0] === 'cd') opts = { ...opts, startsIn: afterCd(program, opts.startsIn) };
     if (depth < 3) {
       for (const text of textsRun(words, program)) {
         const inner = checkCommand(text, opts, depth + 1);
@@ -387,7 +444,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (refusal) return refusal;
       continue;
     }
-    const hooks = checkHookCommand(words);
+    const hooks = checkHookCommand(words, opts);
     if (hooks) return hooks;
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);

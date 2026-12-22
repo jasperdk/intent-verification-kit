@@ -28,12 +28,12 @@ export function tempFolder(): string | null {
 }
 
 /** A path as the shell takes it, literally: absolute, with nothing it expands and no `.` or `..` segment. */
-function literal(word: string): boolean {
+export function literal(word: string): boolean {
   if (!isAbsolute(word) || /[$`~*?[\]{}]/.test(word)) return false;
   return !word.split(/[\\/]/).some((segment) => segment === '.' || segment === '..');
 }
 
-interface Place {
+export interface Place {
   /** The real path: the nearest existing entry resolved, the rest appended. */
   real: string;
   /** The nearest existing entry, its identity, and the part of the path below it. */
@@ -42,7 +42,7 @@ interface Place {
 }
 
 /** Where a literal path really lands, or null when that cannot be told (a dangling link, a file in the way, an error). */
-function placeOf(abs: string): Place | null {
+export function placeOf(abs: string): Place | null {
   let at = abs;
   const rest: string[] = [];
   for (;;) {
@@ -88,16 +88,17 @@ function ancestors(real: string): Array<{ stat: Stats; below: string }> | null {
   }
 }
 
-interface Project {
+/** A file a case must not reach: where it lands, and the identity of each folder above it. */
+export interface Protected {
   place: Place;
   above: Array<{ stat: Stats; below: string }>;
 }
 
-/** The project's config.yaml under either name of its folder; null when it cannot be told where it is. */
-function projectConfigs(root: string): Project[] | null {
-  const out: Project[] = [];
-  for (const name of [MOVE.from, MOVE.to]) {
-    const place = placeOf(join(root, name, 'config.yaml'));
+/** These files as places a case must not reach; null when it cannot be told where one of them is. */
+export function protectedOf(files: string[]): Protected[] | null {
+  const out: Protected[] = [];
+  for (const file of files) {
+    const place = placeOf(file);
     if (place === null) return null;
     const above = ancestors(place.real);
     if (above === null) return null;
@@ -106,22 +107,31 @@ function projectConfigs(root: string): Project[] | null {
   return out;
 }
 
+/** The project's config.yaml under either name of its folder; null when it cannot be told where it is. */
+function projectConfigs(root: string): Protected[] | null {
+  return protectedOf([MOVE.from, MOVE.to].map((name) => join(root, name, 'config.yaml')));
+}
+
+/** Whether a place is one of these files or holds one: by its path, or by identity (a hard link, a folder above it under another path). */
+export function isOrHolds(place: Place, files: Protected[]): boolean {
+  const lower = place.real.toLowerCase();
+  for (const { place: file, above } of files) {
+    const own = file.real.toLowerCase();
+    if (lower === own || own.startsWith(lower + sep)) return true;
+    // By identity: a hard link to the file, or a folder that is one above it under another path.
+    if (place.rest.length === 0 && file.rest.length === 0 && sameEntry(place.found, file.found)) return true;
+    if (place.rest.length === 0 && above.some((a) => sameEntry(a.stat, place.found))) return true;
+    const tail = place.rest.join('/').toLowerCase();
+    if (place.rest.length > 0 && above.some((a) => a.below === tail && sameEntry(a.stat, place.found))) return true;
+  }
+  return false;
+}
+
 /** Whether a place is inside the temporary folder and neither is nor holds the project's config.yaml. */
-function fits(word: string, temp: string, projects: Project[]): boolean {
+function fits(word: string, temp: string, projects: Protected[]): boolean {
   if (!literal(word)) return false;
   const place = placeOf(word);
-  if (place === null || !place.real.startsWith(temp + sep)) return false;
-  const lower = place.real.toLowerCase();
-  for (const { place: config, above } of projects) {
-    const own = config.real.toLowerCase();
-    if (lower === own || own.startsWith(lower + sep)) return false;
-    // By identity: a hard link to the file, or a folder that is one above it under another path.
-    if (place.rest.length === 0 && config.rest.length === 0 && sameEntry(place.found, config.found)) return false;
-    if (place.rest.length === 0 && above.some((a) => sameEntry(a.stat, place.found))) return false;
-    const tail = place.rest.join('/').toLowerCase();
-    if (place.rest.length > 0 && above.some((a) => a.below === tail && sameEntry(a.stat, place.found))) return false;
-  }
-  return true;
+  return place !== null && place.real.startsWith(temp + sep) && !isOrHolds(place, projects);
 }
 
 /** The places a command writes, removes, checks out, moves or links from; null when it cannot be placed. */
@@ -331,6 +341,33 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   const temp = tempFolder();
   const projects = temp === null ? null : projectConfigs(root);
   if (temp === null || projects === null) return false;
+  const read = readPlaces(words);
+  if (read === null) return false;
+  if (!read.places.every((place) => fits(place, temp, projects))) return false;
+  // Every word that names a config.yaml is one of those places: no script, source or value hides another.
+  const named = new Set(read.places);
+  return words.every((word, i) => {
+    if (!NAMES_CONFIG.test(word)) return true;
+    const value = placeWord(words, i, read.program);
+    return value !== undefined && named.has(value);
+  });
+}
+
+/** What a simple command names as places, with its program and the words before it. */
+export interface PlacesRead {
+  /** Each place it writes, removes, checks out, moves or links from, a folder destination also joined with each source's name. */
+  places: string[];
+  program: string[];
+  /** The assignments before the program. */
+  before: string[];
+}
+
+/**
+ * The places a simple command names: the targets of its redirects and, for a writer the rules
+ * know, what `readWriter` reads; null when the reading cannot place them (a wrapper before the
+ * program, an option it does not know).
+ */
+export function readPlaces(words: string[]): PlacesRead | null {
   const places: string[] = [];
   const rest: string[] = [];
   for (let i = 0; i < words.length; i++) {
@@ -340,17 +377,17 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
       continue;
     }
     const target = m[1] !== '' ? m[1] : words[++i];
-    if (target === undefined) return false;
+    if (target === undefined) return null;
     if (!target.startsWith('&')) places.push(target);
   }
   const program = commandWords(rest);
   // Only assignments may stand before the program: a wrapper such as xargs adds words the rule cannot see.
   const before = rest.slice(0, rest.length - program.length);
-  if (!before.every((w) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(w))) return false;
+  if (!before.every((w) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(w))) return null;
   // A program that is no writer the rules know writes only through its redirects.
   if (KNOWN.includes(basename(program[0] ?? ''))) {
     const reading = readWriter(program);
-    if (reading === null) return false;
+    if (reading === null) return null;
     places.push(...reading.places);
     if (reading.joins) {
       const { folder, sources } = reading.joins;
@@ -358,15 +395,15 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
       if (asFolder) places.push(...sources.map((source) => join(folder, basename(source))));
     }
   }
-  if (!places.every((place) => fits(place, temp, projects))) return false;
-  // Every word that names a config.yaml is one of those places: no script, source or value hides another.
-  const named = new Set(places);
-  return words.every((word, i) => {
-    if (!NAMES_CONFIG.test(word)) return true;
-    const m = REDIRECT.exec(word);
-    const value = m ? (m[1] !== '' ? m[1] : words[i + 1]) : word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
-    return value !== undefined && named.has(value);
-  });
+  return { places, program, before };
+}
+
+/** The path a word of a simple command stands for: a redirect's target, dd's `of=`, or the word itself. */
+export function placeWord(words: string[], i: number, program: string[]): string | undefined {
+  const word = words[i];
+  const m = REDIRECT.exec(word);
+  if (m) return m[1] !== '' ? m[1] : words[i + 1];
+  return word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
 }
 
 function isFolder(path: string): boolean {

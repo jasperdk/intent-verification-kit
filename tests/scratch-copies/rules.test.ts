@@ -122,6 +122,7 @@ describe('a shell write to a hook file in a scratch copy', () => {
       `cp ${join(c, 'README.md')} ${join(c, GUARD)}`,
       `echo x | tee ${join(c, GUARD)}`,
       `truncate -s 0 ${join(c, GUARD)}`,
+      `cat > ${join(c, GUARD)} <<'EOF'\non: push\njobs: {}\nEOF`,
       // Edit in place, copy and move within the temporary folder, remove.
       `sed -i -e 's/ivk/true/' ${join(c, SETTINGS)}`,
       `sed -i '' -e 's/ivk/true/' ${join(c, SETTINGS)}`,
@@ -143,13 +144,14 @@ describe('a shell write to a hook file in a scratch copy', () => {
     ]) {
       passes(root, command);
     }
-    // What passes lets nothing else on its line through: the other rules still answer.
-    for (const [command, reason] of [
-      [`rm ${join(c, SETTINGS)} && git -C ${c} push --no-verify`, /"git push --no-verify" skips/],
-      [`rm ${join(c, SETTINGS)}; ivk approve demo`, /never record an approval/],
-      [`git -C ${c} -c core.hooksPath=${join(c, 'x')} checkout HEAD -- ${join(c, ARCHIVE_SCRIPT)}`, /Refused/],
-    ] as const) {
-      for (const [where, answer] of Object.entries(shells(root, command))) expect(answer ?? 'passed', `${where}: ${command}`).toMatch(reason);
+    // What passes lets nothing else on its line through: beside a command another rule refuses, the line is refused.
+    for (const command of [
+      `rm ${join(c, SETTINGS)} && git -C ${c} push --no-verify`,
+      `rm ${join(c, SETTINGS)}; ivk approve demo`,
+      `git -C ${c} -c core.hooksPath=${join(c, 'x')} checkout HEAD -- ${join(c, ARCHIVE_SCRIPT)}`,
+      `rm ${join(c, SETTINGS)} && rm ${join(root, 'ivk/config.yaml')}`,
+    ]) {
+      for (const [where, answer] of Object.entries(shells(root, command))) expect(answer ?? 'passed', `${where}: ${command}`).toMatch(/^Refused/);
     }
   });
 
