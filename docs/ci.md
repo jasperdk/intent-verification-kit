@@ -275,7 +275,9 @@ carries exactly as an approval does: merging `main` never turns it into a pass. 
 their parents and their files decide; no commit message, author, branch name or pull request
 text does. A carry that cannot be decided is none: a failed or cut-short answer from GitHub, a
 zone list that cannot be read, or more than 20 commits since R (counted among those not on the
-default branch; `main`'s commits a merge brings in do not count). A carried approval's
+default branch; `main`'s commits a merge brings in do not count). Near that bound the carry's reads run one
+after another and can take longer than a minute: an accepted limit, which fails safe, since a run
+that is cut off sets no status and the merge stays blocked. A carried approval's
 description says so, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of main`, and
 the log names every full hash. A verdict that does not carry gets the usual failure followed by
 `not carried:` and the first reason. A carried approval means someone read the pull request's own
