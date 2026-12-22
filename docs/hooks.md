@@ -358,6 +358,11 @@ from the README's install steps reaches only your own machine, not CI.
 
 ## Limits of the hooks
 
+- **Two policy edits only the guard judges.** The hook refuses an edit of `config.yaml` that
+  weakens the risk policy, but not a raise of `default_risk` to a class whose rules are looser,
+  and it does not refuse an edit of the git refs that name the default branch (`origin/HEAD`,
+  `git remote set-head`), which `gate` reads as the checkout's git has it. The guard reports
+  the first and reads the base branch for the second: it is the check that binds.
 - **A hook sees an agent's tool calls, not every file a program writes.** A script the
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
