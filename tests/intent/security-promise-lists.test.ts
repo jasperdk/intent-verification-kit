@@ -217,11 +217,11 @@ test("security-promise-lists: this repository's intents get no new issue", () =>
 
   // No intent written before this change holds either heading: the archive folders dated before it, which
   // never change. Canonical and open intents are judged above, so a later change may use the lists (review of #771).
-  const created = /^created: "?(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(join(REPO, 'ivk/changes/security-promise-lists/change.yaml'), 'utf8'))?.[1];
-  expect(created).toBe('2026-12-22');
+  // The day this change was created, as a constant: archiving the change moves its folder (review of #771).
+  const created = '2026-12-22';
   const holding: string[] = [];
   const archive = join(REPO, 'ivk/changes/archive');
-  const earlier = readdirSync(archive).filter((name) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(0, 10) < created!);
+  const earlier = readdirSync(archive).filter((name) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(0, 10) < created);
   expect(earlier.length).toBeGreaterThan(50);
   const walk = (dir: string): void => {
     for (const entry of readdirSync(join(REPO, dir), { withFileTypes: true })) {
