@@ -1044,3 +1044,348 @@ runs:
         exit_code: 0
         duration_ms: 2733
         tests: 1
+  - n: 3
+    kind: replay
+    at: 2026-12-22T21:14:31.312Z
+    by: verify
+    intent: 48a444c0ee1ebfa2085ab7d36ccb70940618d2977cdb9973bfa8d025815d4c34
+    spec: e65bc847ebbd6f9622e7ae0b532ac22905f1e19356b93f3489cff77fd582ec11
+    test_side: 22b1c3d550c2f746034ca885bec0b6e14ca4912a7c6d016fb8562951cadfd07b
+    checks: 22
+    passed: 1
+    failed: 21
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: an
+          outcome that names nothing observable"'
+        status: failed
+        exit_code: 1
+        duration_ms: 8797
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: a term in
+          backticks, a number or a seen word is observable"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3182
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: a vague
+          word in an outcome or a constraint"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2986
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: an
+          outcome whose only result shows after the merge"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3402
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: a zone
+          path in a draft below high risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3265
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: a delta
+          is checked for what it adds or modifies"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3089
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "draft finding: an
+          approved intent and a canonical intent get none"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2973
+        tests: 1
+      - command: "npx vitest run tests/draft-checks.test.ts -t \"draft finding: each
+          finding has its code, its item and the agent's step, also with
+          --json\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3715
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "in flight: a change that
+          touches the same capability is listed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3188
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "in flight: a change that
+          names a path in the same zone is listed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3017
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "in flight: status says
+          when there are none"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3085
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "in flight: new prints
+          the list after writing the change"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2988
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "guides: intent and
+          elicit say what to run before review"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2917
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "docs: the pages list the
+          findings and the in-flight list and say what they cannot judge"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2781
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "never a gate: a draft
+          with every finding is decided like one with none"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2948
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "never a gate: no option
+          makes a finding an error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2966
+        tests: 1
+      - command: "npx vitest run tests/draft-checks.test.ts -t \"fixed rules: every word
+          of the dialogue's lists is found\""
+        status: failed
+        exit_code: 1
+        duration_ms: 2963
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "fixed rules: validate
+          and status write nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3114
+        tests: 1
+      - command: 'npx vitest run tests/draft-checks.test.ts -t "fixed rules: no model,
+          no network, no new dependency"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2974
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an intent may stand
+          without its spec"
+        status: failed
+        exit_code: 1
+        duration_ms: 5487
+        tests: 1
+      - command: npx vitest run tests/commands/verify.test.ts -t "an intent without its
+          spec is refused by verify"
+        status: passed
+        exit_code: 0
+        duration_ms: 4761
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an intent without
+          its spec still reports what the change leaves alone or removes"
+        status: failed
+        exit_code: 1
+        duration_ms: 3846
+        tests: 1
+    items:
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: An outcome that names nothing observable
+        class: new
+        hash: f8dbe9f0bc2894468cff9923acea3462b7e229286eb8720af3c9d6c1afe35cf7
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: An observable outcome
+        class: new
+        hash: 177520adc6a8c7e45f79bd29a3831c65b28ce0c845c7b430576e708bec78c359
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: A vague word
+        class: new
+        hash: 23c19465b343792262d483d04290712d04c2a34b582b29af394ecd2275803afa
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: A result that shows only after the merge
+        class: new
+        hash: 2a6f11398b2f44343170000f5a3785adf3570b29779fea0a2d6caef355b264f1
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: A zone path at and below high risk
+        class: new
+        hash: 880564cb09d802318d1dcceb036694f02791c21668f5c34c3d5760a54995e6c2
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: A delta
+        class: new
+        hash: e35537a71f4788308dc063a1109df3d9996e01b484b5f5528926ede0f72e768d
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: Only drafts
+        class: new
+        hash: 4d11a36471e354f2b45e82823b57812ff84b285c40eaeca1ec4ef7052319e803
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Validate names a draft's mechanical faults
+        name: What a finding shows
+        class: new
+        hash: 468f254176174a9745550812845f76c484bb0cbbca8577022418d093c1f63941
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Status and new list the changes in flight
+        name: A shared capability
+        class: new
+        hash: 4e5374fc7262779aa3797c90dde14af692a02ae4b545ffee7830753de0b97834
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Status and new list the changes in flight
+        name: A shared zone
+        class: new
+        hash: 16ae5c1741a2bfd9b6de674d0509377f3eacdb923ad8c852fe517c7a215ab537
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Status and new list the changes in flight
+        name: Nothing in flight
+        class: new
+        hash: bceab0e3cd05c258980fdf6fd798f2bea1c0700c978d1447462901523d96576c
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Status and new list the changes in flight
+        name: New prints the list
+        class: new
+        hash: 4e6d7fbce5adf15e38aa54edbfb471a1283385ccc656aa689fe16cd8200f4eee
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: The guides name what to run before review
+        name: The rule in both guides
+        class: new
+        hash: 006d679357e1c142c9099c55a0d63f8d6003eaebce3bd79d2ba39bf2b84bfc26
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: The documentation states what the check cannot judge
+        name: The three pages
+        class: new
+        hash: 5c6f6842fb8aa03bc925ae9d2d0553e9ba93d11757f8087482063ae896f70fa0
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Findings and the list change no decision
+        name: A faulty draft beside a clean one
+        class: new
+        hash: bfba01c470bfe1cb75447cc5029d0e28c34e80289f7c04f9112933c41a44f627
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: Findings and the list change no decision
+        name: No option turns a finding into an error
+        class: new
+        hash: 4d7b1e74795e423c9bee44efced45f3449bf25895cb76156a611690714673261
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: The rules are fixed text read from the checkout
+        name: Every word of the dialogue's lists
+        class: new
+        hash: a46451e5ad3ad02ca102795599018d1cbbae4419eeb6095dfb623c90bc6ba166
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: The rules are fixed text read from the checkout
+        name: Nothing is written
+        class: new
+        hash: 500860035438ba3eb4bc449c80ce075f9ccdbbc8a6b1f8a02a7917059ed4f29c
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: draft-checks
+        kind: scenario
+        criterion: The rules are fixed text read from the checkout
+        name: No model, no network, no new dependency
+        class: new
+        hash: 2425365d39df92e1642b6a103f0573dad6f13a32ea66bc45207e802045efad00
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: An intent may stand without its spec
+        name: An intent delta without a spec delta
+        class: new
+        hash: 3c4bcb4a70b0c2df2104ada728dbeb2b17877382f79f0df85adcf78af1fbf075
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: An intent may stand without its spec
+        name: The intent-only state does not open a build
+        class: baseline
+        hash: 452396a7ad9f97fd6fa5a11e0a9f594c0903e1f468817e9dd3691653f82a2b1e
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: An intent may stand without its spec
+        name: What the change leaves alone or removes is still reported
+        class: new
+        hash: 6f1be531af0e7512b82506c108e14ecf54dce368efd38f080c7b3febac8f7b57
+        red_run: 1
+        commit: 02fc380e64e7d6e21a1345c1a0bdbe814ecedec5
+        replay: passed
