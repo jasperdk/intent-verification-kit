@@ -9,7 +9,10 @@ Writes the hooks of the harnesses the project chose (`harnesses` in `ivk/config.
 project, merged into what is there. With no choice that is Claude Code's. A file two chosen
 harnesses share is merged and written once; the files of a harness that is not chosen are
 left as they are. A choice that names a harness the package has no adapter for is refused
-with exit `2`, and nothing is written. For Claude Code it writes:
+with exit `2`, and nothing is written. A harness under `machine_hooks` in `ivk/config.yaml`
+gets no file in the project: `install` prints that its hooks come from the machine, and the
+entry to put in the harness's settings there ([Hooks from the machine](../hooks.md#hooks-from-the-machine)).
+For Claude Code it writes:
 
 - In `.claude/settings.json`, a `PreToolUse` entry for
   `Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
@@ -126,6 +129,13 @@ otherwise `0`. It ends with the same note as `install` when `ivk` is only on thi
 machine, without changing the exit code. `--json` prints
 `{ "hooks": [{ "id", "file", "state", "note"? }], "localOnly": true|false }`, where `note` says what a
 state does not, such as a settings file the reader cannot read.
+
+For a harness under `machine_hooks` in `ivk/config.yaml` ([Hooks from the machine](../hooks.md#hooks-from-the-machine)),
+it reads the hooks from the harness's settings on this machine, lists the file it found them
+in, and fails on one that is not current as on a project hook. Missing, it says that the project
+expects them from the machine, that agents here are checked only by the guard on their pull
+request, and the entry to put where. With `machine_hooks`, every hook in `--json` has
+`"place": "project"` or `"machine"`.
 
 It lists the hooks of the chosen harnesses only (`harnesses` in `ivk/config.yaml`). Where the
 project names its harnesses, a line after the table says so and what the others rely on, and

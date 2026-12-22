@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
+import { heldStop, holdOf } from '../../dist/hooks/intact.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
 import { EXTENSION_DEFAULT, EXTENSION_FILE, EXTENSION_MARK, extensionText } from './extension.mjs';
@@ -141,15 +142,17 @@ function edited(edits, abs) {
  * Check one Pi tool call against the rules.
  * @param {{ toolName?: unknown, input?: unknown, cwd?: unknown }} call
  * @param {string} root the project folder
+ * @param {{ intact?: boolean }} [opts]
  * @returns {string | null} the refusal, or null to let the call run
  */
-export function check(call, root) {
+export function check(call, root, opts = {}) {
   const tool = call?.toolName;
   if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
   if (!SHELL_TOOLS.includes(tool) && tool !== 'edit' && tool !== 'write') return null;
   const args = call.input;
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
-  const rules = rulesOf(root);
+  // While a hook file reads weaker than in the shared commit, only restoring and reading pass (hook-shell-spellings).
+  const rules = { ...rulesOf(root), held: opts.intact ? holdOf(root) : null };
   if (SHELL_TOOLS.includes(tool)) {
     if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
     return checkCommand(args.command, { ...rules, root });
@@ -190,7 +193,7 @@ function preToolUse(text, _env, cwd) {
   if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
   let refusal;
   try {
-    refusal = check(input, rootOf(input, cwd));
+    refusal = check(input, rootOf(input, cwd), { intact: true });
   } catch (error) {
     refusal = failedWhileChecking(error);
   }
@@ -198,13 +201,17 @@ function preToolUse(text, _env, cwd) {
 }
 
 /**
- * stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop` answers, as for the Claude
+ * stop: while a hook file reads weaker than in the shared commit, the agent keeps working (exit 2)
+ * until it is restored. Otherwise, without IVK_CHANGE the agent may stop. Otherwise `ivk loop` answers, as for the Claude
  * Code stop hook: its continue (exit 1) becomes exit 2 with its line, which the extension gives
  * the agent as its next turn; a stop is exit 0 with what it printed, which the extension shows.
  * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
  * @returns {CommandResult}
  */
 function stop(text, env, cwd) {
+  // While a hook file reads weaker the agent keeps working, with or without a change (hook-shell-spellings).
+  const held = holdOf(rootOf(parse(text) ?? {}, cwd));
+  if (held !== null) return { exitCode: 2, stdout: '', stderr: heldStop(held) };
   const change = env.IVK_CHANGE;
   if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   /** @type {{ runLoop: (opts: { cwd: string, change: string }) => CommandResult }} */

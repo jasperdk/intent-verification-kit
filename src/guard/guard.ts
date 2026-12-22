@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { resolvedNames } from '../hooks/harness.js';
+import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
 import type { Risk } from '../intent/types.js';
@@ -434,6 +434,16 @@ function choiceIn(root: string): string[] | null {
   }
 }
 
+/** The harnesses a project lists under machine_hooks (machine-hooks); none when config.yaml does not parse. */
+function machineIn(root: string): string[] {
+  try {
+    const config = parse(read(root, CONFIG)) ?? {};
+    return typeof config === 'object' && !Array.isArray(config) ? machineNames(config as Record<string, unknown>) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The defaults a weaker value of lets more through: the default risk, and whether replays are required. */
 function defaultsOf(root: string): { risk: string; replays: boolean } | null {
   try {
@@ -835,7 +845,21 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
     ...(tip === undefined ? [] : weakened(readHookFiles(tip, false), readHookFiles(head, false)).filter((hook) => touchedKind(hook.file))),
   ].filter((hook, i, all) => all.findIndex((h) => h.id === hook.id && h.file === hook.file) === i);
-  for (const { id, file, note } of weakenedHooks) {
+  // A harness the base branch takes from the machine has no hook in the project to weaken, but the
+  // project's files still must not turn the machine's off (machine-hooks). The base's list decides.
+  const fromMachine = adapters().filter((a) => machineIn(base).includes(a.name));
+  const ownedBy = (file: string) => fromMachine.some((a) => a.files.includes(file) || a.owns?.(file) === true);
+  for (const harness of fromMachine) {
+    const [was, now] = [readHookFiles(base, false).files, readHookFiles(head, false).files];
+    if (harness.turnsOff === undefined || harness.turnsOff(was) || !harness.turnsOff(now)) continue;
+    const file = harness.files.find((f) => fingerprint(base, f) !== fingerprint(head, f)) ?? harness.files[0];
+    found.push(
+      `${file}: turns off the ${harness.name} hooks the machine provides (${MACHINE_HOOKS_KEY}). ` +
+        'Agents never weaken the hooks. ' +
+        putBack(file, 'the owner changes the hooks'),
+    );
+  }
+  for (const { id, file, note } of weakenedHooks.filter((hook) => !ownedBy(hook.file))) {
     found.push(
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         (note === undefined ? '' : `${note} `) +
@@ -872,6 +896,17 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       `${CONFIG}: the harness "${name}" was dropped from harnesses${headChoice === null ? ' (the file does not parse)' : ''}. ` +
         'An agent of a harness that is not chosen is checked only by the pre-push hook and the CI guard, so only the owner ' +
         `takes one out of the choice, with the label "owner-step". ${putBack(CONFIG, 'the owner changes the harnesses chosen')} ${OWNER_LABEL}`,
+    );
+  }
+
+  // E3. A harness is added to machine_hooks only by the owner (machine-hooks): the guard then stops
+  // reporting its hook files as removed, and cannot see whether a machine has the hooks.
+  const baseMachine = machineIn(base);
+  for (const name of machineIn(head).filter((n) => !baseMachine.includes(n))) {
+    byOwner(
+      `${CONFIG}: the harness "${name}" was added to ${MACHINE_HOOKS_KEY}. The project would then take its hooks from the machine, ` +
+        'which the guard cannot see, so only the owner switches it on, with the label "owner-step". ' +
+        `${putBack(CONFIG, 'the owner adds a harness to machine_hooks')} ${OWNER_LABEL}`,
     );
   }
 

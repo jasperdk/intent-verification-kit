@@ -164,9 +164,13 @@ With `policy` at a class, the `intent` gate of a change opens once its intent
 validates, and `status`, `gate`, `loop` and `archive` follow it. The class is the
 change's governing class: the highest of its own `risk`, `default_risk` and the stored
 risk of every capability it touches. A change cannot declare a lower class to get past
-a person, and a pull request that touches a zone needs a change of risk `high` (see
-[Zones](#zones-the-autonomy-boundary)). A person's approval still opens the gate as it
-always did.
+a person. Zones are not part of the class: `gate` cannot know which paths a change will
+touch, so a zone raise is the guard's. A pull request that touches a zone needs a change
+of risk `high` (see [Zones](#zones-the-autonomy-boundary)), and the guard reports one without
+it. Where the policy opens the `intent` gate of a change whose own `risk` is below `high` in a
+project with zones, `gate` says so in a second line:
+`Note: a zone path needs a change of risk high (force_high in ivk/config.yaml): …`.
+A person's approval still opens the gate as it always did.
 
 A project with every person step handed over is a **lights-off** project: a change goes
 from `ivk new` to `ivk archive` with nobody answering a question. Set `high` last, and
@@ -190,8 +194,9 @@ What still holds:
   before. No setting opens a gate a failing check keeps closed.
 - **The setting counts from the default branch.** Gates read `intent`, `acceptance` and
   `default_risk` from `ivk/config.yaml` on the default branch (`origin/HEAD`, as git has
-  it, nothing fetched), also for a change that declares no `risk`, so a pull request that
-  edits the setting opens none of its own gates. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
+  it, nothing fetched), also in a project that sets no intent rule and for a change that
+  declares no `risk`, so a pull request that edits the setting opens none of its own gates
+  and a branch's own `acceptance` changes no answer. Without git or `origin/HEAD` the checkout's own config counts. While a checkout's
   config weakens the default branch's policy, zones or `default_risk`, no gate in it opens
   by policy. Once a new setting is merged, open changes follow it at the next command: a
   stronger rule closes the gates the policy opened, which then wait for `ivk approve`,

@@ -173,6 +173,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'readme-stale': 'run `ivk init` and commit the project README; move a README of your own elsewhere first',
   'readme-format-old': 'run `ivk init` and commit the project README',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
+  'machine-hooks-no-package': "add ivk to the project's packages (devDependencies), so the machine's ivk hands each call to the project's version",
 };
 
 /** The edit that resolves an issue code. */

@@ -18,6 +18,7 @@ None yet.
 - [acceptance-binding](intents/acceptance-binding/intent.md): At `high` risk a person accepts a verified result when a row is left unchecked: they judge what no check shows.
 - [agent-skills](intents/agent-skills/intent.md): An agent in a project that uses Intent Verification Kit is told how to work by the block `ivk init` writes into `AGENTS.md`.
 - [approved-archive](intents/approved-archive/intent.md): An archive makes an intent binding for the whole project.
+- [build-identity](intents/build-identity/intent.md): Until the kit is published, a project packs it from source and commits the packed file.
 - [carried-edits](intents/carried-edits/intent.md): The owner approves a change, then another change is archived, and the first one is asked again, often without a word of its own having changed.
 - [change-authoring](intents/change-authoring/intent.md): Starting a change by copying files by hand and remembering their shapes, and finding out where a change stands by asking each gate in turn, make the workflow easy to get wrong and hard for an agent…
 - [change-coverage](intents/change-coverage/intent.md): A change can alter what a capability must do while the capability's spec stays as it was.

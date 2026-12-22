@@ -1,18 +1,22 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
+import { spend } from './budget.js';
 import { caseBlind } from './case.js';
-import { adapters, resolvedNames } from './harness.js';
+import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
+import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
 import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
-import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
+import { listsIvk, packageOf } from './package.js';
+import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
-import { MOVE, PROJECT_FOLDER } from '../project.js';
+import { MOVE, PROJECT_FOLDER, readConfig } from '../project.js';
 import { README_PATH } from '../readme/render.js';
 
 /**
@@ -62,10 +66,23 @@ export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
   /**
+   * A hook file reads weaker than in the shared commit (`intact.ts`): every shell command and
+   * edit is refused but restoring and reading. The tool-call hooks pass it; without it the
+   * rules judge as before.
+   */
+  held?: Hold | null;
+  /**
    * The project folder. With it a shell write to a fixture's config.yaml inside the system
    * temporary folder passes (fixture-config); without it that write is refused like any other.
+   * Where the project takes hooks from the machine, a shell write to the machine's settings is
+   * refused with it (machine-hooks).
    */
   root?: string;
+  /**
+   * False once a line leaves the fixture case (`steadyLine`): only the fixture's pass ends,
+   * the project folder's other rules (machine-hooks) still judge the line.
+   */
+  fixtureCase?: boolean;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -159,6 +176,8 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
   if (COPIERS.includes(program)) {
     const target = rest.filter((a) => !a.startsWith('-')).at(-1);
     if (target && names(target)) return `"${program}" would overwrite ${target}`;
+    const named = program === 'rsync' ? undefined : optionTargets(rest).find(names);
+    if (named) return `"${program}" would overwrite ${named}`;
   }
   if (IN_PLACE.includes(program) && rest.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) {
     const named = rest.find(names);
@@ -173,6 +192,33 @@ function writesTo(words: string[], names: (word: string) => boolean): string | n
     }
   }
   return null;
+}
+
+/** The target folders a copy, move or link names by option: -t <dir>, -t<dir>, --target-directory[=]<dir>. */
+function optionTargets(rest: string[]): string[] {
+  return rest
+    .flatMap((a, i) =>
+      a === '-t' || a === '--target-directory' ? [rest[i + 1] ?? ''] : a.startsWith('--target-directory=') ? [a.slice(19)] : /^-t./.test(a) ? [a.slice(2)] : []
+    )
+    .filter((dir) => dir !== '');
+}
+
+/**
+ * What a simple command copies, moves or links into a folder the predicate names, or null. With
+ * `lands`, also a target where what it leaves, given the command's sources, is judged by `lands`.
+ */
+function writesInto(words: string[], names: (word: string) => boolean, lands?: (target: string, sources: string[]) => boolean): string | null {
+  const w = commandWords(words);
+  const program = basename(w[0] ?? '');
+  const rest = w.slice(1);
+  if (![...COPIERS, 'mv', 'ln'].includes(program)) return null;
+  const byOption = program === 'rsync' ? [] : optionTargets(rest);
+  const plain = rest.filter((a, i) => !a.startsWith('-') && !(['-t', '--target-directory'].includes(rest[i - 1] ?? '') && program !== 'rsync'));
+  const last = byOption.length > 0 ? undefined : plain.at(-1);
+  const targets = [...(last === undefined ? [] : [last]), ...byOption];
+  const sources = byOption.length > 0 ? plain : plain.slice(0, -1);
+  const named = targets.find((target) => names(target) || (lands?.(target, sources) ?? false));
+  return named === undefined ? null : `"${program}" would write into ${named}`;
 }
 
 /** Whether a shell word names the project's config.yaml, under either name of the folder. */
@@ -270,6 +316,7 @@ function textsRun(words: Words, program: string[]): string[] {
 export function commandsRun(command: string, depth = 0): Words[] {
   const all: Words[] = [];
   for (const words of simpleCommands(command)) {
+    spend('rules');
     all.push(words);
     if (depth < 3) for (const text of textsRun(words, commandWords(words))) all.push(...commandsRun(text, depth + 1));
   }
@@ -305,9 +352,11 @@ function steadyLine(command: string): boolean {
 }
 
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
-  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, root: undefined };
+  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, fixtureCase: false };
   for (const words of simpleCommands(command)) {
+    spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     if (depth < 3) {
@@ -340,11 +389,119 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
+    if (opts.root !== undefined) {
+      const files = machineFilesOf(opts.root);
+      const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
+      if (machine) return HOOKS_REFUSAL(machine);
+      // Wherever the machine holds the entry, what the hand-over would run stays out of reach, whatever package.json lists.
+      const linked = files.length === 0 ? [] : linkedIvk(opts.root);
+      const root = opts.root;
+      const ivk =
+        files.length === 0
+          ? null
+          : (writesTo(words, (word) => namesIvkPackage(word) || within(root, word, linked)) ??
+            writesInto(words, namesModules, (target, sources) => landsOnProtected(root, target, sources, linked)));
+      if (ivk) return PROJECT_IVK_REFUSAL(ivk);
+      // Removing node_modules only where the project lists the harness or brings ivk (owner decision A2).
+      const modules = projectMachineOf(opts.root).length === 0 ? null : writesTo(words, namesModules);
+      if (modules) return PROJECT_IVK_REFUSAL(modules);
+    }
     const config = writesTo(words, namesProjectConfig);
-    if (config && opts.root !== undefined && writesFixtureConfig(words, opts.root)) continue;
+    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
+}
+
+// --- While a hook file reads weaker (hook-shell-spellings) ---------------------------
+
+/** A word that names a file and nothing else: no quoting, pattern, expansion or redirection left in it. */
+const PLAIN_PATH = /^[A-Za-z0-9._\/@+-]+$/;
+
+/** A project path a restoring command names, when it is one of the hold's files. */
+function heldName(word: string, hold: Hold): string {
+  let path = word;
+  if (path.startsWith(`${hold.root}/`)) path = path.slice(hold.root.length + 1);
+  while (path.startsWith('./')) path = path.slice(2);
+  return path;
+}
+
+function heldPath(word: string, hold: Hold): boolean {
+  const path = heldName(word, hold);
+  return PLAIN_PATH.test(path) && !path.split('/').includes('..') && hold.files.includes(path);
+}
+
+/** A commit a restoring command may take the files from: HEAD or the commit compared with. */
+const restoringRef = (ref: string, hold: Hold) => ref === 'HEAD' || (/^[0-9a-f]{7,40}$/.test(ref) && hold.base.startsWith(ref));
+
+/** The project's own CLI started as itself: `ivk`, `npx --no-install ivk`, `node_modules/.bin/ivk` or `node` with `bin/ivk.js` of this repository or of the installed package. */
+function plainCli(words: Words): boolean {
+  const at = words.indexOf('hooks');
+  const start = words.slice(0, at).join(' ');
+  // Only the project's own CLI: installed, in node_modules, or this repository's bin; never one a registry or another folder gives.
+  return ['ivk', 'npx --no-install ivk', 'node_modules/.bin/ivk', './node_modules/.bin/ivk', 'node bin/ivk.js', 'node ./bin/ivk.js', 'node node_modules/ivk/bin/ivk.js', 'node ./node_modules/ivk/bin/ivk.js'].includes(start);
+}
+
+/** One simple command that restores or reads while a hook file reads weaker. */
+function restoresOrReads(words: Words, hold: Hold): boolean {
+  if ((words.heredocs?.length ?? 0) > 0 || (words.substitutions?.length ?? 0) > 0) return false;
+  if (words.some((w) => /[<>]/.test(w))) return false;
+  const call = cliCall(words);
+  if (call !== null) {
+    // Only the CLI itself, never a package a runner fetches, and only these options.
+    return (
+      plainCli(words) &&
+      call.command === 'hooks' &&
+      ['install', 'status'].includes(call.args[0] ?? '') &&
+      call.args.slice(1).every((a) => ['--dry-run', '--json'].includes(a))
+    );
+  }
+  // rm [-f] <file>…: removing only held files the commit does not have, which is how the commit has them.
+  if (words[0] === 'rm') {
+    const paths = words.slice(1).filter((w) => w !== '-f' && w !== '--');
+    return paths.length > 0 && words.slice(1).every((w) => w === '-f' || w === '--' || !w.startsWith('-')) && paths.every((p) => heldPath(p, hold) && addedFile(hold, heldName(p, hold)));
+  }
+  if (words[0] !== 'git') return false;
+  const [sub, ...rest] = words.slice(1);
+  if (sub === 'status' || sub === 'diff') return !rest.some((w) => /^--(?:output|ext-diff)/.test(w));
+  if (sub === 'checkout') {
+    // git checkout [<commit>] -- <file>…: the files only, HEAD does not move.
+    const dashes = rest.indexOf('--');
+    if (dashes === -1 || dashes > 1 || (dashes === 1 && !restoringRef(rest[0], hold))) return false;
+    const paths = rest.slice(dashes + 1);
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  if (sub === 'restore') {
+    const paths: string[] = [];
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i];
+      if (['--staged', '-S', '--worktree', '-W', '--'].includes(w)) continue;
+      if (w.startsWith('--source=')) {
+        if (!restoringRef(w.slice('--source='.length), hold)) return false;
+      } else if (w === '-s' || w === '--source') {
+        if (!restoringRef(rest[++i] ?? '', hold)) return false;
+      } else if (w.startsWith('-')) return false;
+      else paths.push(w);
+    }
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  return false;
+}
+
+/**
+ * Whether a command line only restores the weakened hook files or reads, every command it
+ * runs included: `ivk hooks install` and `ivk hooks status`, `git status` and `git diff`, and
+ * git restoring exactly the hold's files from HEAD or the commit compared with.
+ */
+function allowedWhileHeld(command: string, hold: Hold): boolean {
+  return commandsRun(command).every((words) => restoresOrReads(words, hold));
+}
+
+/** An edit while a hook file reads weaker: only one that leaves a weakened file reading no weaker. */
+function heldWrite(root: string, file: string, after: string | null | undefined, hold: Hold): string | null {
+  const target = hookTarget(root, file);
+  if (target === null || target.path === 'pre-push' || !hold.files.includes(target.path) || after === undefined) return heldRefusal(hold);
+  return stillWeaker(hold, target.path, after).includes(target.path) ? heldRefusal(hold) : null;
 }
 
 const CHOICE_REFUSAL = (what: string, shell = false) =>
@@ -384,6 +541,280 @@ function checkChoice(root: string, path: string, after: string | null | undefine
   return dropped.length === 0
     ? null
     : CHOICE_REFUSAL(`this edit of ${path} takes ${dropped.map((name) => `"${name}"`).join(', ')} out of the harnesses chosen`);
+}
+
+/** The names config.yaml text lists under machine_hooks; null when the text does not parse. */
+function machineOf(text: string | null): string[] | null {
+  if (text === null) return [];
+  try {
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length > 0) return null;
+    return machineNames(YAML.isMap(doc.contents) ? (doc.toJS() as Record<string, unknown>) : {});
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The refusal for an edit of config.yaml that adds a harness to machine_hooks or takes one off
+ * (machine-hooks): adding one is the owner's step, and taking one off would end the protection of
+ * the machine's entry, so both are the owner's.
+ */
+function checkMachine(root: string, path: string, after: string | null | undefined): string | null {
+  if (after === undefined) return null;
+  const abs = join(root, path);
+  const before = machineOf(existsSync(abs) ? readFileSync(abs, 'utf8') : null) ?? [];
+  const next = machineOf(after) ?? [];
+  const added = next.filter((name) => !before.includes(name));
+  const taken = before.filter((name) => !next.includes(name));
+  if (added.length > 0) {
+    return (
+      `Refused: this edit of ${path} adds ${added.map((name) => `"${name}"`).join(', ')} to ${MACHINE_HOOKS_KEY}. The project then takes that ` +
+      "harness's hooks from the machine, and the guard stops reporting its hook files as removed, so only the owner switches " +
+      `it on, with the label "owner-step". ${STOP} ` +
+      ownerNext(`the owner adds the harness to ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+    );
+  }
+  if (taken.length > 0) {
+    return (
+      `Refused: this edit of ${path} takes ${taken.map((name) => `"${name}"`).join(', ')} off ${MACHINE_HOOKS_KEY}. While a harness is ` +
+      "listed there, the hooks protect its entry in the machine's settings, so only the owner takes one off. " +
+      `${STOP} ` +
+      ownerNext(`the owner takes the harness off ${MACHINE_HOOKS_KEY} in ${PROJECT_FOLDER}/config.yaml`)
+    );
+  }
+  return null;
+}
+
+/** The names under machine_hooks in the config.yaml of the project's last commit and of its default branch, by git; memoized per project. */
+const committedLists = new Map<string, string[]>();
+function committedMachineNames(root: string): string[] {
+  const known = committedLists.get(root);
+  if (known !== undefined) return known;
+  const git = (args: string[]) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  const names = new Set<string>();
+  const inside = git(['rev-parse', '--show-prefix']);
+  if (!inside.error && inside.status === 0) {
+    // The project folder's path in the repository, for a project below its top.
+    const prefix = inside.stdout.trim();
+    const origin = git(['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).stdout.trim();
+    for (const ref of ['HEAD', origin, 'refs/remotes/origin/main', 'refs/remotes/origin/master']) {
+      if (ref === '') continue;
+      const shown = git(['show', `${ref}:${prefix}${PROJECT_FOLDER}/config.yaml`]);
+      if (!shown.error && shown.status === 0) for (const name of machineOf(shown.stdout) ?? []) names.add(name);
+    }
+  }
+  const list = [...names];
+  committedLists.set(root, list);
+  return list;
+}
+
+/**
+ * The adapters a project takes from the machine (machine-hooks): listed under machine_hooks in the
+ * working tree's config.yaml, its last commit's or its default branch's, or whose machine settings
+ * hold the installed entry. A list taken out of the working tree, by an edit, a move or a checkout,
+ * still protects the machine's entry, and an entry the machine holds protects itself.
+ */
+function machineOfRoot(root: string): HarnessAdapter[] {
+  const listed = listedMachine(root);
+  return adapters().filter((a) => a.machineFiles !== undefined && (listed.has(a.name) || holdsEntry(a)));
+}
+
+/** The names a project lists under machine_hooks: in its working tree, its last commit or its default branch. */
+function listedMachine(root: string): Set<string> {
+  let names: string[] = [];
+  try {
+    names = machineNames(readConfig(root));
+  } catch {}
+  return new Set([...names, ...committedMachineNames(root)]);
+}
+
+/**
+ * The adapters for which removing the project's node_modules is refused: those it lists under
+ * machine_hooks, and, where its package.json lists ivk, those whose machine settings hold the
+ * installed entry. A project that does neither may remove its node_modules as before (A2).
+ */
+function projectMachineOf(root: string): HarnessAdapter[] {
+  const listed = listedMachine(root);
+  const brings = listsIvk(root);
+  return adapters().filter((a) => a.machineFiles !== undefined && (listed.has(a.name) || (brings && holdsEntry(a))));
+}
+
+/** Whether the machine's settings of a harness hold the installed entry, in any state but missing. */
+function holdsEntry(harness: HarnessAdapter): boolean {
+  return (harness.machineSeen?.(readMachineFiles(harness), {}) ?? []).some((h) => h.state !== 'missing');
+}
+
+/** The machine's settings files of every harness a project takes from the machine. */
+function machineFilesOf(root: string): string[] {
+  return machineOfRoot(root).flatMap((a) => a.machineFiles?.(process.env) ?? []);
+}
+
+/** A leading `~` of a shell word: the home folder. */
+const HOME_WORD = /^~(?=\/|$)/;
+/** A variable in a shell word, `$NAME` or `${NAME}`. */
+const VARIABLE = /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g;
+
+/**
+ * Whether a shell word names one of these absolute files or the folder that holds one: as written,
+ * under the home folder, or through a variable of the hook's environment, which is the harness's.
+ */
+function namesMachineFile(word: string, files: string[]): boolean {
+  const home = process.env.HOME ?? '';
+  const expanded = (home !== '' ? word.replace(HOME_WORD, home) : word).replace(VARIABLE, (all, a: string | undefined, b: string | undefined) => {
+    const value = process.env[a ?? b ?? ''];
+    return value === undefined ? all : value;
+  });
+  const w = expanded.replace(/\\/g, '/');
+  if (!isAbsolute(w)) return false;
+  const blind = process.platform === 'darwin' || process.platform === 'win32';
+  const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
+  return files.some((file) => same(resolve(w), resolve(file)) || same(resolve(w), dirname(resolve(file))));
+}
+
+/** The project's own CLI package, which judges every call where the project lists it (machine-hooks). */
+const PROJECT_IVK = /^node_modules\/ivk(?:\/|$)/i;
+
+/** A shell word as a posix path, normalised, without a leading `./` or a trailing `/`. */
+const shellPath = (word: string) => posix.normalize(word.replace(/\\/g, '/')).replace(/^\.\//, '').replace(/\/+$/, '');
+
+/** Whether a shell word names a file under the project's `node_modules/ivk`, however its segments are spelt. */
+function namesIvkPackage(word: string): boolean {
+  const w = shellPath(word);
+  return PROJECT_IVK.test(w) || /\/node_modules\/ivk(?:\/|$)/i.test(w);
+}
+
+/**
+ * The real folders of what the project's `node_modules/ivk` runs: the package's folder, also when
+ * it is a link (pnpm's layout, a `file:` install), that of its `bin`, and those of the packages it
+ * imports at run time, read from the installed package's own `dependencies` and theirs. Each is
+ * looked up as Node looks it up, in the `node_modules` folders from the importing package's folder
+ * up, both as its ESM resolver does (every folder) and as require does (skipping a folder that is
+ * itself named `node_modules`). Every place looked at before the one found counts too, all of them when none is found, and so does where a link points when it
+ * dangles: an agent must not be able to put a nearer module there, or recreate one moved away.
+ */
+function linkedIvk(root: string): string[] {
+  const blind = caseBlind(root);
+  const real = (path: string) => {
+    try {
+      return blind ? realpathSync.native(path) : realpathSync(path);
+    } catch {
+      return null;
+    }
+  };
+  /** Where a link that does not resolve points, or null. */
+  const dangling = (path: string) => {
+    try {
+      if (lstatSync(path).isSymbolicLink()) return destination(resolve(dirname(path), readlinkSync(path)), blind);
+    } catch {}
+    return null;
+  };
+  const top = join(root, 'node_modules', 'ivk');
+  const folder = real(top);
+  if (folder === null) {
+    const to = dangling(top);
+    return to === null ? [] : [to];
+  }
+  const pkg = packageOf(join(folder, 'package.json'));
+  const bin = typeof pkg?.bin === 'string' ? pkg.bin : (pkg?.bin as Record<string, unknown> | undefined)?.ivk;
+  const file = typeof bin === 'string' ? real(resolve(folder, bin)) : null;
+  const found = new Set([folder, ...(file === null ? [] : [dirname(file)])]);
+  /** The places Node looks for a package from a folder, up to the one it finds; and that one. */
+  const lookUp = (from: string, name: string, skip: boolean): { places: string[]; hit: string | null } => {
+    const places: string[] = [];
+    for (let dir = from; ; dir = dirname(dir)) {
+      if (!skip || basename(dir) !== 'node_modules') {
+        const place = join(dir, 'node_modules', name);
+        const hit = real(place);
+        if (hit !== null) return { places, hit };
+        places.push(destination(place, blind));
+        const to = dangling(place);
+        if (to !== null) places.push(to);
+      }
+      if (dirname(dir) === dir) return { places, hit: null };
+    }
+  };
+  const queue: Array<[string, Record<string, unknown> | null]> = [[folder, pkg]];
+  while (queue.length > 0) {
+    const [from, manifest] = queue.shift()!;
+    const deps = manifest?.dependencies;
+    if (typeof deps !== 'object' || deps === null) continue;
+    for (const name of Object.keys(deps)) {
+      for (const skip of [false, true]) {
+        const { places, hit } = lookUp(from, name, skip);
+        for (const place of places) found.add(place);
+        if (hit === null || found.has(hit)) continue;
+        found.add(hit);
+        queue.push([hit, packageOf(join(hit, 'package.json'))]);
+      }
+    }
+  }
+  return [...found];
+}
+
+/**
+ * Whether what a copy, move or link onto this target leaves (the target itself, or a source's name
+ * under it) would hold one of these folders or lie in one.
+ */
+function landsOnProtected(root: string, target: string, sources: string[], folders: string[]): boolean {
+  if (folders.length === 0) return false;
+  const blind = caseBlind(root);
+  const fold = (p: string) => (blind ? p.toLowerCase() : p);
+  const at = destination(isAbsolute(target) ? target : resolve(root, target), blind);
+  const lands = [at, ...sources.map((source) => join(at, basename(source.replace(/\/+$/, ''))))];
+  return lands.some((land) =>
+    folders.some((folder) => {
+      const [l, f] = [fold(land), fold(folder)];
+      return l === f || f.startsWith(l + sep) || l.startsWith(f + sep);
+    }),
+  );
+}
+
+/** Whether a path, its links resolved, lies in one of these folders. */
+function within(root: string, path: string, folders: string[]): boolean {
+  if (folders.length === 0) return false;
+  const blind = caseBlind(root);
+  const real = destination(isAbsolute(path) ? path : resolve(root, path), blind);
+  const fold = (p: string) => (blind ? p.toLowerCase() : p);
+  return folders.some((folder) => fold(real) === fold(folder) || fold(real).startsWith(fold(folder) + sep));
+}
+
+/** Whether a shell word names `node_modules` itself, which a copy or a move into it would change. */
+function namesModules(word: string): boolean {
+  return /(?:^|\/)node_modules$/i.test(shellPath(word));
+}
+
+const PROJECT_IVK_REFUSAL = (what: string) =>
+  `Refused: ${what}. This project's tool-call hook comes from the machine's settings, and the project's own ivk in node_modules/ivk ` +
+  `judges every call wherever package.json lists ivk, so agents never change it; "npm ci" installs what the project brings. ${STOP} ` +
+  agentNext('run npm ci when the project\'s ivk is missing or another version than package.json asks for');
+
+/** The harness whose machine settings this file is, for a project that takes it from the machine. */
+function machineTarget(root: string, file: string): { harness: HarnessAdapter; path: string } | null {
+  const abs = isAbsolute(file) ? file : resolve(root, file);
+  const blind = caseBlind(root);
+  const real = destination(abs, blind);
+  const same = (a: string, b: string) => (blind ? a.toLowerCase() === b.toLowerCase() : a === b);
+  for (const harness of machineOfRoot(root)) {
+    for (const path of harness.machineFiles?.(process.env) ?? []) {
+      if (same(abs, path) || same(real, destination(path, blind))) return { harness, path };
+    }
+  }
+  return null;
+}
+
+/** The refusal for an edit of a machine's settings that removes, alters or turns off an installed entry (machine-hooks). */
+function checkMachineWrite(root: string, target: { harness: HarnessAdapter; path: string }, after: string | null | undefined): string | null {
+  if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${target.path}`);
+  const project = readHookFiles(root, false).files;
+  const before = readMachineFiles(target.harness);
+  const seen = (files: Record<string, string | null>) => target.harness.machineSeen?.(files, project) ?? [];
+  const next = { ...before, [target.path]: after };
+  const found = weakenedIn(seen(before), seen(next));
+  if (found.length > 0) return HOOKS_REFUSAL(`this edit of ${target.path} would remove, change or turn off ${found.map((h) => h.id).join(', ')}`);
+  // A hook or plugin added beside the installed entry can change a call after it judged it, as in the project's settings.
+  const added = target.harness.machineWidens?.(before, next) ?? [];
+  return added.length === 0 ? null : WIDENS_REFUSAL(target.path, added);
 }
 
 /**
@@ -567,7 +998,11 @@ const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/
  * a hook, or an open change's change.yaml. An adapter works that text out for these.
  */
 export function needsText(root: string, file: string): boolean {
-  return isHookConfig(root, file) || [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p) || PROJECT_CONFIG.test(p));
+  return (
+    isHookConfig(root, file) ||
+    machineTarget(root, file) !== null ||
+    [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p) || PROJECT_CONFIG.test(p))
+  );
 }
 
 /**
@@ -612,6 +1047,12 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
   const found = weakened(before, next);
+  // Where the machine provides a harness's hooks, the project's files must not turn them off, in every
+  // folder on a machine whose settings hold the installed entry (machine-hooks, owner decision).
+  const off = machineOfRoot(root).filter((a) => a.turnsOff !== undefined && !a.turnsOff(before.files) && a.turnsOff(next.files));
+  if (off.length > 0) {
+    return HOOKS_REFUSAL(`this edit of ${target.shown} would turn off the ${off.map((a) => a.name).join(', ')} hooks the machine provides`);
+  }
   if (found.length === 0) {
     const added = adapters().flatMap((adapter) => adapter.widens?.(before.files, next.files) ?? []);
     return added.length === 0 ? null : WIDENS_REFUSAL(target.shown, added);
@@ -627,6 +1068,10 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
  * Paths are checked as given and at their real destination (symlinks resolved).
  */
 export function checkWrite(root: string, file: string, after?: string | null, opts: RuleOptions = {}): string | null {
+  if (opts.held) {
+    const refusal = heldWrite(root, file, after, opts.held);
+    if (refusal) return refusal;
+  }
   const paths = landsOn(root, file);
   for (const path of paths) {
     const refusal = checkProjectPath(root, path, rulesOf(opts));
@@ -639,9 +1084,16 @@ export function checkWrite(root: string, file: string, after?: string | null, op
   }
   for (const path of paths) {
     if (!PROJECT_CONFIG.test(path)) continue;
-    const refusal = checkChoice(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
+    const refusal =
+      checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
+  if (machineOfRoot(root).length > 0) {
+    const ivk = [...paths].find((path) => PROJECT_IVK.test(path)) ?? (within(root, file, linkedIvk(root)) ? file : undefined);
+    if (ivk !== undefined) return PROJECT_IVK_REFUSAL(`this edit writes ${ivk}`);
+  }
+  const machine = machineTarget(root, file);
+  if (machine !== null) return checkMachineWrite(root, machine, after);
   const target = hookTarget(root, file);
   return target === null ? null : checkHookWrite(root, target, after);
 }
