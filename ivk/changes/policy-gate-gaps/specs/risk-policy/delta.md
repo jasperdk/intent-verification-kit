@@ -40,6 +40,12 @@ Gates SHALL read the intent and acceptance rules and `default_risk` from the def
 - THEN the intent gate stays closed, the acceptance is still asked, the guard reports the record with the owner's label too, and the zone path is reported as uncovered
 - CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an undeclared risk follows the default branch"`
 
+#### Scenario: A capability without a stored risk
+- GIVEN a default branch whose policy is looser at `high` than at `standard`, and a change that declares `risk: standard` and touches a canonical capability with no stored risk
+- WHEN a branch raises `default_risk` to `high` in its own `config.yaml` and writes a policy record
+- THEN the intent gate stays closed, the acceptance is still asked, and the guard reports the record
+- CHECK: `npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a capability's unstored risk follows the default branch"`
+
 #### Scenario: A zone and a change the policy opened
 - GIVEN a base branch with zones, `risk.standard.intent: policy` and `risk.high.intent: policy`, and an open change that declares no `risk`, opened by policy
 - WHEN the guard judges a pull request that changes a zone path and the change's folder, with `default_risk` as on the base and raised to `high`

@@ -161,3 +161,23 @@ test('policy-gate-gaps: a raise lets no change the policy opened cover a zone', 
     expect(guard({ base, head }).violations.some(zone), risk).toBe(true);
   }
 });
+
+test("policy-gate-gaps: a capability's unstored risk follows the default branch", () => {
+  // A canonical capability without a stored risk, which a change with a declared risk touches.
+  const canonical = { 'ivk/intents/cap/intent.md': HIGH_INTENT, 'ivk/intents/cap/spec.md': '# Spec: cap\n## Criteria\n' };
+  const files = { ...canonical, ...flow2Files('c1', { intent: HIGH_INTENT }) };
+  const r = repo(files);
+  onMain(r, { [CONFIG]: LOOSER_HIGH }, 'a policy looser at high');
+  expect(gate(r.root, 'c1').exitCode).toBe(1);
+  r.git(r.clone, 'checkout', '-q', '-b', 'raise');
+  writeFileSync(join(r.root, CONFIG), raised(LOOSER_HIGH));
+  expect(gate(r.root, 'c1').exitCode).toBe(1);
+  expect(acceptanceAsked(loadChange(r.root, 'c1'))).toBe(true);
+
+  // The guard reports a policy record such a branch writes.
+  const base = project(files, LOOSER_HIGH);
+  const head = copyOf(base);
+  const path = 'ivk/changes/c1/change.yaml';
+  write(head, { [CONFIG]: raised(LOOSER_HIGH), [path]: `${readFileSync(join(head, path), 'utf8')}policy:\n${record('risk.high.intent')}` });
+  expect(guard({ base, head }).violations.some((v) => v.includes(path) && v.includes('risk.high.intent'))).toBe(true);
+});
