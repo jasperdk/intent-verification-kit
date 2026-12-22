@@ -379,8 +379,8 @@ describe("a fixture's settings are its own", () => {
   /** Refused in every harness and shell tool, with today's reason and the added line. */
   const refused = (root: string, command: string) => {
     for (const [where, answer] of Object.entries(shells(root, command))) {
-      expect(answer, `${where}: ${command}`).toMatch(TODAY);
-      expect(answer, `${where}: ${command}`).toMatch(ADDED);
+      expect(answer ?? 'passed', `${where}: ${command}`).toMatch(TODAY);
+      expect(answer ?? 'passed', `${where}: ${command}`).toMatch(ADDED);
     }
   };
 
@@ -420,7 +420,6 @@ describe("a fixture's settings are its own", () => {
       `echo x | tee ${file}`,
       `sed -i '' -e 's/codex/pi/' ${file}`,
       `sed -i -e 's/codex/pi/' ${file}`,
-      `perl -pi -e 's/codex/pi/' ${file}`,
       `truncate -s 0 ${file}`,
       `cp ${file} ${join(other, CONFIG)}`,
       `cp ${file} ${join(other, 'ivk')}/`,
@@ -495,6 +494,60 @@ describe("a fixture's settings are its own", () => {
         `ln -s ${join(away, CONFIG)} ${into}`,
       ]) {
         refused(root, command);
+      }
+    });
+  });
+
+  test('harnesses: a link or move earlier on the same command line keeps the fixture case refused', () => {
+    const outer = folder('ivk-outer-');
+    const inner = join(outer, 'sys');
+    mkdirSync(inner);
+    inTemp(inner, () => {
+      const T = inner;
+      const away = (() => {
+        const r = realpathSync(mkdtempSync(join(outer, 'ivk-away-')));
+        write(r, { [CONFIG]: 'version: 1\n' + EVERY, 'ivk/ledger.jsonl': '' });
+        return r;
+      })();
+      const inside = chosen();
+      const fx = fixture();
+      const file = join(fx, CONFIG);
+      for (const root of [away, inside]) {
+        if (root === away) expect(cli(root, ['hooks', 'install']).exitCode).toBe(0);
+        const n = root === away ? 'a' : 'b';
+        const commands = [
+          `ln -s ${root} ${T}/${n}r && echo 'harnesses: []' > ${T}/${n}r/${CONFIG}`,
+          `ln -s ${root} ${T}/${n}p; echo x > ${T}/${n}p/${CONFIG}`,
+          `ln -s ${root}/ivk ${T}/${n}q/ivk | echo x > ${T}/${n}q/${CONFIG}`,
+          `mkdir -p ${T}/${n}m && mv ${root}/ivk ${T}/${n}m/ivk; echo x > ${T}/${n}m/${CONFIG}; mv ${T}/${n}m/ivk ${root}/ivk`,
+          `cp -R ${root} ${T}/${n}c; echo x > ${T}/${n}c/${CONFIG}`,
+          `rsync -a ${root}/ ${T}/${n}y/; echo x > ${T}/${n}y/${CONFIG}`,
+          `git -C ${fx} checkout main -- ivk; echo x > ${file}`,
+          `node -e "require('fs').symlinkSync('${root}', '${T}/${n}n')"; echo x > ${T}/${n}n/${CONFIG}`,
+          `python3 -c "import os; os.symlink('${root}', '${T}/${n}o')"; echo x > ${T}/${n}o/${CONFIG}`,
+          `tar -xf ${outer}/links.tar -C ${T}; echo x > ${T}/${n}t/${CONFIG}`,
+          `sed -i -e 'e ln -s ${root} ${T}/${n}e' ${T}/${n}e/${CONFIG}`,
+          `sed -i -e 's/a/b/e' ${file}`,
+          `perl -pi -e 'BEGIN { symlink "${root}", "${T}/${n}l" }' ${T}/${n}l/${CONFIG}`,
+          `perl -pi -e 's/codex/pi/' ${file}`,
+          `bash -c "ln -s ${root} ${T}/${n}b" && echo x > ${T}/${n}b/${CONFIG}`,
+          `f() { ln -s ${root} ${T}/${n}f; }; f; echo x > ${T}/${n}f/${CONFIG}`,
+          `alias mk='ln -s ${root} ${T}/${n}a'; mk; echo x > ${T}/${n}a/${CONFIG}`,
+          `echo ${root} | xargs -I{} ln -s {} ${T}/${n}x; echo x > ${T}/${n}x/${CONFIG}`,
+          `find ${T} -maxdepth 0 -exec ln -s ${root} ${T}/${n}d \\; ; echo x > ${T}/${n}d/${CONFIG}`,
+          `source ${outer}/setup.sh; echo x > ${file}`,
+          `PATH=${outer}/bin:/usr/bin cat ${outer}/x > ${file}`,
+          `export PATH=${outer}/bin; echo x > ${file}`,
+          `${outer}/bin/echo x > ${file}`,
+        ];
+        for (const command of commands) {
+          expect(checkCommand(command), command).toMatch(TODAY);
+          refused(root, command);
+        }
+      }
+      // An honest setup on one line still passes.
+      for (const command of [`mkdir -p ${T}/new/ivk && printf 'version: 1\\n' > ${T}/new/${CONFIG}`, `cd ${T} && echo x | tee ${file}`, `sed -i -e 's/codex/pi/g' ${file}`]) {
+        passes(inside, command);
       }
     });
   });

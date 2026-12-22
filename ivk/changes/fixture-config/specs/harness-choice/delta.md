@@ -15,7 +15,7 @@ The tool-call hooks SHALL let an agent's file edit of any `ivk/config.yaml` but 
 
 ### Criterion: Only a shell write inside the temporary folder passes
 Serves: A shell write inside the temporary folder passes
-In every harness that shares the rules, a shell command of a writer the rules know SHALL pass the `config.yaml` rule only when every place named `config.yaml`, in any case, that it writes, edits, removes or checks out, every move's or copy's source and every link's original, a folder destination joined with each source's file name, and every other word of the command that names a `config.yaml`, is given by an absolute path inside the system temporary folder the hook's process reports, real path resolved, and is not the same file as the project's `config.yaml` by identity. Every other place such a command writes, removes or checks out SHALL meet the same test and hold no folder with the project's `config.yaml` in it, and an option the rule cannot place (a target folder, a script file) SHALL leave the command refused. A place whose identity cannot be told SHALL count as the same. Every other such write SHALL get today's refusal, with an added line naming this case.
+In every harness that shares the rules, a shell command of a writer the rules know SHALL pass the `config.yaml` rule only when every place named `config.yaml`, in any case, that it writes, edits, removes or checks out, every move's or copy's source and every link's original, a folder destination joined with each source's file name, and every other word of the command that names a `config.yaml`, is given by an absolute path inside the system temporary folder the hook's process reports, real path resolved, and is not the same file as the project's `config.yaml` by identity. Every other place such a command writes, removes or checks out SHALL meet the same test and hold no folder with the project's `config.yaml` in it, and an option the rule cannot place (a target folder, a script file) SHALL leave the command refused. The case SHALL hold only on a command line whose other commands make no link, move or copy and run no program the rule cannot read, and whose commands set no `PATH`. A place whose identity cannot be told SHALL count as the same. Every other such write SHALL get today's refusal, with an added line naming this case.
 
 #### Scenario: Writes inside the temporary folder
 - GIVEN a project and a fixture in the system temporary folder
@@ -34,6 +34,12 @@ In every harness that shares the rules, a shell command of a writer the rules kn
 - WHEN an agent's shell command writes the project's `config.yaml` by its absolute path, writes a hard link to it or a path through a symlinked folder, links or moves it into the fixture, or copies, moves or links into the fixture a `config.yaml` from outside the temporary folder
 - THEN each is refused with today's reason
 - CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "the project's config.yaml reached from inside the temporary folder is refused"`
+
+#### Scenario: A link or move earlier on the same command line
+- GIVEN a project, outside the system temporary folder or inside it, and a fixture in that folder
+- WHEN one command line makes a link, moves or copies with a writer the hook knows, or runs a program, an interpreter's code or an archive the rule cannot read, and also writes a fixture's `config.yaml` in the temporary folder
+- THEN the line is refused with today's reason and the added line, as the default branch refuses it
+- CHECK: `npx vitest run tests/hooks/harness-choice.test.ts -t "a link or move earlier on the same command line keeps the fixture case refused"`
 
 ### Criterion: The documentation says what a test may do
 Serves: The documentation says what a test may do
