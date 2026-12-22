@@ -102,6 +102,22 @@ test('an approving review and the recording script are refused and a comment rev
     expect(checkCommand(command), command).toMatch(/Rule 1/);
     expect(checkCommand(command), command).toMatch(/approving review/);
   }
+  // A gh alias can give an approving review or add the label under a name the hook does not read:
+  // defining or importing one is refused; listing, deleting and using gh are not.
+  for (const command of [
+    "gh alias set ok 'pr review --approve'",
+    'gh alias set --shell ok "gh pr review --approve"',
+    'gh -R owner/repo alias set lb "pr edit --add-label owner-step"',
+    'gh alias import aliases.yml',
+    'cat aliases.yml | gh alias import -',
+    'gh alias import --clobber aliases.yml',
+  ]) {
+    expect(checkCommand(command), command).toMatch(/Rule 1/);
+    expect(checkCommand(command), command).toMatch(/alias/);
+  }
+  for (const command of ['gh alias list', 'gh alias delete ok', 'gh pr view 12', 'gh pr list --label owner-step', 'gh issue list']) {
+    expect(checkCommand(command), command).toBeNull();
+  }
   for (const command of ['node scripts/review-approval.mjs judge --sha x', 'node ./scripts/review-approval.mjs record --plan p', 'sh -c "node scripts/review-approval.mjs judge"']) {
     expect(checkCommand(command), command).toMatch(/Rule 1/);
     expect(checkCommand(command), command).toMatch(/review-approval\.mjs/);

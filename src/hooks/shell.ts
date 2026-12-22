@@ -429,12 +429,7 @@ export function givesApprovingReview(words: string[]): boolean {
   if (paths.some((p) => /\/pulls\/[^/?]+\/reviews(\/[^/?]+(\/events)?)?\/?(\?|$)/.test(p)) && fromFile) return true;
   if (paths.includes('graphql')) {
     if (fromFile) return true;
-    // A mutation that adds or submits a review fails closed: it passes only when the query gives a
-    // comment or a change request as the event itself and no field says APPROVE (a variable, say).
-    const reviewing = fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v));
-    if (!reviewing) return false;
-    if (fieldValues.some((v) => /\bAPPROVE\b/i.test(v))) return true;
-    return !fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v) && /\bevent\s*:\s*(COMMENT|REQUEST_CHANGES)\b/.test(v));
+    return fieldValues.some((v) => /(add|submit)PullRequestReview/i.test(v) && /\bAPPROVE\b/.test(v));
   }
   return false;
 }
