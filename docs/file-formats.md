@@ -438,8 +438,9 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`),
   `value` and `commit` (the default branch's full commit hash, or `null` where no default
   branch was read), and nothing else, no name; an `intent` record also holds `request`, the
-  issue number, where `risk.<class>.request` was required. `validate` reports any
-  other shape (`policy-record-invalid`), and so does the guard's rule S.
+  issue number, where `risk.<class>.request` was required. A step has at most one record.
+  `validate` reports any other shape, a step recorded twice included (`policy-record-invalid`),
+  and so does the guard's rule S.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing

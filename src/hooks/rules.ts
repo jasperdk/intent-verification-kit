@@ -2,8 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
+import { spend } from './budget.js';
 import { caseBlind } from './case.js';
+import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
+import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
@@ -62,7 +65,18 @@ function folderOnDisk(root: string): string {
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
   rules?: string;
-  /** The project folder: where it takes hooks from the machine, a shell write to the machine's settings is refused (machine-hooks). */
+  /**
+   * A hook file reads weaker than in the shared commit (`intact.ts`): every shell command and
+   * edit is refused but restoring and reading. The tool-call hooks pass it; without it the
+   * rules judge as before.
+   */
+  held?: Hold | null;
+  /**
+   * The project folder. With it a shell write to a fixture's config.yaml inside the system
+   * temporary folder passes (fixture-config); without it that write is refused like any other.
+   * Where the project takes hooks from the machine, a shell write to the machine's settings is
+   * refused with it (machine-hooks).
+   */
   root?: string;
 }
 
@@ -297,14 +311,47 @@ function textsRun(words: Words, program: string[]): string[] {
 export function commandsRun(command: string, depth = 0): Words[] {
   const all: Words[] = [];
   for (const words of simpleCommands(command)) {
+    spend('rules');
     all.push(words);
     if (depth < 3) for (const text of textsRun(words, commandWords(words))) all.push(...commandsRun(text, depth + 1));
   }
   return all;
 }
 
+/**
+ * Whether a command line leaves the fixture case judged against the disk as the line finds
+ * it (fixture-config): no command of it, as deep as the rules follow, makes a link, moves or
+ * copies beside another command, runs a program the rule cannot read, or sets PATH.
+ */
+function steadyLine(command: string): boolean {
+  let linker = false;
+  let commands = 0;
+  const walk = (text: string, depth: number): boolean => {
+    for (const words of simpleCommands(text)) {
+      if (words.some((word) => SETS_PATH.test(word))) return false;
+      const program = commandWords(words);
+      const texts = textsRun(words, program);
+      if (texts.length > 0 && (depth >= 3 || !texts.every((inner) => walk(inner, depth + 1)))) return false;
+      if (program.length === 0) continue;
+      const name = program[0];
+      // A shell or eval runs only the texts followed above.
+      if ((SHELLS.includes(name) || name === 'eval') && texts.length > 0) continue;
+      commands++;
+      const role = lineRole(program);
+      if (role === null) return false;
+      if (role === 'linker') linker = true;
+    }
+    return true;
+  };
+  return walk(command, 0) && (!linker || commands <= 1);
+}
+
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
+  if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
+  // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
+  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, root: undefined };
   for (const words of simpleCommands(command)) {
+    spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     if (depth < 3) {
@@ -355,18 +402,115 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
+    if (config && opts.root !== undefined && writesFixtureConfig(words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
 }
 
+// --- While a hook file reads weaker (hook-shell-spellings) ---------------------------
+
+/** A word that names a file and nothing else: no quoting, pattern, expansion or redirection left in it. */
+const PLAIN_PATH = /^[A-Za-z0-9._\/@+-]+$/;
+
+/** A project path a restoring command names, when it is one of the hold's files. */
+function heldName(word: string, hold: Hold): string {
+  let path = word;
+  if (path.startsWith(`${hold.root}/`)) path = path.slice(hold.root.length + 1);
+  while (path.startsWith('./')) path = path.slice(2);
+  return path;
+}
+
+function heldPath(word: string, hold: Hold): boolean {
+  const path = heldName(word, hold);
+  return PLAIN_PATH.test(path) && !path.split('/').includes('..') && hold.files.includes(path);
+}
+
+/** A commit a restoring command may take the files from: HEAD or the commit compared with. */
+const restoringRef = (ref: string, hold: Hold) => ref === 'HEAD' || (/^[0-9a-f]{7,40}$/.test(ref) && hold.base.startsWith(ref));
+
+/** The project's own CLI started as itself: `ivk`, `npx --no-install ivk`, `node_modules/.bin/ivk` or `node` with `bin/ivk.js` of this repository or of the installed package. */
+function plainCli(words: Words): boolean {
+  const at = words.indexOf('hooks');
+  const start = words.slice(0, at).join(' ');
+  // Only the project's own CLI: installed, in node_modules, or this repository's bin; never one a registry or another folder gives.
+  return ['ivk', 'npx --no-install ivk', 'node_modules/.bin/ivk', './node_modules/.bin/ivk', 'node bin/ivk.js', 'node ./bin/ivk.js', 'node node_modules/ivk/bin/ivk.js', 'node ./node_modules/ivk/bin/ivk.js'].includes(start);
+}
+
+/** One simple command that restores or reads while a hook file reads weaker. */
+function restoresOrReads(words: Words, hold: Hold): boolean {
+  if ((words.heredocs?.length ?? 0) > 0 || (words.substitutions?.length ?? 0) > 0) return false;
+  if (words.some((w) => /[<>]/.test(w))) return false;
+  const call = cliCall(words);
+  if (call !== null) {
+    // Only the CLI itself, never a package a runner fetches, and only these options.
+    return (
+      plainCli(words) &&
+      call.command === 'hooks' &&
+      ['install', 'status'].includes(call.args[0] ?? '') &&
+      call.args.slice(1).every((a) => ['--dry-run', '--json'].includes(a))
+    );
+  }
+  // rm [-f] <file>…: removing only held files the commit does not have, which is how the commit has them.
+  if (words[0] === 'rm') {
+    const paths = words.slice(1).filter((w) => w !== '-f' && w !== '--');
+    return paths.length > 0 && words.slice(1).every((w) => w === '-f' || w === '--' || !w.startsWith('-')) && paths.every((p) => heldPath(p, hold) && addedFile(hold, heldName(p, hold)));
+  }
+  if (words[0] !== 'git') return false;
+  const [sub, ...rest] = words.slice(1);
+  if (sub === 'status' || sub === 'diff') return !rest.some((w) => /^--(?:output|ext-diff)/.test(w));
+  if (sub === 'checkout') {
+    // git checkout [<commit>] -- <file>…: the files only, HEAD does not move.
+    const dashes = rest.indexOf('--');
+    if (dashes === -1 || dashes > 1 || (dashes === 1 && !restoringRef(rest[0], hold))) return false;
+    const paths = rest.slice(dashes + 1);
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  if (sub === 'restore') {
+    const paths: string[] = [];
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i];
+      if (['--staged', '-S', '--worktree', '-W', '--'].includes(w)) continue;
+      if (w.startsWith('--source=')) {
+        if (!restoringRef(w.slice('--source='.length), hold)) return false;
+      } else if (w === '-s' || w === '--source') {
+        if (!restoringRef(rest[++i] ?? '', hold)) return false;
+      } else if (w.startsWith('-')) return false;
+      else paths.push(w);
+    }
+    return paths.length > 0 && paths.every((p) => heldPath(p, hold));
+  }
+  return false;
+}
+
+/**
+ * Whether a command line only restores the weakened hook files or reads, every command it
+ * runs included: `ivk hooks install` and `ivk hooks status`, `git status` and `git diff`, and
+ * git restoring exactly the hold's files from HEAD or the commit compared with.
+ */
+function allowedWhileHeld(command: string, hold: Hold): boolean {
+  return commandsRun(command).every((words) => restoresOrReads(words, hold));
+}
+
+/** An edit while a hook file reads weaker: only one that leaves a weakened file reading no weaker. */
+function heldWrite(root: string, file: string, after: string | null | undefined, hold: Hold): string | null {
+  const target = hookTarget(root, file);
+  if (target === null || target.path === 'pre-push' || !hold.files.includes(target.path) || after === undefined) return heldRefusal(hold);
+  return stillWeaker(hold, target.path, after).includes(target.path) ? heldRefusal(hold) : null;
+}
+
 const CHOICE_REFUSAL = (what: string, shell = false) =>
   `Refused: ${what}. ${PROJECT_FOLDER}/config.yaml names the harnesses whose agents the hooks check (harnesses), and ` +
   'agents never take one out of that choice: an agent of a harness that is not chosen is checked only by the pre-push ' +
-  `hook and the CI guard. ${STOP} ` +
+  `hook and the CI guard. ${shell ? FIXTURE_LINE() : ''}${STOP} ` +
   (shell
     ? agentNext(`make the change to ${PROJECT_FOLDER}/config.yaml as a file edit, which the hook judges by its text`)
     : ownerNext(`the owner takes a harness out of harnesses in ${PROJECT_FOLDER}/config.yaml`));
+
+/** The one shell case that passes, named in each refusal of a shell write to config.yaml (fixture-config). */
+const FIXTURE_LINE = () =>
+  "One shell write passes: a test's fixture, when every config.yaml the command names is an absolute path inside the " +
+  `system temporary folder (${tempFolder() ?? 'the one this process reports'}) and none of them is this project's own. `;
 
 /** The harnesses config.yaml text chooses (the default when it names none), or null when the text does not parse. */
 function choiceOf(text: string | null): string[] | null {
@@ -919,6 +1063,10 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
  * Paths are checked as given and at their real destination (symlinks resolved).
  */
 export function checkWrite(root: string, file: string, after?: string | null, opts: RuleOptions = {}): string | null {
+  if (opts.held) {
+    const refusal = heldWrite(root, file, after, opts.held);
+    if (refusal) return refusal;
+  }
   const paths = landsOn(root, file);
   for (const path of paths) {
     const refusal = checkProjectPath(root, path, rulesOf(opts));

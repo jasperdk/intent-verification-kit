@@ -7,7 +7,8 @@ import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import type { Risk } from '../intent/types.js';
 import { requestOf } from '../change/request.js';
 import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -371,12 +372,15 @@ function ledgerLine(line: string): { id: string; verdict: boolean } {
   }
 }
 
-/** The declared risk of a change: `risk:` in its change.yaml, else the project's `default_risk`. */
-function riskOf(root: string, id: string): string {
+/**
+ * The declared risk of a change: `risk:` in its change.yaml, else `default_risk` of `configRoot`:
+ * for a head, the base branch's, so a pull request's own config raises no change (policy-gate-gaps).
+ */
+function riskOf(root: string, id: string, configRoot = root): string {
   try {
     const risk = parse(read(root, `${CHANGES}/${id}/change.yaml`))?.risk;
     if (risk !== undefined) return String(risk);
-    return String(parse(read(root, CONFIG))?.default_risk ?? 'standard');
+    return String(parse(read(configRoot, CONFIG))?.default_risk ?? 'standard');
   } catch {
     return '';
   }
@@ -384,7 +388,8 @@ function riskOf(root: string, id: string): string {
 
 /** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
 function isCovering(root: string, id: string, policyFrom: string[]): boolean {
-  return riskOf(root, id) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
+  // The class comes from the base branch, as the gate's policy does: `policyFrom` names it first.
+  return riskOf(root, id, policyFrom[0] ?? root) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
 }
 
 export interface GuardOptions {
@@ -999,6 +1004,23 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         byOwner(
           `${CONFIG}: a default is weaker: default_risk ${stricter.risk} -> ${headDefaults.risk}. ${defaultsOnly} ` +
             `${putBack(CONFIG, 'the owner lowers a default')} ${OWNER_LABEL}`,
+        );
+      }
+    }
+    // A higher default risk is stronger only where the rules of the new class are no looser
+    // for a step than those of the old one: the policy need not rise with the class (policy-gate-gaps).
+    const [was, now] = [startDefaults.risk, headDefaults.risk] as [Risk, Risk];
+    if ((RANK[now] ?? 1) > (RANK[was] ?? 1) && RANK[now] !== undefined && RANK[was] !== undefined) {
+      const [before, after] = [riskPolicy(base), headPolicy];
+      const looser = [
+        ...(intentGateRule(after, now) === 'policy' && intentGateRule(before, was) === 'person' ? ['the intent approval'] : []),
+        ...(ACCEPTANCE_RULES.indexOf(acceptanceRule(after, now)) < ACCEPTANCE_RULES.indexOf(acceptanceRule(before, was)) ? ['the acceptance'] : []),
+      ];
+      if (looser.length > 0) {
+        byOwner(
+          `${CONFIG}: a default is weaker: default_risk ${was} -> ${now} hands ${looser.join(' and ')} to the risk policy, ` +
+            `as its rules at ${now} are looser than at ${was}. ${defaultsOnly} ` +
+            `${putBack(CONFIG, 'the owner raises a default to a looser class')} ${OWNER_LABEL}`,
         );
       }
     }
