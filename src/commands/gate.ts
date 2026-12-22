@@ -1,5 +1,6 @@
 import { flowGates, FLOW2_STEPS, type Gate2, isStep2, type Step2, type VerifyRun } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
+import { withSourceRisk } from '../change/policy.js';
 import { type Change, EarlierChangeError, loadChange } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { readRuns } from '../verify/record.js';
@@ -79,6 +80,7 @@ export function runGate(opts: GateOptions): CommandResult {
     if (opts.archives !== undefined) change = { ...change, archives: opts.archives };
     if (opts.policyFrom !== undefined) change = { ...change, policyFrom: opts.policyFrom };
     if (opts.checkoutConfigFrom !== undefined) change = { ...change, checkoutConfigFrom: opts.checkoutConfigFrom };
+    change = withSourceRisk(change);
     const step = requireStep(opts.step);
     // Only the archive gate reads verify runs, so only it depends on verify.yaml.
     const runs = step === 'archive' ? recordedRuns(change) : [];
