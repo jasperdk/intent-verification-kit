@@ -78,6 +78,11 @@ export interface RuleOptions {
    * refused with it (machine-hooks).
    */
   root?: string;
+  /**
+   * False once a line leaves the fixture case (`steadyLine`): only the fixture's pass ends,
+   * the project folder's other rules (machine-hooks) still judge the line.
+   */
+  fixtureCase?: boolean;
 }
 
 const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
@@ -349,7 +354,7 @@ function steadyLine(command: string): boolean {
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
-  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, root: undefined };
+  if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, fixtureCase: false };
   for (const words of simpleCommands(command)) {
     spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
@@ -402,7 +407,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
-    if (config && opts.root !== undefined && writesFixtureConfig(words, opts.root)) continue;
+    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
