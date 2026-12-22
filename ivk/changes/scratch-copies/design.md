@@ -44,13 +44,19 @@ A simple command passes when all of these hold; otherwise it is refused as today
    the folder it starts in is allowed), and a `GIT_…=` assignment anywhere on the line ends it.
 2. Only assignments stand before the program, none of them `GIT_…=`; the program is read by
    `readPlaces`, where git takes no option before its subcommand but `-C`.
-3. Every place is a literal absolute path whose landing can be told, and neither is nor holds
-   one of the project's hook files. That is judged without listing them all (see "Cost" below):
-   a place inside the project folder (real path) is refused when it is a folder or names a hook
-   file by its path there; a place that is or holds the project folder, or a settings file found
-   from the environment, by path or identity, is refused; a file with a second name (a hard link)
-   is refused as one whose identity cannot be told; and a folder, or a file named `pre-push`, is
-   compared with the pre-push hook git names for the project.
+3. Every place is a literal absolute path in plain path characters (letters, digits and
+   `. _ / - @ + : % =`) whose landing can be told, and no word holds a `<` or `>` outside a
+   redirect the reading recognises: a shell or PowerShell can read any other character as the
+   start of a second place (review of 2384cccb, finding 1). It neither is nor holds one of the
+   project's hook files, judged cheapest first (see "Cost" below): a place the rule names must
+   not lie in the project folder as written; a place that is or holds the project folder, or a
+   settings file found from the environment, by path or identity, is refused; a file with a
+   second name (a hard link) is refused as one whose identity cannot be told; a place inside the
+   project folder (real path) is refused when it is a folder, a place the rule names (a hook
+   folder that is not there yet among them: finding 2) or a path that names a hook file; and
+   last every place is compared with the full list `projectHookFiles` gives, placed once per
+   call, so a hook file that is a link elsewhere, and the pre-push hook wherever the git data
+   sits, are judged by their real place.
 4. Every place the rule names as a hook file or hook folder, and every place that is a folder,
    lands inside the temporary folder. A folder outside it could hold a hook file, and the rule
    does not walk it to find out. A place that is neither (a plain file the command reads or
@@ -83,17 +89,15 @@ A simple command passes when all of these hold; otherwise it is refused as today
 The hook has one budget of 2 seconds per call, and `hook-shell-spellings` judges a corpus of
 about 228,000 calls. A first build listed every hook file of the project for each judged command
 (a walk of the tree, git, a real path and the folders above each file) and made that corpus about
-four times slower. Now: the command's own words are judged first, which ends the case for almost
-every command; what a call is judged against (the temporary folder, the project folder, the
-settings outside it) is placed once per call (`newCall`, since nothing changes while a call is
-judged); git is asked where the pre-push hook is once per project folder, and only for a place
-that could be it; and a place inside the project folder is judged by its path, with no walk.
-Before anything is read on disk, a string-only sieve decides most calls: a place the rule names
-must lie, as written, inside the temporary folder and outside the project folder, and a refusal
-names no path for a relative word that resolves into the project folder. On the corpus (a fixed
-1-in-10 sample, run by the test's own `judge.mjs`) this build then took 32.1 s against 32.0 s for
-`main`'s, with the same answers.
-`projectHookFiles` still lists every file, as the definition the places test reads.
+four times slower. Now nothing is read on disk before a string-only sieve has decided most
+calls: a place in plain path characters, no stray `<` or `>`, and a place the rule names not in
+the project folder and inside the temporary folder, as written; and a refusal names no path for a
+relative word that resolves into the project folder. What a call is judged against (the temporary
+folder, the project folder, the settings outside it) is placed once per call (`newCall`, since
+nothing changes while a call is judged). Only a command that passes every cheaper test reaches the
+full list of the project's hook files (a walk of the tree and git, once per call). On the corpus
+(a fixed 1-in-10 sample, run by the test's own `judge.mjs`) this build takes 24.9 to 25.9 s against
+25.9 s for `main`'s, with the same answers.
 
 ## Out of scope
 

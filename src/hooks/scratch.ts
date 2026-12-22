@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
-import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { isOrHolds, literal, placeOf, placeWord, type Protected, protectedOf, readPlaces, tempFolder } from './fixture.js';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isOrHolds, literal, placeOf, placeWord, type Protected, protectedOf, readPlaces, REDIRECT, tempFolder } from './fixture.js';
 import { adapters } from './harness.js';
 import { hookConfigFiles, ownedHookFile, prePushPath, treeHookFiles } from './installed.js';
 
@@ -30,6 +30,14 @@ export function projectHookFiles(root: string): string[] {
   return [...new Set([...inside, prePush, ...outside])];
 }
 
+/**
+ * A place word of the case: plain path characters only. A shell or PowerShell can read any other
+ * character (a redirect sign, a comma, a bracket, a `#`, a `!`) as the start of a second place the
+ * rule never sees, so a word with one leaves the command refused, as on the default branch.
+ */
+const PLAIN = /^[A-Za-z0-9._\/@+:%=-]+$/;
+const plainPath = (word: string) => PLAIN.test(word) && literal(word);
+
 /** An assignment that tells git where its work tree or its git data is, or changes how it runs. */
 export const GIT_ENV = /^GIT_[A-Za-z0-9_]*=/;
 
@@ -39,7 +47,7 @@ interface Scratch {
   files: Protected[];
   /** The project folder, real path resolved. */
   root: string;
-  /** The project as given, for git. */
+  /** The project as given, for the full list of its hook files. */
   given: string;
 }
 
@@ -54,11 +62,20 @@ interface Scratch {
  * these read changes while it does. `newCall` clears it; a call that never clears it still gets
  * answers as fresh as its own first one.
  */
-let call: { temp?: string | null; scratch: Map<string, Scratch | null> } = { scratch: new Map() };
+let call: { temp?: string | null; scratch: Map<string, Scratch | null>; full: Map<string, Protected[] | null> } = { scratch: new Map(), full: new Map() };
 
 /** Start a new call: what an earlier call placed is placed again. */
 export function newCall(): void {
-  call = { scratch: new Map() };
+  call = { scratch: new Map(), full: new Map() };
+}
+
+/**
+ * Every hook file of the project (`projectHookFiles`), placed; once per call, and only for a place
+ * that passed every cheaper test, so a call that has nothing to do with a scratch copy never asks.
+ */
+function fullListOf(root: string): Protected[] | null {
+  if (!call.full.has(root)) call.full.set(root, protectedOf(projectHookFiles(root)));
+  return call.full.get(root)!;
 }
 
 function tempOfCall(): string | null {
@@ -82,16 +99,6 @@ function placeScratch(root: string): Scratch | null {
   return files === null ? null : { temp, files, root: at.real, given: root };
 }
 
-/** The pre-push hook git runs for a project, once per project folder: where its git data sits changes no call's words. */
-const prePushes = new Map<string, Protected[] | null>();
-function prePushOf(root: string): Protected[] | null {
-  if (!prePushes.has(root)) {
-    // Outside a git repository there is no hook git runs; the place one would take is still the project's.
-    prePushes.set(root, protectedOf([prePushPath(root) ?? join(root, '.git', 'hooks', 'pre-push')]));
-  }
-  return prePushes.get(root)!;
-}
-
 /** Whether a project path names a hook file: a fixed one, git's pre-push hook, or one an adapter owns in any folder. */
 function namesHookFile(rel: string): boolean {
   const lower = rel.toLowerCase();
@@ -106,19 +113,20 @@ function namesHookFile(rel: string): boolean {
  * file with another name for it (a hard link) counts as one whose identity cannot be told.
  */
 function fits(word: string, scratch: Scratch, named: boolean): boolean {
-  if (!literal(word)) return false;
+  if (!plainPath(word)) return false;
   const place = placeOf(word);
   if (place === null || isOrHolds(place, scratch.files)) return false;
   const folder = place.rest.length === 0 && place.found.isDirectory();
   if (place.rest.length === 0 && !folder && place.found.nlink > 1) return false;
+  // Inside the project folder: a folder, a place the rule names (a hook folder that is not there yet among them),
+  // or a path that names a hook file, is the project's.
   const inProject = relative(scratch.root, place.real);
-  if (inProject !== '' && !inProject.startsWith('..') && !isAbsolute(inProject) && (folder || namesHookFile(inProject.split(sep).join('/')))) return false;
-  if (folder || /^pre-push$/i.test(basename(place.real))) {
-    const prePush = prePushOf(scratch.given);
-    if (prePush === null || isOrHolds(place, prePush)) return false;
-  }
-  if (place.real.startsWith(scratch.temp + sep)) return true;
-  return !named && !folder;
+  if (inProject !== '' && !inProject.startsWith('..') && !isAbsolute(inProject) && (folder || named || namesHookFile(inProject.split(sep).join('/')))) return false;
+  if (!place.real.startsWith(scratch.temp + sep) && (named || folder)) return false;
+  // Last, the exact comparison with every hook file of the project: its pre-push hook wherever its git data sits,
+  // a hook file that is a link to a file elsewhere, and the folders that hold them.
+  const all = fullListOf(scratch.given);
+  return all !== null && !isOrHolds(place, all);
 }
 
 /**
@@ -126,10 +134,9 @@ function fits(word: string, scratch: Scratch, named: boolean): boolean {
  * this file). `names` is the rule's own predicate: whether a word names a hook file or folder.
  */
 export function writesScratchHookFile(words: string[], root: string, names: (word: string) => boolean): boolean {
-  // The command's own words first: most commands leave the case here, before the project's hook files are listed.
-  const temp = tempOfCall();
+  // The command's own words first, reading nothing on disk: most commands leave the case here.
   const read = readPlaces(words);
-  if (temp === null || read === null || read.before.some((word) => GIT_ENV.test(word))) return false;
+  if (read === null || read.before.some((word) => GIT_ENV.test(word)) || strayRedirect(words)) return false;
   // Every word the rule names is one of those places: no option value or script hides another.
   const judged = new Set(read.places);
   const hidden = words.some((_, i) => {
@@ -138,11 +145,31 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
   });
   if (hidden) return false;
   const named = new Map(read.places.map((place) => [place, names(place)]));
-  // By the words alone: a place the rule names lies inside the temporary folder, and not in the project folder.
-  if (!read.places.every((place) => literal(place) && (!named.get(place)! || lexicallyScratch(place, temp, root)))) return false;
+  // A place in plain path characters, and one the rule names not inside the project folder as written.
+  if (!read.places.every((place) => plainPath(place) && !(named.get(place)! && within(place, root)))) return false;
+  // Then the temporary folder: a place the rule names lies inside it, as written.
+  const temp = tempOfCall();
+  if (temp === null || !read.places.every((place) => !named.get(place)! || lexicallyScratch(place, temp, root))) return false;
   if (!read.places.every((place) => roughlyFits(place, temp, named.get(place)!))) return false;
   const scratch = scratchOf(root);
   return scratch !== null && read.places.every((place) => fits(place, scratch, named.get(place)!));
+}
+
+/**
+ * Whether a word holds a `<` or `>` that is no redirect the reading recognises: glued to a path,
+ * an option or a value, the shell could take it as a redirect the rule never placed.
+ */
+function strayRedirect(words: string[]): boolean {
+  for (let i = 0; i < words.length; i++) {
+    const m = REDIRECT.exec(words[i]);
+    if (m) {
+      if (m[1] === '') i++;
+      else if (/[<>]/.test(m[1])) return true;
+      continue;
+    }
+    if (/[<>]/.test(words[i])) return true;
+  }
+  return false;
 }
 
 /**
@@ -151,13 +178,18 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
  * nothing on disk: what passes it is placed and judged by `fits`.
  */
 function lexicallyScratch(path: string, temp: string, root: string): boolean {
-  const under = (base: string) => base !== '' && path.startsWith(base.endsWith(sep) ? base : base + sep);
-  return (under(temp) || under(tmpdir())) && !under(root) && path !== root;
+  return (within(path, temp, false) || within(path, tmpdir(), false)) && !within(path, root);
+}
+
+/** Whether a path, as written, lies below a folder, or (with `self`) is that folder. */
+function within(path: string, folder: string, self = true): boolean {
+  if (folder === '') return false;
+  return (self && path === folder) || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
 }
 
 /** What `fits` asks of a place before the project's hook files are known: a literal path that lands, inside the temporary folder where it must. */
 function roughlyFits(word: string, temp: string, named: boolean): boolean {
-  if (!literal(word)) return false;
+  if (!plainPath(word)) return false;
   const place = placeOf(word);
   if (place === null) return false;
   if (place.real.startsWith(temp + sep)) return true;
@@ -174,7 +206,7 @@ export function scratchPath(word: string, root: string, startsIn: string): strin
   if (word === '' || isAbsolute(word) || /[$`~*?[\]{}]/.test(word) || !isAbsolute(startsIn)) return null;
   const abs = resolve(startsIn, word);
   // By the words alone first: a path in the project folder, or outside the temporary folder, names nothing.
-  if (abs === root || abs.startsWith(root.endsWith(sep) ? root : root + sep)) return null;
+  if (within(abs, root)) return null;
   const temp = tempOfCall();
   if (temp === null || !lexicallyScratch(abs, temp, root) || !roughlyFits(abs, temp, true)) return null;
   const scratch = scratchOf(root);

@@ -420,7 +420,10 @@ writes such files without touching the project. One case passes for that.
   another. A relative path, `~`, `$HOME`, a variable, a pattern, a `.` or `..` segment, a
   wrapper such as `xargs`, an option the hook does not place, a hook file copied in from
   outside the temporary folder, and a clone outside the temporary folder leave the command
-  refused as before.
+  refused as before. So does a place with any character but letters, digits and
+  `. _ / - @ + : % =` (a comma, a bracket, `#`, `!`, a letter outside ASCII), and a `<` or `>`
+  anywhere on the command but in a redirect the hook reads: glued to a path or an option, the
+  shell or PowerShell could read it as a second place the hook never sees.
 - **The refusal says what passes.** Every refusal of a shell write to a hook file names this
   case and the temporary folder. For a relative path it also names the absolute path that
   passes (`Written that way, .claude/settings.json is /tmp/…/clone/.claude/settings.json.`),

@@ -331,7 +331,7 @@ function sedSteady(args: string[]): 'steady' | null {
 /** The writers `readWriter` reads, the ones the shell rule knows. */
 const KNOWN = ['rm', 'unlink', 'rmdir', 'shred', 'tee', 'truncate', 'chmod', 'dd', 'mv', 'cp', 'ln', 'install', 'rsync', 'sed', 'gsed', 'git'];
 
-const REDIRECT = /^\d*(?:>>?|>\||&>>?)(.*)$/;
+export const REDIRECT = /^\d*(?:>>?|>\||&>>?)(.*)$/;
 
 /**
  * Whether a simple command that writes a `config.yaml` is the one case that passes: a

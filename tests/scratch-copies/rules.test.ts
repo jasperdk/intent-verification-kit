@@ -254,10 +254,54 @@ describe('a shell write to a hook file in a scratch copy', () => {
           `GIT_DIR=${join(root, '.git')}; git checkout HEAD -- ${join(fx, ARCHIVE_SCRIPT)}`,
           // A link made earlier on the line.
           `ln -s ${root} ${join(inner, 'r')} && echo x > ${join(inner, 'r', SETTINGS)}`,
+          // A word the shell reads as two places: a redirect glued on, a PowerShell list, a grouping.
+          `rm ${into}>${own}`,
+          `rm ${into}>>${own}`,
+          `rm ${into}<${own}`,
+          `echo '{}' | tee ${into}>${own}`,
+          `rm ${into},${own}`,
+          `rm ${into}(${own})`,
+          `rm ${into}#${own}`,
+          `rm ${into}!${own}`,
+          // A redirect glued to a word the reading takes as an option or a value.
+          `truncate --size=0>${own} ${into}`,
+          `shred -n 1>${own} ${into}`,
+          `sed -i -e 's/a/b/'>${own} ${into}`,
+          `rm -f>${own} ${into}`,
+          `truncate --size=0>${join(root, '.claude//settings.json')} ${into}`,
         ]) {
           refused(root, command);
         }
       });
+      // A hook folder of a project that is not there yet: the project takes a harness from the machine, or chose another.
+      const bare = join(inner, 'bare');
+      write(bare, { 'ivk/config.yaml': 'version: 1\nharnesses: [claude-code, codex, opencode, pi]\n', 'ivk/ledger.jsonl': '', 'sub/a.txt': 'a\n' });
+      git(bare, ['init', '-q', '--template=']);
+      expect(existsSync(join(bare, '.claude'))).toBe(false);
+      expect(existsSync(join(bare, '.git/hooks'))).toBe(false);
+      mkdirSync(join(fx, '.codex'), { recursive: true });
+      mkdirSync(join(fx, '.git/hooks'), { recursive: true });
+      // By its own path, and through a symlinked folder that leads into it.
+      const via = join(inner, 'via-bare');
+      symlinkSync(bare, via);
+      for (const to of [bare, via]) {
+        for (const command of [
+          `mv ${join(fx, '.claude')} ${join(to, '.claude')}`,
+          `ln -s ${join(fx, '.claude')} ${join(to, '.claude')}`,
+          `mv ${join(fx, '.github')} ${join(to, '.github')}`,
+          `ln -s ${join(fx, '.github/workflows')} ${join(to, '.github/workflows')}`,
+          `ln -s ${join(fx, '.codex')} ${join(to, 'sub/.codex')}`,
+          `mv ${join(fx, '.git/hooks')} ${join(to, '.git/hooks')}`,
+          `echo x > ${join(to, '.claude/settings.json')}`,
+          `echo x > ${join(to, 'sub/.codex/hooks.json')}`,
+          `echo x > ${join(to, '.git/hooks/pre-push')}`,
+        ]) {
+          // Every harness refuses; Codex's hook, which this project does not install, for that reason.
+          for (const [where, answer] of Object.entries(shells(bare, command))) {
+            expect(answer ?? 'passed', `${where}: ${command}`).toMatch(where.startsWith('codex') ? /^Refused/ : TODAY);
+          }
+        }
+      }
     });
   });
 
