@@ -1,0 +1,107 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 87a706f19e54c3bcd597fd794e6e2253b9dcea9d
+    clean: true
+    at: 2026-12-22T16:12:25.591Z
+    by: verify
+    intent: 14207a8ecbd69483a42d338e577dd3765d96f8d9bf5d3086dffa90751f9cca79
+    spec: 7134ffc7c4c261829a73194b8d0dc5f5187b5e506dfe5bdbee6a1b88a25a260a
+    checks: 7
+    passed: 4
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/owner-command-help/rules.test.ts -t "the help of
+          an owner command passes in every harness"
+        status: failed
+        exit_code: 1
+        duration_ms: 8639
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/rules.test.ts -t "help beside
+          anything more is refused as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 9404
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/rules.test.ts -t "help started
+          in another way is refused as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 10613
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/rules.test.ts -t "before a
+          build the help is refused like every call"
+        status: passed
+        exit_code: 0
+        duration_ms: 74404
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/records-nothing.test.ts -t "the
+          help of an owner command records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 35771
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/rules.test.ts -t "a refusal
+          names the help of the command"
+        status: failed
+        exit_code: 1
+        duration_ms: 6865
+        tests: 1
+      - command: npx vitest run tests/owner-command-help/docs.test.ts -t "the rules and
+          the documentation say the help may be read"
+        status: failed
+        exit_code: 1
+        duration_ms: 7827
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: The help of an owner command passes in every harness
+        name: Help as the whole call
+        class: new
+        hash: 1c959dfd7f81af7a510c2a9bd48e9f71ef48e99b2ef913a2e0510ac96669a5a4
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The help of an owner command passes in every harness
+        name: Help beside anything more
+        class: baseline
+        hash: e5fab9d76f9628b7cf47f2db0688bc1843ad05151e3585daf484aee0ef463304
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The help of an owner command passes in every harness
+        name: Help started in another way
+        class: baseline
+        hash: 8ba9cf86cec6d8c9bbbc146e35dbfd4be7070c88c63d5a09a6386aae365b9cb8
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The help of an owner command passes in every harness
+        name: Before a build
+        class: baseline
+        hash: 1ff961dec7ca806cc130c2ffb4529b61f8b79b41a063880b981d02f9f4aaa3b0
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The help call records nothing
+        name: Help leaves the project as it was
+        class: baseline
+        hash: 2dd1fc09e3d48ab2e6d9a444311bfa04a94379c8bf7cff56beb956613fcb4524
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The refusal and the rules name the help
+        name: The refusal points to the help
+        class: new
+        hash: 27244ca330edbd17992fa91e040b1cd16e59a0d233e7d9a6ae53ef83f1c4e8b9
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The refusal and the rules name the help
+        name: The texts say so
+        class: new
+        hash: 327f5ee071ab1dae9c4b19a5aab7625c9a2ca2fb8d9c382e9974439fdb01d968
+        red: true
