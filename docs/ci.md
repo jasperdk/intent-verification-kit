@@ -92,8 +92,29 @@ The duration of `verify`, measured on GitHub's runners:
 
 - Owner record, before: 7 min 8 s, 6 min 34 s of it the suite ([run 50240623787](https://github.com/jasperdk/intent-verification-kit/actions/runs/50240623787))
 - Draft, before: 8 min 6 s, the first of three rounds ([run 50251522267](https://github.com/jasperdk/intent-verification-kit/actions/runs/50251522267))
-- Owner record, after: pending, measured once the script is on `main`
-- Draft, after: pending, measured once the script is on `main`
+- Owner record, after: 7 min 35 s on pull request #732, 7 min 18 s of it the test step, which ran 159 of the 171 files the rule selects (its `--exclude` leaves out the invariant tests), with `verify --results` skipped ([run 50918014145](https://github.com/jasperdk/intent-verification-kit/actions/runs/50918014145))
+- Draft, after: 5 min 34 s on pull request #716, the first of its two completed rounds, with `verify --results` skipped ([run 50913261365](https://github.com/jasperdk/intent-verification-kit/actions/runs/50913261365))
+
+The skip saves less than the "before" figures suggest. The last owner records before the
+script, merged on 21 December, ran `verify` for 8 min 45 s and 7 min 39 s (#695 and #694,
+[run 50847560435](https://github.com/jasperdk/intent-verification-kit/actions/runs/50847560435),
+[run 50847518666](https://github.com/jasperdk/intent-verification-kit/actions/runs/50847518666)),
+then 7 min 10 s, 9 min 39 s and 9 min 57 s (#697, #698 and #699,
+[run 50869919647](https://github.com/jasperdk/intent-verification-kit/actions/runs/50869919647),
+[run 50869851246](https://github.com/jasperdk/intent-verification-kit/actions/runs/50869851246),
+[run 50869931531](https://github.com/jasperdk/intent-verification-kit/actions/runs/50869931531)).
+In #695 and #694 that was a full suite of 308 test files in 7 min 43 s and 6 min 43 s, then
+`verify --results` in about 50 s. The rule selects about half the files, but they include the slowest (the eval tests, the
+archive job's and the replay tests), so the suite takes nearly as long and the saving is mainly
+the skipped `verify --results`. It is smaller than the runners' spread: on `main` the merge of
+#732 ran `verify` for 8 min 22 s as an owner record
+([run 50919546827](https://github.com/jasperdk/intent-verification-kit/actions/runs/50919546827)),
+against 6 min 38 s for #613's before the script. The draft's second round took 6 min 20 s
+([run 50914721691](https://github.com/jasperdk/intent-verification-kit/actions/runs/50914721691)),
+its merge 6 min 56 s on `main`
+([run 50916021104](https://github.com/jasperdk/intent-verification-kit/actions/runs/50916021104)),
+and the draft #730 7 min 33 s
+([run 50905383712](https://github.com/jasperdk/intent-verification-kit/actions/runs/50905383712)).
 
 ## A pending hook reinstall
 
@@ -253,6 +274,45 @@ commit. It fails in these cases, and its description names the head and the late
 
 A pull request labelled `owner-step` on a branch whose name starts with `owner-step/`, as an
 owner step opens it, passes without a verdict.
+
+**When a verdict carries.** A verdict carries over a clean merge of `main` and nothing else
+(change verdict-carries-merge). When the latest verdict names a commit R that is not the head,
+it counts at the head, in every rule above, only when all of these hold:
+
+- the pull request's base branch is the default branch;
+- R is in the head's history;
+- every commit since R that is not on the default branch is a merge with two parents, in
+  either order: R or the merge before it, and a commit of the default branch (reachable from
+  this repository's default branch when the check runs, never a fork's own `main`; another
+  branch's commit counts once it has landed there);
+- in each merge, no file changed on both sides since the merge base of its parents, even
+  where git merges it without a conflict, and every path has the pull request side's content
+  where that side changed it and the default branch's elsewhere. Every path counts, added and
+  deleted ones too; a rename changes both paths, and a change of the mode alone is a change;
+- in each merge, no zone (the `force_high` patterns of `ivk/config.yaml` on the default branch
+  when the check runs, never the pull request's) holds both a file the pull request changed and
+  a file `main` changed. A change of `main` to the check itself carries only when the pull
+  request touches none of its zone.
+
+The default branch's side may be any commit reachable from `main`, also an earlier commit of
+another branch that was merged into it: an accepted limit, since that content is already in
+`main`'s history and CI judges the head. So a rebase never carries, a squash never carries, and a merge of `main` pushed with a fix needs
+a new verdict, as does a merge where a conflict was resolved by hand. A request for changes
+carries exactly as an approval does: merging `main` never turns it into a pass. Only commits,
+their parents and their files decide; no commit message, author, branch name or pull request
+text does. A carry that cannot be decided is none: a failed or cut-short answer from GitHub, a
+zone list that cannot be read, or more than 20 commits since R (counted among those not on the
+default branch; `main`'s commits a merge brings in do not count). Near that bound the carry's reads run one
+after another and can take longer than a minute, and the job stops after two. A cut-off run on a
+new head sets no status, so the merge stays blocked. A cut-off run that decides the same head
+again, after a comment, review or label, sets no status either, so the head keeps the status an
+earlier run gave it, which may be a pass. That is an accepted limit until the check marks its
+status pending when it starts. A carried approval's
+description says so, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of main`, and
+the log names every full hash. A verdict that does not carry gets the usual failure followed by
+`not carried:` and the first reason. A carried approval means someone read the pull request's own
+changes, not those changes together with `main`'s new code: CI, not a reviewer, judged the code
+with `main`, since every other check runs again at the new head and none reads the carry.
 
 **When it is decided.** It is decided again on a push, a new target, a label change and a
 posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided

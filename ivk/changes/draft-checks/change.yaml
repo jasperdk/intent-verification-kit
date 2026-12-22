@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:22:54.484Z, digest: cb1528ef8b475a9f1d4dc66d6bb582660757b74efafa78320942bc9e0c05e875, base: a1073cef6667eefd1f29bc81b734d345646b75431b67fae59b21b70640c1f49c, bound: { draft-checks: null, 'intent-first-workflow: Outcome "A spec is checked against its intent"': 2f8f6ee49752a0e83521535644fe07f088ea0bc1bcd21373e214e6ea18e94074, 'intent-first-workflow: Constraint "The intent-only state ends before a build counts"': null }, bound_ids: { 'intent-first-workflow: Outcome "A spec is checked against its intent"': O3 } } ]

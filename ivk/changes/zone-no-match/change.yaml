@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:22:54.484Z, digest: 1ecf2eb62d76ea25ab52056c17f6ae3e063064afaa9003537146a57f66b4966b, base: 21181bc6773f55bac9f1c9d58534d60e3e3ea17b5fa6b206486adeef2f0bcff9, bound: { 'risk-zones: Outcome "A zone may name a path that does not exist yet"': null, 'risk-zones: Outcome "A pull request that empties a zone is a finding"': null, 'risk-zones: Constraint "A typo stays in sight"': null, 'risk-zones: Constraint "Only the zone warning moves"': null }, bound_ids: {} } ]
