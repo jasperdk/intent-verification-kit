@@ -1,6 +1,6 @@
 # Fidelity: verdict-carries-merge
 
-Verified: run 3 at 2026-12-22T00:02:30.978Z, 73 of 73 checks passed
+Verified: run 4 at 2026-12-22T00:38:13.249Z, 73 of 73 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -138,79 +138,79 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/review-check/decide.test.ts -t "an approval at the head passes"` | passed | 0 | 5455 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "an approval at another commit fails and names both"` | passed | 0 | 4879 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "no verdict fails"` | passed | 0 | 5159 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a later changes requested wins over an earlier approval"` | passed | 0 | 5494 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a comment names its commit by a full hash"` | passed | 0 | 5547 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs on pushes, reviews, comments and labels"` | passed | 0 | 6728 ms | 1 |
-| `npx vitest run tests/review-check/run.test.ts -t "the status is set on the head the API gives now"` | passed | 0 | 5552 ms | 1 |
-| `npx vitest run tests/review-check/run.test.ts -t "a review event of a fork finds its pull request by head"` | passed | 0 | 5122 ms | 1 |
-| `npx vitest run tests/review-check/run.test.ts -t "a comment on an issue decides nothing"` | passed | 0 | 6889 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a verdict that names another commit than its review names none"` | passed | 0 | 6904 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested in another form after the approval fails"` | passed | 0 | 6049 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a verdict without write access is ignored"` | passed | 0 | 5751 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested without write access blocks nothing"` | passed | 0 | 6308 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "an owner step pull request passes without a verdict"` | passed | 0 | 5429 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "the label or the branch alone does not pass"` | passed | 0 | 5545 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation names the owner's one step"` | passed | 0 | 5181 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs only base branch code with one write right"` | passed | 0 | 6404 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the review event workflow holds no right"` | passed | 0 | 6502 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the review check installs nothing and stops within two minutes"` | passed | 0 | 6326 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the review check's files are a zone"` | passed | 0 | 5900 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the CLI and its dependencies are untouched by the review check"` | passed | 0 | 6005 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a review with the verdict after the commit passes"` | passed | 0 | 5350 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a re-review with the verdict after the commit passes, bold or not"` | passed | 0 | 5770 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a first line with two verdict phrases is no verdict"` | passed | 0 | 5857 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase after words that are no commit reference is none"` | passed | 0 | 5388 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase in code is none, also at the start of the line"` | passed | 0 | 6487 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a note that a verdict is awaited never passes"` | passed | 0 | 5684 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a verdict only on a later line is none"` | passed | 0 | 5244 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a comment that names the head in full before the verdict passes"` | passed | 0 | 5222 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a short hash before the verdict names no commit"` | passed | 0 | 6246 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a full hash of the base before the head names the base"` | passed | 0 | 5737 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a short hash of another commit contradicts nothing"` | passed | 0 | 5306 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested after the commit fails"` | passed | 0 | 5404 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "an approval phrase beside changes requested is no approval"` | passed | 0 | 5330 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"` | passed | 0 | 5907 ms | 1 |
-| `npx vitest run tests/review-check/differential.test.ts -t "no first line that the check read as a request for changes, or as no approval, reads as one less now"` | passed | 0 | 6815 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "no form of changes requested passes"` | passed | 0 | 4951 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation reads a verdict at the start or after the commit reference"` | passed | 0 | 5253 ms | 1 |
-| `npx vitest run tests/review-check/decide.test.ts -t "the new form changes no other rule"` | passed | 0 | 5611 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "an approval carries over a clean merge of main"` | passed | 0 | 6143 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "an approval carries over two merges of main"` | passed | 0 | 6156 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a file both sides changed carries nothing"` | passed | 0 | 6005 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "any other commit since the verdict carries nothing"` | passed | 0 | 6733 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a rebase carries nothing"` | passed | 0 | 8430 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a base other than the default branch carries nothing"` | passed | 0 | 7587 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "every path counts: added, deleted, renamed and mode-only files"` | passed | 0 | 7338 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "the parent order of a merge does not matter"` | passed | 0 | 6051 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a zone both sides touch carries nothing"` | passed | 0 | 6494 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a zone only main touches still carries"` | passed | 0 | 5883 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a change of main to the check carries only when the pull request touches none of its zone"` | passed | 0 | 5202 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "the zones are read from the default branch"` | passed | 0 | 4808 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "zones that cannot be read carry nothing"` | passed | 0 | 5575 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a request for changes carries over a merge of main"` | passed | 0 | 4617 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "an objection at a carried commit still blocks"` | passed | 0 | 5754 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a merge with a change of its own carries nothing"` | passed | 0 | 5786 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a merge of another branch or of three parents carries nothing"` | passed | 0 | 4749 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "messages, names and pull request text do not change the carry"` | passed | 0 | 4860 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "no other workflow reads the review check"` | passed | 0 | 4867 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a carried approval names its commit, the head and the merges"` | passed | 0 | 6097 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a failed carry names its first reason"` | passed | 0 | 5390 ms | 1 |
-| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation says when a verdict carries"` | passed | 0 | 5767 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "a carry that cannot be decided is no carry: a failed call, a truncated list, an unreadable file, more than 20 commits"` | passed | 0 | 6493 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "the carry walks at most 20 commits and reads only the API"` | passed | 0 | 5940 ms | 1 |
-| `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"` | passed | 0 | 6200 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 9201 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 11234 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 8051 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 15801 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 6952 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 10334 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 6725 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 13951 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 6384 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "an approval at the head passes"` | passed | 0 | 1516 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "an approval at another commit fails and names both"` | passed | 0 | 1201 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "no verdict fails"` | passed | 0 | 933 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a later changes requested wins over an earlier approval"` | passed | 0 | 855 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a comment names its commit by a full hash"` | passed | 0 | 885 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs on pushes, reviews, comments and labels"` | passed | 0 | 872 ms | 1 |
+| `npx vitest run tests/review-check/run.test.ts -t "the status is set on the head the API gives now"` | passed | 0 | 865 ms | 1 |
+| `npx vitest run tests/review-check/run.test.ts -t "a review event of a fork finds its pull request by head"` | passed | 0 | 860 ms | 1 |
+| `npx vitest run tests/review-check/run.test.ts -t "a comment on an issue decides nothing"` | passed | 0 | 865 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a verdict that names another commit than its review names none"` | passed | 0 | 903 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested in another form after the approval fails"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a verdict without write access is ignored"` | passed | 0 | 793 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested without write access blocks nothing"` | passed | 0 | 754 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "an owner step pull request passes without a verdict"` | passed | 0 | 809 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "the label or the branch alone does not pass"` | passed | 0 | 803 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation names the owner's one step"` | passed | 0 | 848 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the review check runs only base branch code with one write right"` | passed | 0 | 900 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the review event workflow holds no right"` | passed | 0 | 949 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the review check installs nothing and stops within two minutes"` | passed | 0 | 908 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the review check's files are a zone"` | passed | 0 | 862 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the CLI and its dependencies are untouched by the review check"` | passed | 0 | 1081 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a review with the verdict after the commit passes"` | passed | 0 | 1121 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a re-review with the verdict after the commit passes, bold or not"` | passed | 0 | 836 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a first line with two verdict phrases is no verdict"` | passed | 0 | 826 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase after words that are no commit reference is none"` | passed | 0 | 800 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase in code is none, also at the start of the line"` | passed | 0 | 791 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a note that a verdict is awaited never passes"` | passed | 0 | 777 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a verdict only on a later line is none"` | passed | 0 | 801 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a comment that names the head in full before the verdict passes"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a short hash before the verdict names no commit"` | passed | 0 | 764 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a full hash of the base before the head names the base"` | passed | 0 | 785 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a short hash of another commit contradicts nothing"` | passed | 0 | 934 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "a changes requested after the commit fails"` | passed | 0 | 761 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "an approval phrase beside changes requested is no approval"` | passed | 0 | 844 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "every form of changes requested the check names fails"` | passed | 0 | 809 ms | 1 |
+| `npx vitest run tests/review-check/differential.test.ts -t "no first line that the check read as a request for changes, or as no approval, reads as one less now"` | passed | 0 | 1090 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "no form of changes requested passes"` | passed | 0 | 778 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation reads a verdict at the start or after the commit reference"` | passed | 0 | 840 ms | 1 |
+| `npx vitest run tests/review-check/decide.test.ts -t "the new form changes no other rule"` | passed | 0 | 927 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "an approval carries over a clean merge of main"` | passed | 0 | 784 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "an approval carries over two merges of main"` | passed | 0 | 673 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a file both sides changed carries nothing"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "any other commit since the verdict carries nothing"` | passed | 0 | 678 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a rebase carries nothing"` | passed | 0 | 735 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a base other than the default branch carries nothing"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "every path counts: added, deleted, renamed and mode-only files"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "the parent order of a merge does not matter"` | passed | 0 | 689 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a zone both sides touch carries nothing"` | passed | 0 | 685 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a zone only main touches still carries"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a change of main to the check carries only when the pull request touches none of its zone"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "the zones are read from the default branch"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "zones that cannot be read carry nothing"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a request for changes carries over a merge of main"` | passed | 0 | 734 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "an objection at a carried commit still blocks"` | passed | 0 | 781 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a merge with a change of its own carries nothing"` | passed | 0 | 750 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a merge of another branch or of three parents carries nothing"` | passed | 0 | 779 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "messages, names and pull request text do not change the carry"` | passed | 0 | 847 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "no other workflow reads the review check"` | passed | 0 | 777 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a carried approval names its commit, the head and the merges"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a failed carry names its first reason"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/review-check/workflow.test.ts -t "the documentation says when a verdict carries"` | passed | 0 | 711 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "a carry that cannot be decided is no carry: a failed call, a truncated list, an unreadable file, more than 20 commits"` | passed | 0 | 627 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "the carry walks at most 20 commits and reads only the API"` | passed | 0 | 739 ms | 1 |
+| `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 1211 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 1984 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 1526 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 3369 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 994 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 1638 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 1057 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 2593 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 1237 ms | 1 |
 
 ## Dropped checks
 
