@@ -53,7 +53,9 @@ A simple command passes when all of these hold; otherwise it is refused as today
    settings file found from the environment, by path or identity, is refused; a file with a
    second name (a hard link) is refused as one whose identity cannot be told; a place inside the
    project folder (real path) is refused when it is a folder, a place the rule names (a hook
-   folder that is not there yet among them: finding 2) or a path that names a hook file; and
+   folder that is not there yet among them: finding 2) or a path that names a hook file, the
+   rule's predicate asked of the word, its real path and its project path, so a doubled slash or
+   a link names no other place (re-review of 109443b9); and
    last every place is compared with the full list `projectHookFiles` gives, placed once per
    call, so a hook file that is a link elsewhere, and the pre-push hook wherever the git data
    sits, are judged by their real place.
