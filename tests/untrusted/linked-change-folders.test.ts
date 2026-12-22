@@ -1,6 +1,7 @@
 // linked-change-folders (untrusted-pull-requests): a change folder is a plain folder, and
 // nothing in the project folder is a link a pull request adds.
-import { mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { openChangeIds } from '../../src/change/load.js';
@@ -250,4 +251,47 @@ test('findings behind a linked change folder stay', () => {
   rmSync(join(root, 'elsewhere/demo/refused.yaml'));
   commit(root, 'remove the record');
   expect(judge(root, { actions: true }).out).toMatch(EDITS[2][2]);
+});
+
+/** A copy of `root` that keeps each link as written, so that it leads where it leads in the copy. */
+function linkedCopy(root: string): string {
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-linked-head-')));
+  cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
+  return copy;
+}
+
+test('a request behind a link the base holds is still judged, and the linked folder covers nothing', () => {
+  // The review of #770: rule T left a linked change folder out, while the zone and coverage rules still
+  // took its intent gate, which the policy opens as soon as change.yaml names a request.
+  const config =
+    'version: 1\ndefault_risk: standard\nowners: ["owner-one"]\nforce_high:\n  - "src/**"\n' +
+    'risk:\n  high:\n    intent: policy\n    request: required\n';
+  const intent = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
+  const base = project({ ...flow2Files('x', { risk: 'high', intent }), 'src/a.ts': 'a\n' }, config);
+  linkTo(base, `${CHANGES}/x`, 'elsewhere/x');
+  const head = linkedCopy(base);
+  // Behind the link, the pull request names a request; beside it, it edits code in the zone.
+  const yaml = join(head, 'elsewhere/x/change.yaml');
+  writeFileSync(yaml, `${readFileSync(yaml, 'utf8')}request: 12\n`);
+  write(head, { 'src/a.ts': 'changed\n' });
+  // GitHub answers with an issue whose title names another change: the request does not count.
+  const notCounting = () => ({
+    kind: 'Issue' as const,
+    repository: 'acme/tool',
+    baseRepository: 'acme/tool',
+    title: 'other: something else',
+    createdAt: '2026-12-20T10:00:00Z',
+    state: 'OPEN' as const,
+    stateReason: null,
+    labels: ['ivk-request'],
+    label: { createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z' },
+    events: [{ type: 'labeled' as const, label: 'ivk-request', actor: 'owner-one', at: '2026-12-20T10:00:10Z' }],
+    edits: [],
+  });
+  const r = guardModule.guard({ base, head, askRequest: notCounting } as Parameters<typeof guardModule.guard>[0]);
+  const all = r.violations.join('\n');
+  // The request finding the guard gave before this change.
+  expect(all).toMatch(/ivk\/changes\/x\/change\.yaml: request #12 does not count for "x"/);
+  // A folder that is a link is no change: it covers no work in the zone.
+  expect(all).toMatch(/^src\/a\.ts: in the zone "src\/\*\*"/m);
 });
