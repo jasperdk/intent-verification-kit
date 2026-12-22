@@ -1,0 +1,147 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 3e755be5d3408d7e0c3869aebeeee79b1793d727
+    clean: true
+    at: 2026-12-22T11:00:03.190Z
+    by: verify
+    intent: 65eb3cb0e1ce4fb956d0e9617fd624f94fa2d3d91f8a5651e8687514db911d30
+    spec: 3fe8a3656c123c1fa99869c9238eb5f3b291eea3ae74008fede523e6af8c0acb
+    checks: 10
+    passed: 0
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the dialogue asks for both lists"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3891
+        tests: 1
+      - command: 'npx vitest run tests/commands/instructions.test.ts -t
+          "security-promise-lists: the elicit guide asks for both lists"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3181
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: one list alone at high is an error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3289
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: open lists are reported"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3205
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the high-risk template asks for both lists"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3159
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "security-promise-lists: the
+          pages describe the lists"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3371
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: a delta adds the lists"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3076
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: the two headings are known"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2859
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: an intent without lists gets no new issue"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3072
+        tests: 1
+      - command: "npx vitest run tests/intent/security-promise-lists.test.ts -t
+          \"security-promise-lists: this repository's intents get no new
+          issue\""
+        status: failed
+        exit_code: 1
+        duration_ms: 2890
+        tests: 1
+    items:
+      - capability: guided-intent
+        kind: scenario
+        criterion: The dialogue writes both lists from the answers
+        name: Answered and declined
+        class: new
+        hash: 000a10b2e81d6b4cf1ae40361d832be2c70869279aa48988bc5dac2bf118820d
+        red: true
+      - capability: guided-intent
+        kind: scenario
+        criterion: The elicit guide asks the same
+        name: The guide's text
+        class: new
+        hash: 2126a29c6de9de6f130a7f747a939ed0c6f5fe78df1145854004b8dc1b4df44f
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: Both lists or neither at high
+        name: One list alone at high
+        class: new
+        hash: cd00a9a9e0d89bc384dba0d9d5fe7e6331c91411b68c1b5583bc8f87ddcab4a3
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: An open or empty list is an error in a change, a warning when canonical
+        name: Prose, empty and open items
+        class: new
+        hash: cfc72e75cb13343416624cac98eeab15c453900166cce968a9a42e4dabbbafa9
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: The high-risk templates hold both headings
+        name: Templates by risk
+        class: new
+        hash: fed1a9b38ee760eb558b3eb1093a40e02576cf4ee12ea88847bd9c078fd28ecd
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: The pages state the lists and their cost
+        name: The pages say it
+        class: new
+        hash: 5f290b73bd8ea18594796ce23f683ceed3aa9e5fb9a171062d74b30b32869e6f
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: A delta adds the lists to a canonical intent
+        name: Added by a delta
+        class: new
+        hash: 124900ad96f804727c74999a589e1b24a8a08e12ba6eec39aab1a861f1081266
+        red: true
+      - capability: intent-first-workflow
+        kind: scenario
+        criterion: Two optional elements are accepted
+        name: The two headings are known
+        class: new
+        hash: 55d8919c7d04411538707ab95d26fb167482b033829b44ec543109e2295f8074
+        red: true
+      - capability: intent-first-workflow
+        kind: constraint
+        criterion: null
+        name: Cheap where it does not help
+        class: new
+        hash: 097d011c29966ba4451f0f438fcfeb82f7961a2ab25348e3f0af0e17e5151feb
+        red: true
+      - capability: intent-first-workflow
+        kind: constraint
+        criterion: null
+        name: Earlier intents stay valid
+        class: new
+        hash: 035333c3e1592a4eabbee2ee9bb4d9bfce85d152d9b335fc1cf7ada78a1b7bca
+        red: true
