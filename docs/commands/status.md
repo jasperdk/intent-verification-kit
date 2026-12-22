@@ -13,6 +13,7 @@ shift-handover (risk high, flow 2)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Accept: asked: 1 row(s) not shown by any check
 Classes: 1 new, 0 baseline, 0 regression
+In flight: no other open change shares a capability or a zone
 Loop: round 2 of 3
 Tasks done: 2
 Next (owner): ivk accept shift-handover
@@ -64,7 +65,7 @@ before `archive` runs: one of the lines in
 `: <path>, ...` naming up to five changed files and `, and <k> more (status --json
 names them)` for the rest.
 
-The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
+The output is the three gates, the last verify run, the accept line, the [changes in flight](#changes-in-flight), the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. For a change that changes nothing (no intent, spec, named capability or risk
 statement) the next step is the implementer's: write its intent, then `ivk validate`; it
@@ -207,7 +208,7 @@ is left out, and the line is printed only when the change touches an item.
 
 ## Changes in flight
 
-Before the `Next` line, `status <change>` lists the other open changes of the checkout
+Before the `Loop:` line, `status <change>` lists the other open changes of the checkout
 that touch a capability the change touches, or that name a path in a
 [zone](../workflow.md#zones-the-autonomy-boundary) the change also names a path in, each
 with what they share:

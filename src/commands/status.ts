@@ -401,12 +401,12 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   }
   const redText = redLine(red);
   if (redText !== null) lines.push(redText);
+  // The work in flight beside this change (draft-checks): for the drafter to read; it is never a step.
+  lines.push(...(flying.length === 0 ? [IN_FLIGHT_NONE] : inFlightLines(flying)));
   lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...queueLines(queue, change.id));
   for (const held of holds) lines.push(`Holds back the archive of ${held.id}: ${held.error}; its owner corrects it here`);
-  // The work in flight beside this change (draft-checks): for the drafter to read, before the step.
-  lines.push(...(flying.length === 0 ? [IN_FLIGHT_NONE] : inFlightLines(flying)));
   lines.push(...nextLines(next));
   return lines.join('\n');
 }

@@ -26,6 +26,8 @@ const runValidate = (opts: Parameters<typeof validate>[0]) => {
 vi.setConfig({ testTimeout: 30_000 });
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
+/** `INTENT_OK` with an outcome that names something observable: a draft of it gets no draft finding (draft-checks). */
+const OBSERVABLE_OK = INTENT_OK.replace('Something is true.', 'It prints `o`.');
 /** An intent-driven intent that lacks an element `standard` requires. */
 const NO_CONTEXT = '# T\n## Intent\nwhy\n## Outcomes\n### Outcome: O\nx\n';
 /** A canonical intent in the old format. */
@@ -331,7 +333,7 @@ const reservedMessage = (capability: string, name: string) =>
   `"${capability}" has a segment "${name}", a file name Intent Verification Kit uses in a capability folder; rename the capability`;
 
 test('a nested capability named delta.md is validated as a complete file and reported as reserved', () => {
-  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: INTENT_OK, [`${DELTA_DIR}/delta.md/intent.md`]: INTENT_OK });
+  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: OBSERVABLE_OK, [`${DELTA_DIR}/delta.md/intent.md`]: OBSERVABLE_OK });
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(1);
   const files = JSON.parse(r.stdout).files;
@@ -349,8 +351,8 @@ test('a nested capability named delta.md is validated as a complete file and rep
 test('capability zed and a nested zed/capability.yaml in one change: an error before archive', () => {
   const root = project({
     'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
-    'ivk/changes/c1/intents/zed/intent.md': INTENT_OK,
-    'ivk/changes/c1/intents/zed/capability.yaml/intent.md': INTENT_OK,
+    'ivk/changes/c1/intents/zed/intent.md': OBSERVABLE_OK,
+    'ivk/changes/c1/intents/zed/capability.yaml/intent.md': OBSERVABLE_OK,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
@@ -402,7 +404,7 @@ const codesOf = (root: string, path: string): string[] =>
     ?.issues.map((i: { code: string }) => i.code) ?? [];
 
 test('flow 2: an intent and a spec validate and both are listed', () => {
-  const root = helperProject(flow2Files('f'));
+  const root = helperProject(flow2Files('f', { intent: OBSERVABLE_OK }));
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout)).toEqual({
@@ -503,9 +505,10 @@ test('flow 2: a complete intent is checked against the inherited canonical spec'
     ...flow2Files('f', { intent: INTENT_OK.replace('### Outcome: O', '### Outcome: Q'), spec: null }),
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
-  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(
-    expect.arrayContaining(['unknown-serves', 'outcome-not-served']),
-  );
+  // The criterion that served the outcome the intent no longer has is reported. The outcome the change adds is
+  // not reported as unserved while the change has no spec file of its own (the intent-only state, draft-checks).
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toContain('unknown-serves');
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).not.toContain('outcome-not-served');
 });
 
 test('flow 2: an intent-only delta that keeps the canonical spec valid passes', () => {
@@ -555,7 +558,7 @@ test('flow 2: a capability touched only through capabilities: is checked at the 
 });
 
 test('flow 2: a replacement intent for an old-format capability without a spec keeps the migration error', () => {
-  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null }) });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null, intent: OBSERVABLE_OK }) });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
   expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(['old-format-needs-complete-files']);
 });
@@ -615,7 +618,7 @@ test('flow 2: a spec-only change on an old-format capability needs a complete in
 });
 
 test('flow 2: a complete intent may replace an old-format canonical intent', () => {
-  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f') });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { intent: OBSERVABLE_OK }) });
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(0);
   const out = JSON.parse(r.stdout);
@@ -624,7 +627,7 @@ test('flow 2: a complete intent may replace an old-format canonical intent', () 
 });
 
 test('flow 2: a change with an intent and no spec yet is valid', () => {
-  const root = helperProject(flow2Files('f', { spec: null }));
+  const root = helperProject(flow2Files('f', { spec: null, intent: OBSERVABLE_OK }));
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('1 file(s), 0 error(s), 0 warning(s)');
