@@ -493,6 +493,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   };
   const baseOpen = judgedFolders(base);
   const headOpen = judgedFolders(head);
+  /** The head's open changes: only a plain folder is a change, so only one covers work (linked-change-folders). */
+  const plainOpen = openChanges(head);
   /** Where the gates read the risk policy: the base branch, and its tip where it differs; the stricter wins (configurable-gates). */
   const policyFrom = tip === undefined ? [base] : [base, tip];
 
@@ -942,7 +944,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   if (zonePaths.length > 0) {
     const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
     const covered =
-      headOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
+      plainOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
       [...archived.keys()].some((id) => isCovering(base, id, policyFrom));
     if (!covered) {
       for (const path of zonePaths) {
@@ -960,7 +962,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
   const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
   const coveredAtAnyRisk = () =>
-    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
+    plainOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
     [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
   for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
@@ -1172,9 +1174,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       }
     };
     const changes: JudgedChange[] = [];
-    // Only a change names a request: a folder that is a link is none, here as in the list of request holders.
-    const plain = new Set(openChanges(head));
-    for (const id of headOpen.filter((c) => plain.has(c))) {
+    // Every judged folder, a linked one too: its request is judged as before (linked-change-folders,
+    // "Findings behind a link stay"), even though such a folder is no change and covers nothing.
+    for (const id of headOpen) {
       const dir = `${CHANGES}/${id}`;
       if (changed(files(base, dir), files(head, dir)).length === 0) continue;
       const g = gate(head, id, 'intent', base, policyFrom);

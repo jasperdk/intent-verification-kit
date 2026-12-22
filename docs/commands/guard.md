@@ -201,10 +201,11 @@ renamed in the same pull request, cannot be archived there: that is finding **C*
 the label does not cover.
 
 A change folder is a plain folder: an entry under `ivk/changes/` that is a link is no open change,
-for the guard as for every command, and names no [request](#requests-what-an-owner-asked-for).
-A pull request that makes one is a finding (above). The files behind such a link are still judged
-by their paths under `ivk/changes/<id>/`: an edit of an approved file, of `loop.yaml` or of
-`refused.yaml` behind it is the finding it is in a plain folder.
+for the guard as for every command, so it covers no work in a zone (**F**) and none under the
+coverage rule (**P**, **Q**). A pull request that makes one is a finding (above). The files behind
+such a link are still judged by their paths under `ivk/changes/<id>/`: an edit of an approved file,
+of `loop.yaml` or of `refused.yaml` behind it is the finding it is in a plain folder, and so is a
+[request](#requests-what-an-owner-asked-for) its `change.yaml` names that does not count (**T**).
 
 ## What is archived is what was approved
 

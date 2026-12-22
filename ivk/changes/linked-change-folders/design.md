@@ -24,11 +24,14 @@ cycle; `src/change/load.ts` exports the three again.
 
 Two things are kept apart in `src/guard/guard.ts`:
 
-- `openChanges` (exported) is `openChangeIds`: the guard's list of open changes, which the
-  request check reads. A folder that is a link names no request there, as in `requestHolders`.
+- `openChanges` (exported) is `openChangeIds`: the guard's list of open changes. Only these
+  cover work: rule F (a zone) and the coverage rule (P, Q) ask a covering gate of a plain folder
+  only, since a folder that is a link is no change. (The review of #770: a linked folder whose
+  `change.yaml` names a request has its gate opened by the policy, so it must not cover.)
 - `judgedFolders` is the list the file rules walk (A, A2, S, B, L, D, the queued archive and
-  today's rules): the open changes and each link under `ivk/changes/` with a `change.yaml`
-  behind it. This is the constraint "Findings behind a link stay": the files are judged by
+  today's rules, and the request check T): the open changes and each link under `ivk/changes/`
+  with a `change.yaml` behind it. A request named behind a link is judged as before, so a request
+  that does not count stays a finding. This is the constraint "Findings behind a link stay": the files are judged by
   their paths under `ivk/changes/<id>/`, read through the link, exactly as before. For that the
   guard alone passes `throughLink` to `loadChange` and to `runGate` (not a command-line
   option), as it already passes `archives` and `policyFrom`. Rule U (`refused.ts`) already read
