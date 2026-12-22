@@ -403,3 +403,24 @@ describe('the refusal record (refused-record-bound)', () => {
     }
   });
 });
+
+describe("a fixture's settings are its own", () => {
+  test("docs: the hooks page and the README say what a test may write in a fixture's config.yaml", () => {
+    const flat = (text: string) => text.replace(/\s+/g, ' ');
+    const page = flat(section(repoFile('docs/hooks.md'), "## A test's fixture repository"));
+    const readme = flat(repoFile('README.md'));
+    expect(readme).toMatch(/\(docs\/hooks\.md#a-tests-fixture-repository\)/);
+    for (const [name, text] of [['docs/hooks.md', page], ['README.md', readme]] as const) {
+      // How a test builds a fixture with other settings: at run time in the temporary folder, or committed and prepared by file edit.
+      expect(text, name).toMatch(/fixture[^.]*at run time in the system temporary folder/i);
+      expect(text, name).toMatch(/committed[^.]*file edit/i);
+      // The one shell case that passes.
+      expect(text, name).toMatch(/shell[^.]*absolute path inside the system temporary folder[^.]*not the project's (own )?`?config\.yaml/i);
+      // The four limits the hook does not see.
+      expect(text, name).toMatch(/a program that writes the project's `?config\.yaml/i);
+      expect(text, name).toMatch(/link made or swapped by a program or between calls/i);
+      expect(text, name).toMatch(/whole folder that holds it/i);
+      expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
+    }
+  });
+});

@@ -45,14 +45,15 @@ export function readRiskStatements(value: unknown): RiskStatement[] {
 export const isCanonical = (root: string, capability: string) => existsSync(join(canonicalDir(root, capability), 'intent.md'));
 
 /**
- * The risk a capability is stored with as it is: its `capability.yaml`, or the project
- * default when none is stored. It leaves out the risk of any change.
+ * The risk a capability is stored with as it is: its `capability.yaml`, or, when none is
+ * stored, `fallback` (the gates give the policy source's `default_risk`, policy-gate-gaps) or
+ * the project default. It leaves out the risk of any change.
  */
-export function currentRisk(root: string, capability: string): Risk {
+export function currentRisk(root: string, capability: string, fallback?: Risk): Risk {
   const label = `${canonicalLabel(root, capability)}/capability.yaml`;
   const file = join(canonicalDir(root, capability), 'capability.yaml');
   const value = existsSync(file) ? readYaml(file, label).risk : undefined;
-  return value === undefined ? defaultRisk(root) : asRisk(value, label);
+  return value === undefined ? (fallback ?? defaultRisk(root)) : asRisk(value, label);
 }
 
 /** The statement a change makes about a capability, if any. */

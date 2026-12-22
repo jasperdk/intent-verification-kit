@@ -167,6 +167,41 @@ export function movedWorkflowText(prefix: string): string {
   return workflowText(movedCommand(prefix));
 }
 
+/** Hook files by path, null where one is not there: what the guard and the hook-file check read. */
+export type FileTexts = Record<string, string | null>;
+
+/**
+ * Whether these files have the guard workflow only under its earlier name. The guard and the
+ * hook-file check read it under its present name (full-rename): the one reading of the move.
+ */
+export const workflowOnlyUnderEarlierName = (files: FileTexts): boolean => (files[EARLIER_WORKFLOW] ?? null) !== null && (files[WORKFLOW] ?? null) === null;
+
+/** These files with a guard workflow that is there only under its earlier name read under its present name. */
+export function workflowUnderPresentName(files: FileTexts): FileTexts {
+  return workflowOnlyUnderEarlierName(files) ? { ...files, [WORKFLOW]: files[EARLIER_WORKFLOW], [EARLIER_WORKFLOW]: null } : { ...files };
+}
+
+/**
+ * The head's hook files as the guard judges them against the base's: the guard workflow and a
+ * harness's hook file whose only difference from the base is the CLI's new name read as the base
+ * has them, so the rule for hooks sees no change. Both sides are read with the workflow under its
+ * present name. Used by the guard's copy of a moved project and by the hook-file check alike.
+ */
+export function renamedAsBase(base: FileTexts, head: FileTexts): FileTexts {
+  const now = { ...head };
+  const was = base[WORKFLOW] ?? null;
+  const prefix = was === null ? null : workflowPrefix(was);
+  if (was !== null && prefix !== null && now[WORKFLOW] === movedWorkflowText(prefix)) now[WORKFLOW] = was;
+  for (const path of adapters().flatMap((a) => a.files)) {
+    const before = base[path] ?? null;
+    const after = now[path] ?? null;
+    if (before === null || after === null || before === after) continue;
+    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, p: string, tail: string) => `"command": "${movedCommand(p)} ${tail}"`);
+    if (renamed === after) now[path] = before;
+  }
+  return now;
+}
+
 /** The prefix and base of an Intent Verification Kit pre-push hook, or null when the text is not one. */
 export function prePushParts(text: string): { prefix: string; base: string } | null {
   if (!text.includes(PRE_PUSH_MARK) && !EARLIER_PRE_PUSH_MARKS.some((mark) => text.includes(mark))) return null;

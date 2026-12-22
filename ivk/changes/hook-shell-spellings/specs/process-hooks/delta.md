@@ -4,7 +4,7 @@
 
 ### Criterion: A weakened hook file refuses the next call
 Serves: A weakened hook file stops the agent's next call
-Before it judges a call, the tool-call hook of each harness SHALL compare the project's hook files with the same files in the commit the branch shares with the default branch, with the guard's own reading of a weakened hook. While any reads weaker it SHALL refuse every shell command and edit other than the restoring commands and the read-only ones, naming the file and `ivk hooks install`, whatever wrote the file. The stop hook of Claude Code, Codex and Pi SHALL keep the agent working while a hook file reads weaker, with or without a change named for the loop. Where there is no such commit, the hook SHALL judge calls as it does without this check.
+Before it judges a call, the tool-call hook of each harness SHALL compare the project's hook files with the same files in the commit the branch shares with the default branch, with the guard's own reading of a weakened hook. While any reads weaker it SHALL refuse every shell command and edit other than the restoring commands (`ivk hooks install`, git restoring exactly the weakened files from that commit or HEAD, removing a weakened file that commit does not have, and an edit that leaves a weakened file reading no weaker) and the read-only ones (`ivk hooks status`, `git status`, `git diff`), naming the file, `ivk hooks install` and the git command that restores it, whatever wrote the file. Only the chosen harnesses' hooks and the guard workflow are compared. The stop hook of Claude Code, Codex and Pi SHALL keep the agent working while a hook file reads weaker, with or without a change named for the loop. It SHALL read a guard workflow moved from its earlier name as the guard reads it, as a rename, and name a workflow the commit has only under its earlier name under that name. A second guard workflow added under the other name beside the one the commit has SHALL read weaker, as the guard reads it. Where there is no such commit (no repository, or one without any commit), the hook SHALL judge calls as it does without this check; where git fails while it reads the commit, it SHALL refuse the call. With HEAD on a branch that has no commit yet, it SHALL compare with the default branch.
 
 #### Scenario: Weakened by any means
 - GIVEN a committed project with the hooks of all four harnesses installed
@@ -17,7 +17,6 @@ Before it judges a call, the tool-call hook of each harness SHALL compare the pr
 - WHEN each harness's hook is asked about the restoring commands and a read-only command, and about an ordinary call once the file is restored
 - THEN each passes
 - CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"`
-- BASELINE: the hooks have let these commands and an ordinary call through since process-hooks; this scenario keeps the new check from refusing them
 
 #### Scenario: Honest changes of hook files
 - GIVEN a project whose hook files were rewritten by `ivk hooks install`, gained a setting the owner added beside the installed entries, or come from checking out another branch
@@ -70,7 +69,7 @@ A named set of everyday commands SHALL be kept in the tests, holding at least in
 
 ### Criterion: One budget per call, and running out refuses
 Serves: Every hook call answers within one budget
-All work of one tool-call hook call SHALL count against one budget, well under the shortest timeout an installed hook entry has. Work past it SHALL end the call with a refusal that says the hook ran out of time, never with a pass and never by judging part of the command.
+All work of one tool-call hook call SHALL count against one budget of 2 seconds, well under the shortest timeout an installed hook entry has (10 seconds). Work past it SHALL end the call with a refusal that says the hook ran out of time, never with a pass and never by judging part of the command. The hook SHALL read inputs up to 1 MiB whole and refuse a larger one as too large, never cut it.
 
 #### Scenario: Out of time is a refusal
 - GIVEN a clock that passes the budget during a call, in the shell rules and in the hook-file check
@@ -80,8 +79,8 @@ All work of one tool-call hook call SHALL count against one budget, well under t
 
 #### Scenario: Every call within the budget
 - GIVEN the corpus, the everyday set, and generated commands up to the largest input the hook reads
-- WHEN each is judged by the built hook, as the harness runs it
-- THEN each answers within the budget
+- WHEN each is judged by each harness's hook, the everyday set and the generated commands also by the built hook as the harness runs it
+- THEN each answers within the budget, and an input past the largest is refused as too large
 - CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"`
 
 ### Criterion: The limits name what is not promised
