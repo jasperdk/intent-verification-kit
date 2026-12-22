@@ -31,6 +31,10 @@ const intent = (outcome: string, constraint = 'It exits `1`.') =>
 /** The same with the sections `high` requires. */
 const highIntent = (outcome: string) => `${intent(outcome)}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
+const OK = intent('The command prints `ok`.');
+/** A draft with all four findings: the outcome on line 7 has three, the zone path is on line 11. */
+const ALL_FOUR = intent('Adoption is good.', 'It leaves `src/guard/zones.ts` alone.');
+
 /** A draft: an open change `c1` with one intent, no spec and no approval. */
 const draft = (text: string, options: { risk?: string; id?: string; capability?: string } = {}) => {
   const files = flow2Files(options.id ?? 'c1', { intent: text, spec: null, risk: options.risk, capability: options.capability });
@@ -170,7 +174,7 @@ test('draft finding: an approved intent and a canonical intent get none', () => 
 });
 
 test('draft finding: each finding has its code, its item and the agent\'s step, also with --json', () => {
-  const root = project({ ...GUARD_FILE, ...draft(intent('Adoption of `src/guard/zones.ts` is good.')) }, ZONES);
+  const root = project({ ...GUARD_FILE, ...draft(ALL_FOUR) }, ZONES);
   const found = findings(root);
   expect(codes(found)).toEqual([...CODES].sort());
   for (const f of found) {
@@ -200,7 +204,7 @@ test('draft finding: each finding has its code, its item and the agent\'s step, 
 type InFlight = Array<{ change: string; capabilities: string[]; zones: string[] }>;
 const status = (root: string, id = 'c1') => runStatus({ cwd: root, change: id });
 const inFlight = (root: string, id = 'c1') => (JSON.parse(runStatus({ cwd: root, change: id, json: true }).stdout) as { in_flight: InFlight }).in_flight;
-const OK = intent('The command prints `ok`.');
+
 
 test('in flight: a change that touches the same capability is listed', () => {
   const root = project({
@@ -353,13 +357,13 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
 
 test('never a gate: a draft with every finding is decided like one with none', () => {
-  const FAULTY = 'Adoption of `src/guard/zones.ts` is good.';
-  const CLEAN = 'The command prints `ok`.';
+  const FAULTY = ALL_FOUR;
+  const CLEAN = OK;
   const other = draft(intent('The file `src/guard/zones.ts` prints it.'), { id: 'c2' });
-  const make = (outcome: string, withOther: boolean) => project({ ...GUARD_FILE, ...draft(intent(outcome)), ...(withOther ? other : {}) }, ZONES);
+  const make = (outcome: string, withOther: boolean) => project({ ...GUARD_FILE, ...draft(outcome), ...(withOther ? other : {}) }, ZONES);
   const faulty = make(FAULTY, true);
   const clean = make(CLEAN, false);
-  expect(codes(findings(faulty))).toEqual([...CODES].sort());
+  expect(codes(findings(faulty).filter((f) => f.path === INTENT))).toEqual([...CODES].sort());
   expect(findings(clean)).toEqual([]);
   expect(inFlight(faulty)).toHaveLength(1);
 
@@ -375,7 +379,7 @@ test('never a gate: a draft with every finding is decided like one with none', (
     loop: runLoop({ cwd: root, change: 'c1' }).exitCode,
     archive: runArchive({ cwd: root, change: 'c1' }).exitCode,
     queue: runArchive({ cwd: root, change: 'c1', queue: true }).exitCode,
-    hook: cli(root, ['hook', 'claude-code', 'pre-tool-use'], JSON.stringify({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'Write', tool_input: { file_path: join(root, INTENT), content: intent(FAULTY) } })).exitCode,
+    hook: cli(root, ['hook', 'claude-code', 'pre-tool-use'], JSON.stringify({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'Write', tool_input: { file_path: join(root, INTENT), content: FAULTY } })).exitCode,
   });
   const before = decisions(faulty);
   expect(before).toEqual(decisions(clean));
@@ -396,7 +400,7 @@ test('never a gate: a draft with every finding is decided like one with none', (
     git(root, 'add', '.');
     git(root, 'commit', '--quiet', '-m', 'base');
     git(root, 'switch', '--quiet', '-c', 'work');
-    write(root, draft(intent(outcome)));
+    write(root, draft(outcome));
     git(root, 'add', '.');
     git(root, 'commit', '--quiet', '-m', 'draft');
     const r = spawnSync('node', [BIN, 'guard', 'main'], { cwd: root, env: { ...process.env, GITHUB_ACTIONS: '', GUARD_ALLOW_OWNER_STEP: '' }, encoding: 'utf8' });
@@ -408,8 +412,8 @@ test('never a gate: a draft with every finding is decided like one with none', (
 });
 
 test('never a gate: no option makes a finding an error', () => {
-  const faulty = project({ ...GUARD_FILE, ...draft(intent('Adoption of `src/guard/zones.ts` is good.')) }, ZONES);
-  const clean = project({ ...GUARD_FILE, ...draft(intent('The command prints `ok`.')) }, ZONES);
+  const faulty = project({ ...GUARD_FILE, ...draft(ALL_FOUR) }, ZONES);
+  const clean = project({ ...GUARD_FILE, ...draft(OK) }, ZONES);
   for (const risk of ['low', 'standard', 'high'] as const) {
     const found = findings(faulty, risk);
     expect(found.length, risk).toBeGreaterThan(0);
@@ -443,7 +447,7 @@ test('fixed rules: every word of the dialogue\'s lists is found', () => {
 });
 
 test('fixed rules: validate and status write nothing', () => {
-  const root = project({ ...GUARD_FILE, ...draft(intent('Adoption of `src/guard/zones.ts` is good.')), ...draft(OK, { id: 'c2' }) }, ZONES);
+  const root = project({ ...GUARD_FILE, ...draft(ALL_FOUR), ...draft(OK, { id: 'c2' }) }, ZONES);
   const before = snapshot(root);
   // The runs that are compared are runs that found something to report.
   expect(runValidate({ cwd: root }).stdout).toMatch(/warning zone-path-not-high/);

@@ -62,6 +62,18 @@ To shorten a draft, say each thing once, move how the change is built to `design
 split the change. Do not move a decision the owner is making to a part `approve` does
 not show: a draft may stay over the limit. The limit is fixed; there is no setting.
 
+### Draft findings
+
+`validate` also names the mechanical faults of a draft as warnings, before a reviewer
+reads it: an outcome that names nothing observable (`outcome-not-observable`), a vague
+word in an outcome or a constraint (`vague-word`), an outcome whose only result shows
+after the merge (`outcome-after-merge`), and a path in a `force_high` zone named by a
+draft whose change is not at `high` risk (`zone-path-not-high`). Like `intent-too-long`
+they are for the agent that writes the intent, they stop with the first approval, and they
+change no exit code and no gate. Fix each one or answer it in the pull request; never
+quiet one by taking information out of the draft. [Draft findings](commands/validate.md#draft-findings)
+lists the rules, and says what they cannot judge.
+
 ## Specs
 
 The agent writes the spec after the intent is approved
@@ -271,6 +283,28 @@ fault, record it with [`ivk block`](commands/block.md) and hand the change back 
 the owner. The rule sees that a check failed, not that it shows the fault the archived
 change had: that is for a reader to judge. It holds for a correction of the spec alone
 too, and never for a change without `corrects` or without `red: required`.
+
+### The intent-only state
+
+An intent is drafted, reviewed and approved before its spec is written. So while an open
+change has no spec file of its own for a capability (nothing under its
+`specs/<capability>/`), `validate` does not report the outcomes and constraints its intent
+adds or modifies there as unserved (`outcome-not-served`, `constraint-not-covered`): a delta
+to an existing capability validates with the intent alone, as a new capability does, and no
+placeholder spec is needed to pass it.
+
+- **What is still reported:** every other issue, an item of the canonical intent that the
+  change leaves alone and no criterion serves, and a criterion of the canonical spec that
+  serves an item the delta removes (`unknown-serves`): a removal still needs a spec delta
+  that removes that criterion or check.
+- **When it ends:** when the change writes the spec file. From then on every rule applies
+  as it always did, also to the items the change adds or modifies.
+- **What it does not open:** the `intent` gate requires what it required before, and
+  `approve` still refuses an intent that does not validate. `verify`, `verify --red`,
+  `verify --replay`, `archive`, `archive --queue` and the archive job still refuse a change
+  whose own spec does not cover what it adds or modifies ([Change coverage](#change-coverage)),
+  and `status` still names writing the spec as the agent's step once the gate is open. The
+  state is read from the files; no key in `change.yaml` records it.
 
 ### Change coverage
 

@@ -483,7 +483,8 @@ test('flow 2: a spec delta that leaves an outcome unserved is reported for the m
   expect(unserved.line).toBeUndefined();
 });
 
-test('flow 2: an intent-only delta is checked against the inherited canonical spec', () => {
+test('flow 2: an intent-only delta is not asked to be served by the inherited canonical spec', () => {
+  // The intent-only state (draft-checks): the change has no spec file of its own for the capability.
   const root = helperProject({
     'ivk/intents/cap/intent.md': INTENT_OK,
     'ivk/intents/cap/spec.md': SPEC_OK,
@@ -491,12 +492,8 @@ test('flow 2: an intent-only delta is checked against the inherited canonical sp
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: P\nAnother thing is true.\n',
   });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode).toBe(1);
-  const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/intents/cap/delta.md`);
-  const unserved = report.issues.find((i: { code: string }) => i.code === 'outcome-not-served');
-  expect(unserved.message).toContain('"P"');
-  expect(unserved.message).toMatch(/ \(in the merged spec\)$/);
-  expect(unserved.line).toBeUndefined();
+  expect(r.exitCode, r.stdout).toBe(0);
+  expect(codesOf(root, `${F2}/intents/cap/delta.md`)).not.toContain('outcome-not-served');
 });
 
 test('flow 2: a complete intent is checked against the inherited canonical spec', () => {
@@ -1178,7 +1175,7 @@ test('an intent without its spec still reports what the change leaves alone or r
     [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n',
   });
   const r = runValidate({ cwd: root });
-  expect(r.stdout).toMatch(/outcome-not-served Outcome "P"/);
+  expect(r.stdout).toMatch(/delta\.md error outcome-not-served Outcome "P" of the intent is served by no criterion\. \(in the merged spec\)$/m);
   expect(r.stdout).not.toMatch(/outcome-not-served Outcome "B"/);
   // A delta that removes an item the canonical spec serves still needs a spec delta.
   const gone = deltaProject({

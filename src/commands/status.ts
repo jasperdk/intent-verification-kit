@@ -1,4 +1,5 @@
 import { movedItemsOf } from '../change/moved-items.js';
+import { IN_FLIGHT_NONE, type InFlight, inFlight, inFlightLines } from '../change/in-flight.js';
 import { rulesLine } from '../rules/display.js';
 import { statusLine as readmeLine } from '../readme/render.js';
 import { contextsLine } from '../context/display.js';
@@ -68,6 +69,8 @@ interface ChangeStatus {
   queue: QueueState | null;
   /** Queued changes whose archive waits for this one to be corrected (archive-keeps-main-green). */
   holds: Array<{ id: string; error: string }>;
+  /** The other open changes that share a capability or a zone (draft-checks): a list, never a step. */
+  inFlight: InFlight[];
   next: Next;
 }
 
@@ -240,6 +243,7 @@ function statusOf(change: Change): ChangeStatus {
     red: redStatus(change),
     queue,
     holds,
+    inFlight: inFlight(change.root, change.id),
     next,
   };
 }
@@ -263,7 +267,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function toJson({ change, input, progress, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus) {
+function toJson({ change, input, progress, classes, acceptedFiles, red, queue, holds, inFlight: flying, next }: ChangeStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -309,6 +313,7 @@ function toJson({ change, input, progress, classes, acceptedFiles, red, queue, h
     progress,
     queue: queue === null ? null : { queued: true, refusal: queue.refusal },
     ...(holds.length === 0 ? {} : { holds_back: holds }),
+    in_flight: flying,
     next: nextJson(next),
   };
 }
@@ -362,7 +367,7 @@ function redLine(red: RedStatus): string | null {
   );
 }
 
-function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus): string {
+function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, holds, inFlight: flying, next }: ChangeStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -400,6 +405,8 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...queueLines(queue, change.id));
   for (const held of holds) lines.push(`Holds back the archive of ${held.id}: ${held.error}; its owner corrects it here`);
+  // The work in flight beside this change (draft-checks): for the drafter to read, before the step.
+  lines.push(...(flying.length === 0 ? [IN_FLIGHT_NONE] : inFlightLines(flying)));
   lines.push(...nextLines(next));
   return lines.join('\n');
 }

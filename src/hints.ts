@@ -105,6 +105,16 @@ export const ISSUE_FIXES: Record<string, string> = {
   'intent-too-long':
     'say each thing once, move how the change is built to `design.md`, or split the change; keep every decision ' +
     'the owner is making in the purpose, the outcomes and the constraints, and ask before cutting words the owner wrote',
+  'outcome-not-observable':
+    'say what a person or a test would see happen (a command, an output, a number), or answer the finding in the pull request; ' +
+    'never quiet it by taking information out of the draft',
+  'vague-word':
+    'say what someone would measure or see and how much is enough, or answer the finding in the pull request; ' +
+    'never quiet it by taking information out of the draft',
+  'outcome-after-merge':
+    'name a result a check or a person can see hold in the closing pull request, and leave what shows later to the verdict or a later change',
+  'zone-path-not-high':
+    'set `risk: high` in the `change.yaml` of the draft, or say in the pull request why the change leaves the files of the zone alone',
   'spec-without-intent':
     'remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner',
   'delta-item-exists': 'use MODIFIED for an item the canonical file has, or give the new item another name',
