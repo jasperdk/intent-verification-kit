@@ -172,6 +172,8 @@ test('a selected check can be pending', () => {
   const { runner } = fake([A]);
   const r = verify(root, runner);
   expect(r.stdout).toContain('cap: pending c1');
+  expect(r.stdout.split('\n')[0]).toMatch(/^Affected run, not a full run: /);
+  expect(r.stdout.split('\n').at(-1)).toMatch(/^\d+ of \d+ selected checks passed; \d+ not run$/);
   expect(r.exitCode).toBe(0);
 });
 

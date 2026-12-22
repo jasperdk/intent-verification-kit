@@ -28,9 +28,11 @@ test('a wrong rule is caught', () => {
     'tests/dyn.test.ts': 'const name = "./x.js";\nawait import(name);\n',
     'tests/fine.test.ts': "import { y } from '../src/y.js';\ny;\n",
     'src/y.ts': 'export const y = 2;\n',
-  });
+  }, `version: 1\nverify:\n  affected:\n    - paths: [${PRODUCT.map((p) => JSON.stringify(p)).join(', ')}]\n      tests: ["tests/**"]\n`);
   const files = ['tests/dyn.test.ts', 'tests/fine.test.ts', 'tests/out.test.ts', 'tests/repo.test.ts'];
-  const problems = ruleProblems(root, [{ paths: PRODUCT, tests: ['tests/**'] }], files);
+  const rules = affectedRulesOf(readConfig(root));
+  expect(rules).toEqual([{ paths: PRODUCT, tests: ['tests/**'] }]);
+  const problems = ruleProblems(root, rules, files);
   expect(problems).toEqual([
     'rule 1: tests/dyn.test.ts: its reach cannot be bounded: tests/dyn.test.ts imports a computed path (name)',
     "rule 1: tests/out.test.ts reaches lib/helper.ts, outside the rule's paths",
