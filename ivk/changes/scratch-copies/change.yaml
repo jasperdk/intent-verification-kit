@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:22:54.484Z, digest: 704a8c064f64fd2b4fffc03446ad10743c466272b326598902c28bb9ab0235c8, base: f83fbab7df82d302a982879212c17a8780656a90e1475ebaff5740ac38d23bc4, bound: { 'process-hooks: Outcome "A shell write to a hook file inside the temporary folder passes"': null, "process-hooks: Outcome \"The project's hook files are named\"": null, 'process-hooks: Outcome "A refusal says what to do"': null, 'process-hooks: Outcome "The documentation says where scratch work may write"': null, 'process-hooks: Constraint "Nothing else that main refuses passes"': null, 'process-hooks: Constraint "No other rule is loosened"': null }, bound_ids: {} } ]
