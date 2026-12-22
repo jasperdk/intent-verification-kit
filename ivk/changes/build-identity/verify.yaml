@@ -275,3 +275,191 @@ runs:
         class: new
         hash: 7f232f22eff561deeb1336d6785e0a095390673756cd6f71a4aaf835b0d8e7d2
         red: true
+  - n: 2
+    at: 2026-12-22T00:08:04.931Z
+    by: verify
+    intent: 2c9a26d89e3b978240d737978048489d5da3e590b95b773b81bdb7f9bdcb2d93
+    spec: ffe25d200ff8ee5e645f17b972df4a5253bb3748352b4f8831c3932df98f15cd
+    state: 23765883bdfef2e432b0b462041f2f8168ceda8025848e2f7d17c0ec217bc9b8
+    decisions: 94c115d36448ca2fc00ff011ac3bae674c9e0a2bded136559754fd7d1301a3ae
+    checks: 29
+    passed: 29
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          clean commit packs stamped with the commit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 15388
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          modified tree packs stamped modified"'
+        status: passed
+        exit_code: 0
+        duration_ms: 15817
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          change counts when it reaches the pack"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7070
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: two
+          commits and a change give three names"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7209
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity:
+          outside its own git checkout the pack is unstamped"'
+        status: passed
+        exit_code: 0
+        duration_ms: 26823
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: npm ls
+          and the lockfile show the stamp"'
+        status: passed
+        exit_code: 0
+        duration_ms: 21762
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: pack
+          without one folder is wrong usage"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9472
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          stamped kit answers with its stamp"'
+        status: passed
+        exit_code: 0
+        duration_ms: 31489
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a kit
+          without a stamp answers plain and unknown"'
+        status: passed
+        exit_code: 0
+        duration_ms: 28877
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          clone answers from its last build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 17981
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          broken record answers unknown"'
+        status: passed
+        exit_code: 0
+        duration_ms: 21889
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          README and the hooks page show it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6100
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a pack
+          that passes, fails or is stopped leaves the clone as it was"'
+        status: passed
+        exit_code: 0
+        duration_ms: 47066
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          repository carries no build identity"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6350
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: the
+          plain version drops the build metadata"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7030
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: only
+          --version reads the identity"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7297
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          plain pack carries the plain version and no record"'
+        status: passed
+        exit_code: 0
+        duration_ms: 17706
+        tests: 1
+      - command: 'npx vitest run tests/prepublish.test.ts -t "prepublish: from an
+          unbuilt clone it builds dist from scratch and checks the packed CLI in
+          a new project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 28542
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity:
+          --version runs no git"'
+        status: passed
+        exit_code: 0
+        duration_ms: 28104
+        tests: 1
+      - command: 'npx vitest run tests/build-identity.test.ts -t "build-identity: a
+          stamp changes no other command"'
+        status: passed
+        exit_code: 0
+        duration_ms: 44497
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 14376
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 12196
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 12382
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 23556
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 12778
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 16747
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 11958
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 21397
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 12238
+        tests: 1
