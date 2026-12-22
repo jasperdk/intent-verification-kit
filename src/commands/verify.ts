@@ -7,7 +7,10 @@ import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
 import { missingAdvice, missingLine, noReproduction, REPRODUCE, REPRODUCTION_ADVICE } from '../verify/red.js';
 import type { ReplayItem } from '../verify/record.js';
 import { replayChange, replaySince } from '../verify/replay.js';
-import { verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
+import { type ProjectVerification, projectCommands, verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
+import { affectedRulesOf, type AffectedRule, type AffectedSelection, type Changed, changedFiles, EVERY, selectAffected, UNNAMED_FILE, unnamedTestFiles } from '../verify/affected.js';
+import { testPathsOf } from '../verify/replay-config.js';
+import { readConfig, testRunners } from '../project.js';
 import { agentNext, refused } from '../hints.js';
 import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
 
@@ -23,8 +26,12 @@ export interface VerifyOptions {
   red?: boolean;
   /** Replay the items seen red on the code at their red commit: those of a change, or with `since` those a branch adds. */
   replay?: boolean;
-  /** With `replay` and no change: the ref of the base branch. */
+  /** With `replay` and no change: the ref of the base branch; with `affected`, the ref to compare with. */
   since?: string;
+  /** Without a change: run only the canonical checks the changed files can affect (verify-affected); writes nothing. */
+  affected?: boolean;
+  /** The environment: `GITHUB_BASE_REF` makes a failing full run say what an affected run would have done. */
+  env?: NodeJS.ProcessEnv;
   now?: Date;
   runner?: Runner;
 }
@@ -35,20 +42,8 @@ const failureText = (failures: CheckResult[]) =>
   failures.map((f) => (f.tail === '' ? failureLine(f) : `${failureLine(f)}\n${indent(f.tail)}`)).join('\n');
 
 /** Run the checks of every canonical spec. Exit 1 only when a capability is `failed`; writes nothing. */
-function projectResult(root: string, opts: VerifyOptions): CommandResult {
-  const v = verifyProject(root, opts.runner ?? shellRunner, opts.results);
-  const exitCode = v.ok ? 0 : 1;
-  const hint = agentNext('make the failing checks of the canonical specs and decisions pass without weakening them, then run ivk verify again');
-  if (opts.json) {
-    const { ok, checks, capabilities, decisions, failures, results } = v;
-    const failed = ok ? {} : { hint };
-    const withDecisions = decisions === undefined ? {} : { decisions };
-    const body =
-      results === undefined
-        ? { ok, checks, capabilities, ...withDecisions, failures, ...failed }
-        : { ok, checks, capabilities, ...withDecisions, failures, results, ...failed };
-    return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
-  }
+/** The state lines of a project run: each capability and rule set, then each current decision. */
+function stateLines(v: ProjectVerification): string[] {
   const lines = v.capabilities.map(({ capability, state, note }) => {
     if (state === 'skipped') return `${capability}: skipped (${note})`;
     return state === 'pending' ? `${capability}: pending ${note}` : `${capability}: ${state}`;
@@ -58,6 +53,64 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
     const label = `decision ${decision} (${scope})`;
     lines.push(state === 'skipped' ? `${label}: skipped (${note})` : state === 'pending' ? `${label}: pending ${note}` : `${label}: ${state}`);
   }
+  return lines;
+}
+
+/** The rules, or why they cannot be read. */
+function readRules(root: string): { rules: AffectedRule[] } | { problem: string } {
+  try {
+    return { rules: affectedRulesOf(readConfig(root)) };
+  } catch (cause) {
+    return { problem: cause instanceof UsageError ? cause.reason : String(cause) };
+  }
+}
+
+/** The affected selection of `commands` against `since`, with doubt widening it to every command. */
+function affectedSelection(root: string, commands: string[], since: string | undefined): { changed: Changed; selection: AffectedSelection } {
+  const changed = changedFiles(root, since);
+  const every = (reason: string): AffectedSelection => ({ every: reason, by: new Map(commands.map((c) => [c, EVERY])), left: [] });
+  if (!changed.ok) return { changed, selection: every(`the changed files could not be read: ${changed.reason}`) };
+  const read = readRules(root);
+  if ('problem' in read) {
+    if (changed.files.length === 0) return { changed, selection: { by: new Map(), left: [...commands] } };
+    return { changed, selection: every(`a rule cannot be read: ${read.problem}`) };
+  }
+  return { changed, selection: selectAffected(commands, changed.files, read.rules, testRunners(root)) };
+}
+
+/** For a failing full run of a pull request in CI: what an affected run from its base would have done with each failed command. */
+function noteFromBase(root: string, v: ProjectVerification, env: NodeJS.ProcessEnv) {
+  const ref = env.GITHUB_BASE_REF;
+  if (v.failures.length === 0 || ref === undefined || ref === '') return undefined;
+  const base = `origin/${ref}`;
+  const { selection } = affectedSelection(root, [...projectCommands(root).keys()], base);
+  const failed = [...new Set(v.failures.map((f) => f.command))];
+  const left_out = failed.filter((c) => selection.left.includes(c));
+  const would_run = failed.filter((c) => !selection.left.includes(c)).map((command) => ({ command, by: selection.by.get(command) ?? selection.every ?? EVERY }));
+  const lines = [
+    ...left_out.map((c) => `\`${c}\`: an affected run from ${base} would have left it out`),
+    ...would_run.map(({ command, by }) => `\`${command}\`: an affected run from ${base} would have run it (${by === EVERY ? `${by}: ${selection.every}` : by})`),
+  ];
+  return { json: { base, left_out, would_run }, lines };
+}
+
+function projectResult(root: string, opts: VerifyOptions): CommandResult {
+  const v = verifyProject(root, opts.runner ?? shellRunner, opts.results);
+  const exitCode = v.ok ? 0 : 1;
+  const hint = agentNext('make the failing checks of the canonical specs and decisions pass without weakening them, then run ivk verify again');
+  const note = noteFromBase(root, v, opts.env ?? process.env);
+  if (opts.json) {
+    const { ok, checks, capabilities, decisions, failures, results } = v;
+    const failed = ok ? {} : { hint };
+    const withDecisions = decisions === undefined ? {} : { decisions };
+    const withNote = note === undefined ? {} : { affected_from_base: note.json };
+    const body =
+      results === undefined
+        ? { ok, checks, capabilities, ...withDecisions, failures, ...withNote, ...failed }
+        : { ok, checks, capabilities, ...withDecisions, failures, results, ...withNote, ...failed };
+    return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
+  }
+  const lines = [...stateLines(v), ...(note?.lines ?? [])];
   const passed = v.checks - v.failures.length;
   const r = v.results;
   const answered = r === undefined ? '' : `, ${r.answered} answered from the test results, ${r.run} run`;
@@ -69,6 +122,87 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
     ...(exitCode === 0 ? [] : [hint]),
   ].filter((line) => line !== '');
   return { exitCode, stdout: lines.join('\n'), stderr: stderr.join('\n') };
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const TESTS_UNNAMED = 'tests no check names';
+
+/**
+ * An affected run (verify-affected): the canonical checks the changed files can affect, and
+ * the Vitest test files no check names. Writes nothing and fires no event.
+ */
+function affectedResult(root: string, opts: VerifyOptions): CommandResult {
+  const owners = projectCommands(root);
+  const commands = [...owners.keys()];
+  const runners = testRunners(root);
+  const { changed, selection } = affectedSelection(root, commands, opts.since);
+  const base = changed.base;
+  const first = changed.ok
+    ? `Affected run, not a full run: compared with ${base} (merge base ${changed.mergeBase.slice(0, 8)}); ${plural(changed.files.length, 'changed file')}`
+    : `Affected run, not a full run: the changed files could not be read (${changed.reason}), so every check runs`;
+  const files = changed.ok ? changed.files : null;
+  const nothing = files !== null && files.length === 0;
+  const extra = nothing ? [] : unnamedTestFiles(root, testPathsOf(readConfig(root)), commands, runners);
+  const by = new Map(selection.by);
+  for (const c of extra) {
+    by.set(c, UNNAMED_FILE);
+    owners.set(c, [TESTS_UNNAMED]);
+  }
+  const others = runners.filter((r) => r.name !== 'vitest').map((r) => r.name);
+  const notFound = nothing || others.length === 0 ? null : `Not found: test files of ${others.join(', ')} that no check names; only the names of Vitest test files are known`;
+  const v = nothing
+    ? null
+    : verifyProject(root, opts.runner ?? shellRunner, undefined, { only: new Set(selection.by.keys()), extra });
+  const selected = nothing ? [] : [...by.keys()];
+  const failedCommands = new Set((v?.failures ?? []).map((f) => f.command));
+  const passed = selected.filter((c) => !failedCommands.has(c)).length;
+  const exitCode = v === null || v.ok ? 0 : 1;
+  const hint = agentNext('make the failing checks named above pass without weakening them, then run ivk verify --affected again');
+  const reasonOf = (c: string) => (by.get(c) === EVERY ? EVERY : by.get(c)!);
+  if (opts.json) {
+    const body = {
+      affected: true,
+      ok: exitCode === 0,
+      base,
+      merge_base: changed.ok ? changed.mergeBase : null,
+      changed: files,
+      ...(selection.every === undefined ? {} : { every: selection.every }),
+      checks: selected.length,
+      passed,
+      selected: selected.map((command) => ({ capabilities: owners.get(command) ?? [], command, by: reasonOf(command) })),
+      not_run: selection.left.map((command) => ({ capabilities: owners.get(command) ?? [], command })),
+      ...(notFound === null ? {} : { not_found: others }),
+      capabilities: v?.capabilities ?? [],
+      ...(v?.decisions === undefined ? {} : { decisions: v.decisions }),
+      failures: v?.failures ?? [],
+      ...(exitCode === 0 ? {} : { hint }),
+    };
+    return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
+  }
+  const lines = [first];
+  if (changed.ok && selection.every !== undefined) lines.push(`Every check runs: ${selection.every}`);
+  if (files !== null && files.length > 0) lines.push(`Changed: ${files.join(', ')}`);
+  if (nothing) {
+    lines.push(`Nothing changed against ${base}: no check ran, ${commands.length} not run`);
+    return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
+  }
+  if (notFound !== null) lines.push(notFound);
+  const label = (c: string) => (owners.get(c) ?? []).join(', ');
+  lines.push(`Ran ${plural(selected.length, 'check')}:`, ...selected.map((c) => `  ${label(c)}: \`${c}\` (${reasonOf(c)})`));
+  if (selection.left.length > 0) lines.push(`Not run, ${plural(selection.left.length, 'check')}:`, ...selection.left.map((c) => `  ${label(c)}: \`${c}\``));
+  lines.push(...stateLines(v!));
+  lines.push(`${passed} of ${selected.length} selected checks passed; ${selection.left.length} not run`);
+  const stderr = [failureText(v!.failures), ...(exitCode === 0 ? [] : [hint])].filter((l) => l !== '');
+  return { exitCode, stdout: lines.join('\n'), stderr: stderr.join('\n') };
+}
+
+/** The options `--affected` cannot be given with; throws the usage error. */
+function checkAffectedUsage(opts: VerifyOptions): void {
+  if (!opts.affected) return;
+  const use = agentNext('run ivk verify --affected, optionally with --since <ref>, without a change or another mode');
+  if (opts.change !== undefined) throw new UsageError('--affected works only without a change: run ivk verify <change> for a change', use);
+  const other = opts.red ? '--red' : opts.replay ? '--replay' : opts.list ? '--list' : opts.results !== undefined ? '--results' : undefined;
+  if (other !== undefined) throw new UsageError(`--affected and ${other} cannot be given together`, use);
 }
 
 /** The check list of a change: nothing runs and nothing is written. */
@@ -184,6 +318,8 @@ function checkReplayUsage(opts: VerifyOptions): void {
 export function runVerify(opts: VerifyOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
+    checkAffectedUsage(opts);
+    if (opts.affected) return affectedResult(root, opts);
     checkReplayUsage(opts);
     if (opts.since !== undefined) return sinceResult(root, opts.since, opts);
     if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change', agentNext('run ivk verify <change> --list'));

@@ -10,6 +10,7 @@ const RULES: AffectedRule[] = [
   { paths: ['src/**'], tests: ['tests/a.test.ts'] },
   { paths: ['lib/**'], tests: ['tests/b.test.ts'] },
   { paths: ['docs/**'], tests: [] },
+  { paths: ['tests/**'], tests: [] },
 ];
 const select = (changed: string[], rules = RULES, commands = COMMANDS) => selectAffected(commands, changed, rules, [VITEST]);
 
@@ -57,7 +58,10 @@ test('no rule is a full selection', () => {
 test('only a selection with filters can be named', () => {
   const whole = 'npx vitest run';
   const odd = 'npx vitest run tests/a.test.ts --watch';
-  const all: AffectedRule[] = [{ paths: ['docs/**'], tests: ['**'] }];
+  const all: AffectedRule[] = [
+    { paths: ['src/**'], tests: ['**'] },
+    { paths: ['docs/**'], tests: [] },
+  ];
   const s = select(['docs/guide.md'], all, [A, PLAIN, whole, odd]);
   expect(s.left).toEqual([A]);
   for (const c of [PLAIN, whole, odd]) expect(s.by.get(c)).toBe('no rule names it');

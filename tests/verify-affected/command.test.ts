@@ -203,7 +203,7 @@ test('an affected run writes nothing', () => {
   const before = snapshot(root);
   const status = runStatus({ cwd: root, change: 'c1' }).stdout;
   const gitStatus = git(root, 'status', '--porcelain');
-  for (const failing of [[], [A]]) {
+  for (const failing of [[], ['plain-two']]) {
     const r = verify(root, fake(failing).runner);
     expect(r.exitCode).toBe(failing.length === 0 ? 0 : 1);
     expect(snapshot(root)).toEqual(before);

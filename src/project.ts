@@ -7,6 +7,7 @@ import type { Risk } from './intent/types.js';
 import { harnessesOf } from './hooks/harness.js';
 import { unknownKey } from './nearest.js';
 import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
+import { affectedRulesOf } from './verify/affected-rules.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
 /**
@@ -411,6 +412,7 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'verify.test_paths', kind: 'read', default: 'none', check: testPathsOf },
   { path: 'verify.replay_setup', kind: 'read', default: 'none', check: replaySetupOf },
   { path: 'verify.replay_required', kind: 'read', default: 'false', check: replayRequiredOf },
+  { path: 'verify.affected', kind: 'read', default: 'no rule: an affected run runs every check', check: affectedRulesOf },
   { path: 'loop.max_rounds', kind: 'read', default: String(DEFAULT_MAX_ROUNDS), check: loopMaxRoundsOf },
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).

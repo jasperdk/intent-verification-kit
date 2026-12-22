@@ -250,10 +250,11 @@ export function buildProgram(): Command {
     .option('--list', "with a change: print its checks and the items each serves, and run nothing")
     .option('--red', "with a change: record a red run before the code: each new item's checks must fail, each baseline's must pass")
     .option('--replay', "with a change, or with --since: run the present checks on the code at the commit of each item's red run; new ones must fail there, baselines pass")
-    .option('--since <ref>', 'with --replay and no change: replay every change whose red runs the ref does not have, and record nothing')
-    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string }) => {
-      const { json, results, list, red, replay, since } = options;
-      finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since }));
+    .option('--affected', 'without a change: run only the canonical checks the changed files can affect, by the rules under verify.affected; records nothing and is never a full run')
+    .option('--since <ref>', 'with --replay and no change: replay every change whose red runs the ref does not have, and record nothing; with --affected: compare with the ref (default: origin/HEAD)')
+    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string; affected?: boolean }) => {
+      const { json, results, list, red, replay, since, affected } = options;
+      finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since, affected }));
     });
 
   program

@@ -17,6 +17,7 @@ npx vitest run tests/intent/parse.test.ts   # one file
 node bin/ivk.js validate          # must exit 0 in this repository
 node bin/ivk.js verify            # checks of every canonical spec; must exit 0
 node bin/ivk.js verify --results <dir>   # CI: answer test selections from test reports
+node bin/ivk.js verify --affected        # locally: only the checks your changes can affect; writes nothing
 node bin/ivk.js status <change>        # where a change stands and whose step is next
 node bin/ivk.js gate <change> <step>   # is a step open (intent, accept, archive)? exit 0 = open
 node bin/ivk.js verify <change>   # run a change's checks; writes fidelity.md
@@ -27,11 +28,16 @@ node bin/ivk.js ledger --check    # the ledger's chain and the canonical files a
 npm run eval -- check-tasks              # the adoption evals' tasks are sound; no model is started
 ```
 
-Before saying a task is done: `npm run build`, `npm test`,
-`node bin/ivk.js validate` and `node bin/ivk.js verify` all exit `0`.
+Before saying a task is done: `npm run build`, `node bin/ivk.js validate`,
+`node bin/ivk.js verify --affected` and, on a change being built,
+`node bin/ivk.js verify <change>` all exit `0`. Nothing in it is chosen by hand: the
+affected run selects by the rules under `verify.affected` in `ivk/config.yaml`
+([`--affected`](docs/commands/verify.md#run-only-what-a-change-can-affect---affected)). The
+full suite and the full `verify` are CI's, and the pull request lists what its local run left
+out (the affected run's `Not run` count, and any check named in the task you did not run).
 
-CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
-`main`, each test once, plus `node bin/ivk.js ledger --check` after `validate`: with `IVK_TEST_RESULTS` set every vitest run writes a
+CI (`.github/workflows/ci.yml`) runs the build, the full suite, `validate` and the full
+`verify` on every pull request and on `main`, each test once, plus `node bin/ivk.js ledger --check` after `validate`: with `IVK_TEST_RESULTS` set every vitest run writes a
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other

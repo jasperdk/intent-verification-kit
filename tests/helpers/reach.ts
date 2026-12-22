@@ -70,7 +70,9 @@ export function reachOf(root: string, file: string): Reach {
     for (const spec of specs) queue.push(target(root, f, spec));
     for (const m of text.matchAll(/\bimport\(\s*(?!['"][^'"`]*['"]\s*\))([^)]*)\)/g)) unbounded.push(`${f} imports a computed path (${m[1]!.trim()})`);
     for (const m of text.matchAll(/new URL\(\s*(['"`])([^'"`]+)\1\s*,\s*import\.meta\.url\s*\)/g)) {
-      const to = relative(root, resolve(dirname(join(root, f)), m[2]!)).split(sep).join('/');
+      // A template with a `${...}` part names something in the folder its fixed part ends in.
+      const literal = m[2]!.includes('${') ? m[2]!.slice(0, m[2]!.indexOf('${')).replace(/[^/]*$/, '') || '.' : m[2]!;
+      const to = relative(root, resolve(dirname(join(root, f)), literal)).split(sep).join('/');
       if (/^(bin|dist)(\/|$)/.test(to)) for (const p of PRODUCT) paths.add(p);
       else if (to === 'tests' || to.startsWith('tests/')) for (const p of filesUnder(root, to)) paths.add(p);
     }
