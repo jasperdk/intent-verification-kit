@@ -145,7 +145,8 @@ test('build-identity: a clean commit packs stamped with the commit', () => {
   expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
   const name = `ivk-${PLAIN}+${short(commit)}.tgz`;
   expect(tarballs(join(outside, 'vendor'))).toEqual([name]);
-  expect(r.stdout).toContain(name);
+  // A folder outside the one the command was typed in is named in full.
+  expect(r.stdout).toContain(join(outside, 'vendor', name));
   const { pkg, files } = packed(join(outside, 'vendor', name));
   expect(pkg.version).toBe(`${PLAIN}+${short(commit)}`);
   expect(pkg.buildIdentity).toEqual({ commit, modified: false });
@@ -393,6 +394,7 @@ test('build-identity: a pack that passes, fails or is stopped leaves the clone a
   // Stopped means stopped: no kit is written, and the exit is not a success.
   expect(code).not.toBe(0);
   expect(tarballs(stoppedOut)).toEqual([]);
+  expect(stderr).toMatch(/Pack stopped by SIGTERM/);
   expect(snapshot(dir)).toBe(before);
   // The staged copy is removed however the pack ends; give a slow machine a moment.
   for (let i = 0; i < 50 && staged().length > 0; i++) await new Promise((r) => setTimeout(r, 200));

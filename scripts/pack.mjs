@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stampVersion, treeIdentity } from './build-identity.mjs';
 
@@ -113,6 +113,8 @@ try {
   fail(`the kit could not be written to ${destination}: ${error.message}`);
 }
 const file = join(destination, filename);
-const shown = relative(process.env.INIT_CWD ?? process.cwd(), file) || file;
+// A path inside the folder the command was typed in is shown from there; any other in full.
+const fromHere = relative(process.env.INIT_CWD ?? process.cwd(), file);
+const shown = fromHere === '' || fromHere.startsWith('..') || isAbsolute(fromHere) ? file : fromHere;
 const stamp = identity.commit === null ? 'unstamped: no commit of its own to name' : `built from ${where}`;
 process.stdout.write(`Packed ${shown}: ivk ${version}, ${stamp}.\n`);
