@@ -227,6 +227,18 @@ describe('a weakened hook file', () => {
       const a = h.shell(broken, 'npm test');
       expect(a.exitCode, `${h.name} with git failing: ${show(a)}`).toBe(2);
     }
+    // A repository git will not read as another user's refuses too, and names the person's command.
+    const owned = committed();
+    process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = '1';
+    try {
+      for (const h of HARNESSES) {
+        const a = h.shell(owned, 'npm test');
+        expect(a.exitCode, `${h.name} in a folder git does not trust: ${show(a)}`).toBe(2);
+        expect(a.stderr, `${h.name} in a folder git does not trust`).toMatch(/git config --global --add safe\.directory /);
+      }
+    } finally {
+      delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER;
+    }
     // HEAD on a branch with no commit yet: compared with the default branch.
     const unborn = committed();
     git(unborn, 'symbolic-ref', 'HEAD', 'refs/heads/nothing');
