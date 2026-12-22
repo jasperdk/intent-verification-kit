@@ -146,10 +146,11 @@ workflow and the pre-push hook are the same whatever the choice.
   exit `2` on it without writing anything.
 - **A file two harnesses share,** such as a skill file several of them read, is written
   once and listed once, naming every chosen harness that reads it.
-- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit that
-  takes a harness out of the choice (no choice counts as the default), an edit that leaves
-  `config.yaml` unparsable, and a shell command that writes the file, since what it leaves
-  cannot be told. The guard reports a pull request that takes one out; only the owner's
+- **Dropping a harness is never quiet.** The tool-call hook refuses an agent's edit of the
+  project's own `config.yaml` that takes a harness out of the choice (no choice counts as the
+  default), an edit that leaves it unparsable, and a shell command that writes the file, since
+  what it leaves cannot be told. A fixture repository's `config.yaml` is not judged: see
+  [A test's fixture repository](#a-tests-fixture-repository). The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
@@ -162,6 +163,49 @@ workflow and the pre-push hook are the same whatever the choice.
 The choice is made only in `config.yaml`; no command option names a harness. It does not
 find out which harnesses are installed on a machine, and it does not read settings outside
 the project.
+
+## A test's fixture repository
+
+A fixture repository is a project a test builds or keeps to run the tool on, with its own
+`ivk/` folder; it is never the project itself. A project's tests may give one settings of
+their own, such as a harness dropped, a wider exemption or a weaker risk policy, to test how
+the guard treats a pull request that changes them. Only the project's own `ivk/config.yaml`
+is judged: the tool-call hooks and the guard judge no fixture's `config.yaml`, and no
+command run on the project, and no gate, reads it.
+
+- **At run time.** A test builds a fixture with other settings at run time in the system
+  temporary folder, as this repository's tests do (`tests/helpers/project.ts`). A test that
+  writes a fixture's `config.yaml` that way is no way around the hook: the fixture governs
+  only itself.
+- **Committed.** A fixture committed inside the project is prepared by file edit, which
+  passes for any `ivk/config.yaml` but the project's own. The guard reports nothing for it.
+- **The one shell case.** A shell command passes when every place it writes, removes, checks
+  out, moves, copies or links from, and every other word that names a config file, is a
+  literal absolute path inside the system temporary folder and is not the project's own
+  `config.yaml`, nor a folder that holds it. That covers the writers the hook knows: a
+  redirect, `tee`, `sed -i`, `truncate`, `dd`, `cp`, `mv`, `ln`, `install`, `rsync`, `rm`,
+  `unlink`, `shred`, `chmod`, and `git rm`, `mv`, `checkout` (with `--`) and `restore`.
+  The case holds only on a command line that the hook can read whole: a line that also makes
+  a link, moves or copies (`ln`, `mv`, `cp`, `install`, `rsync` or `git` beside another
+  command), runs a program it cannot read (an interpreter's code, `perl -i` among them, an
+  archive, a script, `source`, a function or an alias, a program named by its path, `sed`
+  with a script that runs a command or writes a file), or sets `PATH`, is refused as before,
+  since a link made earlier on the line could take a later write to the project's file. The temporary folder is the one the hook's own process reports, real path
+  resolved; a command cannot name another. Sameness is judged by the file's identity, so a
+  hard link to the project's file, or a path to it through a symlinked folder, is refused,
+  and so is a place whose identity cannot be told. A relative path, `~`, `$HOME`, a
+  variable, a pattern, a `.` or `..` segment, a wrapper such as `xargs`, and an option the
+  hook does not place (a target folder, a script file) leave the command refused as before,
+  and that refusal names this case. A copy's source counts as a place too, so copying a
+  `config.yaml` in from outside the temporary folder stays refused; write that fixture's
+  file by file edit instead. A fixture outside the temporary folder, also a committed one, is
+  written by file edit.
+- **What the hook does not see.** It reads a command's words, not what runs. It does not see
+  a program that writes the project's `config.yaml` (a script or a test the command starts),
+  a link made or swapped by a program or between calls, a known writer that copies, syncs,
+  moves, removes or checks out a whole folder that holds it, or a file edit of another
+  checkout's or clone's `config.yaml`, which is not this project's file. The guard reports
+  each once it is committed.
 
 ## Codex
 
@@ -341,6 +385,11 @@ keeps the old file keeps both.
 
 ## Limits of the hooks
 
+- **Two policy edits only the guard judges.** The hook refuses an edit of `config.yaml` that
+  weakens the risk policy, but not a raise of `default_risk` to a class whose rules are looser,
+  and it does not refuse an edit of the git refs that name the default branch (`origin/HEAD`,
+  `git remote set-head`), which `gate` reads as the checkout's git has it. The guard reports
+  the first and reads the base branch for the second: it is the check that binds.
 - **A hook sees an agent's tool calls, not every file a program writes.** A script the
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
