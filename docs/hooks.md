@@ -41,9 +41,9 @@ The help passes only when it is the whole call:
 
 Anything else gets the answer every other call of the command gets, with the same reason, so
 the rule never judges what the rest of a call, or the program that starts the CLI, would do.
-Every other command on the same line is judged on its own. `fidelity --review` and `review`,
-commands only [older versions](earlier-workflow.md#commands-that-are-gone) have, stay refused
-whatever their words. A rule that refuses every call refuses the help too: before a build, where
+Every other command on the same line is judged on its own. The two commands only
+[older versions](earlier-workflow.md#commands-that-are-gone) have stay refused whatever their
+words. A rule that refuses every call refuses the help too: before a build, where
 `ivk` is missing, and while [a hook file reads weaker](#a-weakened-hook-file).
 
 ### Install the hooks
