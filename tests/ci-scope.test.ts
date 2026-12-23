@@ -523,8 +523,8 @@ test('every test that reads the repository is selected', async () => {
   // The detector sees the other forms.
   const dir = project({
     'tests/a.test.ts': "import { readFileSync } from 'node:fs';\nreadFileSync('ivk/ledger.jsonl');\n",
-    'tests/b.test.ts': "const here = import.meta.dirname;\n",
-    'tests/c.test.ts': "import { REPO } from './helpers/root.js';\nexport const at = REPO;\n",
+    'tests/b.test.ts': "export const above = readdirSync(join(import.meta.dirname, '..'));\n",
+    'tests/c.test.ts': "import { REPO } from './helpers/root.js';\nexport const all = readdirSync(REPO);\n",
     'tests/helpers/root.ts': "export const REPO = new URL('../..', import.meta.url).pathname;\n",
     'tests/d.test.ts': "import { BIN } from './helpers/root.js';\n",
     // Code inside a fixture's text is not the test's own reading.
@@ -532,8 +532,8 @@ test('every test that reads the repository is selected', async () => {
     // A module beside tests/ that names its own location reaches the root, also through a re-export.
     'evals/src/paths.ts': "export const repoRoot = () => new URL('../..', import.meta.url).pathname;\n",
     'evals/src/task.ts': "export { repoRoot } from './paths.js';\n",
-    'tests/evals/f.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const at = repoRoot();\n",
-    'tests/evals/g.test.ts': "import { repoRoot } from '../../evals/src/task.js';\nexport const at = repoRoot();\n",
+    'tests/evals/f.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const all = readdirSync(repoRoot());\n",
+    'tests/evals/g.test.ts': "import { repoRoot } from '../../evals/src/task.js';\nexport const all = readdirSync(repoRoot());\n",
     // The product takes its project folder as an argument: importing it does not reach the root.
     'src/skills.ts': "export const here = new URL('.', import.meta.url);\n",
     'tests/h.test.ts': "import { here } from '../src/skills.js';\n",
@@ -603,7 +603,7 @@ test('a test that can read ivk/ is selected', async () => {
     'tests/keep-started.test.ts': "import { spawnSync } from 'node:child_process';\nimport { BIN } from './helpers/root.js';\nexport const run = () => spawnSync('node', [BIN, 'validate'], { encoding: 'utf8' });\n",
     'tests/keep-function.test.ts': "import { anyFile } from './helpers/pages.js';\nexport const text = anyFile('docs/ci.md');\n",
     'tests/keep-load.test.ts': "import { two } from './helpers/ledger.js';\nexport const four = two * 2;\n",
-    'tests/evals/keep-root.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const root = repoRoot();\n",
+    'tests/evals/keep-root.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const all = readdirSync(repoRoot());\n",
   };
   const dir = project({ ...HELPERS, ...reading });
   expect(selectedTests(dir)).toEqual(Object.keys(reading).sort());
