@@ -15,8 +15,11 @@ import { flow2Files, INTENT_OK, project, SPEC_OK } from './helpers/project.js';
 
 const SCRIPT = join(REPO, 'scripts/ci-scope.mjs');
 /** The rule of the deciding script, loaded when a test needs it. */
-const rule = async (): Promise<{ selectedTests: (root: string) => string[]; otherReaches: (root: string) => string[] }> =>
-  import(/* @vite-ignore */ SCRIPT);
+const rule = async (): Promise<{
+  selectedTests: (root: string) => string[];
+  reachingTests: (root: string) => string[];
+  otherReaches: (root: string) => string[];
+}> => import(/* @vite-ignore */ SCRIPT);
 const ID = 'sample';
 const CHANGE = `ivk/changes/${ID}`;
 const POLICY = 'version: 1\ndefault_risk: standard\nrisk:\n  standard:\n    intent: policy\n';
@@ -336,21 +339,43 @@ test('a rewritten ledger line is code', () => {
   expectClass(decide(r), 'code', 'ivk/ledger.jsonl');
 });
 
-test('a push to main is decided against main before the push', () => {
-  const r = repo(flow2Files(ID));
-  const before = r.git('rev-parse', 'HEAD');
-  r.commit({ 'src/a.ts': 'export {};\n' });
-  approve(r);
-  expectClass(decide(r, 'push', before), 'code', 'src/a.ts');
+/** Merge the pull request's branch into main with a merge commit, as GitHub does. */
+const mergePr = (r: Repo) => {
+  r.git('checkout', '-q', 'main');
+  r.git('merge', '-q', '--no-ff', '-m', 'merge', 'pr');
+};
 
+// ci-main-full-run: a push to main is code, whatever it changes.
+const PUSH = 'a push to main is always code';
+
+test('a push to main is always code', () => {
   // A merge commit that only adds an approval.
-  const r2 = repo(flow2Files(ID));
-  const before2 = r2.git('rev-parse', 'HEAD');
-  branch(r2);
-  approve(r2);
-  r2.git('checkout', '-q', 'main');
-  r2.git('-c', 'user.name=test', 'merge', '-q', '--no-ff', '-m', 'merge', 'pr');
-  expectClass(decide(r2, 'push', before2), 'owner-record');
+  const record = repo(flow2Files(ID));
+  const beforeRecord = record.git('rev-parse', 'HEAD');
+  branch(record);
+  approve(record);
+  mergePr(record);
+  // A merge commit that only adds an intent draft.
+  const draft = repo();
+  const beforeDraft = draft.git('rev-parse', 'HEAD');
+  branch(draft);
+  draft.commit(flow2Files(ID));
+  mergePr(draft);
+  // Two commits: a change under src/, then an added approval.
+  const code = repo(flow2Files(ID));
+  const beforeCode = code.git('rev-parse', 'HEAD');
+  code.commit({ 'src/a.ts': 'export {};\n' });
+  approve(code);
+  for (const [r, before] of [[record, beforeRecord], [draft, beforeDraft], [code, beforeCode]] as const) {
+    // The same commits as a pull request are no code: only the push makes them code.
+    const d = decide(r, 'push', before);
+    expectClass(d, 'code');
+    expect(notice(d)).toContain(PUSH);
+    expect(notice(d)).toContain('nothing is skipped');
+    expect(d.summary).toContain('### CI class: code');
+  }
+  expectClass(decide(record, 'pull_request', beforeRecord), 'owner-record');
+  expectClass(decide(draft, 'pull_request', beforeDraft), 'draft');
 });
 
 test('an unknown commit before the push is code', () => {
@@ -362,8 +387,27 @@ test('an unknown commit before the push is code', () => {
   for (const before of ['0'.repeat(40), 'f'.repeat(40), side, '']) {
     const d = decide(r, 'push', before);
     expectClass(d, 'code');
-    expect(notice(d)).toContain('the paths could not be read');
+    expect(notice(d)).toContain(PUSH);
   }
+});
+
+test('a replaced run on main is covered by a later full run', () => {
+  // A run on main is never cancelled once it runs; a waiting one may be replaced by a newer push.
+  const workflow = parse(readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')) as {
+    on: { push: { branches: string[] } };
+    concurrency: { group: string; 'cancel-in-progress': string };
+  };
+  expect(workflow.on.push.branches).toEqual(['main']);
+  expect(workflow.concurrency['cancel-in-progress']).toBe("${{ github.event_name == 'pull_request' }}");
+  // The replaced run's commit changes code; the later push, which only adds an approval, is code
+  // too, and its full run checks a tree that holds the replaced commit.
+  const r = repo(flow2Files(ID));
+  const replaced = r.commit({ 'src/a.ts': 'export {};\n' });
+  approve(r);
+  const d = decide(r, 'push', replaced);
+  expectClass(d, 'code');
+  expect(notice(d)).toContain(PUSH);
+  r.git('merge-base', '--is-ancestor', replaced, 'HEAD');
 });
 
 test('the notice names the class and what was skipped', async () => {
@@ -480,7 +524,7 @@ test('every test that reads the repository is selected', async () => {
   const dir = project({
     'tests/a.test.ts': "import { readFileSync } from 'node:fs';\nreadFileSync('ivk/ledger.jsonl');\n",
     'tests/b.test.ts': "const here = import.meta.dirname;\n",
-    'tests/c.test.ts': "import { REPO } from './helpers/root.js';\n",
+    'tests/c.test.ts': "import { REPO } from './helpers/root.js';\nexport const at = REPO;\n",
     'tests/helpers/root.ts': "export const REPO = new URL('../..', import.meta.url).pathname;\n",
     'tests/d.test.ts': "import { BIN } from './helpers/root.js';\n",
     // Code inside a fixture's text is not the test's own reading.
@@ -488,8 +532,8 @@ test('every test that reads the repository is selected', async () => {
     // A module beside tests/ that names its own location reaches the root, also through a re-export.
     'evals/src/paths.ts': "export const repoRoot = () => new URL('../..', import.meta.url).pathname;\n",
     'evals/src/task.ts': "export { repoRoot } from './paths.js';\n",
-    'tests/evals/f.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\n",
-    'tests/evals/g.test.ts': "import { repoRoot } from '../../evals/src/task.js';\n",
+    'tests/evals/f.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const at = repoRoot();\n",
+    'tests/evals/g.test.ts': "import { repoRoot } from '../../evals/src/task.js';\nexport const at = repoRoot();\n",
     // The product takes its project folder as an argument: importing it does not reach the root.
     'src/skills.ts': "export const here = new URL('.', import.meta.url);\n",
     'tests/h.test.ts': "import { here } from '../src/skills.js';\n",
@@ -498,4 +542,86 @@ test('every test that reads the repository is selected', async () => {
   // The file's own folder, a name of the root and a module outside tests/ that names its location
   // are the rule's forms; the built program and the product alone are not.
   expect(selectedTests(dir)).toEqual(['tests/b.test.ts', 'tests/c.test.ts', 'tests/evals/f.test.ts', 'tests/evals/g.test.ts']);
+});
+
+// ci-main-full-run: of the tests that reach the root, only those that can read ivk/ run.
+
+/** The helpers the fixtures of the rule share. */
+const HELPERS = {
+  'tests/helpers/root.ts':
+    "import { fileURLToPath } from 'node:url';\n" +
+    "export const REPO = fileURLToPath(new URL('../..', import.meta.url));\n" +
+    "export const BIN = fileURLToPath(new URL('../../bin/ivk.js', import.meta.url));\n",
+  // One function reads only outside ivk/, the other any path it is given.
+  'tests/helpers/pages.ts':
+    "import { readFileSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { REPO } from './root.js';\n" +
+    "export function guide(): string {\n  return readFileSync(join(REPO, 'docs', 'ci.md'), 'utf8');\n}\n" +
+    "export function anyFile(path: string): string {\n  return readFileSync(join(REPO, path), 'utf8');\n}\n",
+  // Loading it reads the ledger.
+  'tests/helpers/ledger.ts':
+    "import { readFileSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { REPO } from './root.js';\n" +
+    "export const LEDGER = readFileSync(join(REPO, 'ivk/ledger.jsonl'), 'utf8');\nexport const two = 2;\n",
+  'evals/src/paths.ts':
+    "import { dirname } from 'node:path';\nimport { fileURLToPath } from 'node:url';\n" +
+    "export function repoRoot(): string {\n  return dirname(dirname(dirname(fileURLToPath(import.meta.url))));\n}\n",
+  'evals/src/prompts.ts':
+    "import { join } from 'node:path';\nimport { repoRoot } from './paths.js';\n" +
+    "export const promptsDir = (): string => join(repoRoot(), 'evals', 'prompts');\n",
+};
+
+const fs = "import { readdirSync, readFileSync } from 'node:fs';\nimport { join } from 'node:path';\n";
+
+test('a test that reads only outside ivk/ is left out', async () => {
+  const { selectedTests, reachingTests, otherReaches } = await rule();
+  const outside = {
+    'tests/out-docs.test.ts': `${fs}import { REPO } from './helpers/root.js';\nexport const page = readFileSync(join(REPO, 'docs/ci.md'), 'utf8');\n`,
+    'tests/out-url.test.ts': `${fs}export const page = readFileSync(new URL('../docs/ci.md', import.meta.url), 'utf8');\n`,
+    'tests/out-script.test.ts': `${fs}import { REPO } from './helpers/root.js';\nconst SCRIPT = join(REPO, 'scripts', 'ci-scope.mjs');\nexport const script = () => SCRIPT;\n`,
+    'tests/out-named.test.ts': `${fs}import { REPO } from './helpers/root.js';\nconst DOCS = join(REPO, 'docs');\nexport const pages = readdirSync(DOCS).map(() => readFileSync(join(DOCS, 'ci.md'), 'utf8'));\n`,
+    'tests/out-beside.test.ts': `${fs}export const fixture = readFileSync(join(import.meta.dirname, 'fixtures', 'a.txt'), 'utf8');\n`,
+    'tests/out-bin.test.ts': "import { spawnSync } from 'node:child_process';\nimport { BIN } from './helpers/root.js';\nexport const help = (dir: string) => spawnSync('node', [BIN, '--help'], { cwd: dir });\n",
+    'tests/evals/out-prompts.test.ts': "import { promptsDir } from '../../evals/src/prompts.js';\nexport const prompts = promptsDir();\n",
+    'tests/out-helper.test.ts': "import { guide } from './helpers/pages.js';\nexport const text = guide();\n",
+  };
+  const dir = project({ ...HELPERS, ...outside });
+  // Each of them reaches the root by the earlier rule's forms; none can read ivk/.
+  expect(reachingTests(dir)).toEqual(expect.arrayContaining(Object.keys(outside).filter((f) => f !== 'tests/out-bin.test.ts')));
+  expect(selectedTests(dir)).toEqual([]);
+  expect(otherReaches(dir)).toEqual([]);
+});
+
+test('a test that can read ivk/ is selected', async () => {
+  const { selectedTests, otherReaches } = await rule();
+  const reading = {
+    'tests/keep-ivk.test.ts': `${fs}import { REPO } from './helpers/root.js';\nexport const ledger = readFileSync(join(REPO, 'ivk/ledger.jsonl'), 'utf8');\n`,
+    'tests/keep-root.test.ts': "import { spawnSync } from 'node:child_process';\nimport { BIN, REPO } from './helpers/root.js';\nexport const run = () => spawnSync('node', [BIN, 'validate'], { cwd: REPO });\n",
+    'tests/keep-value.test.ts': `${fs}import { REPO } from './helpers/root.js';\nexport const read = (name: string) => readFileSync(join(REPO, name), 'utf8');\n`,
+    'tests/keep-climb.test.ts': `${fs}import { REPO } from './helpers/root.js';\nconst DOCS = join(REPO, 'docs');\nexport const ledger = readFileSync(join(DOCS, '..', 'ivk', 'ledger.jsonl'), 'utf8');\n`,
+    'tests/keep-leave.test.ts': `${fs}export const above = readdirSync(new URL('../..', import.meta.url));\n`,
+    'tests/keep-stored.test.ts': "import { REPO } from './helpers/root.js';\nexport const folders = { root: REPO };\n",
+    'tests/keep-cwd.test.ts': `${fs}export const here = readdirSync(process.cwd());\n`,
+    'tests/keep-started.test.ts': "import { spawnSync } from 'node:child_process';\nimport { BIN } from './helpers/root.js';\nexport const run = () => spawnSync('node', [BIN, 'validate'], { encoding: 'utf8' });\n",
+    'tests/keep-function.test.ts': "import { anyFile } from './helpers/pages.js';\nexport const text = anyFile('docs/ci.md');\n",
+    'tests/keep-load.test.ts': "import { two } from './helpers/ledger.js';\nexport const four = two * 2;\n",
+    'tests/evals/keep-root.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const root = repoRoot();\n",
+  };
+  const dir = project({ ...HELPERS, ...reading });
+  expect(selectedTests(dir)).toEqual(Object.keys(reading).sort());
+  expect(otherReaches(dir)).toEqual([]);
+});
+
+test('the narrow run leaves out the tests that read nothing under ivk/', async () => {
+  const { selectedTests, reachingTests } = await rule();
+  const selected = selectedTests(REPO);
+  // The tests of the CI workflow, the deciding script, the ledger and the self checks read ivk/.
+  for (const file of ['tests/ci.test.ts', 'tests/ci-scope.test.ts', 'tests/ledger-check.test.ts', 'tests/self.test.ts']) {
+    expect(selected, file).toContain(file);
+  }
+  // A test of the documentation's pages and one of the evals' statistics read nothing there.
+  const reaching = reachingTests(REPO);
+  for (const file of ['tests/intent-coverage.test.ts', 'tests/evals/stats.test.ts']) {
+    expect(reaching, file).toContain(file);
+    expect(selected, file).not.toContain(file);
+  }
+  expect(selected.length).toBeLessThan(reaching.length);
 });
