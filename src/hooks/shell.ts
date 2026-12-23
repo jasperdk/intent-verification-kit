@@ -212,7 +212,8 @@ const PLAIN_WORD = /^[A-Za-z0-9._\/-][A-Za-z0-9._\/@+-]*$/;
  * (owner-command-help). All of these hold:
  *   - its text is plain words with spaces or tabs between, on one line: no quote, escape, line
  *     continuation, expansion or redirect, which the shells a harness runs may read differently;
- *   - it stands alone between the line's ends, a newline, `;`, `|`, `&&` or `||`;
+ *   - it stands alone between the line's ends, a newline, `;`, `|`, `&&` or `||`, with no
+ *     escape character of another shell before it that would join it to the command before;
  *   - the CLI is started by its name or path, by `node` and the CLI's path, or by a package
  *     runner (with its own word, as `npm exec`) and the CLI's name: no assignment, wrapper,
  *     keyword or option before it;
@@ -226,6 +227,13 @@ export function ownerHelp(line: string, words: Words): boolean {
   const before = from === 0 ? '' : line[from - 1];
   const earlier = from < 2 ? '' : line[from - 2];
   if (!(before === '' || before === '\n' || before === ';' || (before === '|' && earlier !== '>') || (before === '&' && earlier === '&'))) return false;
+  // What one shell reads as joining the call to the command before it, though the separator is
+  // read here: PowerShell's escape character anywhere before it (a backtick before a newline
+  // continues the line, before `;` or `|` makes it a word; in the other shells it opens a
+  // substitution), cmd's escape character (`^`) with only separators after it, and PowerShell's
+  // stop-parsing token (`--%`) on the call's line, which hands the rest of the line over as words.
+  const lead = line.slice(0, from);
+  if (lead.includes('`') || /\^[\s;|&]*$/.test(lead) || lead.slice(lead.lastIndexOf('\n') + 1).includes('--%')) return false;
   // What ends it: the end, a newline, `;`, a pipe, or `&&`; `&>` would be a redirect, `&` a job.
   const after = line[to] ?? '';
   if (!(after === '' || after === '\n' || after === ';' || after === '|' || (after === '&' && line[to + 1] === '&'))) return false;

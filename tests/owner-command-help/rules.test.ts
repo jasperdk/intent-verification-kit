@@ -311,6 +311,18 @@ const otherwise = (c: string) => [
   `ivk ${c} --help &`,
   // A path the shell expands.
   `~/bin/ivk ${c} --help`,
+  // After the escape character of one shell, which joins the call to the command before it:
+  // a line continuation, or a separator that becomes a word of that command.
+  `sudo \`\nivk ${c} --help`,
+  `sudo \`; ivk ${c} --help`,
+  `sudo \`| ivk ${c} --help`,
+  `sudo \`\n\nivk ${c} -h`,
+  `echo \`\nls; ivk help ${c}`,
+  `sudo ^\nivk ${c} --help`,
+  `sudo ^\r\nivk ${c} --help`,
+  `sudo ^&& ivk ${c} --help`,
+  `cmd /c --% echo x && ivk ${c} --help`,
+  `sudo --% ; ivk ${c} -h`,
   // Whitespace that is no space or tab, and a redirect that takes the call as its target.
   `ivk ${c} --help\r`,
   `ivk ${c}\u00a0--help`,

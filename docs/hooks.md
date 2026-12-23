@@ -31,13 +31,16 @@ The help passes only when it is the whole call:
   nothing more: no change, step, other option, value or `--`;
 - the CLI is started by its name or path (`ivk`, `./node_modules/.bin/ivk`), by `node` with no
   option and the CLI's path (`node bin/ivk.js`), or by a package runner with no option and the
-  CLI's name (`npx ivk`, `npm exec ivk`), with no assignment (`FOO=1`), wrapper (`sudo`, `env`,
+  CLI's name (`npx ivk`; `npm exec` reads `--help` and `-h` itself and prints its own usage,
+  so there the spelling is `npm exec ivk help <command>`), with no assignment (`FOO=1`), wrapper (`sudo`, `env`,
   `timeout`) or keyword before it;
 - it is written as plain words on one line, with no quote, escape or line continuation, which
   the shells a harness runs may read differently, and no redirect: pipe it instead
   (`ivk override --help | head -40`);
 - it stands on the line itself, between the line's ends, a newline, `;`, `|`, `&&` or `||`, not
-  in a text another program has a shell run (`bash -c`, `eval`, `$(…)`).
+  in a text another program has a shell run (`bash -c`, `eval`, `$(…)`), and not after a
+  character one shell reads as joining it to the command before: a backtick anywhere before it,
+  a `^` straight before the separator, or `--%` on its line.
 
 Anything else gets the answer every other call of the command gets, with the same reason, so
 the rule never judges what the rest of a call, or the program that starts the CLI, would do.
