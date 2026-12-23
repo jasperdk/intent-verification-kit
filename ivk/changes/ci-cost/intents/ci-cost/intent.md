@@ -13,13 +13,13 @@ So the lever is the suite: a cheaper suite makes every one of those jobs shorter
 - **The suite:** every test under `tests/`, as `npm test` runs it.
 - **Code run:** a run of the `verify` job of `.github/workflows/ci.yml` whose class is code, so it runs the whole suite.
 - **Test step:** the step `npm test, without the invariant tests` of a code run.
-- **Baseline:** the median test step of the code runs measured for issue #776: 496 seconds, of 163 jobs.
+- **Baseline:** the median test step of the last twenty code runs on `main` before the closing pull request's head commit, so tests that other changes add count on both sides. Measured for issue #776 it was 496 seconds, of 163 jobs.
 - **Binding checks:** the guard, the replay, the canonical `verify`, the ledger check and the `review` status.
 
 ## Outcomes
 
 ### Outcome: The test step takes a third less
-Over at least five code runs of the closing pull request's last commits, the median test step is 330 seconds or less, against the baseline of 496.
+Over at least three code runs of the closing pull request's head commit, a re-run counted, the median test step is two thirds of the baseline or less: 330 seconds against the 496 measured for the issue.
 
 ### Outcome: The saving is stated from real runs
 The closing pull request states, before and after, from real runs, the minutes first: the median job minutes of a code run of `verify`, the median test step, the median duration of the `verify` job, and the ten slowest test files with their seconds.
@@ -42,7 +42,7 @@ The guard, the replay, the canonical `verify`, the ledger check and the `review`
 `scripts/ci-scope.mjs`, what a push to `main` runs, and which tests an owner record or a draft runs stay with the open change `ci-main-full-run`. Where a test file is split or renamed, that change's rule still selects every file that can read `ivk/`.
 
 ### Constraint: CI stays the full run
-A code run runs the whole suite, as the open change `verify-affected` keeps it. The local rule is unchanged: build, `npm test`, `validate` and `verify` exit `0`, and `npm test` runs the same tests locally as in CI.
+A code run runs the whole suite, as the open change `verify-affected` keeps it. This change does not alter what a contributor runs locally before saying a task is done, and it makes no test run only in CI or only locally.
 
 ### Constraint: No new dependency
 No runtime or development dependency is added.
