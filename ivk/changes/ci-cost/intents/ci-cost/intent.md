@@ -2,7 +2,7 @@
 
 ## Intent
 
-The owner asked (issue #776): "You have to optimize the CI build so it runs faster and is spending fewer CI minutes in GitHub."
+The owner asked (issue #776): "You have to optimize the CI build so it runs faster and is spending fewer CI minutes in GitHub." On the two open points the owner answered on 23 December 2026: "Minutes matter more. Larger runner is not acceptable".
 
 Measured over 1000 workflow runs of 21 to 23 December 2026: 3680 job minutes, each job rounded up to a minute as GitHub counts them. Installing and building take seconds, so a cache saves nothing. Three quarters of the minutes (2762) are jobs that run the suite: `verify` on a pull request and on `main`, and the archive job's `results` and `retest`. In a code run of `verify` the test step takes 496 of 566 seconds (medians). Ten of 325 test files take 46% of the test time, and `tests/hooks/hook-shell-spellings.test.ts` alone 12%.
 
@@ -22,13 +22,13 @@ So the lever is the suite: a cheaper suite makes every one of those jobs shorter
 Over at least five code runs of the closing pull request's last commits, the median test step is 330 seconds or less, against the baseline of 496.
 
 ### Outcome: The saving is stated from real runs
-The closing pull request states, before and after, from real runs: the median test step, the median duration of the `verify` job, and the ten slowest test files with their seconds.
+The closing pull request states, before and after, from real runs, the minutes first: the median job minutes of a code run of `verify`, the median test step, the median duration of the `verify` job, and the ten slowest test files with their seconds.
 
 ### Outcome: A run names the ten test files that took longest
 The summary of a code run lists the ten test files that took longest, with their seconds, so a file whose time grows is seen in the run that shows it. *My call.*
 
 ### Outcome: A workflow saving reaches the owner as a patch
-Where the measuring shows a saving that needs an edit under `.github/workflows/`, such as the number of test workers against the runner's cores, the worker hands the owner the patch on the issue, with the saving measured or estimated and what it risks. The closing pull request holds no workflow edit of the worker's.
+Where the measuring shows a saving that needs an edit under `.github/workflows/`, such as the number of test workers against the runner's cores, the worker hands the owner the patch on the issue, naming first its effect on job minutes, measured or estimated, then on wall time, and what it risks. A patch that lowers wall time and not the minutes is not proposed. The closing pull request holds no workflow edit of the worker's.
 
 ## Constraints
 
@@ -49,7 +49,7 @@ No runtime or development dependency is added.
 
 ## Out of Scope
 
-The archive job: its `results` and `retest` jobs run the whole suite again after a merge (854 of the 3680 minutes) and gain from a cheaper suite, but changing what they run is a decision of its own. The `review` and `guard` runs: 732 short runs, about ten seconds each and counted as a minute. Splitting the suite over parallel jobs, which makes a run shorter and not cheaper. A larger runner, which is billed where the standard runner of a public repository is not. How often a worker pushes to a pull request: a code pull request had 2.8 CI runs on average, and cancelled and failed runs were 19% of the pull requests' CI minutes. Dependency and build caches.
+The archive job: its `results` and `retest` jobs run the whole suite again after a merge (854 of the 3680 minutes) and gain from a cheaper suite, but changing what they run is a decision of its own. The `review` and `guard` runs: 732 short runs, about ten seconds each and counted as a minute. Splitting the suite over parallel jobs, which makes a run shorter and not cheaper: minutes decide. A larger runner, which the owner ruled out. How often a worker pushes to a pull request: a code pull request had 2.8 CI runs on average, and cancelled and failed runs were 19% of the pull requests' CI minutes. Dependency and build caches.
 
 ## Ethical Considerations
 
