@@ -1,3 +1,4 @@
+import { inFlight, inFlightLines } from '../change/in-flight.js';
 import { contextNames } from '../context/layout.js';
 import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -187,6 +188,13 @@ function noCapability(plan: NewPlan, id: string): string[] {
 }
 
 /**
+ * The changes in flight for the change just written (draft-checks): the list `status` gives,
+ * printed after the files so the drafter reads it before writing the intent. Nothing when
+ * no other open change shares a capability or a zone.
+ */
+const flying = (plan: NewPlan, id: string): string[] => inFlightLines(inFlight(plan.root, id));
+
+/**
  * Start a `flow: 2` change: `change.yaml` and an intent or delta template per
  * capability. It writes no `design.md`, `tasks.md` or `progress.md`: a design and a task
  * list are the agent's choice. Writes nothing when it refuses.
@@ -195,7 +203,7 @@ export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
     const plan = planNew(opts);
     if ('exitCode' in plan) return plan;
-    return { exitCode: 0, stdout: [...writePlan(plan), ...noCapability(plan, opts.id)].join('\n'), stderr: '' };
+    return { exitCode: 0, stdout: [...writePlan(plan), ...noCapability(plan, opts.id), ...flying(plan, opts.id)].join('\n'), stderr: '' };
   });
 }
 
@@ -318,7 +326,7 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
           'To shorten it, replace an answer with a shorter one of your own in the file before it is approved.\n',
       );
     }
-    const lines = [...writePlan(plan), ...noCapability(plan, opts.id)];
+    const lines = [...writePlan(plan), ...noCapability(plan, opts.id), ...flying(plan, opts.id)];
     if (empty.capability.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.capability.join(', ')}`);
     if (empty.ruleSet.length > 0) lines.push(`Still empty, required in a rule set: ${empty.ruleSet.join(', ')}`);
     return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };

@@ -20,6 +20,19 @@ const LENGTH_RULE =
   'approve. Say each thing once, move how the change is built to design.md, or split the change. Never move a ' +
   'decision the owner is making out of those parts, and never cut the words of a person without asking.';
 
+/**
+ * The rule on what to run before review, the same for an intent, a delta and the guided
+ * dialogue (draft-checks).
+ */
+const BEFORE_REVIEW_RULE =
+  'Before you ask for review, run "ivk validate" and "ivk status <change>". "ivk validate" names the draft ' +
+  'findings as warnings (outcome-not-observable, vague-word, outcome-after-merge, zone-path-not-high): fix each ' +
+  'draft finding or answer it in the pull request, and never quiet one by taking information out of the draft. ' +
+  '"ivk status <change>" lists the changes in flight, the other open changes that share a capability or a zone: ' +
+  'name each change in flight in the pull request, with how the draft fits beside it. A draft with no finding is ' +
+  'not a reviewed draft: no fixed rule tells whether a promise can be kept, whether two changes really conflict, ' +
+  'or whether an outcome can be evaded.';
+
 /** The rule on risk statements, the same for an intent and a delta (stored-risk). */
 const RISK_STATEMENT_RULE =
   'When a high-risk change only rewords a capability stored at a lower risk, propose a risk statement in ' +
@@ -338,6 +351,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'afterwards closes the intent gate.',
       'Run "ivk validate" until it reports no errors.',
       LENGTH_RULE,
+      BEFORE_REVIEW_RULE,
       RISK_STATEMENT_RULE,
       'An outcome must be checkable in the closing pull request, the one that completes the build: a ' +
         'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
@@ -380,6 +394,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Run "ivk validate": it checks the delta and the merged file at the higher of the ' +
         "change's risk and the capability's stored risk.",
       LENGTH_RULE,
+      BEFORE_REVIEW_RULE,
       RISK_STATEMENT_RULE,
     ],
   },
@@ -642,6 +657,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Create the change with "ivk new <id> --no-guide" (and a "--capability <path>" for each confirmed capability), so the ' +
         'command itself asks nothing, then write the answers into its intent.md and run ' +
         '"ivk validate".',
+      BEFORE_REVIEW_RULE,
       'Approving the intent is the user\'s step: once it is written, tell them to run ' +
         '"ivk approve <id>".',
     ],

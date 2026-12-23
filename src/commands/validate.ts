@@ -17,8 +17,10 @@ import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
 import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { emptyDeltaItemIssues } from '../intent/empty-items.js';
+import { deltaItems, intentItems, itemFindings, zoneFindings } from '../intent/draft-findings.js';
+import { changedItems } from '../change/coverage.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
-import { matchingFiles, zonesIn } from '../guard/zones.js';
+import { inZone, matchingFiles, zonesIn } from '../guard/zones.js';
 import { intentRuleIn } from '../intent-rule.js';
 import { guidanceIssues } from '../guidance.js';
 import { adapters, machineNames, resolvedNames } from '../hooks/harness.js';
@@ -381,7 +383,44 @@ function tooLongIssue(change: Change): Issue | undefined {
   };
 }
 
+/**
+ * The draft findings of one intent file (draft-checks): what fixed rules find in the text
+ * of a draft, as warnings. Nothing once an approval of the intent is recorded, also when
+ * its gate has closed again, as for `intent-too-long`: the files are then the owner's.
+ */
+function draftFindings(change: Change, name: string, text: string, override: Risk | undefined, policy: RiskPolicy, zones: string[]): Issue[] {
+  if (change.approvals.some((approval) => approval.step === 'intent')) return [];
+  if (name === INTENT_FILE && isOldFormat(text)) return [];
+  const items = name === INTENT_FILE ? intentItems(parseIntentFile(text, policy)) : deltaItems(text);
+  const zoned = zones.length === 0 ? [] : zoneFindings(text, override ?? effectiveRisk(change), (path) => inZone(zones, path));
+  return [...itemFindings(items), ...zoned].sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+}
+
 const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.level === 'error');
+
+/**
+ * The intent-only state (intent-first-workflow): while a change has no spec file of its own
+ * for a capability, the outcomes and constraints its intent adds or modifies there are not
+ * reported as unserved by the canonical spec it keeps. `verify` and `archive` still ask the
+ * change's own spec to cover them (`coverage.ts`), from the same list of changed items.
+ */
+function withoutChangedUnserved(root: string, capability: MergedCapability, issues: Issue[]): Issue[] {
+  const changed = changedItems(root, capability);
+  const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+  const outcomes = new Set(changed.outcomes.map(key));
+  const constraints = new Set(changed.constraints.map(key));
+  return issues.filter((issue) => {
+    if (issue.code === 'outcome-not-served') {
+      const name = /^Outcome "(.*)" of the intent is served by no criterion\.$/s.exec(issue.message)?.[1];
+      return name === undefined || !outcomes.has(key(name));
+    }
+    if (issue.code === 'constraint-not-covered') {
+      const name = /^Constraint "(.*)" of the intent is served by no criterion and not listed under Constraint Checks\.$/s.exec(issue.message)?.[1];
+      return name === undefined || !constraints.has(key(name));
+    }
+    return true;
+  });
+}
 
 /** The line of the `Serves:` of the criterion an issue message names (`Criterion "<name>"`) in a spec delta; undefined when the delta has none. */
 function deltaServesLine(delta: string, message: string): number | undefined {
@@ -486,6 +525,10 @@ export function validateFiles(
     return text;
   };
 
+  // The zones are read once, and only when a draft is validated.
+  let zonePatterns: string[] | undefined;
+  const zones = () => (zonePatterns ??= zonesIn(root).patterns);
+
   const reports: FileReport[] = [];
   const seen = new Set<string>();
   /** Changes whose change.yaml is among `files`. */
@@ -516,7 +559,10 @@ export function validateFiles(
       if (place.folder === 'intents' && name === SPEC_FILE) continue;
       if (place.folder === 'specs' && name === INTENT_FILE) continue;
       if (place.folder === 'intents') drafts.add(place.change);
-      reports.push(changeFileReport(loaded(place.change), place, path, read(file, path), risk, policy, stricter));
+      const text = read(file, path);
+      const report = changeFileReport(loaded(place.change), place, path, text, risk, policy, stricter);
+      if (place.folder === 'intents') report.issues.push(...draftFindings(loaded(place.change).change, name, text, risk, policy, zones()));
+      reports.push(report);
       continue;
     }
 
@@ -749,9 +795,8 @@ function changeFileReport(
       mergedFile.file === path &&
       !hasErrors(issues)
     ) {
-      issues.push(
-        ...merged(validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability), capability.capability), fileRisk), MERGED_SPEC),
-      );
+      const found = validateSpec(parseSpec(spec.text), withIds(parseIntentFile(mergedFile.text), mergedIds(change, capability), capability.capability), fileRisk);
+      issues.push(...merged(withoutChangedUnserved(change.root, capability, found), MERGED_SPEC));
     }
     return { path, risk: fileRisk, issues: place.name === DELTA_FILE ? withMovedItems(change.root, change.id, place.capability, 'intents', text, issues) : issues };
   }

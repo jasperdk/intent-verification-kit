@@ -5,6 +5,9 @@ line. When the change names no capability, it adds a line saying so: `ivk valida
 reports such a change as `change-empty` until it has one, and the line says how to add
 one (write `intents/<capability>/intent.md` in the change, or remove the change and run
 `ivk new <id> --capability <capability>`).
+After the files, when another open change touches one of the change's capabilities, it prints
+the [changes in flight](status.md#changes-in-flight), the list `ivk status <id>` gives: read it
+before writing the intent. It prints nothing more when there are none.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`

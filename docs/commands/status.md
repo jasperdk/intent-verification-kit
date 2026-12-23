@@ -13,6 +13,7 @@ shift-handover (risk high, flow 2)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Accept: asked: 1 row(s) not shown by any check
 Classes: 1 new, 0 baseline, 0 regression
+In flight: no other open change shares a capability or a zone
 Loop: round 2 of 3
 Tasks done: 2
 Next (owner): ivk accept shift-handover
@@ -64,7 +65,7 @@ before `archive` runs: one of the lines in
 `: <path>, ...` naming up to five changed files and `, and <k> more (status --json
 names them)` for the rest.
 
-The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
+The output is the three gates, the last verify run, the accept line, the [changes in flight](#changes-in-flight), the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. For a change that changes nothing (no intent, spec, named capability or risk
 statement) the next step is the implementer's: write its intent, then `ivk validate`; it
@@ -162,7 +163,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "queue", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "queue", "in_flight", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -188,6 +189,8 @@ progress, otherwise `null`;
 `queue` is `null` when the change is not queued, otherwise `{ "queued": true, "refusal" }`,
 where `refusal` is `{ "queued_at", "reason" }` from `refused.yaml` while it names the current
 queuing commit, otherwise `null`;
+`in_flight` is the list of [changes in flight](#changes-in-flight), each `{ "change",
+"capabilities", "zones" }`, empty when there are none;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
@@ -202,3 +205,36 @@ archived change: `{ "change", "archived": true, "date" }`.
 does with the outcomes, constraints and criteria it touches, by
 [id](../intents-and-specs.md#ids-and-states) (`<capability>#O3`); a part with nothing in it
 is left out, and the line is printed only when the change touches an item.
+
+## Changes in flight
+
+Before the `Loop:` line, `status <change>` lists the other open changes of the checkout
+that touch a capability the change touches, or that name a path in a
+[zone](../workflow.md#zones-the-autonomy-boundary) the change also names a path in, each
+with what they share:
+
+```
+In flight (other open changes that share a capability or a zone; a list to read, it does not say whether they conflict):
+  shift-notes: capability handover
+  guard-speedup: zone src/guard/**
+  handover-export: capability handover; zone src/guard/**
+```
+
+When there are none it says `In flight: no other open change shares a capability or a zone`.
+[`ivk new`](new.md) prints the same list after the files it wrote, when it is not empty.
+
+- **A capability is touched** by a change that has a file for it under `intents/` or
+  `specs/`, names it under `capabilities:`, or has a risk statement for it.
+- **A zone is named** by a change whose intent, spec, design or task list holds, in
+  backticks, a path that a `force_high` pattern matches. The file need not exist.
+- **A change that cannot be read** (its `change.yaml` does not read, or it is of the
+  earlier workflow) is still listed, by the capabilities its `intents/` and `specs/`
+  folders name and the paths its files hold.
+- **Only the checkout is read.** Open pull requests, other branches and forks are not
+  seen: a change that is not merged yet is in flight too, and the list does not show it.
+
+The list is for the drafter to read, not a verdict, and it changes no next step, no exit
+code and no gate. Name each change in flight in the pull request that asks for review of the
+draft, with how the draft fits beside it. Like the [draft findings](validate.md#draft-findings)
+of `validate` it is found by fixed rules, and what such rules find is not a review.
+A draft with no finding is not a reviewed draft: no fixed rule tells whether a promise can be kept (as the packing step in #702 could not), whether two changes really conflict, or whether an outcome can be evaded. A check that finds nothing may also mean only that the text was worded around its rules.
