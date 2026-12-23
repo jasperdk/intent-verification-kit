@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The class of a CI run (ci-skips-unchanged-code, docs/ci.md#the-class-of-a-run): owner record,
-// draft or code, decided from the paths a pull request or a push changes.
+// draft or code, decided from the paths a pull request changes. A push to main is always code
+// (ci-main-full-run), and an owner record or a draft runs the tests that can read ivk/.
 //
 //   node <judge>/scripts/ci-scope.mjs --event <pull_request|push> --base <rev>
 //
@@ -13,7 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
@@ -138,12 +139,337 @@ function reachingFiles(root) {
 }
 
 /**
- * The rule: the test files that reach this repository's root, by naming it or by importing
- * something other than the built program from a file that does. The test step's own exclude
- * leaves out the folder the suite never runs, in every class.
+ * The earlier rule (ci-skips-unchanged-code): the test files that reach this repository's root,
+ * by naming it or by importing something other than the built program from a file that does.
+ */
+export function reachingTests(root = JUDGE) {
+  return [...reachingFiles(root).reaches].filter((f) => f.startsWith('tests/') && f.endsWith('.test.ts')).sort();
+}
+
+// ---------------------------------------------------------------------------------------------
+// The tests that can read ivk/ (ci-main-full-run): of the forms above, each path a file builds
+// from the root is followed; a file is left out only when every one is written out in full and
+// lies outside ivk/, also in everything it takes from a module.
+
+/** A string literal without interpolation or escapes. */
+const LITERAL = String.raw`(?:'[^'\\\n]*'|"[^"\\\n]*"|\`[^\`$\\]*\`)`;
+const IDENT = String.raw`[A-Za-z_$][\w$]*`;
+/** The names of the root by convention; a call of `repoRoot()` names it too. */
+const ROOT_NAMES = ['REPO', 'ROOT'];
+const unquote = (literal) => literal.slice(1, -1);
+const asPattern = (name) => name.replace(/\$/g, '\\$');
+const word = (name) => new RegExp(String.raw`(?<![\w$.])${asPattern(name)}(?![\w$])`);
+
+/** Where a path relative to the root lands; only `other` is outside ivk/ and inside the repository. */
+function landing(path) {
+  const normal = posix.normalize(path);
+  if (normal === '.' || normal === './') return 'root';
+  if (normal === '..' || normal.startsWith('../')) return 'outside';
+  if (normal === 'ivk' || normal.startsWith('ivk/')) return 'ivk';
+  return 'other';
+}
+const bounded = (path) => path !== null && landing(path) === 'other';
+
+/**
+ * The text without the comments that start a line (doc comments above a declaration name
+ * declarations in words); a comment after code is kept, which can only select more.
+ */
+const withoutComments = (source) => source.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+/** The imports of a file, with the local name of each name it takes ('*': all of them). */
+function importClauses(text) {
+  const found = [];
+  for (const m of text.matchAll(/(?:^|\n)\s*(import|export)\s+(type\s+)?([^'"`;]*?)\s+from\s+(['"])(\.{1,2}\/[^'"]+)\4/g)) {
+    const clause = m[3].trim();
+    const braces = clause.match(/\{([^}]*)\}/);
+    const pairs = braces
+      ? braces[1]
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .map((part) => {
+            const [name, local] = part.replace(/^type\s+/, '').split(/\s+as\s+/).map((x) => x.trim());
+            return { name, local: local ?? name, type: /^type\s/.test(part) };
+          })
+      : [];
+    const rest = clause.replace(/\{[^}]*\}/, '').replace(/,/g, '').trim();
+    if (rest !== '' && rest !== 'type') pairs.push({ name: '*', local: rest.replace(/^\*\s+as\s+/, '').replace(/^\*$/, '*'), type: false });
+    found.push({ from: m[5], pairs: m[2] === undefined ? pairs.filter((p) => !p.type) : [], reexport: m[1] === 'export', typeOnly: m[2] !== undefined });
+  }
+  for (const m of text.matchAll(/(?:^|\n)\s*import\s+(['"])(\.{1,2}\/[^'"]+)\1/g)) found.push({ from: m[2], pairs: [], reexport: false, typeOnly: false });
+  for (const m of text.matchAll(/import\(\s*(['"`])(\.{1,2}\/[^'"`]+)\1\s*\)/g)) {
+    found.push({ from: m[2], pairs: [{ name: '*', local: null }], reexport: false, typeOnly: false });
+  }
+  return found;
+}
+
+/**
+ * The top-level declarations of a module, each with its text and whether it runs when the
+ * module is loaded (a value) or only when called (a function or class); the rest is loose code,
+ * which runs on loading.
+ */
+function declarations(text) {
+  const starts = [...text.matchAll(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(function\*?|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gm)];
+  const found = [];
+  const loose = [];
+  let last = 0;
+  starts.forEach((m, i) => {
+    if (m.index > last) loose.push(text.slice(last, m.index));
+    const end = i + 1 < starts.length ? starts[i + 1].index : text.length;
+    const body = text.slice(m.index, end);
+    const kind = m[1];
+    const callable =
+      kind.startsWith('function') ||
+      kind === 'class' ||
+      (['const', 'let', 'var'].includes(kind) &&
+        new RegExp(String.raw`^[^=]*=\s*(?:async\s+)?(?:(?:\([^)]*\)|${IDENT})\s*(?::[^=]*)?=>|function\b)`).test(body));
+    const typeOnly = kind === 'interface' || kind === 'type';
+    found.push({ name: m[2], body, runs: !callable && !typeOnly, typeOnly });
+    last = end;
+  });
+  if (starts.length === 0) loose.push(text);
+  return { found, loose: loose.join('\n') };
+}
+
+/** The text of a call's arguments, from just after its opening parenthesis to the matching one. */
+function callArguments(text, from) {
+  let depth = 1;
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1;
+      i = j;
+    } else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return text.slice(from, i);
+  }
+  return text.slice(from);
+}
+
+/**
+ * The anchors of a text: the forms that name a folder of the repository, each with the path it
+ * names relative to the root, or null when the rule cannot tell.
+ */
+function anchors(file, text, names) {
+  const dir = posix.dirname(file);
+  const found = [];
+  const add = (pattern, path, skip) => {
+    for (const m of text.matchAll(pattern)) if (!skip?.(m)) found.push({ at: m.index, end: m.index + m[0].length, path: path(m) });
+  };
+  add(new RegExp(String.raw`new URL\(\s*(${LITERAL})\s*,\s*import\.meta\.url\s*\)`, 'g'), (m) => posix.join(dir, unquote(m[1])));
+  const inUrl = (m) => found.some((a) => a.at <= m.index && m.index < a.end);
+  add(/process\.cwd\(\)/g, () => '.');
+  add(/(?<![\w$.])repoRoot\(\)/g, () => '.');
+  add(/import\.meta\.dirname\b|(?<![\w$.])__dirname\b/g, () => dir);
+  add(/import\.meta\.filename\b|(?<![\w$.])__filename\b/g, () => null);
+  // A test's own URL (as for createRequire) was no form of the earlier rule, and is none here.
+  add(/import\.meta\.url\b/g, () => null, (m) => inUrl(m) || file.startsWith('tests/'));
+  // A program started without a working folder runs in the suite's: the root.
+  add(/(?<![\w$.])(?:spawnSync|spawn|execFileSync|execFile|execSync|exec|fork)\(/g, () => null, (m) =>
+    /\bcwd\b/.test(callArguments(text, m.index + m[0].length)),
+  );
+  for (const [name, path] of names) {
+    add(new RegExp(String.raw`(?<![\w$.])${asPattern(name)}(?![\w$])`, 'g'), () => path, (m) =>
+      // The name a declaration declares, and a name alone in quotes, are no use.
+      /(?:const|let|var|function)\s+$/.test(text.slice(Math.max(0, m.index - 20), m.index)) ||
+      (/['"`]$/.test(text.slice(0, m.index)) && /^['"`]/.test(text.slice(m.index + name.length))),
+    );
+  }
+  return found.sort((a, b) => a.at - b.at);
+}
+
+/** What an anchor's expression names: `join(anchor, 'a', ...)`, `${anchor}/a`, or the anchor alone. */
+function expression(text, anchor) {
+  if (anchor.path === null) return { path: null, start: anchor.at, end: anchor.end };
+  const before = text.slice(Math.max(0, anchor.at - 40), anchor.at);
+  const call = before.match(/\b(?:join|resolve)\(\s*$/);
+  if (call) {
+    const start = anchor.at - call[0].length;
+    const args = text.slice(anchor.end).match(new RegExp(String.raw`^((?:\s*,\s*${LITERAL})*)\s*,?\s*\)`));
+    if (!args) return { path: null, start, end: anchor.end };
+    const parts = [...args[1].matchAll(new RegExp(LITERAL, 'g'))].map((m) => unquote(m[0]));
+    return { path: posix.join(anchor.path, ...parts), start, end: anchor.end + args[0].length };
+  }
+  if (/`\$\{\s*$/.test(before)) {
+    const rest = text.slice(anchor.end).match(/^\s*\}([^`$\\]*)`/);
+    if (rest) return { path: posix.join(anchor.path, rest[1]), start: anchor.at, end: anchor.end + rest[0].length };
+    return { path: null, start: anchor.at, end: anchor.end };
+  }
+  return { path: anchor.path, start: anchor.at, end: anchor.end };
+}
+
+const DEFINED = new RegExp(String.raw`(?:^|[\s;(])(?:export\s+)?(?:const|let|var)\s+(${IDENT})\s*(?::\s*${IDENT}\s*)?=\s*(?:fileURLToPath\(\s*)?$`);
+const DEFINITION_END = /^\s*\)?\s*(?:\.pathname)?\s*(?:;|\n|$)/;
+
+/**
+ * The path names of a text (a name given a path: name -> path from the root), and the uses of
+ * the root in it that the rule cannot show to stay outside ivk/.
+ */
+function rootUses(file, text, given) {
+  const names = new Map([...ROOT_NAMES.map((name) => [name, '.']), ...given]);
+  const defined = (e) => {
+    const head = text.slice(Math.max(0, e.start - 100), e.start).match(DEFINED);
+    return head && e.path !== null && DEFINITION_END.test(text.slice(e.end)) ? head[1] : undefined;
+  };
+  // Names given a path from other names, until no new one is found.
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const a of anchors(file, text, names)) {
+      const name = defined(expression(text, a));
+      if (name !== undefined && !names.has(name)) {
+        names.set(name, expression(text, a).path);
+        grew = true;
+      }
+    }
+  }
+  const uses = [];
+  for (const a of anchors(file, text, names)) {
+    const e = expression(text, a);
+    const name = defined(e);
+    if (name !== undefined && names.get(name) === e.path) continue;
+    const lineStart = text.lastIndexOf('\n', a.at) + 1;
+    const lineEnd = text.indexOf('\n', a.at);
+    const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
+    // A name in an import or export clause is no use.
+    if (
+      /^\s*(?:import|export)\b[^=]*\bfrom\s/.test(line) ||
+      /^\s*(?:import|export)\s*(?:type\s+)?\{[^}]*$/.test(line) ||
+      /^\s*[\w$,\s]*\}\s*from\s/.test(line) ||
+      (/^\s*[\w$]+,?\s*$/.test(line) && /(?:import|export)\s*\{[^}]*$/.test(text.slice(Math.max(0, lineStart - 300), lineStart)))
+    ) {
+      continue;
+    }
+    if (!bounded(e.path)) uses.push(text.slice(e.start, Math.min(e.end, e.start + 80)).replace(/\s+/g, ' '));
+  }
+  return { names, uses };
+}
+
+/** The first of `names` that `text` refers to. */
+const refersTo = (text, names) => [...names].find((name) => word(name).test(text));
+
+const isTest = (file) => file.startsWith('tests/') && file.endsWith('.test.ts');
+
+/**
+ * Of each file under tests/ and each module beside it that a test imports: why it can read
+ * ivk/ (`reads`, undefined when the rule shows it cannot), why loading it can (`load`), why
+ * each of its exports can (`exports`), and the path names it exports (`paths`).
+ */
+function ivkReaders(root) {
+  const files = sourcesUnder(root, 'tests');
+  const text = new Map(files.map((f) => [f, withoutComments(readFileSync(join(root, f), 'utf8'))]));
+  const edges = new Map();
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const found = importClauses(text.get(f)).map((e) => ({ ...e, to: target(root, f, e.from) }));
+    edges.set(f, found);
+    for (const { to } of found) {
+      if (to === undefined || text.has(to) || PRODUCT.test(to) || NOT_SOURCE.test(to) || to.startsWith('..') || !SOURCE.test(to)) continue;
+      text.set(to, withoutComments(readFileSync(join(root, to), 'utf8')));
+      files.push(to);
+    }
+  }
+  const empty = () => ({ reads: undefined, load: undefined, exports: new Map(), paths: new Map() });
+  const state = new Map(files.map((f) => [f, empty()]));
+  // Everything only grows, so the loop ends; each round reads every file once.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const f of files) {
+      const given = [];
+      const takes = new Map(); // a local name -> why what it names can read ivk/
+      let load;
+      for (const e of edges.get(f)) {
+        const from = e.to === undefined ? undefined : state.get(e.to);
+        if (from === undefined || e.typeOnly) continue;
+        if (from.load !== undefined) load ??= `loading ${e.to}: ${from.load}`;
+        for (const { name, local } of e.pairs) {
+          if (name === '*') {
+            const why = from.reads ?? (from.paths.size > 0 ? 'its paths' : undefined);
+            if (why !== undefined && local === null) load ??= `${e.to}: ${why}`;
+            else if (why !== undefined) takes.set(local, `${e.to}: ${why}`);
+          } else if (ROOT_NAMES.includes(name) || name === 'repoRoot') {
+            // A name of the root is followed where it is used, under its own name only.
+            if (local !== name) takes.set(local, `${name} as ${local}`);
+          } else if (from.paths.has(name)) given.push([local, from.paths.get(name)]);
+          else if (from.exports.has(name)) takes.set(local, `${name} from ${e.to}: ${from.exports.get(name)}`);
+        }
+      }
+      const whole = rootUses(f, text.get(f), given);
+      const next = empty();
+      next.load = load;
+      if (isTest(f)) {
+        const taken = refersTo(text.get(f), takes.keys());
+        next.reads = load ?? whole.uses[0] ?? (taken && takes.get(taken));
+        // A test file another imports runs when it is loaded.
+        next.load = next.reads;
+      } else {
+        const { found, loose } = declarations(text.get(f));
+        const own = new Map();
+        for (const d of found) {
+          if (d.typeOnly) continue;
+          const after = d.body.slice(d.body.indexOf(d.name) + d.name.length);
+          const taken = refersTo(after, takes.keys());
+          own.set(d.name, { why: rootUses(f, d.body, [...given, ...whole.names]).uses[0] ?? (taken && takes.get(taken)), d, after });
+          if (whole.names.has(d.name) && !ROOT_NAMES.includes(d.name)) next.paths.set(d.name, whole.names.get(d.name));
+        }
+        // A declaration can read ivk/ when one of the module's own that it refers to can.
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const [name, o] of own) {
+            if (o.why !== undefined) continue;
+            const other = [...own].find(([n, x]) => n !== name && x.why !== undefined && word(n).test(o.after));
+            if (other) {
+              o.why = `${other[0]}: ${other[1].why}`;
+              grew = true;
+            }
+          }
+        }
+        const looseTaken = refersTo(loose, takes.keys());
+        const looseOwn = refersTo(loose, [...own].filter(([, o]) => o.why !== undefined).map(([n]) => n));
+        next.load ??=
+          rootUses(f, loose, [...given, ...whole.names]).uses[0] ??
+          (looseTaken && takes.get(looseTaken)) ??
+          (looseOwn && `${looseOwn}: ${own.get(looseOwn).why}`) ??
+          [...own.values()].find((o) => o.d.runs && o.why !== undefined)?.why;
+        for (const [name, o] of own) if (o.why !== undefined) next.exports.set(name, o.why);
+        for (const e of edges.get(f)) {
+          if (!e.reexport || e.to === undefined || !state.has(e.to)) continue;
+          const from = state.get(e.to);
+          for (const { name, local } of e.pairs) {
+            if (name === '*') {
+              for (const [n, why] of from.exports) next.exports.set(n, why);
+              for (const [n, path] of from.paths) next.paths.set(n, path);
+            } else if (from.paths.has(name)) next.paths.set(local, from.paths.get(name));
+            else if (from.exports.has(name)) next.exports.set(local, from.exports.get(name));
+          }
+        }
+        next.reads = next.load ?? [...next.exports.values()][0];
+      }
+      const was = state.get(f);
+      if (
+        (was.reads === undefined) !== (next.reads === undefined) ||
+        (was.load === undefined) !== (next.load === undefined) ||
+        was.exports.size !== next.exports.size ||
+        was.paths.size !== next.paths.size
+      ) {
+        changed = true;
+      }
+      state.set(f, next);
+    }
+  }
+  return state;
+}
+
+/**
+ * The rule: the test files that can read a file under this repository's ivk/. The test step's
+ * own exclude leaves out the folder the suite never runs, in every class.
  */
 export function selectedTests(root = JUDGE) {
-  return [...reachingFiles(root).reaches].filter((f) => f.startsWith('tests/') && f.endsWith('.test.ts')).sort();
+  return [...ivkReaders(root)].filter(([f, s]) => isTest(f) && s.reads !== undefined).map(([f]) => f).sort();
+}
+
+/** Why each selected test can read ivk/: the first use or import the rule could not bound. */
+export function selectionReasons(root = JUDGE) {
+  return Object.fromEntries([...ivkReaders(root)].filter(([f, s]) => isTest(f) && s.reads !== undefined).map(([f, s]) => [f, s.reads]));
 }
 
 /** A call of node:fs whose path is a relative literal, so read from the working folder: the root. */
@@ -204,18 +530,12 @@ const text = (args) => {
 
 class Unreadable extends Error {}
 
-/** The commit the paths are compared with: the merge base of a pull request, main before a push. */
+/** The commit the paths of a pull request are compared with: its merge base. A push never gets here. */
 function baseCommit(event, base) {
   if (event === 'pull_request') {
     const mergeBase = base ? text(['merge-base', base, 'HEAD']) : undefined;
     if (!mergeBase) throw new Unreadable(`no merge base of ${base || 'an empty base'} and the pull request`);
     return mergeBase;
-  }
-  if (event === 'push') {
-    if (!/^[0-9a-f]{40}$/.test(base ?? '') || /^0+$/.test(base)) throw new Unreadable(`the commit before the push is ${base ? 'all zeros or no commit name' : 'empty'}`);
-    if (!git(['cat-file', '-e', `${base}^{commit}`]).ok) throw new Unreadable('the commit before the push is not in the checkout');
-    if (!git(['merge-base', '--is-ancestor', base, 'HEAD']).ok) throw new Unreadable('the commit before the push is no ancestor of the pushed commit');
-    return base;
   }
   throw new Unreadable(`unknown event ${event}`);
 }
@@ -394,6 +714,8 @@ function gateReason(gate, path, id) {
 
 /** The class of HEAD against `base`, with the first reason for code. */
 export async function decide({ event, base }) {
+  // Every commit on main is covered by a full run, its own or a later push's (ci-main-full-run).
+  if (event === 'push') return { kind: 'code', why: 'a push to main is always code' };
   let mergeBase;
   let entries;
   try {
@@ -452,7 +774,7 @@ export function outcome(decision, tests) {
   if (decision.kind === 'code') return { ...decision, line: `code: ${decision.why}; nothing is skipped` };
   const bad = tests.find((path) => !SAFE_PATH.test(path));
   if (tests.length === 0 || bad !== undefined) {
-    const why = bad === undefined ? 'no test reads this repository' : `a test path cannot be passed to the suite: ${JSON.stringify(bad)}`;
+    const why = bad === undefined ? 'no test can read ivk/' : `a test path cannot be passed to the suite: ${JSON.stringify(bad)}`;
     return { kind: 'code', why, line: `code: ${why}; nothing is skipped` };
   }
   return {
@@ -461,7 +783,7 @@ export function outcome(decision, tests) {
     line:
       `${LABEL[decision.kind]}: ${decision.why}; skipped: the rest of the suite and the canonical verify (verify --results), ` +
       `so this run answers no canonical check; the base branch\u2019s answers stand. ` +
-      `Run: validate, ledger --check, the guard and the ${tests.length} tests that read this repository`,
+      `Run: validate, ledger --check, the guard and the ${tests.length} tests that can read ivk/`,
   };
 }
 
