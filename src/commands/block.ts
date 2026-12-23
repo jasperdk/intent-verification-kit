@@ -1,5 +1,5 @@
 import { ledgerFile } from '../archive/publish.js';
-import { loadChange } from '../change/load.js';
+import { loadChange, refuseLinkedChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { appendEvent, readEvents } from '../loop/record.js';
 import { loopState } from '../loop/state.js';
@@ -52,6 +52,7 @@ export function runBlock(opts: BlockOptions): CommandResult {
       }
     }
 
+    refuseLinkedChange(root, id);
     if (!openChangeIds(root).includes(id) && findEntry(readLedgerFile(ledgerFile(root)), id)) {
       throw new UsageError(`"${id}" is archived: a block is for an open change`, agentNext('nothing to block: correct an archived change with ivk new <id> --corrects ' + id));
     }

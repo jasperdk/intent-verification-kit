@@ -10,7 +10,7 @@ import { isRuleSetName, ruleSetDir, ruleSetOfPath } from '../rules/sets.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { withMovedItems } from '../change/moved-items.js';
-import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
+import { type Change, EarlierChangeError, linkedChangeFolders, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import { otherHolders, requestOf, requestProblem } from '../change/request.js';
 import { intentApproved } from '../change/gates.js';
@@ -141,6 +141,22 @@ export function readmeReports(root: string): FileReport[] {
  * `ivk/instructions/`): a file whose name the folder does not accept, and a
  * template its artefact's parser cannot read as one.
  */
+/**
+ * A change folder that is a link (linked-change-folders): an error against the link, wherever it
+ * leads. It is no change folder, so nothing behind it is validated.
+ */
+export function linkedFolderReports(root: string): FileReport[] {
+  return linkedChangeFolders(root).map((name) => {
+    const path = `ivk/changes/${name}`;
+    const issue: Issue = {
+      level: 'error',
+      code: 'change-folder-link',
+      message: `the change folder ${path} is a link, and a change folder is a plain folder: no command reads it as a change`,
+    };
+    return { path, risk: null, issues: [hintIssue(root, path, issue)] };
+  });
+}
+
 export function guidanceReports(root: string): FileReport[] {
   return guidanceIssues(root).map(({ path, issues }) => ({
     path,
@@ -878,7 +894,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       opts.path === undefined
         ? decisionReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
         : [];
-    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root), ...readmeReports(root)] : [];
+    const extra = opts.path === undefined ? [...linkedFolderReports(root), ...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root), ...readmeReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

@@ -6,7 +6,6 @@ import { contextsLine } from '../context/display.js';
 import { decisionsLine } from '../decision/display.js';
 import { itemStatusLine } from '../items/change.js';
 import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
 import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
@@ -24,7 +23,9 @@ import {
   changesDir,
   EarlierChangeError,
   loadChange,
+  openChangeIds,
   readIfExists,
+  refuseLinkedChange,
 } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
@@ -113,15 +114,8 @@ function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null
   return last && answerOf(last.decision) === 'fix' ? 'asked: the last acceptance answered fix' : byPolicy;
 }
 
-/** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
-export function openChangeIds(root: string): string[] {
-  const dir = changesDir(root);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'archive' && existsSync(join(dir, e.name, 'change.yaml')))
-    .map((e) => e.name)
-    .sort();
-}
+// The one list of open changes is the change module's (linked-change-folders); kept as an export of this module too.
+export { openChangeIds };
 
 /** The intent and delta files of a change, as absolute paths. */
 export function intentFilesOf(change: Change): string[] {
@@ -475,6 +469,8 @@ export function runStatus(opts: StatusOptions): CommandResult {
     }
 
     const id = opts.change;
+    // A change folder that is a link is no change, archived under that ID or not (linked-change-folders).
+    refuseLinkedChange(root, id);
     if (!openChangeIds(root).includes(id)) {
       const entry = findEntry(readLedgerFile(ledgerFile(root)), id);
       if (entry) {

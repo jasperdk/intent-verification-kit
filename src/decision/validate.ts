@@ -1,6 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { type Change, changesDir, loadChange } from '../change/load.js';
+import { type Change, loadChange, openChangeIds } from '../change/load.js';
 import type { Issue } from '../intent/types.js';
 import { designDecisionIssues, reversalIssues } from './change.js';
 import { publishedDecisions } from './records.js';
@@ -14,13 +12,10 @@ export interface DecisionReport {
 
 /** The open changes of the project that can be read as intent-driven ones. */
 function openChanges(root: string): Change[] {
-  const dir = changesDir(root);
-  if (!existsSync(dir)) return [];
   const out: Change[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === 'archive' || !existsSync(join(dir, entry.name, 'change.yaml'))) continue;
+  for (const id of openChangeIds(root)) {
     try {
-      const change = loadChange(root, entry.name);
+      const change = loadChange(root, id);
       if (change.flow === 2) out.push(change);
     } catch {
       // A change that cannot be loaded is reported by the other checks of validate.
