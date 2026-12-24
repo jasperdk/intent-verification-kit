@@ -22,7 +22,7 @@ import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { queuedBreakNotices } from './queued-validate.js';
 import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
-import { loadChange } from '../change/load.js';
+import { loadChange, openChangeIds } from '../change/load.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
@@ -137,8 +137,18 @@ function read(root: string, path: string): string {
   return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
-/** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
-function openChanges(root: string): string[] {
+/** The open changes of a project: the one list every command reads, which leaves out a folder that is a link (linked-change-folders). */
+export function openChanges(root: string): string[] {
+  return openChangeIds(root);
+}
+
+/**
+ * The folders under `ivk/changes/` whose files the rules judge: the open changes, and a folder that is a
+ * link with a `change.yaml` behind it. Such a folder is no change (the link itself is a finding where the
+ * pull request made it), but its files are still judged by their paths, read through the link, so that an
+ * edit behind it stays the finding it was (linked-change-folders, "Findings behind a link stay").
+ */
+function judgedFolders(root: string): string[] {
   const dir = join(root, CHANGES);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -163,6 +173,7 @@ function gate(
     change: id,
     step,
     json: true,
+    throughLink: true,
     policyFrom,
     ...(archives === undefined ? {} : { archives }),
     ...(checkoutConfigFrom === undefined ? {} : { checkoutConfigFrom }),
@@ -331,8 +342,8 @@ function overrideAlone(base: string, head: string, id: string, reason: string, p
       rmSync(join(copy, dir, name), { recursive: true, force: true });
       if (existsSync(join(base, dir, name))) cpSync(join(base, dir, name), join(copy, dir, name), { recursive: true });
     }
-    const without = loadChange(copy, id);
-    const withThem = loadChange(head, id);
+    const without = loadChange(copy, id, { throughLink: true });
+    const withThem = loadChange(head, id, { throughLink: true });
     if (JSON.stringify(touchedCapabilities(without)) !== JSON.stringify(touchedCapabilities(withThem))) return false;
     if (effectiveRisk(without) !== effectiveRisk(withThem)) return false;
     const closed = gate(copy, id, 'intent', base, policyFrom);
@@ -480,8 +491,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     found.push(finding);
     owner.add(finding);
   };
-  const baseOpen = openChanges(base);
-  const headOpen = openChanges(head);
+  const baseOpen = judgedFolders(base);
+  const headOpen = judgedFolders(head);
+  /** The head's open changes: only a plain folder is a change, so only one covers work (linked-change-folders). */
+  const plainOpen = openChanges(head);
   /** Where the gates read the risk policy: the base branch, and its tip where it differs; the stricter wins (configurable-gates). */
   const policyFrom = tip === undefined ? [base] : [base, tip];
 
@@ -732,7 +745,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     // Only an approval the tip got after the branch started: an edit of a change approved at the start
     // is rule A's, which the label covers for an owner step such as an override.
     const approvedSince = (c: string) => (list(tip, c, 'approvals') ?? []).length > (list(base, c, 'approvals') ?? []).length;
-    for (const id of openChanges(tip).filter(approvedSince)) {
+    for (const id of judgedFolders(tip).filter(approvedSince)) {
       const approvedFiles = (root: string) =>
         JSON.stringify([...files(root, `${CHANGES}/${id}/intents`), ...files(root, `${CHANGES}/${id}/contexts`)].sort(), null) + rest(root, id);
       const [start, now, there] = [approvedFiles(base), approvedFiles(head), approvedFiles(tip)];
@@ -941,7 +954,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   if (zonePaths.length > 0) {
     const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
     const covered =
-      headOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
+      plainOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
       [...archived.keys()].some((id) => isCovering(base, id, policyFrom));
     if (!covered) {
       for (const path of zonePaths) {
@@ -959,7 +972,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
   const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
   const coveredAtAnyRisk = () =>
-    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
+    plainOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
     [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
   for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
@@ -1173,6 +1186,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       }
     };
     const changes: JudgedChange[] = [];
+    // Every judged folder, a linked one too: its request is judged as before (linked-change-folders,
+    // "Findings behind a link stay"), even though such a folder is no change and covers nothing.
     for (const id of headOpen) {
       const dir = `${CHANGES}/${id}`;
       if (changed(files(base, dir), files(head, dir)).length === 0) continue;

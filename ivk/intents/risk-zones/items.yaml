@@ -43,6 +43,16 @@
   name: The documentation describes the coverage rule
   state: active
   since: intent-coverage
+- id: O11
+  kind: outcome
+  name: A zone may name a path that does not exist yet
+  state: active
+  since: zone-no-match
+- id: O12
+  kind: outcome
+  name: A pull request that empties a zone is a finding
+  state: active
+  since: zone-no-match
 - id: C1
   kind: constraint
   name: A project without zones behaves as before
@@ -72,6 +82,16 @@
   name: Off unless the owner switches it on
   state: active
   since: intent-coverage
+- id: C8
+  kind: constraint
+  name: A typo stays in sight
+  state: active
+  since: zone-no-match
+- id: C9
+  kind: constraint
+  name: Only the zone warning moves
+  state: active
+  since: zone-no-match
 - id: R1
   kind: criterion
   name: force_high is a list of path patterns
@@ -151,3 +171,23 @@
   name: The coverage rule is documented
   state: active
   since: intent-coverage
+- id: R13
+  kind: criterion
+  name: A zone that matches nothing is the agent's step to go on
+  state: active
+  since: zone-no-match
+- id: R14
+  kind: criterion
+  name: Emptying a zone is a finding
+  state: active
+  since: zone-no-match
+- id: R15
+  kind: criterion
+  name: Every other config issue keeps the owner's step
+  state: active
+  since: zone-no-match
+- id: R16
+  kind: criterion
+  name: The documentation shows the new step
+  state: active
+  since: zone-no-match

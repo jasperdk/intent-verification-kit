@@ -32,6 +32,7 @@ None yet.
 - [decision-records](intents/decision-records/intent.md): How a change is built is decided in its `design.md`: which structure, which library, which of two ways, and why.
 - [decision-words](intents/decision-words/intent.md): Intent Verification Kit asks a person for three decisions on a change: that the intent is right before anything is built, that a verified result may become the source of truth, and later how well…
 - [documentation](intents/documentation/intent.md): Intent Verification Kit's `README.md` has grown to 2,502 lines.
+- [draft-checks](intents/draft-checks/intent.md): A drafted intent reaches its reviewer unchecked.
 - [evals](intents/evals/intent.md): A harness engineer deciding whether to wire OpenIntend into an agent harness has no evidence to decide on: the tests show the CLI works as specified, not that using it gives results closer to what a…
 - [event-commands](intents/event-commands/intent.md): Nothing happens outside the repository when a change is approved, verified, blocked, accepted or archived.
 - [first-run](intents/first-run/intent.md): A newcomer installs the tool in minutes, then gets stuck.
@@ -85,6 +86,7 @@ None yet.
 
 - [A Codex config the reader cannot read counts as off](decisions/a-codex-config-the-reader-cannot-read-counts-as-off.md) (project): the reader tokenizes the TOML forms Codex accepts for keys, headers, strings and inline tables, and reads anything else as off, also a valid text that leaves hooks on.
 - [Coverage candidates are the paths git tracks](decisions/coverage-candidates-are-the-paths-git-tracks.md) (project): when the guard command passes git's tracked paths, the coverage rule judges only those; a direct call walks the folders.
+- [Follows are fixed stages of one run](decisions/follows-are-fixed-stages-of-one-run.md) (project): The archive workflow holds its first attempt and each follow as a fixed set of jobs (four attempts of five jobs, then a report job), with the per-attempt values in a one-entry job matrix and the…
 - [Gates read the policy from the default branch](decisions/gates-read-the-policy-from-the-default-branch.md) (project): the `intent` and `acceptance` rules a gate follows are read from `origin/HEAD`'s `ivk/config.yaml`, or from the project folders the guard names; the checkout's config only when neither exists.
 - [Signals are the watcher's](decisions/signals-are-the-watcher-s.md) (project): The CLI adds no SIGINT or SIGTERM listener for its temporary folders.
 - [The Codex entry finds the project itself and fails closed](decisions/the-codex-entry-finds-the-project-itself-and-fails-closed.md) (project): each Codex entry walks up from the folder Codex runs it in to the nearest folder that holds `ivk/` and `.codex/hooks.json`, hands it to the hook in `IVK_PROJECT_DIR`, and runs the launcher (or the…
