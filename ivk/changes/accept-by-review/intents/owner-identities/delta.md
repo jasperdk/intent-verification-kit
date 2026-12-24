@@ -12,7 +12,7 @@ The owner's words, 23 December 2026: the owner's steps are "still too technical"
 An acceptance is recorded only when `fidelity.md` at the reviewed commit names exactly the unchecked rows, each with its reason, that the tool works out from the merged files and puts on record. Any other report records nothing.
 
 ### Outcome: Only the reviewed result is accepted
-Nothing is recorded when the pull request's head at the merge differs from the reviewed commit by more than a merge of the default branch, or when the verify run or what an acceptance is bound to differs between the two. The conditions on the change under which `ivk accept` refuses apply at the merge; those on the computer do not. Only a pull request merged into the default branch counts.
+Nothing is recorded when the pull request's head at the merge differs from the reviewed commit by more than a clean merge of the default branch, or when the verify run or what an acceptance is bound to differs between the two. The conditions on the change under which `ivk accept` refuses apply at the merge; those on the computer do not. Only a pull request merged into the default branch counts.
 
 ### Outcome: The same reviews count as for an approval
 Which review counts is decided as for an approval by review: by whom, the latest of each owner, and never one edited by another login or after the merge. If any owner's counted review asks for changes, nothing is recorded.
@@ -26,7 +26,7 @@ The record keeps every key `ivk accept` writes, `by` being the owner's login, an
 ### Outcome: The archive follows without another step
 A queued change whose acceptance was recorded by review is archived as after `ivk accept`, with no further step of the owner.
 
-### Outcome: What a review proves is written down
+### Outcome: What an acceptance by review proves is written down
 The README and the `accept` page say what the owner reads, what an acceptance by review proves, and that a later approving review without the line takes the acceptance back before the merge.
 
 ## ADDED Constraints
