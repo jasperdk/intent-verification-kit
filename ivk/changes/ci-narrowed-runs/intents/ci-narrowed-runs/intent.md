@@ -22,7 +22,7 @@ A pull request of code gets a narrowed run, chosen by the affected rule, the sam
 Where the affected tests alone would pass ten minutes, tests go on the kept-out list, each with the reason it can wait for a full run. The closing pull request names each entry; the list may be empty.
 
 ### Outcome: A full run every day
-A scheduled run on `main` is a full run, once a day. A failed one names the failed checks and the commits merged since the last that passed. **Open, the owner's to settle:** its duration, in the owner's words: "must take more than 60 minutes"; read here as at most 60 minutes, not confirmed.
+A scheduled run on `main` is a full run, once a day. A failed one names the failed checks and the commits merged since the last that passed. It takes no more than 60 minutes, and one that passes that limit fails: asked whether the last sentence meant "must not take more than 60 minutes", the owner answered "Yes" on 24 December 2026.
 
 ### Outcome: A push to main stays a full run
 *My call, open:* a push to `main` runs everything, as the approved change `ci-main-full-run` says, so a check left out is answered minutes after the merge. Narrowing it too would contradict that change.
