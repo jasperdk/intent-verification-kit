@@ -79,12 +79,15 @@ function capabilityFile(root: string, capability: string, risk: Risk): [string, 
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
   const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
   const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
-  if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)];
+  // At high the built-in templates hold the two headings of a security promise (security-promise-lists).
+  // A rule set holds rules only, so its delta gets neither (review of #771).
+  const lists = risk === 'high' && !isRuleSetName(capability);
+  if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability, lists)];
   // A rule set holds rules only: its own template, whatever the project's intent template has.
   if (isRuleSetName(capability)) return [`intents/${capability}/intent.md`, ruleSetTemplate(capability)];
   // The project sections the risk policy requires at the change's class, as empty headings.
   const sections = projectSectionsAt(riskPolicy(root), risk);
-  return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections) : withSections(own, sections)];
+  return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections, lists) : withSections(own, sections)];
 }
 
 interface NewPlan {

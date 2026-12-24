@@ -79,6 +79,12 @@ export const ISSUE_FIXES: Record<string, string> = {
   'mislevelled-heading':
     'put the heading at its level and place (`###` for an item, `####` for a scenario), or remove text that no operation or item holds',
   'scenario-in-intent': 'move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md`',
+  'security-list-missing':
+    'write the list the message names as missing, one thing per list line, or delete the other list when the intent makes no security promise',
+  'security-list-empty': 'name at least one thing in the list, one per list line, or delete both lists when the intent makes no security promise',
+  'security-list-not-a-list': 'write the line as a list item (`- <one asset, file, path or limit>`), or remove it',
+  'security-list-open':
+    'end the item without "etc.", "and so on" or "…": name each thing on a list line of its own, and put what the promise leaves out under `## What Is Not Protected`',
   'no-outcome': 'add an `### Outcome:` under `## Outcomes`',
   'no-outcome-or-constraint': 'add an `### Outcome:` or a `### Constraint:`',
   'criterion-without-serves': 'add a `Serves: <outcome>` line under the criterion, naming the outcome it serves',

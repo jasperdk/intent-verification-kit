@@ -15,7 +15,10 @@ import { storedRisk } from '../change/merged.js';
 import { otherHolders, requestOf, requestProblem } from '../change/request.js';
 import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
-import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import { INTENT_WORD_LIMIT, intentSchema, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import { parseSectionDelta } from '../intent/section-delta.js';
+import { parseSections } from '../intent/sections.js';
+import { deltaSecurityListIssues, SECURITY_LISTS } from '../intent/security-lists.js';
 import { emptyDeltaItemIssues } from '../intent/empty-items.js';
 import { deltaItems, intentItems, itemFindings, zoneFindings } from '../intent/draft-findings.js';
 import { changedItems } from '../change/coverage.js';
@@ -599,7 +602,9 @@ export function validateFiles(
     const ruleSet = place?.ruleSet === true;
     // A canonical item nobody filled in is named, not failed: the file may no longer be edited.
     const emptyItems = place !== null ? 'warning' : 'error';
-    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet, emptyItems }) });
+    // A canonical intent's lists of a security promise are named too, not failed (security-promise-lists).
+    const securityLists = place !== null ? 'warning' : 'error';
+    reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, { ...check(place !== null), contextLanguage: language, ruleSet, emptyItems, securityLists }) });
   }
   for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
@@ -697,6 +702,19 @@ function ruleIssues(root: string, path: string, changes: Map<string, { change: C
   return inheritedDifferIssues(m.intent.text, rulesFor([contextAfter(change, capability)], changeRuleSets(change)));
 }
 
+/** The issues of the lists of a security promise in a delta's merged intent, each list the delta replaces with its line in the delta. */
+function deltaListIssues(delta: string, mergedText: string, policy: RiskPolicy): Issue[] {
+  const schema = intentSchema(policy);
+  const replaced = new Map<string, { line: number; endLine: number; body: string }>();
+  for (const op of parseSectionDelta(delta, schema).operations) {
+    // The first of a doubled operation: the second is delta-duplicate-operation, and the merge applies the first.
+    if (op.kind === 'replace' && SECURITY_LISTS.some((name) => name === op.section) && !replaced.has(op.section.toLowerCase())) {
+      replaced.set(op.section.toLowerCase(), { line: op.line, endLine: op.endLine, body: op.body });
+    }
+  }
+  return deltaSecurityListIssues(parseSections(mergedText, schema), replaced, 'error', MERGED);
+}
+
 /** The ids of a capability's outcomes and constraints as they are now (`item-states`). */
 const entryIds = (m: MergedCapability) =>
   new Map((m.entries ?? []).filter((e) => e.state === 'active' && (e.kind === 'outcome' || e.kind === 'constraint')).map((e) => [e.id, e.name]));
@@ -714,7 +732,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
   const intentFile = withIds(parseIntentFile(intent.text, policy), entryIds(capability), capability.capability);
   // A canonical intent is settled: it may no longer be edited.
   const ruleSet = isRuleSetName(capability.capability);
-  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet, emptyItems: 'off' }), MERGED);
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true, contextLanguage, ruleSet, emptyItems: 'off', securityLists: 'warning' }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }
@@ -799,7 +817,13 @@ function changeFileReport(
     } else {
       issues.push(...mergedFile.issues, ...emptyDeltaItemIssues(text, 'error'));
       if (mergedFile.text !== null && !hasErrors(mergedFile.issues)) {
-        issues.push(...merged(validateIntentFile(parse(mergedFile.text), fileRisk, { ...check, emptyItems: 'off' }), MERGED));
+        const mergedIssues = merged(validateIntentFile(parse(mergedFile.text), fileRisk, { ...check, emptyItems: 'off' }), MERGED);
+        // The lists of a security promise the delta replaces are judged on the delta, with their lines (security-promise-lists).
+        const ownLists = fileRisk === 'high' && !check.ruleSet;
+        issues.push(
+          ...mergedIssues.filter((issue) => !(ownLists && issue.code.startsWith('security-list-'))),
+          ...(ownLists ? deltaListIssues(text, mergedFile.text, policy) : []),
+        );
       }
     }
     // The change keeps the canonical spec: it must still hold for the changed intent.

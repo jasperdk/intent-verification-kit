@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { runInstructions } from '../../src/commands/instructions.js';
-import { GUIDE } from '../../src/guide.js';
+import { GUIDE, PLACEMENT_QUESTION } from '../../src/guide.js';
 import { ARTEFACTS, deltaTemplate, instructionsFor, intentTemplate, specTemplate } from '../../src/templates.js';
 import { cli, words } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
@@ -218,7 +218,7 @@ describe('elicit', () => {
     const out = runInstructions({ cwd: project(), artefact: 'elicit' }).stdout;
     let at = 0;
     for (const step of GUIDE) {
-      for (const q of [...(step.kind === 'items' ? [step.name] : []), step.question, ...step.followUps]) {
+      for (const q of step.kind === 'list' ? [step.first, step.next] : [...(step.kind === 'items' ? [step.name] : []), step.question, ...step.followUps]) {
         const found = out.indexOf(q, at);
         expect(found, q).toBeGreaterThanOrEqual(at);
         at = found + q.length;
@@ -231,7 +231,8 @@ describe('elicit', () => {
     const json = JSON.parse(r.stdout);
     expect(json.artefact).toBe('elicit');
     expect(json.template).toBe('');
-    expect(json.contains.join('\n')).toContain(GUIDE[0].question);
+    expect(GUIDE[0].kind).toBe('text');
+    expect(json.contains.join('\n')).toContain(GUIDE[0].kind === 'text' ? GUIDE[0].question : '(no question)');
   });
 });
 
@@ -318,4 +319,31 @@ test('spec instructions start a correction with the reproduction', () => {
   const text = runInstructions({ cwd: project(), artefact: 'spec' }).stdout.replace(/\s+/g, ' ');
   expect(text).toContain('write the scenario that reproduces the fault first, before the code');
   expect(text).toContain('do not declare it a baseline to get past the rule');
+});
+
+test('security-promise-lists: the elicit guide asks for both lists', () => {
+  const steps = GUIDE.filter((step) => step.kind === 'list');
+  expect(steps.map((step) => step.element)).toEqual(['What Is Protected', 'What Is Not Protected']);
+  const human = runInstructions({ cwd: project(), artefact: 'elicit' });
+  const json = runInstructions({ cwd: project(), artefact: 'elicit', json: true });
+  expect(human.exitCode).toBe(0);
+  expect(json.exitCode).toBe(0);
+  const value = JSON.parse(json.stdout) as { contains: string[]; rules: string[] };
+  for (const [name, text] of [['text', words(human.stdout)], ['json', words([...value.contains, ...value.rules].join('\n'))]] as const) {
+    // The dialogue's own questions, for both lists, in the dialogue's order.
+    const at = steps.flatMap((step) => [step.first, step.next]).map((question) => text.indexOf(`"${question}"`));
+    expect(at.every((index) => index !== -1), name).toBe(true);
+    expect([...at].sort((a, b) => a - b), name).toEqual(at);
+    // After the constraints, at high only, and for a delta too.
+    expect(text.indexOf(GUIDE.find((step) => step.element === 'Constraints')!.question), name).toBeLessThan(at[0]);
+    expect(text, name).toMatch(/What Is Protected, at risk high only, for a complete intent and for a delta/);
+    expect(text, name).toMatch(/What Is Not Protected, at risk high only, for a complete intent and for a delta/);
+    expect(text, name).toContain('"## REPLACED What Is Protected"');
+    expect(text, name).toContain('"## REPLACED What Is Not Protected"');
+    // Only from the person's words, and the placement question for what neither list names.
+    expect(text, name).toMatch(/Write both lists only from the user's words/);
+    expect(text, name).toContain(`"${PLACEMENT_QUESTION}"`);
+    expect(text, name).toMatch(/anything the outcomes or constraints protect that neither list names/);
+  }
+  expect(PLACEMENT_QUESTION).toMatch(/What Is Protected or under What Is Not Protected\?$/);
 });
