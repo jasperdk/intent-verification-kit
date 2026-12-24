@@ -115,7 +115,7 @@ round just recorded, or the rounds used when stopping; `max_rounds` is `null` wi
 a budget; `next` is as in `status --json`. For an archived change `round`,
 `max_rounds` and `next` are `null`.
 
-An unknown change, a `loop.yaml` that cannot be read, a `refused.yaml` of a queued change
+An unknown change, a change whose folder is a link, a `loop.yaml` that cannot be read, a `refused.yaml` of a queued change
 that does not read as a refusal (a map with a text `queued_at` and `reason`) and wrong usage (no change, an unknown
 option such as `--josn`) exit `2` and record nothing, so a harness or a stop hook with a typo
 in its command does not keep the agent working.

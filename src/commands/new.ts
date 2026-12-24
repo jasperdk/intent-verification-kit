@@ -4,7 +4,7 @@ import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isPerformer } from '../archive/preflight.js';
-import { canonicalDir, changesDir, isChangeId, readIfExists, reservedNameMessage } from '../change/load.js';
+import { canonicalDir, changesDir, isChangeId, isLinkedChangeFolder, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
@@ -58,6 +58,7 @@ function requireCapability(path: string): string {
 
 /** Why `id` cannot be used again, or `null` when it is free. */
 function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null {
+  if (isLinkedChangeFolder(root, id)) return `ivk/changes/${id} is a link, and a change folder is a plain folder: remove the link first`;
   if (existsSync(join(changesDir(root), id))) return `"${id}" is already an open change`;
   const archived = `"${id}" was used by an archived change`;
   if (findEntry(ledger, id)) return archived;
@@ -78,12 +79,15 @@ function capabilityFile(root: string, capability: string, risk: Risk): [string, 
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
   const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
   const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
-  if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)];
+  // At high the built-in templates hold the two headings of a security promise (security-promise-lists).
+  // A rule set holds rules only, so its delta gets neither (review of #771).
+  const lists = risk === 'high' && !isRuleSetName(capability);
+  if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability, lists)];
   // A rule set holds rules only: its own template, whatever the project's intent template has.
   if (isRuleSetName(capability)) return [`intents/${capability}/intent.md`, ruleSetTemplate(capability)];
   // The project sections the risk policy requires at the change's class, as empty headings.
   const sections = projectSectionsAt(riskPolicy(root), risk);
-  return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections) : withSections(own, sections)];
+  return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections, lists) : withSections(own, sections)];
 }
 
 interface NewPlan {
