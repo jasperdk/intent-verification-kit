@@ -4,7 +4,7 @@ import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isPerformer } from '../archive/preflight.js';
-import { canonicalDir, changesDir, isChangeId, readIfExists, reservedNameMessage } from '../change/load.js';
+import { canonicalDir, changesDir, isChangeId, isLinkedChangeFolder, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
@@ -58,6 +58,7 @@ function requireCapability(path: string): string {
 
 /** Why `id` cannot be used again, or `null` when it is free. */
 function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null {
+  if (isLinkedChangeFolder(root, id)) return `ivk/changes/${id} is a link, and a change folder is a plain folder: remove the link first`;
   if (existsSync(join(changesDir(root), id))) return `"${id}" is already an open change`;
   const archived = `"${id}" was used by an archived change`;
   if (findEntry(ledger, id)) return archived;

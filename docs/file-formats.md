@@ -48,6 +48,14 @@ ivk/
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
+A **change folder** is a plain folder directly under `ivk/changes/`, other than `archive`, with a
+`change.yaml`. An entry there that is a link is no change folder, wherever it leads: `status`,
+`verify`, `validate`, the request check and the guard read one list of open changes, which leaves
+it out; a command that names it (`status`, `gate`, `verify`, `loop`, `block`, `archive`) exits `2`,
+saying the change folder is a link and to put the folder itself there; and `validate` reports it
+as the error `change-folder-link`. The guard fails a pull request that makes the project folder,
+or anything in it, a link ([guard](commands/guard.md)).
+
 A **capability** is one thing the system can do, named by its folder path under
 `intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
 capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in

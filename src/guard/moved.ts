@@ -121,7 +121,7 @@ function movedRiskByArchive({ base, head, id, reason, archived, foreign }: Close
   const folder = (root: string, ...parts: string[]) => join(changesDir(root), ...parts);
   try {
     if (!sameTree(folder(base, id), folder(head, id))) return null;
-    const change = loadChange(head, id);
+    const change = loadChange(head, id, { throughLink: true });
     const moved = (change.riskStatements ?? []).filter((s) => movedStatements(head, [s]).length > 0).map((s) => s.capability);
     if (moved.length === 0) return null;
     if (foreign.some((path) => moved.some((capability) => isOf(path, capability)))) return null;
