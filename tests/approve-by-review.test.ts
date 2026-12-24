@@ -4,9 +4,11 @@
 import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Ajv2020Module from 'ajv/dist/2020.js';
 import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadChange } from '../src/change/load.js';
+import { namedChange } from '../src/review-approval/reviews.js';
 import { runApprove } from '../src/commands/approve.js';
 import { runValidate } from '../src/commands/validate.js';
 import { flowGates } from '../src/change/gates.js';
@@ -37,6 +39,9 @@ import {
 } from './helpers/review-approval.js';
 
 vi.setConfig({ testTimeout: 60_000 });
+
+// ajv is CommonJS: its default export arrives as `default` or as the module itself.
+const Ajv2020 = ((Ajv2020Module as unknown as { default?: unknown }).default ?? Ajv2020Module) as typeof Ajv2020Module;
 
 const ID = 'c1';
 const NAMES = `Approve intent: ${ID}`;
@@ -85,6 +90,21 @@ test('approve-by-review: only the change the review names is approved', async ()
   expect(r.code, r.log).toBe(0);
   expect(gateOpen(repo.dir, 'c1')).toBe(true);
   expect(approvalsOf(repo.dir, 'c2')).toEqual([]);
+
+  // An id may hold an underscore: emphasis around the line is left out, the id is read as written.
+  expect(namedChange('Approve intent: fix_login')).toBe('fix_login');
+  expect(namedChange('**Approve intent: fix_login**')).toBe('fix_login');
+  expect(namedChange('_Approve intent: fix_login_')).toBe('fix_login');
+  expect(namedChange('__Approve intent: `fix_login`__.')).toBe('fix_login');
+  expect(namedChange('Approve intent: _c1_')).toBe('c1');
+  expect(namedChange('Approve intent: a_b_c.')).toBe('a_b_c');
+  const under = routeRepo();
+  const [at] = branch(under, 'pr', [(d) => write(d, { ...changeFiles('fix_login', { cap: 'cap-a' }), ...changeFiles('fixlogin', { cap: 'cap-b' }) })]);
+  const merged = merge(under, 'pr');
+  const named = await route(under, merged, github([pullAt(merged.sha)], [{ commit: at, body: '**Approve intent: fix_login**' }]).api);
+  expect(named.code, named.log).toBe(0);
+  expect(gateOpen(under.dir, 'fix_login')).toBe(true);
+  expect(approvalsOf(under.dir, 'fixlogin')).toEqual([]);
 });
 
 test("approve-by-review: a pull request that does not show the change's intents records nothing", async () => {
@@ -271,6 +291,14 @@ test('approve-by-review: the record names the review it came from', async () => 
   expect(status.stdout).toContain(`approved by ${OWNER} by review ${url}`);
   const validate = ivk(repo.dir, 'validate');
   expect(validate.exitCode, validate.stdout + validate.stderr).toBe(0);
+  // The published schema of change.yaml allows what the job wrote, and nothing beside the documented keys.
+  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+  const schema = ajv.compile(JSON.parse(readFileSync(join(REPO, 'schemas', 'change.schema.json'), 'utf8')) as Record<string, unknown>);
+  const written = parse(readFileSync(join(repo.dir, `ivk/changes/${ID}/change.yaml`), 'utf8')) as { approvals: Array<Record<string, unknown>> };
+  expect(schema(written), ajv.errorsText(schema.errors)).toBe(true);
+  for (const wrong of [{ via: 'terminal' }, { review_id: '11' }, { review_url: 11 }, { reviewed_commit: 11 }]) {
+    expect(schema({ ...written, approvals: [{ ...written.approvals[0], ...wrong }] }), JSON.stringify(wrong)).toBe(false);
+  }
 });
 
 test('approve-by-review: without the setting nothing is recorded', async () => {

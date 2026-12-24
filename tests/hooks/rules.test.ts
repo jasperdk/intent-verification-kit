@@ -90,6 +90,23 @@ test('an approving review and the recording script are refused and a comment rev
     'gh api -X POST repos/o/r/pulls/12/reviews?event=APPROVE',
     'gh api repos/o/r/pulls/12/reviews -F event=@event.txt',
     'gh api repos/o/r/pulls/12/reviews --input -',
+    // A review posted as JSON on standard input passes only when the here-document is all gh reads and its event is a comment or a change request.
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"event":"APPROVE","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"event":"approve","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"body":"no event"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\nevent: COMMENT\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"event":"APPROVE","event":"COMMENT"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"event":"COMMENT","\\u0065vent":"APPROVE"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON'\n{"event":"COMMENT","comments":[{"event":"APPROVE"}]}\nJSON`,
+    // The shell expands an unquoted here-document: what gh reads cannot be told.
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<JSON\n{"event":"COMMENT","body":"ok"}\nJSON`,
+    // Another source of standard input or of the body beside the here-document.
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'JSON' < other.json\n{"event":"COMMENT","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<'A' <<'B'\n{"event":"COMMENT"}\nA\n{"event":"APPROVE"}\nB`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input review.json <<'JSON'\n{"event":"COMMENT","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - --input review.json <<'JSON'\n{"event":"COMMENT","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - -F body=@body.txt <<'JSON'\n{"event":"COMMENT","body":"ok"}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews?event=APPROVE --input - <<'JSON'\n{"event":"COMMENT","body":"ok"}\nJSON`,
     'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
     'gh api graphql -f query="mutation { submitPullRequestReview(input: {pullRequestReviewId: \\"x\\", event: APPROVE}) { clientMutationId } }"',
     'gh api -X POST graphql --input query.json',
@@ -137,6 +154,10 @@ test('an approving review and the recording script are refused and a comment rev
     'gh api graphql -f query="mutation { addPullRequestReview(input: {pullRequestId: \\"x\\", event: COMMENT}) { clientMutationId } }"',
     'gh api graphql -f query="{ viewer { login } }"',
     'gh api graphql -f query="mutation { submitPullRequestReview(input: {pullRequestReviewId: \\"x\\", event: REQUEST_CHANGES}) { clientMutationId } }"',
+    // A review verdict with inline comments can only be posted as JSON: a comment review or a change request on standard input passes.
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - --jq '.id' <<'JSON'\n{"commit_id":"abc","event":"COMMENT","body":"**Verdict: approved.** Reviewed commit abc","comments":[{"path":"a.ts","line":3,"body":"here"}]}\nJSON`,
+    `gh api -X POST repos/o/r/pulls/12/reviews --input=- <<"JSON"\n{\n  "event": "REQUEST_CHANGES",\n  "body": "fix it"\n}\nJSON`,
+    `gh api --method POST repos/o/r/pulls/12/reviews --input - <<-'JSON'\n\t{"event":"COMMENT","body":"ok"}\n\tJSON`,
   ]) {
     expect(checkCommand(command), command).toBeNull();
   }
