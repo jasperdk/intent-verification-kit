@@ -78,8 +78,9 @@ first path that made it code and why, and for the other two the skipped steps.
 **The tests that can read `ivk/`** are chosen by one rule, `selectedTests` in the script,
 not a list. It starts from the forms by which a test file reaches the repository's root: the
 names `REPO` and `ROOT`, a call of `repoRoot()`, `process.cwd()`, the file's own folder
-(`import.meta.dirname`, `__dirname`), a `new URL(..., import.meta.url)`, and a program started
-without a `cwd`, which runs at the root. It follows imports out of `tests/` into the modules
+(`import.meta.dirname`, `__dirname`), a `new URL(..., import.meta.url)`, a path given to `node:fs`
+as it is (read from the working folder: the root), and a program started without a `cwd`, which
+runs at the root. It follows imports out of `tests/` into the modules
 beside it (`evals/`, `scripts/`, `site/`); the product (`src/`, `adapters/`) takes its project
 folder as an argument and is not followed. A test file is left out only when the rule shows that
 it reads nothing under `ivk/`:
@@ -93,14 +94,16 @@ it reads nothing under `ivk/`:
   helper that reads one page cannot), together with what the module runs when it is loaded.
 
 Anything else selects the test: the root itself passed on or stored, a path joined from a
-value, a path that leaves the repository, a program started without a `cwd`, or a module whose
-export or loading can read `ivk/`. The rule reads the files' text; comments that start a line
+value (also a URL built from one), a path that leaves the repository, a program started without
+a `cwd` or with one inside the repository (the CLI finds the root above it), or a module whose
+export or loading can read `ivk/`, also one it passes on with `export { name }` or `export *`. The rule reads the files' text; comments that start a line
 are left out, any other text counts. `reachingTests` in the script is the earlier rule (every
 file that reaches the root), kept for comparison. The step passes the selection to the suite in
 `IVK_CI_TESTS`, after the suite's own `--exclude`, which still leaves out the invariant tests;
 for code the variable is empty and the command is the one above. A test in
-`tests/ci-scope.test.ts` fails when a test file reaches the root another way, such as a relative
-path given to `node:fs`, so a new test cannot be left out unseen.
+`tests/ci-scope.test.ts` fails when a test file reaches the root in no form of the earlier rule,
+such as by a relative path given to `node:fs` alone, so a new test cannot be left out unseen and a
+test in this repository names the root.
 
 **The required checks still report.** No workflow has a `paths` or `paths-ignore` filter and no
 job's condition reads the class: `verify`, `replay` and `guard` start on every pull request and
@@ -139,7 +142,7 @@ and the draft #730 7 min 33 s
 
 `ci-main-full-run` narrowed the selection from the tests that reach the repository's root to
 those that can read `ivk/`. On the commit that built it the earlier rule reaches 178 test files
-(166 outside `tests/invariants/`) and the new one selects 145 (135); the eval tests, the archive
+(166 outside `tests/invariants/`) and the new one selects 151 (140); the eval tests, the archive
 job's tests and the tests that read documentation through a helper that takes any path stay
 selected, since their reach cannot be bounded. The test files the suite ran and the duration of
 `verify`, measured on GitHub's runners:
