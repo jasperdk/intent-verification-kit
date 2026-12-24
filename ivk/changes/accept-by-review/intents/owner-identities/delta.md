@@ -3,10 +3,10 @@
 ## ADDED Outcomes
 
 ### Outcome: An owner accepts a result by a review
-The owner's words, 23 December 2026: the owner's steps are "still too technical", "both when shell commands must be run and when review comments must be posted in GitHub". Where the review route is on, an owner answers an asked acceptance by an approving review of the change's closing pull request, the one that holds its passing verify run, the review's first line being `Accept: <change-id>`. After the merge the acceptance is recorded on the default branch with no terminal and no `owner-step` pull request: `accept-with-gaps` while a row is unchecked, `accept` otherwise. An approving review without that line records nothing.
+The owner's words, 23 December 2026: the owner's steps are "still too technical", "both when shell commands must be run and when review comments must be posted in GitHub". Where the review route is on, an owner answers an asked acceptance by an approving review of the change's closing pull request, the one that holds its passing verify run, the review's first line being `Accept: <change-id>`. After the merge the acceptance is recorded on the default branch with no terminal and no `owner-step` pull request: `accept-with-gaps` while a row is unchecked, `accept` otherwise. Without that line nothing is recorded.
 
 ### Outcome: Only the yes is recorded by review
-*My call:* a review that asks for changes records nothing: it holds the pull request as today. `fix` and `revise-intent` are recorded only by `ivk accept`.
+*My call:* a review that asks for changes records nothing: it holds the pull request. `fix` and `revise-intent` are recorded only by `ivk accept`.
 
 ### Outcome: The owner is shown the rows that are recorded
 An acceptance is recorded only when `fidelity.md` at the reviewed commit names exactly the unchecked rows, each with its reason, that the tool works out from the merged files and puts on record. Any other report records nothing.
@@ -41,4 +41,4 @@ When GitHub cannot be asked, or a condition above does not hold, nothing is reco
 No command, option or file lets an agent record an acceptance by review: what the recording script writes outside its workflow is a change of `reviews:`, which the guard fails. The tool-call hook refuses an agent's approving review.
 
 ### Constraint: Built on approval by review
-This change is built only after `approve-by-review` is archived. `ivk accept`, `verdict` and `override` are unchanged.
+Built only after `approve-by-review` is archived. `ivk accept`, `verdict` and `override` are unchanged.
