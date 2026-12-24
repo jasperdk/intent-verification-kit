@@ -634,7 +634,8 @@ keep it that way:
   for the archive job's files. Both are also in `force_high` here.
 - The tool-call hook refuses an agent's approving review given with `gh pr review` or `gh api`
   (REST or GraphQL), defining or importing a `gh` alias, and starting the script with
-  `node <path>`. A comment review, such as a review verdict, passes. It does not cover an
+  `node <path>`. A comment review, such as a review verdict, passes, also posted as JSON from a
+  quoted here-document ([the hooks](hooks.md) give the exact form). It does not cover an
   approving review given other than through `gh`, arguments that reach `gh` from standard input,
   or other ways of starting the script: named limits
   ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)); the guard still fails

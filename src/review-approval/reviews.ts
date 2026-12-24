@@ -33,13 +33,21 @@ export interface ReviewFacts {
 }
 
 /** The first line of a review whose text names a change: `Approve intent: <change-id>`. */
-const NAMED = /^approve intent:\s*([a-z0-9][a-z0-9._-]*?)\s*\.?$/i;
+const NAMED = /^approve intent:\s*(_{0,2})([a-z0-9][a-z0-9._-]*?)\1\s*\.?$/i;
+/** Emphasis written with underscores around the whole line, a full stop after it kept. */
+const EMPHASIS = /^(_{1,2})(.+)\1(\.?)$/;
 
-/** The change a review names on its first non-empty line (markdown emphasis and code marks left out), or null. */
+/**
+ * The change a review names on its first non-empty line, or null. Markdown emphasis and code
+ * marks are left out: `*` and backticks anywhere (no id holds one), `_` only as a pair around
+ * the line or around the id, since an id may hold underscores and is read as written.
+ */
 export function namedChange(body: string): string | null {
   const line = body.split(/\r?\n/).find((l) => l.trim() !== '');
   if (line === undefined) return null;
-  return NAMED.exec(line.replace(/[*_`]/g, '').trim())?.[1] ?? null;
+  const text = line.replace(/[*`]/g, '').trim();
+  const inner = EMPHASIS.exec(text);
+  return NAMED.exec(inner ? (inner[2] + inner[3]).trim() : text)?.[2] ?? null;
 }
 
 /** A time GitHub wrote, in milliseconds; NaN when it does not read. */

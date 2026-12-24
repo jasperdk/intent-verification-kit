@@ -31,7 +31,9 @@ under `src/commands/` or `src/cli.ts` imports it, so no command reaches it.
 
 - `reviews.ts` (pure): GitHub's facts as plain types (`PullFacts`, `ReviewFacts`).
   `mergedPull` picks the pull request to judge. `namedChange(body)` reads the first non-empty line, with markdown emphasis and code marks
-  removed, as `Approve intent: <id>` (case-insensitive, an optional full stop at the end).
+  removed, as `Approve intent: <id>` (case-insensitive, an optional full stop at the end). Of the
+  marks, `*` and backticks are removed anywhere, `_` only as a pair around the line or around the
+  id: an id may hold underscores and is read as written.
   `countReviews(owners, reviews, mergedAt)` gives, for each login in `owners`
   (case-insensitive), the latest review submitted at or before the merge whose state is
   `APPROVED` or `CHANGES_REQUESTED`. `COMMENTED`, `DISMISSED` and `PENDING` reviews, and
@@ -136,6 +138,9 @@ The docs say to run it again or approve at a terminal.
 - The hook (`src/hooks/shell.ts`, `rules.ts`) refuses, under Rule 1:
   - `gh pr review … --approve` / `-a`;
   - `gh api …/pulls/<n>/reviews` with `event=APPROVE` or an `--input` file;
+    one body on standard input passes, `--input -` fed by one here-document with a quoted
+    delimiter whose JSON says `event` once, as `COMMENT` or `REQUEST_CHANGES` (a review with
+    inline comments can only be posted as JSON);
   - any simple command that names `review-approval.mjs`.
 
   `gh pr review --comment` and `--request-changes` pass.

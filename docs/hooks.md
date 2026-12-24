@@ -221,7 +221,10 @@ workflow and the pre-push hook are the same whatever the choice.
   options), and `gh api` with the field `event=APPROVE` on any path, `event=APPROVE` in a path's
   query, a review body or field read from a file or stdin, or a GraphQL mutation that adds or
   submits a review, unless its query gives a comment or a change request as the event and no
-  field says `APPROVE`. On a project where agents act through an owner's account this is
+  field says `APPROVE`. One review read from stdin passes, since a review with inline comments
+  can only be posted as JSON: `--input -` fed by one here-document with a quoted delimiter
+  (`<<'JSON'`), with nothing else redirected to stdin and no field read from a file, whose text
+  is a JSON object that says `"event"` once, as `COMMENT` or `REQUEST_CHANGES`. On a project where agents act through an owner's account this is
   the only check against an agent that approves in the owner's name; an approval whose text was
   edited names nothing, so editing one in that account gains nothing. It also refuses defining or
   importing a `gh` alias (`gh alias set`, `gh alias import`), which could otherwise give an
