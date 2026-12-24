@@ -102,10 +102,9 @@ sequenceDiagram
 ```
 
 - **Before work starts**, you run `ivk approve <change>` in a terminal. It opens a pull request. Merge it and pull:
-  then the agent can start. That approval covers the intent and the
-  change settings that affect the gate. When another change's archive edits the text it was written
+  then the agent can start. That approval covers the intent and the change settings that affect the gate. When another change's archive edits the text it was written
   against and the agent takes that edit over word for word, the approval is kept and you are not asked
-  again: `status` names each [carried edit](docs/workflow.md#carried-edits).
+  again: `status` names each [carried edit](docs/workflow.md#carried-edits). Before it asks for review of a draft, the agent runs `ivk validate` and `ivk status <change>`. `validate` names each [draft finding](docs/commands/validate.md#draft-findings) as a warning: an outcome that names nothing observable, a vague word, a result that shows only after the merge, and a zone path in a draft that is not at `high` risk. `status` lists the [changes in flight](docs/commands/status.md#changes-in-flight), the other open changes that share a capability or a zone. Neither changes an exit code or a gate. A draft with no finding is not a reviewed draft: no fixed rule tells whether a promise can be kept (as the packing step in #702 could not), whether two changes really conflict, or whether an outcome can be evaded. A check that finds nothing may also mean only that the text was worded around its rules. An intent can be drafted and approved without a spec: `validate` asks for the spec of what a change adds or modifies only once the change writes one, and `verify` and `archive` still refuse a build without it ([the intent-only state](docs/intents-and-specs.md#the-intent-only-state)).
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
   runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
@@ -130,6 +129,7 @@ Who writes which files, when a design or a task list is worth writing, the risk 
 - **Contexts and rules**: capabilities can be grouped into contexts, `ivk/contexts/<context>/` ([docs/contexts.md](docs/contexts.md)), and a rule stated once in a rule set, `ivk/rules/`, binds every change it applies to ([docs/rules.md](docs/rules.md)).
 - **Decisions** about how something is built: `### Decision: <name>` in `design.md`, published under `ivk/decisions/` and listed by `ivk decisions` ([docs/decisions.md](docs/decisions.md)).
 - **Ids and states**: every outcome, constraint, criterion and decision has an id that never changes (`<capability>#O3`, `D<n>`), kept in `items.yaml`, and a state: `proposed`, `active`, `superseded` or `removed`. A `MODIFIED` item with `Supersedes: <id>` replaces one, which the owner approves under `items.supersede` in `change.yaml`; it closes the intent gate of every open change that names the item, also under the same name and text. Only a criterion leaves its `Serves:` and check lines out of what it promises, and a `Serves:` line names only its own capability's items ([Ids and states](docs/intents-and-specs.md#ids-and-states)).
+- **A security promise**: an intent may hold two more elements, `## What Is Protected` and `## What Is Not Protected`; writing either one marks it as making a security promise. One asset, file or path the promise covers, or one limit it has, per list line. At `high`, `validate` then requires both and checks list lines only, at least one, none ending open (`security-list-missing`, `security-list-empty`, `security-list-not-a-list`, `security-list-open`: errors in an open change, warnings in a canonical intent); below `high` they are not checked, and an intent with neither gets no issue. At `high`, `new` writes both headings into its templates and, at a terminal, asks what the change protects and what it does not. The cost: high-risk intents get longer for the owner to read, and a list of what is protected reads as complete, which is why the list of what is not protected goes with it. `validate` checks the lists' form, not that each line names a real asset ([A security promise](docs/intents-and-specs.md#a-security-promise)).
 
 ## Terminology
 
@@ -238,7 +238,7 @@ file that imports nothing else from it.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
-  it before merging. The guard judges a pull request from a fork; no real one has been seen yet. `gate` reads the [risk policy](docs/workflow.md#person-steps-and-a-lights-off-project) from the default branch as the checkout's git has it, so a stale or locally changed copy can open a gate by a policy the default branch does not hold; the guard, which reads the base branch, is the check that binds.
+  it before merging. The guard judges a pull request from a fork; no real one has been seen yet. `gate` reads the [risk policy](docs/workflow.md#person-steps-and-a-lights-off-project) from the default branch as the checkout's git has it, so a stale or locally changed copy can open a gate by a policy the default branch does not hold; the guard, which reads the base branch, is the check that binds. A change folder is a plain folder: one that is a link is in no list of open changes, a command that names it exits `2`, `validate` reports it, and the [guard](docs/commands/guard.md) fails a pull request that makes the project folder, or anything in it, a link.
 
 ## Contributing
 
