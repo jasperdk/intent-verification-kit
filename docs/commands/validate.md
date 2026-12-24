@@ -25,7 +25,12 @@ requires.
   are reported against the change's file; issues of the merged file have no line and
   end `(in the merged intent)` or `(in the merged spec)`. A change that alters the
   intent but keeps the canonical spec has that spec checked against the changed
-  intent, and its issues are reported against the change's intent file. A change that
+  intent, and its issues are reported against the change's intent file, with one
+  exception, [the intent-only state](../intents-and-specs.md#the-intent-only-state): while the
+  change has no spec file of its own for the capability (under `specs/<capability>/`),
+  an outcome or a constraint its intent adds or modifies is not reported as unserved
+  (`outcome-not-served`, `constraint-not-covered`), so an intent can be reviewed and
+  approved alone. A change that
   keeps the canonical intent (a spec-only change, or a capability named only under
   `capabilities:`) has that intent checked at the same risk; for a capability with no
   file in the change, the issues go against `change.yaml`, and only when `change.yaml`
@@ -62,13 +67,17 @@ gives the fix of each code.
 | `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |
 | `mislevelled-heading` | error | An item heading at the wrong level or place; in a delta, also any heading whose text would not be applied (an extra `#` title, or a heading outside every operation and item), any text under an operation that no item holds, and any text between the title and the first operation other than HTML comments | put the heading at its level and place (`###` for an item, `####` for a scenario), or remove text that no operation or item holds |
 | `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent | move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md` |
+| `security-list-missing` | error | At risk `high`, an intent holds one of [the lists of a security promise](../intents-and-specs.md#a-security-promise) without the other; a warning in a canonical intent | write the list the message names as missing, one thing per list line, or delete the other list when the intent makes no security promise |
+| `security-list-empty` | error | At risk `high`, a list of a security promise holds no text outside comments; a warning in a canonical intent | name at least one thing in the list, one per list line, or delete both lists when the intent makes no security promise |
+| `security-list-not-a-list` | error | At risk `high`, a line in a list of a security promise is not a list item; a warning in a canonical intent | write the line as a list item (`- <one asset, file, path or limit>`), or remove it |
+| `security-list-open` | error | At risk `high`, an item in a list of a security promise ends open: "etc.", "and so on" or "…"; a warning in a canonical intent | end the item without "etc.", "and so on" or "…": name each thing on a list line of its own, and put what the promise leaves out under `## What Is Not Protected` |
 | `no-outcome` | error | The intent has no outcome (standard, high) | add an `### Outcome:` under `## Outcomes` |
 | `no-outcome-or-constraint` | error | The intent has neither an outcome nor a constraint (low) | add an `### Outcome:` or a `### Constraint:` |
 | `criterion-without-serves` | error | A criterion without a `Serves:` line | add a `Serves: <outcome>` line under the criterion, naming the outcome it serves |
 | `unknown-serves` | error | A `Serves:` name that the intent lacks | name an outcome of the intent on the `Serves:` line, as the intent spells it |
 | `serves-other-capability` | error | A `Serves:` part that is an item id of another capability (`<other>#O2`); it serves nothing, reported on the delta's or spec's `Serves:` line | name an item of the criterion's own capability, by its name, `O2` or `<capability>#O2` |
 | `unknown-constraint` | error | A Constraint Checks item that the intent lacks | name a constraint of the intent, as the intent spells it, or remove the item |
-| `outcome-not-served` | error | An outcome no criterion serves (standard, high) | add a criterion with `Serves: <outcome>` for the outcome the message names |
+| `outcome-not-served` | error | An outcome no criterion serves (standard, high); not an outcome an open change adds or modifies while it has no spec file of its own for the capability ([the intent-only state](../intents-and-specs.md#the-intent-only-state)) | add a criterion with `Serves: <outcome>` for the outcome the message names |
 | `constraint-not-covered` | error | A constraint neither served nor listed | serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line |
 | `criterion-without-scenario` | error | A criterion without a scenario | add a `#### Scenario:` under the criterion |
 | `scenario-not-testable` | error | A scenario without `WHEN` or `THEN` | give the scenario a `WHEN` line and a `THEN` line |
@@ -86,6 +95,10 @@ gives the fix of each code.
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
 | `intent-too-long` | warning | A change nobody has approved yet asks the owner to read more than 800 words; see [The length of an intent](../intents-and-specs.md#the-length-of-an-intent). Reported against its `change.yaml`, whichever of its intent files is validated | say each thing once, move how the change is built to `design.md`, or split the change; keep every decision the owner is making in the purpose, the outcomes and the constraints, and ask before cutting words the owner wrote |
+| `outcome-not-observable` | warning | A [draft finding](#draft-findings): an outcome of a draft whose name and text hold no term in backticks, no number and no word for what a person or a system sees happen | say what a person or a test would see happen (a command, an output, a number), or answer the finding in the pull request; never quiet it by taking information out of the draft |
+| `vague-word` | warning | A [draft finding](#draft-findings): an outcome or a constraint of a draft holds a word of the guided dialogue's [vague-word list](new.md#the-guided-dialogue) outside backticks; once per item, naming its words | say what someone would measure or see and how much is enough, or answer the finding in the pull request; never quiet it by taking information out of the draft |
+| `outcome-after-merge` | warning | A [draft finding](#draft-findings): every sentence of an outcome of a draft names a result that shows only after the merge, by the guided dialogue's list (such as adoption or fewer tickets) | name a result a check or a person can see hold in the closing pull request, and leave what shows later to the verdict or a later change |
+| `zone-path-not-high` | warning | A [draft finding](#draft-findings): a draft names, in backticks, a path in a [zone](../workflow.md#zones-the-autonomy-boundary) of `force_high`, and the change's effective risk is not `high` | set `risk: high` in the `change.yaml` of the draft, or say in the pull request why the change leaves the files of the zone alone |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `ivk/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
 | `delta-item-exists` | error | ADDED names an item the canonical file already has | use MODIFIED for an item the canonical file has, or give the new item another name |
 | `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks | use ADDED for an item the canonical file lacks, or name it as the canonical file does |
@@ -144,6 +157,7 @@ gives the fix of each code.
 | `risk-statement-unknown` | warning | A risk statement names a capability with no canonical intent; `archive` refuses it | name a capability that has a canonical intent, or take the statement out |
 | `policy-record-invalid` | error | `policy:` in a `change.yaml` is not what `ivk verify` writes: a list of records with exactly `step` (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`), `value` and `commit` (a full commit hash or `null`), at most one per step (reported against `change.yaml`) | run ivk verify on the change again; never write policy: by hand |
 | `request-invalid` | error | `request:` in a `change.yaml` is not an issue number (a whole number above zero), on its line ([only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)) | give request: the number of an issue of the project's repository, or take the key out |
+| `change-folder-link` | error | An entry under `ivk/changes/`, other than `archive`, is a link, wherever it leads: a change folder is a plain folder, and no command reads a link as a change (reported against the link, `ivk/changes/<id>`; nothing behind it is validated) | put the folder itself there: remove the link and move the change's folder to that place |
 | `request-twice` | error | Two changes, open or archived, name the same `request:`: a request serves one change (reported against the open change's `change.yaml`) | name another request, or take request: out and say in the issue that the change waits for a person |
 | `red-unknown` | error | `red:` in a `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in); only the hooks of the harnesses chosen in `harnesses` count | run `ivk hooks install` |
@@ -153,3 +167,39 @@ gives the fix of each code.
 | `readme-format-old` | warning | `ivk/README.md` is in an older format than this version writes: a change to its format, or an upgrade of `ivk`, was merged | run `ivk init` and commit the project README |
 | `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
 | `machine-hooks-no-package` | warning | `ivk/config.yaml` names a harness under `machine_hooks`, but `package.json` does not list `ivk`, so nothing holds the machine's `ivk` to the project's version (reported against `ivk/config.yaml`) | add ivk to the project's packages (devDependencies), so the machine's ivk hands each call to the project's version |
+
+## Draft findings
+
+Before a reviewer reads a drafted intent, `validate` names its mechanical faults: four
+warnings, found by fixed rules and word lists in the tool, from the files of the checkout
+alone. No model is asked and nothing is fetched.
+
+What each rule reads:
+
+- **`outcome-not-observable`** reads an outcome's name and text. It names something observable when it holds a term in backticks, a number, or a word for what a person or a system sees happen: print, list, refuse, exit, show, send, report, write, warn, fail, pass, return, display, record, say, tell, ask, answer, reject, accept, create, delete, remove, receive, see, read, log, stop, start, open, close, block, allow, deny, appear, output, render, emit, save, store, respond, reply, notify, name or contain, in any of its forms.
+- **`vague-word`** reads the name and text of an outcome or a constraint, without its terms in backticks, against the vague-word list of [the guided dialogue](new.md#the-guided-dialogue) (fast, easy, better, robust, some, several and the rest). One warning per item names every such word.
+- **`outcome-after-merge`** reads an outcome's text, sentence by sentence, against the dialogue's list of results that show only once the work is in use (adoption, fewer, tickets, incidents, satisfaction, over time and the rest). It is reported when every sentence holds one; a sentence that names something a check can see is enough not to be.
+- **`zone-path-not-high`** reads every term in backticks of the draft's file. It is reported when the term is a path a `force_high` pattern matches and the change's effective risk (or the class `--risk` names) is not `high`: the [guard](guard.md) asks a change at `high` risk of a pull request that touches the zone. The file need not exist.
+
+What holds for all four:
+
+- **Only drafts are checked:** the `intent.md` and `delta.md` files of an open change for
+  which no approval of the intent is recorded. An intent with a recorded approval, also once
+  its gate has closed again, is the owner's to change and gets no draft finding, and neither
+  does a canonical intent. Of a delta only the outcomes and constraints it adds or modifies
+  are read; an item that is still empty gets `empty-item` alone.
+- **A finding is a warning, never a gate.** It is reported against the draft's file with the
+  line of the item, and its hint is the agent's step. It changes no exit code of `validate`,
+  `approve`, `gate`, `verify`, `loop`, `archive`, `guard` or the hook, and no next step that
+  `status` names. No option turns it into an error: a fixed word list is wrong at times, and
+  a finding that blocked would push a drafter to write around it instead of saying what they
+  mean.
+- **What to do with one:** fix it, or answer it in the pull request that asks for review.
+  Never quiet a finding by taking information out of the draft.
+- **What the check cannot judge.** A draft with no finding is not a reviewed draft: no fixed rule tells whether a promise can be kept (as the packing step in #702 could not), whether two changes really conflict, or whether an outcome can be evaded. A check that finds nothing may also mean only that the text was worded around its rules.
+  Specs, designs and task lists are not checked for these faults (`then-names-code` reads a
+  scenario's `THEN` line), and what a term the draft leaves undefined means is not judged
+  either.
+
+[`ivk status <change>`](status.md#changes-in-flight) lists the other open changes that
+share a capability or a zone with the draft.

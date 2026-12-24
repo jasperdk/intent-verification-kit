@@ -22,6 +22,11 @@ const tryGit = (...args: string[]) => {
  * of a default, so the scan never goes past it.
  */
 const BUILT_ON = '78a88890f63e687852e7ab01221bced347927c6c';
+/**
+ * The default branch linked-change-folders was built on: its rule, a link in the project folder
+ * also where it leads inside the project, is held against every commit up to here.
+ */
+const LINKS_BUILT_ON = '1152e5316e6ae6886b8be1c743397bb2502923a4';
 const FOLDERS = ['ivk', 'openintend'];
 const HOOKS = ['.claude/settings.json', '.claude/settings.local.json', '.github/workflows/ivk-guard.yml', '.github/workflows/openintend-guard.yml'];
 const inProject = (path: string) => FOLDERS.some((f) => path === f || path.startsWith(`${f}/`));
@@ -62,6 +67,16 @@ test('no pull request merged before gets a new finding', () => {
     const watched = inProject(path) || HOOKS.includes(path);
     if (watched && (mode === '120000' || mode === '160000')) found.push(`${path}: mode ${mode}`);
     if (mode !== '000000' && inProject(path) && /\.(md|ya?ml|txt)$/.test(path)) texts.set(sha, path);
+  }
+  // linked-change-folders: no version of the project folder since then holds a link either, wherever it leads.
+  const later = tryGit('cat-file', '-e', `${LINKS_BUILT_ON}^{commit}`) !== null;
+  if (full) expect(later, `${LINKS_BUILT_ON} is not in this clone`).toBe(true);
+  if (later) {
+    const since = tryGit('log', `${BUILT_ON}..${LINKS_BUILT_ON}`, '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h') ?? '';
+    for (const line of since.split('\n')) {
+      const m = /^:\d+ (\d+) \w+ \w+ \w\t(.*)$/.exec(line);
+      if (m && m[1] === '120000' && inProject(m[2])) found.push(`${m[2]}: a link in the project folder`);
+    }
   }
   // All versions in one call: `git cat-file --batch` gives each as a header line and its bytes.
   const shas = [...texts.keys()];

@@ -18,3 +18,9 @@ Serves: A spec is checked against its intent, The intent-only state ends before 
 - THEN the gate is open as without this change, and each `verify` refuses naming `B` and `C` and where their spec belongs
 - CHECK: `npx vitest run tests/commands/verify.test.ts -t "an intent without its spec is refused by verify"`
 - BASELINE: verify and the red run already refuse an uncovered changed item; this change keeps it so
+
+#### Scenario: What the change leaves alone or removes is still reported
+- GIVEN a canonical capability whose spec leaves outcome `P` unserved, and an open change without a spec file for it whose intent delta adds outcome `B`; and a second such change whose delta removes outcome `O`, which the canonical spec serves
+- WHEN `validate` runs
+- THEN the first reports `P` as unserved and not `B`, and the second reports the criterion that still serves `O` and exits `1`
+- CHECK: `npx vitest run tests/commands/validate.test.ts -t "an intent without its spec still reports what the change leaves alone or removes"`

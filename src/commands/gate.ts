@@ -27,6 +27,11 @@ export interface GateOptions {
    * source (configurable-gates): the guard names the base branch's checkout. Not a command-line option.
    */
   checkoutConfigFrom?: string;
+  /**
+   * Read a change folder that is a link by its path (linked-change-folders): the guard alone, so that the
+   * findings behind a link stay. Not a command-line option: the command refuses such a folder.
+   */
+  throughLink?: boolean;
 }
 
 const STEP_LIST = `${FLOW2_STEPS.slice(0, -1).join(', ')} or ${FLOW2_STEPS.at(-1)}`;
@@ -86,7 +91,7 @@ export function runGate(opts: GateOptions): CommandResult {
   return usageGuard(() => {
     let change: Change;
     try {
-      change = loadChange(requireProjectRoot(opts.cwd), opts.change);
+      change = loadChange(requireProjectRoot(opts.cwd), opts.change, { throughLink: opts.throughLink === true });
     } catch (cause) {
       // An unknown step is reported before a missing project or change, but not before a change of the earlier workflow.
       if (!(cause instanceof EarlierChangeError)) requireStep(opts.step);
