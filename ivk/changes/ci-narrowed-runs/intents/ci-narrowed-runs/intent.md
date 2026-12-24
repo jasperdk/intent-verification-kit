@@ -1,0 +1,57 @@
+# ci-narrowed-runs
+
+## Intent
+
+The owner wrote on issue #776 on 24 December 2026 (`ci-cost` quotes the whole): "If there are too many tests then prioritize which to keep in the ci run. Also only run test on code that changes. If there is a need for a more complete an extensive test run then schedule a full once pr day. The full test run must take more than 60 minutes".
+
+Success: a pull request run runs only the tests its changes can affect, and a full run still answers every check.
+
+## Domain Context
+
+- **Narrowed run:** a pull request run whose `verify` job runs only the tests the changed files can affect.
+- **Full run:** the whole suite, the invariant tests and the canonical `verify`, with every canonical check answered.
+- **Affected rule:** the rule of the approved change `verify-affected`, which says what a changed path can affect.
+- **Kept-out list:** the test files a narrowed run never runs, each with its reason.
+
+## Outcomes
+
+### Outcome: A pull request runs the tests its changes can affect
+A pull request of code gets a narrowed run, chosen by the affected rule, the same for the local run and for CI. A changed file no rule matches, a change to a rule or to the kept-out list, and anything that cannot be read make it a full run. A test file that changed runs.
+
+### Outcome: Tests kept out are named with a reason
+Where the affected tests alone would pass ten minutes, tests go on the kept-out list, each with the reason it can wait for a full run. The closing pull request names each entry; the list may be empty.
+
+### Outcome: A full run every day
+A scheduled run on `main` is a full run, once a day. A failed one names the failed checks and the commits merged since the last that passed. **Open, the owner's to settle:** its duration, in the owner's words: "must take more than 60 minutes"; read here as at most 60 minutes, not confirmed.
+
+### Outcome: A push to main stays a full run
+*My call, open:* a push to `main` runs everything, as the approved change `ci-main-full-run` says, so a check left out is answered minutes after the merge. Narrowing it too would contradict that change.
+
+### Outcome: A run says what it left out
+A narrowed run's summary names the changed paths and the checks it selected and left out, with their count, and never reads as a full pass. The closing pull request states the job minutes per pull request run, merge and day, before and after.
+
+## Constraints
+
+### Constraint: The base branch decides
+The affected rule and the kept-out list are read from the base branch, never from the pull request, so no pull request takes its own failing test out.
+
+### Constraint: The other checks keep what they hold
+The guard, the replay, `validate`, the ledger check and the `review` status run on every pull request as before. The archive job is unchanged and runs the whole suite as its evidence.
+
+### Constraint: The owner makes every workflow edit
+The scheduled run and any other edit under `.github/workflows/` reach the owner as a patch on the issue, its effect on job minutes named first. No larger runner.
+
+### Constraint: Approved text in the way is the owner's to change
+The constraint "CI stays the full run" of `verify-affected` forbids a workflow that runs an affected selection. This change is built only after the owner has changed it (`ivk override`) and `verify-affected` is built.
+
+## Out of Scope
+
+Making tests take less time, which is `ci-cost`. The archive job's own runs of the suite. What a contributor runs locally, which is `verify-affected`'s. Which pull requests count as an owner record or a draft. Splitting the suite over parallel jobs.
+
+## Ethical Considerations
+
+The people affected are the owner and reviewers, who read a green pull request run as evidence, and the agents who wait on it.
+
+A green narrowed run still proves that the guard, the replay, `validate` and the ledger check hold, and that every test the affected rule selects passed. It no longer proves that the whole suite passes or that every canonical check holds: a check left out is unanswered until a full run. With a full run on every push to `main`, a failure the narrowed run missed is seen minutes after the merge, on `main`. If that run is narrowed too, it is seen at the next daily run: up to a day late, with every merge of that day a suspect. A test on the kept-out list is in that second case either way unless a push to `main` runs it.
+
+The harm to avoid is a green read as more than it is, and a wrong rule that leaves out the test that would have failed. So doubt runs everything, the run says what it left out, and the base branch decides. Nobody is measured or named.
