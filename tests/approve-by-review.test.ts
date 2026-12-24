@@ -4,11 +4,11 @@
 import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadChange } from '../src/change/load.js';
-import { namedChange } from '../src/review-approval/reviews.js';
 import { runApprove } from '../src/commands/approve.js';
 import { runValidate } from '../src/commands/validate.js';
 import { flowGates } from '../src/change/gates.js';
@@ -92,6 +92,8 @@ test('approve-by-review: only the change the review names is approved', async ()
   expect(approvalsOf(repo.dir, 'c2')).toEqual([]);
 
   // An id may hold an underscore: emphasis around the line is left out, the id is read as written.
+  // Loaded here, not at the top: the file must load on code that has no such module yet.
+  const { namedChange } = (await import(pathToFileURL(join(REPO, 'src/review-approval/reviews.ts')).href)) as { namedChange: (body: string) => string | null };
   expect(namedChange('Approve intent: fix_login')).toBe('fix_login');
   expect(namedChange('**Approve intent: fix_login**')).toBe('fix_login');
   expect(namedChange('_Approve intent: fix_login_')).toBe('fix_login');
