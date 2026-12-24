@@ -141,8 +141,8 @@ and the draft #730 7 min 33 s
 ### The narrow run, before and after
 
 `ci-main-full-run` narrowed the selection from the tests that reach the repository's root to
-those that can read `ivk/`. On the commit that built it the earlier rule reaches 178 test files
-(166 outside `tests/invariants/`) and the new one selects 151 (140); the eval tests, the archive
+those that can read `ivk/`. On the commit that built it the earlier rule reaches 179 test files
+(167 outside `tests/invariants/`) and the new one selects 152 (141); the eval tests, the archive
 job's tests and the tests that read documentation through a helper that takes any path stay
 selected, since their reach cannot be bounded. The test files the suite ran and the duration of
 `verify`, measured on GitHub's runners:
