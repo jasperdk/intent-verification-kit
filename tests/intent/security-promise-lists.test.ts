@@ -26,10 +26,16 @@ function issues(root: string): Found[] {
 
 const lists = (found: Found[]) => found.filter((issue) => issue.code.startsWith('security-list-'));
 
+/**
+ * The text of an outcome in these fixtures: it names something a person sees happen, so a draft
+ * gets no draft finding (draft-checks) and each test can expect the exact list of issues.
+ */
+const OUTCOME = 'The report shows the total.';
+
 /** A valid high-risk intent in the intent-driven format; `extra` is added after Constraints. */
 const high = (extra = '') =>
   '# T\n## Intent\nwhy\n## Domain Context\nd\n' +
-  '## Outcomes\n### Outcome: O\nSomething is true.\n' +
+  `## Outcomes\n### Outcome: O\n${OUTCOME}\n` +
   '## Constraints\n### Constraint: A\nx\n' +
   extra +
   '## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n';
@@ -173,7 +179,7 @@ test('security-promise-lists: a delta adds the lists', () => {
 });
 
 test('security-promise-lists: the two headings are known', () => {
-  const intent = high(PROTECTED + NOT_PROTECTED).replace('Something is true.\n', 'Something is true.\n#### Scenario: S\n- GIVEN a\n');
+  const intent = high(PROTECTED + NOT_PROTECTED).replace(`${OUTCOME}\n`, `${OUTCOME}\n#### Scenario: S\n- GIVEN a\n`);
   for (const risk of ['high', 'standard', 'low']) {
     const found = issues(change(intent, risk)).filter((issue) => issue.path === FILE);
     expect(found.map((issue) => [issue.level, issue.code]), risk).toEqual([
@@ -191,7 +197,7 @@ test('security-promise-lists: an intent without lists gets no new issue', () => 
   // The rule is in force here: the same high-risk intent with one list is refused.
   expect(lists(issues(change(high(PROTECTED)))).map((issue) => issue.code)).toEqual(['security-list-missing']);
   const low = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
-  const standard = '# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: O\nSomething is true.\n';
+  const standard = `# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: O\n${OUTCOME}\n`;
   for (const [risk, intent] of [['low', low], ['standard', standard], ['high', high()]] as const) {
     // As a draft in a change, and as a canonical intent: valid, with nothing reported on the file.
     const draft = change(intent, risk);

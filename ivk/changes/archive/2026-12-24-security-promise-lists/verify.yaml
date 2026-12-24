@@ -2857,3 +2857,1830 @@ runs:
         exit_code: 0
         duration_ms: 7075
         tests: 1
+  - n: 5
+    at: 2026-12-24T01:03:06.648Z
+    by: verify
+    intent: 65eb3cb0e1ce4fb956d0e9617fd624f94fa2d3d91f8a5651e8687514db911d30
+    spec: d90420ad61256ce538edc48975e1589ad00997a54700e661cf2562fb62af72c8
+    state: 497f253d548223fef61bd08f39fd24036ae98318ebebfbb6fb5a4c6217b542b7
+    decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+    checks: 135
+    passed: 135
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guide.test.ts -t "asks every element in the
+          template's order"
+        status: passed
+        exit_code: 0
+        duration_ms: 2659
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "each question names the element
+          and says when it is required"
+        status: passed
+        exit_code: 0
+        duration_ms: 2548
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is
+          met, what must never happen and who is affected"
+        status: passed
+        exit_code: 0
+        duration_ms: 2523
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by
+          name then text until no name"
+        status: passed
+        exit_code: 0
+        duration_ms: 2882
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: capabilities are listed with their README line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2504
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: existing and new capabilities are chosen"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2376
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: an invalid
+          capability name is asked again"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2487
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "answers are written as given
+          under their element"
+        status: passed
+        exit_code: 0
+        duration_ms: 2243
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an
+          empty line and is trimmed"
+        status: passed
+        exit_code: 0
+        duration_ms: 2431
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: writes the
+          change from the answers"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2595
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "no question offers a default
+          answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 2461
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an element with no answer keeps
+          the template's text"
+        status: passed
+        exit_code: 0
+        duration_ms: 2487
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "names the required elements
+          still empty"
+        status: passed
+        exit_code: 0
+        duration_ms: 2266
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: says which
+          required elements are still empty"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2510
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: end of input
+          writes nothing and exits 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2409
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an interrupt closes the
+          terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 2467
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes
+          before the first question"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2627
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "only stdin and stdout both a
+          terminal, without --no-guide, guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 2528
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "without a terminal new
+          writes today's template and asks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 3244
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the --no-guide option
+          writes today's template"
+        status: passed
+        exit_code: 0
+        duration_ms: 3247
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a capability
+          that takes a delta is not asked about"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2808
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit tells the
+          agent to ask one question at a time and use --no-guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 2360
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit uses the
+          dialogue's questions"
+        status: passed
+        exit_code: 0
+        duration_ms: 2351
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit --json"
+        status: passed
+        exit_code: 0
+        duration_ms: 2356
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the new page describes capabilities and probes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2328
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit proposes capabilities with reasons"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2339
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no capability is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2892
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: choosing none is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2397
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a vague word is probed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2503
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: an after-merge outcome is challenged"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2602
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: probing continues until nothing is added"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2851
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no probe offers an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2343
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit probes contradictions and assumptions"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2549
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: /done writes what was answered"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2566
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a plain done is an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2373
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: depth by risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2947
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the word limit is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2774
+        tests: 1
+      - command: "npx vitest run tests/intent-elicitation.test.ts -t
+          \"intent-elicitation: elicit shortens only with the person's words\""
+        status: passed
+        exit_code: 0
+        duration_ms: 2496
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the dialogue asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3203
+        tests: 1
+      - command: 'npx vitest run tests/commands/instructions.test.ts -t
+          "security-promise-lists: the elicit guide asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2684
+        tests: 1
+      - command: npx vitest run tests/guided-intent.test.ts -t "no new runtime
+          dependency and no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 1918
+        tests: 1
+      - command: 'npx vitest run tests/intent/intent-file.test.ts
+          tests/commands/validate.test.ts -t "scenario-in-intent|lower-case
+          given/when/then and prose are not scenarios|flow 2: a scenario in the
+          intent is an error on its line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3947
+        tests: 6
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "no-outcome at
+          standard and high|standard without Domain Context is
+          missing-element|standard does not require Constraints"
+        status: passed
+        exit_code: 0
+        duration_ms: 2124
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|no-outcome-or-constraint at low|low does not require Domain
+          Context or Outcomes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2688
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "high requires all
+          six|high with an empty Out of Scope is empty-element"
+        status: passed
+        exit_code: 0
+        duration_ms: 2280
+        tests: 2
+      - command: 'npx vitest run tests/commands/validate-risk-policy.test.ts
+          tests/risk-policy.test.ts -t "required sections: without a risk map
+          the issues are today|reading the policy: no risk map gives today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3139
+        tests: 2
+      - command: npx vitest run tests/intent/spec-file.test.ts -t "outcome-not-served at
+          standard and high|at low an unserved outcome is not an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 2251
+        tests: 2
+      - command: npx vitest run tests/intent/spec-file.test.ts -t
+          "criterion-without-serves|unknown-serves|served names match outcomes
+          and constraints"
+        status: passed
+        exit_code: 0
+        duration_ms: 2392
+        tests: 4
+      - command: npx vitest run tests/intent/spec-file.test.ts -t "scenario-check-none,
+          at the check line|scenario-without-check|criterion-without-scenario"
+        status: passed
+        exit_code: 0
+        duration_ms: 2369
+        tests: 3
+      - command: npx vitest run tests/intent/spec-file.test.ts -t
+          "constraint-not-covered|a constraint served by a criterion needs no
+          constraint check|a constraint check of none .reason. is accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 2102
+        tests: 3
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds a criterion
+          with its scenarios after the last criterion|adds, modifies and removes
+          a criterion with scenarios"
+        status: passed
+        exit_code: 0
+        duration_ms: 2648
+        tests: 2
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical|replaces the prose section"
+        status: passed
+        exit_code: 0
+        duration_ms: 2859
+        tests: 5
+      - command: 'npx vitest run tests/intent/section-delta.test.ts
+          tests/commands/validate.test.ts -t "checking delta-item|flow 2: delta
+          issues are reported against the delta with their line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4009
+        tests: 1
+      - command: npx vitest run tests/change/capabilities.test.ts
+          tests/commands/validate.test.ts -t "a delta against an old-format c|an
+          old-format capability needs a complete|complete new files over an
+          old-format capability are fine|a complete intent may replace an
+          old-format canonical intent"
+        status: passed
+        exit_code: 0
+        duration_ms: 4379
+        tests: 6
+      - command: npx vitest run tests/commands/validate.test.ts -t "with one old-format
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 3727
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts tests/ci-guard.test.ts -t
+          "intent: stays open after editing a spec, design.md and tasks.md|of an
+          approved flow 2 change passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4334
+        tests: 4
+      - command: 'npx vitest run tests/change/gates.test.ts tests/commands/gate.test.ts
+          -t "intent: stale after editing|flow 2: the intent gate, closed and
+          open"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2963
+        tests: 3
+      - command: npx vitest run tests/change/hashes.test.ts -t "changes approval|does
+          not change approval|editing implementer or performers changes no hash"
+        status: passed
+        exit_code: 0
+        duration_ms: 2726
+        tests: 10
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/close-in-one-pr/binding.test.ts -t "intent: canonical changed
+          after editing the canonical intent|a named item altered by another
+          archive closes the gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3250
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive leaves the intent gate of a delta open"
+        status: passed
+        exit_code: 0
+        duration_ms: 3255
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: approve x"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2818
+        tests: 6
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the intent rule per class"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3718
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts
+          tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow
+          2: without a terminal it exits 2 and writes nothing|^without a
+          terminal: exit 2|the CLI registers accept and refuses input|piped
+          input through the binary: exit 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5271
+        tests: 5
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: a low change
+          on a high capability shows the effective risk|the prompt says what is
+          asked next"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3359
+        tests: 4
+      - command: npx vitest run tests/public-interfaces.test.ts
+          tests/invariants/labelled.test.ts tests/commands/approve.test.ts -t
+          "no recording function is exported or reachable|no file records an
+          approval, a decision or a review itself|the published package contains
+          no test helpers"
+        status: passed
+        exit_code: 0
+        duration_ms: 11387
+        tests: 3
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: choice 2
+          records nothing|input that ends before the confirmation records
+          nothing|flow 2: an invalid choice is explained and asked again"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3301
+        tests: 3
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "all checks pass: exit
+          0"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3018
+        tests: 1
+      - command: npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts
+          -t "one command named by three scenarios runs once|runChecks runs each
+          distinct command once"
+        status: passed
+        exit_code: 0
+        duration_ms: 2974
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "a spec whose only
+          check is none: no check ran, exit 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2665
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "a delta runs the
+          checks of the whole merged spec|one failing check: exit 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3099
+        tests: 2
+      - command: npx vitest run tests/commands/verify.test.ts
+          tests/archive/verified.test.ts -t "a validation error runs nothing and
+          writes nothing|a capability with an intent and no spec is refused|an
+          intent without a spec is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 3248
+        tests: 3
+      - command: 'npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts
+          -t "a timed-out check fails the run|shellRunner: pass, fail, timeout|a
+          check stopped at the time limit leaves no process running"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5889
+        tests: 3
+      - command: npx vitest run tests/commands/verify.test.ts -t "verify.timeout_seconds
+          sets the limit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2934
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: a failing
+          canonical check fails it|project: canonical checks pass"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2715
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: a failure in
+          a capability an approved flow-2 change touches is pending|project:
+          with that change unapproved"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3022
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: nothing to
+          verify exits 0|project: nothing is written"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2672
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "accept: no acceptance, when a row
+          is unchecked|accept: a low change on a capability stored high|accept:
+          open after accept|high with an unchecked row and no decision is
+          refused|a high change with an unchecked row archives with its review"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3607
+        tests: 5
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/status.test.ts -t "accept: not asked at high risk when
+          every row is checked|flow 2, high with every row checked: no
+          acceptance is asked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3655
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: closed after fix, also when
+          every row is checked|fix, then refused until a newer run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4029
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: stale after editing the
+          spec, when a row is unchecked|a decision stays current after another
+          verify run|a decision goes stale after an edit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4684
+        tests: 4
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: not asked below high
+          risk|below high effective risk no acceptance is asked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3388
+        tests: 2
+      - command: 'npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance:
+          without a risk map the rule is today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3707
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published, folder moved, one v 3 line|a second
+          archive is a no-op"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3769
+        tests: 2
+      - command: 'npx vitest run tests/archive/verified.test.ts
+          tests/archive/reuse.test.ts -t "a check failing at archive time: exit
+          1|a failed latest run is not published on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3482
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|an edit to the intent after approval
+          is refused|high with an unchecked row and no decision is refused
+          before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 3421
+        tests: 3
+      - command: npx vitest run tests/archive/reuse.test.ts -t "archive reuses a passing
+          run when no file has changed|since the run"
+        status: passed
+        exit_code: 0
+        duration_ms: 4827
+        tests: 6
+      - command: npx vitest run tests/archive/verified.test.ts -t "a spec edited while
+          the checks run is refused|edited while the checks run is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 3363
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts
+          tests/change/capabilities.test.ts tests/commands/validate.test.ts -t
+          "a change that only changes the spec of an existing capability still
+          verifies|a spec-only change takes the canonical intent|flow 2: a
+          spec-only change checks the inherited intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4664
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/archive-folder.test.ts -t "a folder in the way of one
+          capability refuses the whole archive|a dangling link at a publish
+          target refuses|openintend/intents linked to a folder outside the
+          project refuses every capability|the archive-folder refusal is listed
+          with the other refusals"
+        status: passed
+        exit_code: 0
+        duration_ms: 5197
+        tests: 4
+      - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts -t
+          "a failed earlier run is counted|v 3 archive and verdict lines have
+          the fixed key order|a high-risk archive line keeps its review and
+          corrects"
+        status: passed
+        exit_code: 0
+        duration_ms: 3629
+        tests: 3
+      - command: npx vitest run tests/verify/report.test.ts -t "countChanged counts only
+          added and modified items"
+        status: passed
+        exit_code: 0
+        duration_ms: 2872
+        tests: 1
+      - command: npx vitest run tests/commands/verdict.test.ts
+          tests/commands/ledger.test.ts -t "the verdict is picked from three
+          numbered choices|a later verdict is appended and wins|the latest
+          verdict for an ID wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 3297
+        tests: 3
+      - command: 'npx vitest run tests/commands/verdict.test.ts -t "an open change: exit
+          1, nothing written|an ID that was never archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5541
+        tests: 2
+      - command: 'npx vitest run tests/commands/ledger.test.ts tests/ledger.test.ts -t
+          "mixed ledger: both listed|summarise: a v 2 row keeps its
+          overall|summarise: legacy and unknown lines|verdict and unknown lines
+          among archive lines"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3117
+        tests: 4
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/verdict-evidence.test.ts -t "a performer named as a person is
+          refused|an implementer with a name after the agent name is
+          refused|nobody is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 3144
+        tests: 3
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/verify.test.ts tests/change/answers.test.ts
+          tests/commands/verdict.test.ts -t "with one old-format
+          warning|project: old-format and spec-less capabilities are skipped|an
+          earlier accept-deviation opens the accept gate|a v 2 archived change
+          can be given a verdict"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4921
+        tests: 4
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/archive/verified.test.ts tests/commands/ledger.test.ts -t "an
+          archived change is written as corrects|corrects naming an archived
+          change is written to the line|a corrected row names what corrected it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3125
+        tests: 3
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/archive/verified.test.ts -t "is refused with exit 1 and nothing
+          written|corrects naming a change that is not archived is refused|a
+          verdict line alone does not make a change archived"
+        status: passed
+        exit_code: 0
+        duration_ms: 3088
+        tests: 5
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify, archive, a partly verdict and a correcting
+          change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 27155
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts -t "the README asks the person
+          for an approval per change|the README walks from new to ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 2485
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts tests/git.test.ts -t
+          "Enter accepts the git name|returns the configured name of a
+          repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 2854
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "a typed name replaces
+          the default"
+        status: passed
+        exit_code: 0
+        duration_ms: 2644
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts tests/git.test.ts
+          tests/change/gates.test.ts -t "with no git name a name must be
+          typed|returns null without a name|returns null when git cannot be
+          run|recordIntentApproval refuses an empty name"
+        status: passed
+        exit_code: 0
+        duration_ms: 2868
+        tests: 4
+      - command: npx vitest run tests/prompt.test.ts -t "an invalid answer is explained
+          once and asked again"
+        status: passed
+        exit_code: 0
+        duration_ms: 2210
+        tests: 1
+      - command: 'npx vitest run tests/prompt.test.ts tests/commands/approve.test.ts
+          tests/commands/accept.test.ts -t "three invalid answers give
+          up|approve --all: three invalid answers record nothing|a decision
+          typed as a word, an empty answer or a number outside the list records
+          nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3416
+        tests: 3
+      - command: 'npx vitest run tests/commands/gate.test.ts tests/change/gates.test.ts
+          -t "flow 2: the intent gate, closed and open|intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3143
+        tests: 2
+      - command: 'npx vitest run tests/commands/gate.test.ts -t "flow 2: accept below
+          high risk is open|flow 2: accept at high risk without an approval|flow
+          2: the archive gate reads the last recorded verify run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3079
+        tests: 3
+      - command: npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens
+          the accept gate, keeps a snapshot|the decision is three numbered
+          choices"
+        status: passed
+        exit_code: 0
+        duration_ms: 3479
+        tests: 2
+      - command: npx vitest run tests/change/gates.test.ts tests/change/answers.test.ts
+          -t "recordDecision stores the hashes and the run|recordDecision
+          refuses what accept refuses|an earlier record is never rewritten"
+        status: passed
+        exit_code: 0
+        duration_ms: 3890
+        tests: 3
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/archive/archive.test.ts -t "a second archive is a
+          no-op|archiving again exits 0 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 4060
+        tests: 2
+      - command: npx vitest run tests/archive/archive.test.ts -t "existing ledger lines
+          are untouched"
+        status: passed
+        exit_code: 0
+        duration_ms: 3103
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/commands/instructions.test.ts -t "change.yaml has flow 2 right
+          after risk|a new capability gets an intent template|intent describes
+          outcomes and Out of Scope|spec --json has a template with CHECK"
+        status: passed
+        exit_code: 0
+        duration_ms: 2838
+        tests: 4
+      - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, standard:
+          walked from approval to archive"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4321
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: one list alone at high is an error"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3208
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: open lists are reported"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4132
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the high-risk template asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3985
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "security-promise-lists: the
+          pages describe the lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2707
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: a delta adds the lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3291
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: the two headings are known"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2921
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|plain files: no source opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2292
+        tests: 2
+      - command: 'npx vitest run tests/verify/run.test.ts tests/commands/verify.test.ts
+          -t "shellRunner: pass, fail|through the built binary, with the real
+          runner"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4134
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "documentation: checks run
+          with the permissions"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2254
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "documentation: an archive
+          is not safe against interruption"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2309
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: an intent without lists gets no new issue"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3596
+        tests: 1
+      - command: "npx vitest run tests/intent/security-promise-lists.test.ts -t
+          \"security-promise-lists: this repository's intents get no new
+          issue\""
+        status: passed
+        exit_code: 0
+        duration_ms: 9768
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 3780
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4105
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 2726
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3143
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6220
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3093
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 3902
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3029
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4811
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2750
+        tests: 1
+  - n: 6
+    at: 2026-12-24T01:42:48.056Z
+    by: archive
+    intent: f47bf925444246c1705efe7f7d7e5a4db2160d5344550d14ebc279ca01b88f60
+    spec: 62fe2444e480e1094a1ebed8997f3cae9f848dd983dc13ef78c1f963ba7b384a
+    state: fde7c97f49d1797b170bd6ccce65894308764d365bd09d7c68385f4d0bc82653
+    decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+    checks: 138
+    passed: 138
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guide.test.ts -t "asks every element in the
+          template's order"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "each question names the element
+          and says when it is required"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is
+          met, what must never happen and who is affected"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by
+          name then text until no name"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: capabilities are listed with their README line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: existing and new capabilities are chosen"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: an invalid
+          capability name is asked again"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "answers are written as given
+          under their element"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an
+          empty line and is trimmed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: writes the
+          change from the answers"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "no question offers a default
+          answer"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an element with no answer keeps
+          the template's text"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "names the required elements
+          still empty"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: says which
+          required elements are still empty"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: end of input
+          writes nothing and exits 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "an interrupt closes the
+          terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes
+          before the first question"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guide.test.ts -t "only stdin and stdout both a
+          terminal, without --no-guide, guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "without a terminal new
+          writes today's template and asks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "the --no-guide option
+          writes today's template"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "guided: a capability
+          that takes a delta is not asked about"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit tells the
+          agent to ask one question at a time and use --no-guide"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit uses the
+          dialogue's questions"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "elicit --json"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the new page describes capabilities and probes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit proposes capabilities with reasons"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no capability is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: choosing none is named in the output"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a vague word is probed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: an after-merge outcome is challenged"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: probing continues until nothing is added"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: no probe offers an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: elicit probes contradictions and assumptions"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: /done writes what was answered"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: a plain done is an answer"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: depth by risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-elicitation.test.ts -t
+          "intent-elicitation: the word limit is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: "npx vitest run tests/intent-elicitation.test.ts -t
+          \"intent-elicitation: elicit shortens only with the person's words\""
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the dialogue asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/instructions.test.ts -t
+          "security-promise-lists: the elicit guide asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/guided-intent.test.ts -t "no new runtime
+          dependency and no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/intent-file.test.ts
+          tests/commands/validate.test.ts -t "scenario-in-intent|lower-case
+          given/when/then and prose are not scenarios|flow 2: a scenario in the
+          intent is an error on its line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 6
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "no-outcome at
+          standard and high|standard without Domain Context is
+          missing-element|standard does not require Constraints"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|no-outcome-or-constraint at low|low does not require Domain
+          Context or Outcomes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "high requires all
+          six|high with an empty Out of Scope is empty-element"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/validate-risk-policy.test.ts
+          tests/risk-policy.test.ts -t "required sections: without a risk map
+          the issues are today|reading the policy: no risk map gives today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/intent/spec-file.test.ts -t "outcome-not-served at
+          standard and high|at low an unserved outcome is not an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/intent/spec-file.test.ts -t
+          "criterion-without-serves|unknown-serves|served names match outcomes
+          and constraints"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/intent/spec-file.test.ts -t "scenario-check-none,
+          at the check line|scenario-without-check|criterion-without-scenario"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/intent/spec-file.test.ts -t
+          "constraint-not-covered|a constraint served by a criterion needs no
+          constraint check|a constraint check of none .reason. is accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds a criterion
+          with its scenarios after the last criterion|adds, modifies and removes
+          a criterion with scenarios"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical|replaces the prose section"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 5
+      - command: 'npx vitest run tests/intent/section-delta.test.ts
+          tests/commands/validate.test.ts -t "checking delta-item|flow 2: delta
+          issues are reported against the delta with their line"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/change/capabilities.test.ts
+          tests/commands/validate.test.ts -t "a delta against an old-format c|an
+          old-format capability needs a complete|complete new files over an
+          old-format capability are fine|a complete intent may replace an
+          old-format canonical intent"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 6
+      - command: npx vitest run tests/commands/validate.test.ts -t "with one old-format
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts tests/ci-guard.test.ts -t
+          "intent: stays open after editing a spec, design.md and tasks.md|of an
+          approved flow 2 change passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: 'npx vitest run tests/change/gates.test.ts tests/commands/gate.test.ts
+          -t "intent: stale after editing|flow 2: the intent gate, closed and
+          open"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/change/hashes.test.ts -t "changes approval|does
+          not change approval|editing implementer or performers changes no hash"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 10
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/close-in-one-pr/binding.test.ts -t "intent: canonical changed
+          after editing the canonical intent|a named item altered by another
+          archive closes the gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated
+          archive leaves the intent gate of a delta open"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: approve x"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 6
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the intent rule per class"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/approve.test.ts
+          tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow
+          2: without a terminal it exits 2 and writes nothing|^without a
+          terminal: exit 2|the CLI registers accept and refuses input|piped
+          input through the binary: exit 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 5
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: a low change
+          on a high capability shows the effective risk|the prompt says what is
+          asked next"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/public-interfaces.test.ts
+          tests/invariants/labelled.test.ts tests/commands/approve.test.ts -t
+          "no recording function is exported or reachable|no file records an
+          approval, a decision or a review itself|the published package contains
+          no test helpers"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/approve.test.ts -t "flow 2: choice 2
+          records nothing|input that ends before the confirmation records
+          nothing|flow 2: an invalid choice is explained and asked again"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "all checks pass: exit
+          0"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts
+          -t "one command named by three scenarios runs once|runChecks runs each
+          distinct command once"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "a spec whose only
+          check is none: no check ran, exit 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "a delta runs the
+          checks of the whole merged spec|one failing check: exit 1"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/verify.test.ts
+          tests/archive/verified.test.ts -t "a validation error runs nothing and
+          writes nothing|a capability with an intent and no spec is refused|an
+          intent without a spec is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts
+          -t "a timed-out check fails the run|shellRunner: pass, fail, timeout|a
+          check stopped at the time limit leaves no process running"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/commands/verify.test.ts -t "verify.timeout_seconds
+          sets the limit"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: a failing
+          canonical check fails it|project: canonical checks pass"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: a failure in
+          a capability an approved flow-2 change touches is pending|project:
+          with that change unapproved"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "project: nothing to
+          verify exits 0|project: nothing is written"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "accept: no acceptance, when a row
+          is unchecked|accept: a low change on a capability stored high|accept:
+          open after accept|high with an unchecked row and no decision is
+          refused|a high change with an unchecked row archives with its review"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 5
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/status.test.ts -t "accept: not asked at high risk when
+          every row is checked|flow 2, high with every row checked: no
+          acceptance is asked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: closed after fix, also when
+          every row is checked|fix, then refused until a newer run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: stale after editing the
+          spec, when a row is unchecked|a decision stays current after another
+          verify run|a decision goes stale after an edit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/commands/accept.test.ts -t "accept: not asked below high
+          risk|below high effective risk no acceptance is asked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance:
+          without a risk map the rule is today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published, folder moved, one v 3 line|a second
+          archive is a no-op"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/archive/verified.test.ts
+          tests/archive/reuse.test.ts -t "a check failing at archive time: exit
+          1|a failed latest run is not published on"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|an edit to the intent after approval
+          is refused|high with an unchecked row and no decision is refused
+          before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/archive/reuse.test.ts -t "archive reuses a passing
+          run when no file has changed|since the run"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 6
+      - command: npx vitest run tests/archive/verified.test.ts -t "a spec edited while
+          the checks run is refused|edited while the checks run is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/verify.test.ts
+          tests/change/capabilities.test.ts tests/commands/validate.test.ts -t
+          "a change that only changes the spec of an existing capability still
+          verifies|a spec-only change takes the canonical intent|flow 2: a
+          spec-only change checks the inherited intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/archive-folder.test.ts -t "a folder in the way of one
+          capability refuses the whole archive|a dangling link at a publish
+          target refuses|openintend/intents linked to a folder outside the
+          project refuses every capability|the archive-folder refusal is listed
+          with the other refusals"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts -t
+          "a failed earlier run is counted|v 3 archive and verdict lines have
+          the fixed key order|a high-risk archive line keeps its review and
+          corrects"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/verify/report.test.ts -t "countChanged counts only
+          added and modified items"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/verdict.test.ts
+          tests/commands/ledger.test.ts -t "the verdict is picked from three
+          numbered choices|a later verdict is appended and wins|the latest
+          verdict for an ID wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/verdict.test.ts -t "an open change: exit
+          1, nothing written|an ID that was never archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/ledger.test.ts tests/ledger.test.ts -t
+          "mixed ledger: both listed|summarise: a v 2 row keeps its
+          overall|summarise: legacy and unknown lines|verdict and unknown lines
+          among archive lines"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/verdict-evidence.test.ts -t "a performer named as a person is
+          refused|an implementer with a name after the agent name is
+          refused|nobody is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/verify.test.ts tests/change/answers.test.ts
+          tests/commands/verdict.test.ts -t "with one old-format
+          warning|project: old-format and spec-less capabilities are skipped|an
+          earlier accept-deviation opens the accept gate|a v 2 archived change
+          can be given a verdict"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/archive/verified.test.ts tests/commands/ledger.test.ts -t "an
+          archived change is written as corrects|corrects naming an archived
+          change is written to the line|a corrected row names what corrected it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/archive/verified.test.ts -t "is refused with exit 1 and nothing
+          written|corrects naming a change that is not archived is refused|a
+          verdict line alone does not make a change archived"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 5
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify, archive, a partly verdict and a correcting
+          change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts -t "the README asks the person
+          for an approval per change|the README walks from new to ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts tests/git.test.ts -t
+          "Enter accepts the git name|returns the configured name of a
+          repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "a typed name replaces
+          the default"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/approve.test.ts tests/git.test.ts
+          tests/change/gates.test.ts -t "with no git name a name must be
+          typed|returns null without a name|returns null when git cannot be
+          run|recordIntentApproval refuses an empty name"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: npx vitest run tests/prompt.test.ts -t "an invalid answer is explained
+          once and asked again"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/prompt.test.ts tests/commands/approve.test.ts
+          tests/commands/accept.test.ts -t "three invalid answers give
+          up|approve --all: three invalid answers record nothing|a decision
+          typed as a word, an empty answer or a number outside the list records
+          nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: 'npx vitest run tests/commands/gate.test.ts tests/change/gates.test.ts
+          -t "flow 2: the intent gate, closed and open|intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/commands/gate.test.ts -t "flow 2: accept below
+          high risk is open|flow 2: accept at high risk without an approval|flow
+          2: the archive gate reads the last recorded verify run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens
+          the accept gate, keeps a snapshot|the decision is three numbered
+          choices"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/change/gates.test.ts tests/change/answers.test.ts
+          -t "recordDecision stores the hashes and the run|recordDecision
+          refuses what accept refuses|an earlier record is never rewritten"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 3
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/archive/archive.test.ts -t "a second archive is a
+          no-op|archiving again exits 0 and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: npx vitest run tests/archive/archive.test.ts -t "existing ledger lines
+          are untouched"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts
+          tests/commands/instructions.test.ts -t "change.yaml has flow 2 right
+          after risk|a new capability gets an intent template|intent describes
+          outcomes and Out of Scope|spec --json has a template with CHECK"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 4
+      - command: 'npx vitest run tests/commands/status.test.ts -t "flow 2, standard:
+          walked from approval to archive"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an intent may stand
+          without its spec"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/verify.test.ts -t "an intent without its
+          spec is refused by verify"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an intent without
+          its spec still reports what the change leaves alone or removes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: one list alone at high is an error"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: open lists are reported"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/commands/new.test.ts -t "security-promise-lists:
+          the high-risk template asks for both lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "security-promise-lists: the
+          pages describe the lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: a delta adds the lists"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: the two headings are known"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|plain files: no source opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/verify/run.test.ts tests/commands/verify.test.ts
+          -t "shellRunner: pass, fail|through the built binary, with the real
+          runner"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "documentation: checks run
+          with the permissions"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "documentation: an archive
+          is not safe against interruption"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent/security-promise-lists.test.ts -t
+          "security-promise-lists: an intent without lists gets no new issue"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: "npx vitest run tests/intent/security-promise-lists.test.ts -t
+          \"security-promise-lists: this repository's intents get no new
+          issue\""
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+published: 6
