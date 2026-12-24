@@ -257,15 +257,29 @@ function anchors(file, text, names) {
     for (const m of text.matchAll(pattern)) if (!skip?.(m)) found.push({ at: m.index, end: m.index + m[0].length, path: path(m) });
   };
   add(new RegExp(String.raw`new URL\(\s*(${LITERAL})\s*,\s*import\.meta\.url\s*\)`, 'g'), (m) => posix.join(dir, unquote(m[1])));
+  // A URL of this file built from a value can name anything, in every file.
+  for (const m of text.matchAll(/new URL\(/g)) {
+    const args = callArguments(text, m.index + m[0].length);
+    if (!/,\s*import\.meta\.url\s*$/.test(args) || found.some((a) => a.at === m.index)) continue;
+    found.push({ at: m.index, end: m.index + m[0].length + args.length + 1, path: null });
+  }
   const inUrl = (m) => found.some((a) => a.at <= m.index && m.index < a.end);
+  // A path given to node:fs as it is is read from the working folder: the root.
+  for (const m of text.matchAll(RELATIVE_READ)) {
+    const arg = m[2];
+    if (arg.startsWith('/') || arg.startsWith('`/') || /^['"`]\//.test(arg) || /^`\$\{/.test(arg)) continue;
+    const plain = new RegExp(String.raw`^${LITERAL}$`).test(arg);
+    found.push({ at: m.index, end: m.index + m[0].length, path: plain ? unquote(arg) : null });
+  }
   add(/process\.cwd\(\)/g, () => '.');
   add(/(?<![\w$.])repoRoot\(\)/g, () => '.');
   add(/import\.meta\.dirname\b|(?<![\w$.])__dirname\b/g, () => dir);
   add(/import\.meta\.filename\b|(?<![\w$.])__filename\b/g, () => null);
   // A test's own URL (as for createRequire) was no form of the earlier rule, and is none here.
   add(/import\.meta\.url\b/g, () => null, (m) => inUrl(m) || file.startsWith('tests/'));
-  // A program started without a working folder runs in the suite's: the root.
-  add(/(?<![\w$.])(?:spawnSync|spawn|execFileSync|execFile|execSync|exec|fork)\(/g, () => null, (m) =>
+  // A program started without a working folder runs in the suite's: the root. A member call
+  // (`cp.spawnSync`) counts as well; `exec` only as a plain call, since a pattern has one too.
+  add(/(?<![\w$.])(?:[A-Za-z_$][\w$]*\.)?(?:spawnSync|spawn|execFileSync|execFile|execSync|fork)\(|(?<![\w$.])exec\(/g, () => null, (m) =>
     /\bcwd\b/.test(callArguments(text, m.index + m[0].length)),
   );
   for (const [name, path] of names) {
@@ -297,6 +311,12 @@ function expression(text, anchor) {
   }
   return { path: anchor.path, start: anchor.at, end: anchor.end };
 }
+
+/** A node:fs call whose first argument is a string or a template: a path from the working folder. */
+const RELATIVE_READ = new RegExp(
+  String.raw`(?<![\w$])(?:[A-Za-z_$][\w$]*\.)?(readFileSync|writeFileSync|appendFileSync|existsSync|readdirSync|statSync|lstatSync|cpSync|copyFileSync|rmSync|mkdirSync|readFile|writeFile|readdir|stat|opendirSync|accessSync|realpathSync)\(\s*('[^'\n]*'|"[^"\n]*"|\`[^\`]*\`)`,
+  'g',
+);
 
 const DEFINED = new RegExp(String.raw`(?:^|[\s;(])(?:export\s+)?(?:const|let|var)\s+(${IDENT})\s*(?::\s*${IDENT}\s*)?=\s*(?:fileURLToPath\(\s*)?$`);
 const DEFINITION_END = /^\s*\)?\s*(?:\.pathname)?\s*(?:;|\n|$)/;
@@ -339,7 +359,9 @@ function rootUses(file, text, given) {
     ) {
       continue;
     }
-    if (!bounded(e.path)) uses.push(text.slice(e.start, Math.min(e.end, e.start + 80)).replace(/\s+/g, ' '));
+    // A command run in a folder of the repository finds the root above it, as the CLI does.
+    const inFolder = e.path !== null && /\bcwd\s*:\s*$/.test(text.slice(Math.max(0, e.start - 20), e.start));
+    if (!bounded(e.path) || inFolder) uses.push(text.slice(e.start, Math.min(e.end, e.start + 80)).replace(/\s+/g, ' '));
   }
   return { names, uses };
 }
@@ -385,7 +407,8 @@ function ivkReaders(root) {
           if (name === '*') {
             const why = from.reads ?? (from.paths.size > 0 ? 'its paths' : undefined);
             if (why !== undefined && local === null) load ??= `${e.to}: ${why}`;
-            else if (why !== undefined) takes.set(local, `${e.to}: ${why}`);
+            // `export * from` passes the exports on (below); a namespace is followed by its name.
+            else if (why !== undefined && local !== '*') takes.set(local, `${e.to}: ${why}`);
           } else if (ROOT_NAMES.includes(name) || name === 'repoRoot') {
             // A name of the root is followed where it is used, under its own name only.
             if (local !== name) takes.set(local, `${name} as ${local}`);
@@ -431,6 +454,15 @@ function ivkReaders(root) {
           (looseOwn && `${looseOwn}: ${own.get(looseOwn).why}`) ??
           [...own.values()].find((o) => o.d.runs && o.why !== undefined)?.why;
         for (const [name, o] of own) if (o.why !== undefined) next.exports.set(name, o.why);
+        // `export { name }` of a name the module took or was given.
+        for (const m of text.get(f).matchAll(/^\s*export\s*\{([^}]*)\}\s*;?\s*$/gm)) {
+          for (const part of m[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+            const [name, alias] = part.replace(/^type\s+/, '').split(/\s+as\s+/).map((x) => x.trim());
+            if (takes.has(name)) next.exports.set(alias ?? name, takes.get(name));
+            const given_ = given.find(([n]) => n === name);
+            if (given_) next.paths.set(alias ?? name, given_[1]);
+          }
+        }
         for (const e of edges.get(f)) {
           if (!e.reexport || e.to === undefined || !state.has(e.to)) continue;
           const from = state.get(e.to);
