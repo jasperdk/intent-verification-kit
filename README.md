@@ -167,7 +167,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`instructions`](docs/commands/instructions.md) | Explain a file and print its template | anyone |
 | [`show`](docs/commands/show.md) | Outline a change or a capability | anyone |
 | [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`--all`](docs/commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
-| [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them | anyone |
+| [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them; [`--affected`](docs/commands/verify.md#run-only-what-a-change-can-affect---affected) only those the changed files can affect, by the project's rules, never recorded | anyone |
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--queue` leaves the archive to the archive job after the merge; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](docs/commands/verdict.md) | Judge an archived result in use; `--all` asks about each waiting one in one sitting | a person |
@@ -242,7 +242,7 @@ file that imports nothing else from it.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working on Intent Verification Kit itself. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working on Intent Verification Kit itself. [Done locally](docs/development.md#the-affected-run): `npm run build`, `node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`; the full suite and the full `verify` are CI's, and the pull request lists what its local run left out. A [review verdict](docs/ci.md#the-review-check) carries over a clean merge of `main` and nothing else: a rebase never carries,
 a merge of `main` pushed with a fix needs a new verdict, and CI, not a reviewer, judged the code with `main`. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License

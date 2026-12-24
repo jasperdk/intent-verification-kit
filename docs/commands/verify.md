@@ -1,4 +1,4 @@
-# `ivk verify [change] [--json] [--results <path>]`, `ivk verify <change> --list [--json]`, `ivk verify <change> --red [--json]`, `ivk verify <change> --replay [--json]`, `ivk verify --replay --since <ref> [--json]`
+# `ivk verify [change] [--json] [--results <path>]`, `ivk verify <change> --list [--json]`, `ivk verify <change> --red [--json]`, `ivk verify <change> --replay [--json]`, `ivk verify --replay --since <ref> [--json]`, `ivk verify --affected [--since <ref>] [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
@@ -9,6 +9,7 @@
 | That the new checks fail before the code exists | `ivk verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
 | That the finished checks still fail on the code as it was at red | `ivk verify shift-handover --replay` | The terminal and `verify.yaml`; the next `fidelity.md` |
 | The same in CI, for every red run a pull request adds | `ivk verify --replay --since origin/main` | The terminal; nothing is written |
+| Locally, only the published checks your changes can affect | `ivk verify --affected` | The terminal; nothing is written, and it is never a full run |
 
 A change whose folder `ivk/changes/<id>` is a link exits `2` (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder ([file formats](../file-formats.md#project-layout)). `ivk verify` without a change leaves such a folder out of the open changes it reads.
 
@@ -328,6 +329,89 @@ only skipped capabilities) it prints `Nothing to verify.` and exits `0`: the rul
 at least one check must run applies to a change, not to the project. `--json` prints
 `{ "ok", "checks", "capabilities", "failures" }`, with `"decisions"` (each `{ "decision",
 "scope", "state" }`) when the project has a current decision.
+
+## Run only what a change can affect: `--affected`
+
+`ivk verify --affected` is the project-wide run limited to the checks the changed files can
+affect. It is for a contributor's machine when the full run does not finish there; CI stays the
+full run. It writes nothing (no `verify.yaml`, `fidelity.md`, `loop.yaml`, ledger line or other
+file), fires no event, and no `archive`, `loop`, `status`, `gate` or guard decision sees it.
+
+**The changed files** are those that differ between the merge base of `--since <ref>` and
+`HEAD`, and the working tree: committed, staged, unstaged and untracked files (not ignored),
+deletions included, a rename as both its paths. Without `--since` the ref is the default branch
+on `origin` (`origin/HEAD`; `git remote set-head origin --auto` sets it).
+
+**The rules** are declared under [`verify.affected`](../file-formats.md#config-keys) in
+`config.yaml`:
+
+```yaml
+verify:
+  affected:
+    - paths: ["src/**", "tests/helpers/**"]
+      tests: ["tests/unit/**"]
+    - paths: ["docs/**", "*.md"]
+      tests: []
+```
+
+A rule says that a change to its `paths` can affect only the checks it names. It names a test
+selection with file filters when every filter matches one of its `tests` patterns; a plain
+command and a selection without a filter are never named. A rule with `tests: []` names nothing:
+a change to its paths runs only the checks no rule names. The patterns are those of `force_high`.
+
+**What runs**, when something changed:
+
+- every check no rule names;
+- the checks of every rule whose `paths` match a changed file;
+- a test selection whose own test file changed (the file's path contains a filter of it);
+- every Vitest test file under [`verify.test_paths`](../file-formats.md#config-keys) (a name
+  with `.test.` or `.spec.` before a JavaScript or TypeScript extension) that no canonical check
+  names, run as `npx vitest run <file>`.
+
+**Every check runs**, and the output says why, when the changed files cannot be read (no git, an
+unknown ref, no merge base, no default branch), when a rule cannot be read (which `validate`
+reports as `config-invalid-value`), when the project declares no rule, when a changed file
+matches no rule's `paths`, and when `ivk/config.yaml`, `package.json` or a lockfile changed.
+When nothing changed, nothing runs and the output says so.
+
+```
+$ ivk verify --affected
+Affected run, not a full run: compared with origin/main (merge base 3c6ccf8f); 1 changed file
+Changed: docs/guide.md
+Ran 2 checks:
+  cap: `plain-check` (no rule names it)
+  tests no check names: `npx vitest run tests/lone.test.ts` (no check names this test file)
+Not run, 1 check:
+  cap: `npx vitest run tests/unit/a.test.ts -t "one"`
+cap: passed
+2 of 2 selected checks passed; 1 not run
+```
+
+The first line always says it is an affected run with the base it compared against. Each check
+that ran says which changed path selected it (`selected by <path>`, `its test file <path>
+changed`, `no rule names it`, or `every check runs`), and the checks left out are listed by
+capability with their count. A capability none of whose checks ran is `not run`; the others are
+`passed`, `failed` or `pending <change>` from the checks that ran, as in the full run. The summary is
+`<passed> of <selected> selected checks passed; <n> not run`, never the full run's. It exits `1`
+when a selected check failed and `0` otherwise. With a declared [test runner](#other-test-runners)
+one more line says that its test files no check names are not found: only the names of Vitest test
+files are known (a limit). `--json` prints `{ "affected": true, "ok", "base", "merge_base",
+"changed", "every"?, "checks", "passed", "selected": [{ "capabilities", "command", "by" }],
+"not_run": [{ "capabilities", "command" }], "not_found"?, "capabilities", "decisions"?, "failures" }`.
+
+`--affected` with a change, `--red`, `--replay`, `--list` or `--results` exits `2`.
+
+**When CI's full run fails.** In a pull request's run in GitHub Actions (`GITHUB_BASE_REF` set), when
+the changed files against `origin/<base>` can be read, a project-wide run with a failed check adds one line per failed command before the summary:
+`` `<command>`: an affected run from origin/<base> would have left it out ``, or `` …would have
+run it (<why>) ``. `--json` adds `"affected_from_base": { "base", "left_out", "would_run" }`. So a
+rule that leaves out a check CI then fails is seen in the run that fails it.
+
+**In this repository**, a contributor's local done condition is `npm run build`,
+`node bin/ivk.js validate`, `node bin/ivk.js verify --affected` and, on a change being built,
+`node bin/ivk.js verify <change>`. The full suite and the full verify are CI's, and the pull
+request lists what its local run left out. `tests/verify-affected/rules.test.ts` fails when a test
+file a rule names reaches a path outside that rule's paths, or reads the repository.
 
 ## Reuse test reports in CI
 

@@ -3,10 +3,37 @@
 ```sh
 npm ci          # install dependencies
 npm run build   # compile TypeScript to dist/
-npm test        # build, then run the suite (vitest)
+npm test        # build, then run the suite (vitest); CI's
 node bin/ivk.js validate   # this repository's own intents must validate
-node bin/ivk.js verify     # the checks of every canonical spec must pass
+node bin/ivk.js verify --affected   # the checks your changes can affect must pass
+node bin/ivk.js verify <change>     # on a change being built: its checks
+node bin/ivk.js verify     # the checks of every canonical spec; CI's
 ```
+
+## The affected run
+
+The local done condition is `npm run build`, `node bin/ivk.js validate`,
+`node bin/ivk.js verify --affected` and, on a change being built, `node bin/ivk.js verify <change>`.
+Nothing in it is chosen by hand. The full suite and the full `verify` are CI's: CI runs every
+check on every pull request and on `main`, and no workflow runs `--affected`. The pull request
+lists what its local run left out: the affected run's `Not run` count, and why when it is not
+zero.
+
+The affected run ([`verify --affected`](commands/verify.md#run-only-what-a-change-can-affect---affected))
+selects by the three rules under `verify.affected` in `ivk/config.yaml`: the product and the
+test support files, with the test files whose reach stays inside them; a test file, which
+affects its own checks; and the documentation, change records, CI, scripts, site and evals,
+which affect only the checks no rule names. The 171 test files that read the repository
+(`selectedTests` of `scripts/ci-scope.mjs`) are named by no rule, so they run in every affected
+run, and a path no rule matches runs every check. `tests/verify-affected/rules.test.ts` fails
+when a named test file reaches a path outside its rule's paths, by importing, reading or
+running it (the built program reaches `src/`, `adapters/`, `bin/`, `schemas/` and
+`package.json`), or reads the repository: take such a file out of the list, and it runs every
+time. A new test file is in no list until it is added, so it too runs every time.
+
+Measured on this repository (one machine, wall time, real runs):
+
+<!-- timings: filled in from real runs -->
 
 The tests under `tests/invariants/` generate their own cases with `fast-check` and
 hold Intent Verification Kit to the rules listed in
