@@ -540,8 +540,9 @@ test('every test that reads the repository is selected', async () => {
   });
   expect(otherReaches(dir)).toEqual(['tests/a.test.ts']);
   // The file's own folder, a name of the root and a module outside tests/ that names its location
-  // are the rule's forms; the built program and the product alone are not.
-  expect(selectedTests(dir)).toEqual(['tests/b.test.ts', 'tests/c.test.ts', 'tests/evals/f.test.ts', 'tests/evals/g.test.ts']);
+  // are the rule's forms; the built program and the product alone are not. A relative read of
+  // ivk/ is selected as well (ci-main-full-run), though the detector above still reports it.
+  expect(selectedTests(dir)).toEqual(['tests/a.test.ts', 'tests/b.test.ts', 'tests/c.test.ts', 'tests/evals/f.test.ts', 'tests/evals/g.test.ts']);
 });
 
 // ci-main-full-run: of the tests that reach the root, only those that can read ivk/ run.
@@ -604,8 +605,22 @@ test('a test that can read ivk/ is selected', async () => {
     'tests/keep-function.test.ts': "import { anyFile } from './helpers/pages.js';\nexport const text = anyFile('docs/ci.md');\n",
     'tests/keep-load.test.ts': "import { two } from './helpers/ledger.js';\nexport const four = two * 2;\n",
     'tests/evals/keep-root.test.ts': "import { repoRoot } from '../../evals/src/paths.js';\nexport const all = readdirSync(repoRoot());\n",
+    // A URL built from a value, and a read relative to the working folder beside a bounded path.
+    'tests/keep-url.test.ts': `${fs}export const read = (path: string) => readFileSync(new URL(\`../\${path}\`, import.meta.url), 'utf8');\n`,
+    'tests/keep-relative.test.ts': `${fs}import { REPO } from './helpers/root.js';\nexport const page = readFileSync(join(REPO, 'docs/ci.md'), 'utf8');\nexport const ledger = readFileSync('ivk/ledger.jsonl', 'utf8');\n`,
+    // A program started by a member call without a working folder, or in a folder of the repository.
+    'tests/keep-member.test.ts': "import cp from 'node:child_process';\nexport const run = () => cp.spawnSync('node', ['x.js']);\n",
+    'tests/keep-subfolder.test.ts': "import { spawnSync } from 'node:child_process';\nimport { join } from 'node:path';\nimport { BIN, REPO } from './helpers/root.js';\nexport const run = () => spawnSync('node', [BIN, 'validate'], { cwd: join(REPO, 'src') });\n",
+    // A function that can read ivk/, passed on by a helper with `export { name }` or `export *`.
+    'tests/keep-reexport.test.ts': "import { anyFile } from './helpers/again.js';\nexport const text = anyFile('docs/ci.md');\n",
+    'tests/keep-star.test.ts': "import { anyFile } from './helpers/all.js';\nexport const text = anyFile('docs/ci.md');\n",
   };
-  const dir = project({ ...HELPERS, ...reading });
+  const dir = project({
+    ...HELPERS,
+    'tests/helpers/again.ts': "import { anyFile } from './pages.js';\nexport { anyFile };\n",
+    'tests/helpers/all.ts': "export * from './pages.js';\n",
+    ...reading,
+  });
   expect(selectedTests(dir)).toEqual(Object.keys(reading).sort());
   expect(otherReaches(dir)).toEqual([]);
 });
