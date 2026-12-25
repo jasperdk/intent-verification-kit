@@ -1,0 +1,9 @@
+id: "ci-cost"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-23"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-25T03:13:52.020Z, digest: 35c9a4e992e7c68a0446e8f33e8897b8c60dbe5b39da9c67fedd6260d621f2d2, base: 4700a30142b3644e5138852a3b91f651d2a9a9491368fd08da4e2cebfd8f9b64 } ]

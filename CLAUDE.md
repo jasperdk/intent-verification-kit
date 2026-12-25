@@ -35,10 +35,10 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `docs/ci.md`). A run that only adds owner records, or only
-edits changes whose intent gate is closed, runs just the tests that read the repository, `validate` and
+canonical check from the reports (see `docs/ci.md`). A pull request that only adds owner records, or only
+edits changes whose intent gate is closed, runs just the tests that can read `ivk/`, `validate` and
 the ledger check, decided by the base branch's `scripts/ci-scope.mjs`
-([The class of a run](docs/ci.md#the-class-of-a-run)). On pull requests its `replay` job
+([The class of a run](docs/ci.md#the-class-of-a-run)); a push to `main` always runs every step. On pull requests its `replay` job
 runs `node bin/ivk.js verify --replay --since "origin/$BASE_REF"`: commit the spec
 and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/ivk-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
@@ -55,7 +55,8 @@ refusal record, in any letter case; `ivk archive` moves it unchanged), touches t
 or the archive other than through `ivk archive`, archives what the owner's approval
 or acceptance does not cover or that `ivk archive` would refuse (judged again from the base
 branch), writes an archive line whose facts differ from what the archive gives, adds a path that differs from a protected
-one only in case or Unicode form, drops an open change that holds an approval or acceptance
+one only in case or Unicode form, makes the project folder or anything in it a link (also one that
+stays inside the project), drops an open change that holds an approval or acceptance
 (the label covers that), or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow), or changes or removes the
 archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). For a change whose

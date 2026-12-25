@@ -2,7 +2,7 @@
 
 Reports whether a step is open. `step` is `intent`, `accept` or `archive`; any
 other word exits `2`, naming the three. Exit `0` when open, `1` when closed. Agents call it before
-starting work and stop when it exits `1`.
+starting work and stop when it exits `1`. A change whose folder `ivk/changes/<id>` is a link exits `2` (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder ([file formats](../file-formats.md#project-layout)).
 
 ```
 $ ivk gate shift-handover intent

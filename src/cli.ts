@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Command, type CommanderError } from 'commander';
 import type { Risk } from './intent/types.js';
-import { runApprove, runApproveAll } from './commands/approve.js';
+import { runApprove, runApproveAll, runApproveSeveral } from './commands/approve.js';
 import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { FLOW2_STEPS } from './change/gates.js';
@@ -232,23 +232,27 @@ export function buildProgram(): Command {
     .description(
       "Approve a change's intent, before any work is built (interactive terminal only); opens a pull request labelled owner-step",
     )
-    .argument('[change]', 'the change ID; leave it out with --all')
-    .argument('[step]', 'the step: intent; it may be left out')
+    .argument('[changes...]', 'the change ID; several are asked about one after the other, each in full; none with --all. After one change, the step: intent (it may be left out)')
     .option('--all', 'go through every intent-driven change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
-    .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
+    .action(async (names: string[], options: { all?: boolean; pr: boolean }) => {
       const cwd = process.cwd();
       const publish = { noPr: !options.pr };
       if (options.all) {
-        if (change !== undefined) {
+        if (names.length > 0) {
           return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('ivk approve --all, with no change')));
         }
         const terminal = createTerminal(process.stdin, process.stdout);
         return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
       }
-      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('ivk approve <change>, or ivk approve --all')));
+      if (names.length === 0) return finish(usage('approve needs a change ID, or --all', ownerNext('ivk approve <change>, or ivk approve --all')));
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
+      // `approve <change> intent`, exactly two words, keeps its meaning: the step.
+      const step = names.length === 2 && names[1] === 'intent' ? 'intent' : undefined;
+      if (step !== undefined || new Set(names).size === 1) {
+        return finish(await runApprove({ cwd, change: names[0], step, terminal, defaultName: () => defaultName(cwd), publish }));
+      }
+      finish(await runApproveSeveral({ cwd, changes: names, terminal, defaultName: () => defaultName(cwd), publish }));
     });
 
   program
