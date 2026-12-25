@@ -401,3 +401,216 @@ runs:
         class: baseline
         hash: 78b2da8d94b3bd447f00d71b717a7eb483ba373a8b9b31c1347974622d36d8a0
         red: true
+  - n: 3
+    kind: replay
+    at: 2026-12-25T10:45:39.191Z
+    by: verify
+    intent: bd6087a0bcdc1f57f2a8913b1c9dcd6d033835051e21f7289ac5e1b8884c335b
+    spec: c16b23fe54dfbfa93525e1460717d1bd53a6a85d803fe7fa333b5a58427781ba
+    test_side: be56af1a79b00dcc19c1699ea79f415246859082ad013d386c2515832ca4d486
+    checks: 10
+    passed: 6
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of the
+          suite writes the summary"'
+        status: failed
+        exit_code: 1
+        duration_ms: 12162
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page states
+          the saving from real runs, the job minutes first"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2430
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names
+          three pull request runs that ended in under ten minutes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1917
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names
+          the workflow patch for the owner and its effect on job minutes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1914
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: the
+          suite is every test file and no run is made narrower"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2178
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 2728
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: every
+          job runs on the standard runner and the suite is not split over jobs"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2127
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is
+          selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 2646
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 5654
+        tests: 1
+      - command: 'npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: no
+          dependency is added"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2009
+        tests: 1
+    items:
+      - capability: ci-cost
+        kind: scenario
+        criterion: A run's summary names the ten test files that took longest
+        name: Exactly ten files, and eleven
+        class: new
+        hash: c0cc21ed192e27ddeedd1a0dcaeeed52bfdc9415bce76093de7a7255f2e19a49
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: not replayed
+        reason: "what this change builds is beside its test, under `tests/`: the judge,
+          its helper and the summary are test code, which a replay takes from
+          the present commit, so on the code at red the new code is already
+          there"
+      - capability: ci-cost
+        kind: scenario
+        criterion: A run's summary names the ten test files that took longest
+        name: Fewer than ten files
+        class: new
+        hash: f9f84307097819d13220d1ef593bbeb724e48650e6d028579fabd5957e5eede5
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: not replayed
+        reason: "what this change builds is beside its test, under `tests/`: the judge,
+          its helper and the summary are test code, which a replay takes from
+          the present commit, so on the code at red the new code is already
+          there"
+      - capability: ci-cost
+        kind: scenario
+        criterion: A run's summary names the ten test files that took longest
+        name: Only where a summary is asked for
+        class: new
+        hash: ab318adb5868badfebed4737612d77763358f7667cdb7e577da713208e719463
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: not replayed
+        reason: "what this change builds is beside its test, under `tests/`: the judge,
+          its helper and the summary are test code, which a replay takes from
+          the present commit, so on the code at red the new code is already
+          there"
+      - capability: ci-cost
+        kind: scenario
+        criterion: A run's summary names the ten test files that took longest
+        name: A run of the suite
+        class: new
+        hash: 1adaf14139b0a26ec3ff606d96e248aa695b1fb7007225faaa3bb4063d5227cf
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: scenario
+        criterion: The corpus of shell commands is judged once per build, harness by
+          harness
+        name: The same answers
+        class: new
+        hash: 26e7ee00644f776136547252d7a8242f71b496b82e0b04e22cdeacf18331a02f
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: not replayed
+        reason: "what this change builds is beside its test, under `tests/`: the judge,
+          its helper and the summary are test code, which a replay takes from
+          the present commit, so on the code at red the new code is already
+          there"
+      - capability: ci-cost
+        kind: scenario
+        criterion: The corpus of shell commands is judged once per build, harness by
+          harness
+        name: One judgement by the present rules
+        class: new
+        hash: d355633f6535c879ab43a73878bdc01fc99e800e284d1ce784d2ff71416fc63d
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: not replayed
+        reason: "what this change builds is beside its test, under `tests/`: the judge,
+          its helper and the summary are test code, which a replay takes from
+          the present commit, so on the code at red the new code is already
+          there"
+      - capability: ci-cost
+        kind: scenario
+        criterion: The page states the saving from real runs
+        name: Before and after
+        class: new
+        hash: f4d357874b4c2494d762d85ed9fa1401584e61534aeb3c70b6be018a4b07ce6c
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: scenario
+        criterion: The page states the saving from real runs
+        name: Under ten minutes, and exactly ten
+        class: new
+        hash: 702f19750be4c93a537279f3366e265a2fdd770220ae5bdc5ec2a3f25887b967
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: scenario
+        criterion: A workflow saving is named for the owner, not made
+        name: The patch is named
+        class: new
+        hash: c78684ea27b87f00c9f4ca607e1abc3e39ccc5540219db35ecde66ee5528e4d4
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: constraint
+        criterion: null
+        name: Every check keeps what it holds
+        class: baseline
+        hash: 61f589fe07322b9cf9e7c56952d5df76fbcb62e7ed7a3fb2481e832197a248f3
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: constraint
+        criterion: null
+        name: Minutes decide, on the standard runner
+        class: baseline
+        hash: 4dc48c88871e781de46318c9787fca03b49fe8bc54346d2f6d3a07b3027ed8c9
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: constraint
+        criterion: null
+        name: It fits beside ci-main-full-run
+        class: baseline
+        hash: 7ab402d9dcd09e3c4493a84cde032ec8c66e225fc67ae6d78f9d20e3332a0afe
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
+      - capability: ci-cost
+        kind: constraint
+        criterion: null
+        name: No new dependency
+        class: baseline
+        hash: 78b2da8d94b3bd447f00d71b717a7eb483ba373a8b9b31c1347974622d36d8a0
+        red_run: 2
+        commit: 4dc003b56cd07ad0ad22cb0783f1d1af1361a671
+        replay: passed
