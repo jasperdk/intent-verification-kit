@@ -57,8 +57,9 @@ read for sure names nobody.
 ### Outcome: A reviewer never approves its own work
 A named reviewer's text counts for nothing on a pull request it opened, or one where
 GitHub gives it as the author or committer of a commit; the same when the commits cannot
-all be read. *My call (recommended):* only the reviewer's own identity is compared, so
-the workers must act under another one, which is never named. An account with write
+all be read. The reviewer acts under a GitHub identity of its own, separate from the
+workers' (the owner's decision on #31, 26 December 2026), so only the reviewer's own
+identity is compared, and the workers' is never named. An account with write
 access is judged as today, whoever wrote the code.
 
 ### Outcome: The check says whose verdict it counted
