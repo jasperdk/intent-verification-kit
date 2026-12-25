@@ -151,12 +151,17 @@ selected, since their reach cannot be bounded. The test files the suite ran and 
 |---|---|---|---|
 | Owner record, before | 159 | 7 min 35 s | [run 50918014145](https://github.com/jasperdk/intent-verification-kit/actions/runs/50918014145) |
 | Draft, before | 159 | 5 min 34 s | [run 50913261365](https://github.com/jasperdk/intent-verification-kit/actions/runs/50913261365) |
-| Owner record, after | measured once the rule is on `main` | | |
-| Draft, after | measured once the rule is on `main` | | |
+| Owner record, after | 141 | 9 min 49 s | [run 51715310985](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715310985) |
+| Draft, after | 141 | 7 min 59 s | [run 51715878638](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715878638) |
 
 The "before" rows are pull requests #732 and #716, the first rounds measured for
-`ci-skips-unchanged-code`. The "after" rows come from the first owner record and the first draft
-that run with the rule on `main`.
+`ci-skips-unchanged-code`. The "after" rows are the first owner record and the first draft that
+ran with the rule on `main`: #784, on 25 December, and #785, both on base commits that hold it.
+Each ran 141 test files instead of 159, 18 fewer, but neither was faster: the owner record took
+2 min 14 s longer and the draft 2 min 25 s longer than the "before" runs. The tests the rule
+leaves out are short ones; the slow ones (the eval tests, the archive job's and the replay
+tests) can read `ivk/` or cannot be bounded and still run, and the runners' spread is larger
+than what the 18 files take.
 
 ## A pending hook reinstall
 
