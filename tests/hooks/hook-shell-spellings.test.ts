@@ -8,7 +8,6 @@
 // at the commit it names, for a later change of the shell rules from its own base.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -24,6 +23,7 @@ import { project, write } from '../helpers/project.js';
 import { EVERYDAY } from './corpus/everyday.js';
 import { EXCEPTIONS } from './corpus/exceptions.js';
 import { commands, digest, RECORDING, TEST_COMMANDS, templates } from './corpus/generate.js';
+import { type Answers, judgeByHarness } from './corpus/judging.js';
 import { buildCommit, extractTestCommands } from './corpus/record.js';
 
 vi.setConfig({ testTimeout: 300_000 });
@@ -450,29 +450,29 @@ describe('a weakened hook file', () => {
 
 // --- The corpus --------------------------------------------------------------------------
 
-interface Answers {
-  commands: number;
-  refused: Record<string, string>;
-  counts: Record<string, number>;
-  slowest: number;
-}
-
 interface Recording extends Omit<Answers, 'slowest'> {
   commit: string;
   corpus: string;
 }
 
-/** The corpus judged by the adapters in `adaptersDir`, in a committed project with the hooks of all four harnesses. */
-function judge(adaptersDir: string, list: string[] = templates()): Answers {
+/**
+ * The corpus judged by the adapters in `adaptersDir`, in a committed project with the hooks of
+ * all four harnesses: every command for every harness and folder, the harnesses side by side.
+ */
+function judge(adaptersDir: string, list: string[] = templates()): Promise<Answers> {
   const root = committed();
-  const folder = join(tmpdir(), `ivk-corpus-${process.pid}-${Date.now()}`);
-  mkdirSync(folder, { recursive: true });
-  const input = join(folder, 'commands.json');
-  const output = join(folder, 'answers.json');
-  writeFileSync(input, JSON.stringify(commands(root, list)));
-  const r = spawnSync(process.execPath, [join(REPO, 'tests/hooks/corpus/judge.mjs'), adaptersDir, root, input, output], { encoding: 'utf8', maxBuffer: 1 << 26 });
-  if (r.status !== 0) throw new Error(`judge failed: ${r.stderr}`);
-  return JSON.parse(readFileSync(output, 'utf8')) as Answers;
+  return judgeByHarness(adaptersDir, root, commands(root, list));
+}
+
+/**
+ * The corpus and then the everyday set, judged by the present adapters: once, for every test
+ * that reads the answers. A command's answer is at its place in the list, so the corpus's
+ * answers are the first `templates().length` of each harness and folder.
+ */
+let present: Promise<Answers> | null = null;
+function presentAnswers(): Promise<Answers> {
+  present ??= judge(join(REPO, 'adapters'), [...templates(), ...EVERYDAY.map((e) => e.command)]);
+  return present;
 }
 
 const bits = (b64: string) => Buffer.from(b64, 'base64');
@@ -485,11 +485,12 @@ function recordedCommitBuild(commit: string): string {
 }
 
 describe('the shell rules', () => {
-  test("hook-shell-spellings: the base's refusals hold", () => {
+  test("hook-shell-spellings: the base's refusals hold", async () => {
     const recording = JSON.parse(readFileSync(RECORDING, 'utf8')) as Recording;
     const list = templates();
     expect(recording.corpus, 'the recording is of this corpus').toBe(digest(list));
-    const present = judge(join(REPO, 'adapters'), list);
+    const present = await presentAnswers();
+    expect(present.commands, 'the corpus and the everyday set were judged').toBe(list.length + EVERYDAY.length);
     // A command a later approved change allows on purpose is left out; each such change exists.
     for (const e of EXCEPTIONS) {
       expect(
@@ -505,7 +506,12 @@ describe('the shell rules', () => {
       for (let i = 0; i < list.length; i++) if (isSet(base, i) && !isSet(now, i) && !excepted(i)) misses.push(`${key} #${i}`);
     }
     const baseRefused = Object.values(recording.counts).reduce((a, b) => a + b, 0);
-    const nowRefused = Object.values(present.counts).reduce((a, b) => a + b, 0);
+    // Of the corpus alone: the everyday set, judged after it, is not counted.
+    let nowRefused = 0;
+    for (const b64 of Object.values(present.refused)) {
+      const now = bits(b64);
+      for (let i = 0; i < list.length; i++) if (isSet(now, i)) nowRefused++;
+    }
     console.log(
       `hook-shell-spellings corpus: ${list.length} commands, ${Object.keys(present.refused).length} harness-folder pairs, ` +
         `${list.length * Object.keys(present.refused).length} judgements; refused by the base ${baseRefused}, by the present rules ${nowRefused}; ` +
@@ -514,19 +520,19 @@ describe('the shell rules', () => {
     expect(misses).toEqual([]);
   });
 
-  test("hook-shell-spellings: the recording is the base's", () => {
+  test("hook-shell-spellings: the recording is the base's", async () => {
     if (process.env.IVK_RECORD_CORPUS === '1') {
       const commit = git(REPO, 'rev-parse', process.env.IVK_RECORD_COMMIT ?? 'HEAD');
       writeFileSync(TEST_COMMANDS, `${JSON.stringify(extractTestCommands(REPO), null, 1)}\n`);
       const list = templates();
-      const answers = judge(join(recordedCommitBuild(commit), 'adapters'), list);
+      const answers = await judge(join(recordedCommitBuild(commit), 'adapters'), list);
       const recording: Recording = { commit, corpus: digest(list), commands: answers.commands, refused: answers.refused, counts: answers.counts };
       writeFileSync(RECORDING, `${JSON.stringify(recording, null, 1)}\n`);
     }
     const recording = JSON.parse(readFileSync(RECORDING, 'utf8')) as Recording;
     const list = templates();
     expect(recording.corpus).toBe(digest(list));
-    const answers = judge(join(recordedCommitBuild(recording.commit), 'adapters'), list);
+    const answers = await judge(join(recordedCommitBuild(recording.commit), 'adapters'), list);
     expect(answers.commands).toBe(recording.commands);
     expect(answers.counts).toEqual(recording.counts);
     expect(answers.refused).toEqual(recording.refused);
@@ -587,7 +593,8 @@ describe('one budget per call', () => {
   test('hook-shell-spellings: every call within the budget', async () => {
     // The shell rules of each harness on every command of the corpus and the everyday set.
     const everyday = EVERYDAY.map((e) => e.command);
-    const answers = judge(join(REPO, 'adapters'), [...templates(), ...everyday]);
+    const answers = await presentAnswers();
+    expect(answers.commands).toBe(templates().length + everyday.length);
     expect(answers.slowest, 'the slowest check of the corpus, in ms').toBeLessThan(BUDGET_MS / 4);
 
     // The built hook, as each harness runs it, on the everyday set and on generated inputs up to the largest it reads.
