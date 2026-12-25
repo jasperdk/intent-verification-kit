@@ -2,7 +2,7 @@ import { lstatSync, realpathSync, statSync, type Stats } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { MOVE } from '../project.js';
-import { commandWords } from './shell.js';
+import { commandWords, type Words } from './shell.js';
 
 /**
  * fixture-config: the one shell write to a `config.yaml` the hook lets through. A test's
@@ -322,6 +322,54 @@ function sedSteady(args: string[]): 'steady' | null {
 const KNOWN = ['rm', 'unlink', 'rmdir', 'shred', 'tee', 'truncate', 'chmod', 'dd', 'mv', 'cp', 'ln', 'install', 'rsync', 'sed', 'gsed', 'git'];
 
 const REDIRECT = /^\d*(?:>>?|>\||&>>?)(.*)$/;
+/** An input redirect from a file: not a here-document or here-string, not `<>`, not `<&`. */
+const INPUT = /^\d*<(?![<>&])(.*)$/;
+/** The null device, as a redirect of the command may name it (fixture-dev-null). */
+const NULL_DEVICE = '/dev/null';
+
+/**
+ * The simple commands of a line as the shell runs them: a command the reader split at a
+ * redirect's `&` (`2>&1`, `>&2`, `&>`) joined again with the one before. Only the fixture
+ * case reads a line so; every other rule reads it as the reader gives it.
+ */
+export function joinRedirects(commands: Words[]): Map<Words, Words> {
+  const out = new Map<Words, Words>();
+  let last: Words | null = null;
+  for (const words of commands) {
+    if (words.joins && last !== null) {
+      const head = words.joins === 'dup' ? [...last.slice(0, -1), `${last.at(-1)}&${words[0]}`] : [...last, `&${words[0]}`];
+      const joined: Words = Object.assign([...head, ...words.slice(1)], {
+        heredocs: [...(last.heredocs ?? []), ...(words.heredocs ?? [])],
+        substitutions: [...(last.substitutions ?? []), ...(words.substitutions ?? [])],
+      });
+      for (const [plain, group] of out) if (group === last) out.set(plain, joined);
+      out.set(words, joined);
+      last = joined;
+    } else {
+      out.set(words, words);
+      last = words;
+    }
+  }
+  return out;
+}
+
+/** What a redirect's target names: null for a descriptor it duplicates or closes, else the file. */
+function redirectFile(target: string): string | null {
+  if (!target.startsWith('&')) return target;
+  const rest = target.slice(1);
+  return /^(\d+|-)$/.test(rest) ? null : rest;
+}
+
+/** Whether `/dev/null` is the null device: a character device, not a link, not the project's config.yaml. */
+function nullDevice(projects: Project[]): boolean {
+  try {
+    if (lstatSync(NULL_DEVICE).isSymbolicLink()) return false;
+    const stat = statSync(NULL_DEVICE);
+    return stat.isCharacterDevice() && !projects.some(({ place }) => place.rest.length === 0 && sameEntry(place.found, stat));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Whether a simple command that writes a `config.yaml` is the one case that passes: a
@@ -333,7 +381,18 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   if (temp === null || projects === null) return false;
   const places: string[] = [];
   const rest: string[] = [];
+  let silent: boolean | undefined;
+  /** `/dev/null` as a redirect's target is no place when it is the null device. */
+  const isNull = (target: string) => target === NULL_DEVICE && (silent ??= nullDevice(projects));
   for (let i = 0; i < words.length; i++) {
+    const input = INPUT.exec(words[i]);
+    if (input) {
+      const target = input[1] !== '' ? input[1] : words[i + 1];
+      if (target !== undefined && isNull(target)) {
+        if (input[1] === '') i++;
+        continue;
+      }
+    }
     const m = REDIRECT.exec(words[i]);
     if (!m) {
       rest.push(words[i]);
@@ -341,7 +400,8 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
     }
     const target = m[1] !== '' ? m[1] : words[++i];
     if (target === undefined) return false;
-    if (!target.startsWith('&')) places.push(target);
+    const file = redirectFile(target);
+    if (file !== null && !isNull(file)) places.push(file);
   }
   const program = commandWords(rest);
   // Only assignments may stand before the program: a wrapper such as xargs adds words the rule cannot see.
@@ -364,8 +424,9 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   return words.every((word, i) => {
     if (!NAMES_CONFIG.test(word)) return true;
     const m = REDIRECT.exec(word);
-    const value = m ? (m[1] !== '' ? m[1] : words[i + 1]) : word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
-    return value !== undefined && named.has(value);
+    const target = m ? (m[1] !== '' ? m[1] : words[i + 1]) : word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
+    const value = m && target !== undefined ? redirectFile(target) : target;
+    return value !== undefined && value !== null && named.has(value);
   });
 }
 

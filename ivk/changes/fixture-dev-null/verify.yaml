@@ -1,0 +1,42 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 59ba49f193bd95c580eff1174184728583951034
+    clean: true
+    at: 2026-12-25T22:30:23.337Z
+    by: verify
+    intent: c2237ff29e858acfe5a96e5e4ceaaa482d088468cfdaa8dd30cd5f6bdd3e59b3
+    spec: 7dfe8cd290f0d1675bc18a72b777344260a59afb05bacf9c8e53a43d01516439
+    checks: 2
+    passed: 0
+    failed: 2
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hooks/harness-choice.test.ts -t "a redirect to or
+          from /dev/null beside a fixture write passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 9451
+        tests: 1
+      - command: npx vitest run tests/docs.test.ts -t "the hooks page and the README say
+          what a test may write in a fixture's config.yaml"
+        status: failed
+        exit_code: 1
+        duration_ms: 8532
+        tests: 1
+    items:
+      - capability: harness-choice
+        kind: scenario
+        criterion: Only a shell write inside the temporary folder passes
+        name: The null device beside a fixture write
+        class: new
+        hash: c136fdb3a91bc675efc7a0cb676dcf25b51c231388cf395f48905387f566b54a
+        red: true
+      - capability: harness-choice
+        kind: scenario
+        criterion: The documentation says what a test may do
+        name: The pages say it
+        class: new
+        hash: e040f73f9831ca5bc052ad67f8f29c38db688e74e52a83db63f16cfabc7238c9
+        red: true

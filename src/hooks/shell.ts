@@ -8,13 +8,18 @@ import { spend } from './budget.js';
  * does not expand variables or run anything.
  */
 
-/** A simple command: its words, and the bodies of the here-documents it opens. */
+/**
+ * `joins` marks a command that continues the one before across an `&` the shell reads as part
+ * of a redirect, not as a separator: `2>&1` and `>&2` (`dup`), `&>` and `&>>` (`all`). The
+ * reader still splits there, as the other rules expect; only the fixture case joins them
+ * (fixture-dev-null).
+ */
 /**
  * A simple command: its words, the bodies of the here-documents it opens, and the commands
  * inside `$(…)` and backticks within its double quotes, which the shell runs (single quotes
  * and here-document bodies are data and give none).
  */
-export type Words = string[] & { heredocs?: string[]; substitutions?: string[] };
+export type Words = string[] & { heredocs?: string[]; substitutions?: string[]; joins?: 'dup' | 'all' };
 
 /** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
@@ -153,7 +158,9 @@ export function simpleCommands(command: string): Words[] {
     } else if (/\s/.test(c) && c !== '\n') {
       endWord();
     } else if (';&|\n()`'.includes(c)) {
+      const joins = c !== '&' ? undefined : word !== null && /^\d*[<>]$/.test(word) ? 'dup' : word === null && command[i + 1] === '>' ? 'all' : undefined;
       endCommand();
+      if (joins) words.joins = joins;
     } else {
       word = (word ?? '') + c;
     }

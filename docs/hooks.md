@@ -365,8 +365,16 @@ command run on the project, and no gate, reads it.
   hook does not place (a target folder, a script file) leave the command refused as before,
   and that refusal names this case. A copy's source counts as a place too, so copying a
   `config.yaml` in from outside the temporary folder stays refused; write that fixture's
-  file by file edit instead. A fixture outside the temporary folder, also a committed one, is
-  written by file edit.
+  file by file edit instead. A redirect to or from `/dev/null` may stand beside the write, to
+  silence a command or keep it from reading its input (`rm -f <fixture>/ivk/config.yaml
+  2>/dev/null`, `>/dev/null 2>&1`, `&>/dev/null`, `</dev/null`): it counts as no place when
+  `/dev/null` is the null device itself, a character device and not a link. Spelled
+  otherwise, or named as a word of the command (`cp /dev/null …`, a second file of `tee`), it
+  is a place outside the temporary folder, and no other device file (`/dev/stdout`,
+  `/dev/stderr`, `/dev/fd/<n>`, `/dev/tty`, `/dev/zero`) counts as no place. A redirect that
+  duplicates or closes a descriptor (`2>&1`, `>&2`, `2>&-`) names no place; `&>`, `&>>` and
+  `>&<file>` send both outputs to their target, which is a place. A fixture outside the
+  temporary folder, also a committed one, is written by file edit.
 - **What the hook does not see.** It reads a command's words, not what runs. It does not see
   a program that writes the project's `config.yaml` (a script or a test the command starts),
   a link made or swapped by a program or between calls, a known writer that copies, syncs,
