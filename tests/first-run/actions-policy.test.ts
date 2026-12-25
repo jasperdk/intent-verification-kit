@@ -39,6 +39,8 @@ test('hooks name the actions policy a public repository needs', () => {
 test('no guard workflow, no policy note', () => {
   const root = project();
   installHooks(root, {});
+  // The note goes with the workflow: there while it is, gone once it is removed.
+  expect(runHooksStatus({ cwd: root }).stdout).toMatch(POLICY);
   rmSync(join(root, WORKFLOW));
   const status = runHooksStatus({ cwd: root });
   expect(status.exitCode).toBe(1);
