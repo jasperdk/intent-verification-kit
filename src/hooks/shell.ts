@@ -12,9 +12,10 @@ import { spend } from './budget.js';
 /**
  * A simple command: its words, the bodies of the here-documents it opens, and the commands
  * inside `$(…)` and backticks within its double quotes, which the shell runs (single quotes
- * and here-document bodies are data and give none).
+ * and here-document bodies are data and give none). `span` is where its text stands in the
+ * command line: from the separator before it to the one that ends it (owner-command-help).
  */
-export type Words = string[] & { heredocs?: string[]; substitutions?: string[] };
+export type Words = string[] & { heredocs?: string[]; substitutions?: string[]; span?: [number, number] };
 
 /** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
@@ -75,10 +76,16 @@ export function simpleCommands(command: string): Words[] {
     if (word !== null) words.push(word);
     word = null;
   };
-  const endCommand = () => {
+  /** Where the current simple command's text starts. */
+  let from = 0;
+  const endCommand = (at: number) => {
     endWord();
-    if (words.length > 0) out.push(words);
+    if (words.length > 0) {
+      words.span = [from, at];
+      out.push(words);
+    }
     words = [];
+    from = at + 1;
   };
   for (let i = 0; i < command.length; i++) {
     // The work grows with the input: it counts against the call's budget (hook-shell-spellings).
@@ -134,7 +141,7 @@ export function simpleCommands(command: string): Words[] {
       pending.push({ delimiter, strip, owner: words });
       i += (m ? m[0].length : 0) - 1;
     } else if (c === '\n' && pending.length > 0) {
-      endCommand();
+      endCommand(i);
       let at = i + 1;
       for (const doc of pending) {
         const body: string[] = [];
@@ -150,15 +157,16 @@ export function simpleCommands(command: string): Words[] {
       }
       pending = [];
       i = at - 1;
+      from = at;
     } else if (/\s/.test(c) && c !== '\n') {
       endWord();
     } else if (';&|\n()`'.includes(c)) {
-      endCommand();
+      endCommand(i);
     } else {
       word = (word ?? '') + c;
     }
   }
-  endCommand();
+  endCommand(command.length);
   return out;
 }
 
@@ -192,6 +200,60 @@ const PROGRAMS: readonly string[] = ['ivk', ...EARLIER_PROGRAMS, 'intent-verific
 export function cliCall(words: string[]): { command: string; args: string[] } | null {
   // What was found before guard-gaps stays found; a runner's options, addresses and unknown options come beside it.
   return namedCall(words) ?? runnerCall(commandWords(words));
+}
+
+/** The commands whose help an agent may read: they record an owner's decision (owner-command-help). */
+const OWNER_HELP = ['approve', 'accept', 'verdict', 'override'];
+/** A word no shell a harness runs reads as anything but itself: no quote, escape, expansion, pattern or redirect. */
+const PLAIN_WORD = /^[A-Za-z0-9._\/-][A-Za-z0-9._\/@+-]*$/;
+
+/**
+ * Whether a simple command of `line` shows the help of an owner command and does nothing more
+ * (owner-command-help). All of these hold:
+ *   - its text is plain words with spaces or tabs between, on one line: no quote, escape, line
+ *     continuation, expansion or redirect, which the shells a harness runs may read differently;
+ *   - it stands alone between the line's ends, a newline, `;`, `|`, `&&` or `||`, with no
+ *     escape character of another shell before it that would join it to the command before;
+ *   - the CLI is started by its name or path, by `node` and the CLI's path, or by a package
+ *     runner (with its own word, as `npm exec`) and the CLI's name: no assignment, wrapper,
+ *     keyword or option before it;
+ *   - the words the CLI gets are the command and `--help` or `-h`, or `help` and the command.
+ * Anything else is no help call, and the caller judges it as any other call of the command.
+ */
+export function ownerHelp(line: string, words: Words): boolean {
+  if (words.span === undefined) return false;
+  const [from, to] = words.span;
+  // What stands before it: the start, a newline, `;`, a pipe that is no `>|`, or `&&`.
+  const before = from === 0 ? '' : line[from - 1];
+  const earlier = from < 2 ? '' : line[from - 2];
+  if (!(before === '' || before === '\n' || before === ';' || (before === '|' && earlier !== '>') || (before === '&' && earlier === '&'))) return false;
+  // What one shell reads as joining the call to the command before it, though the separator is
+  // read here: PowerShell's escape character anywhere before it (a backtick before a newline
+  // continues the line, before `;` or `|` makes it a word; in the other shells it opens a
+  // substitution), cmd's escape character (`^`) with only separators after it, and PowerShell's
+  // stop-parsing token (`--%`) on the call's line, which hands the rest of the line over as words.
+  const lead = line.slice(0, from);
+  if (lead.includes('`') || /\^[\s;|&]*$/.test(lead) || lead.slice(lead.lastIndexOf('\n') + 1).includes('--%')) return false;
+  // What ends it: the end, a newline, `;`, a pipe, or `&&`; `&>` would be a redirect, `&` a job.
+  const after = line[to] ?? '';
+  if (!(after === '' || after === '\n' || after === ';' || after === '|' || (after === '&' && line[to + 1] === '&'))) return false;
+  const text = line.slice(from, to);
+  if (!/^[ \t]*[^ \t]+(?:[ \t]+[^ \t]+)*[ \t]*$/.test(text)) return false;
+  const t = text.replace(/^[ \t]+|[ \t]+$/g, '').split(/[ \t]+/);
+  // The text is the words the rules read, each a plain word.
+  if (t.length !== words.length || t.some((word, i) => word !== words[i] || !PLAIN_WORD.test(word)) || t[0].startsWith('-')) return false;
+  const cliPath = (word: string) => PROGRAMS.includes(basename(word).replace(/\.js$/, '')) || word === 'dist/cli.js' || word.endsWith('/dist/cli.js');
+  let rest: string[];
+  if (cliPath(t[0])) rest = t.slice(1);
+  else if (basename(t[0]) === 'node' && cliPath(t[1] ?? '')) rest = t.slice(2);
+  else if (RUNNERS.includes(basename(t[0]))) {
+    const own = !WITHOUT_WORD.includes(basename(t[0])) && RUNNER_WORDS.includes(t[1] ?? '') ? 2 : 1;
+    // Only the CLI's name: a path, an address or a version is a package the runner may fetch.
+    if (!PROGRAMS.includes(t[own] ?? '')) return false;
+    rest = t.slice(own + 1);
+  } else return false;
+  if (rest.length !== 2) return false;
+  return (OWNER_HELP.includes(rest[0]) && (rest[1] === '--help' || rest[1] === '-h')) || (rest[0] === 'help' && OWNER_HELP.includes(rest[1]));
 }
 
 /** A runner's options that take a separate value (guard-gaps). */

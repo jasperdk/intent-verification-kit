@@ -128,7 +128,8 @@ lets exactly the recovery commands through and refuses every other call: `git st
 `npm ci && npm run build`. Look, go back, rebuild. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
 `ivk approve`, `ivk accept`, `ivk verdict`, `ivk override` (and two commands only
-[older versions](docs/earlier-workflow.md#commands-that-are-gone) have), and edits or writes to the ledger, canonical intents,
+[older versions](docs/earlier-workflow.md#commands-that-are-gone) have; the help of one of the four, as the whole call, such as
+`ivk override --help`, passes and records nothing: [details](docs/hooks.md#the-owners-commands)), and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and `refused.yaml` and the approved files (rule 2) of a change that
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks

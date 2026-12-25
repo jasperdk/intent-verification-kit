@@ -1,0 +1,9 @@
+events:
+  - n: 1
+    at: 2026-12-23T06:34:17.842Z
+    type: round
+    run: 2
+    failing:
+      - 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
+        "hook-shell-spellings: every call within the budget"'
+    spec: 7134ffc7c4c261829a73194b8d0dc5f5187b5e506dfe5bdbee6a1b88a25a260a
