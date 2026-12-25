@@ -81,6 +81,7 @@ The guard SHALL give a pull request that adds an approval to each of several `ch
 - WHEN a pull request adds an approval to both `change.yaml` files, once with the owner's label, once without, and once with the label and an edit to a canonical intent under `ivk/intents/`
 - THEN the first passes with two notices, the second fails with two findings, and the third fails on the canonical intent, as the same edit beside one approval fails
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "approve several: approvals of several changes are judged as the single approvals"`
+- BASELINE: the guard is unchanged by this change and already judges a pull request change by change; the test only holds that it stays so for several approvals
 
 ### Criterion: The documentation shows the form with several changes
 Serves: The run publishes one pull request, The documentation shows the run

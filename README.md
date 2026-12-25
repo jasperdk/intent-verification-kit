@@ -166,7 +166,7 @@ For [`loop`](docs/commands/loop.md) the exit code is the answer, so a typo never
 | [`block`](docs/commands/block.md) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](docs/commands/instructions.md) | Explain a file and print its template | anyone |
 | [`show`](docs/commands/show.md) | Outline a change or a capability | anyone |
-| [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`--all`](docs/commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
+| [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`<change> <change>...`](docs/commands/approve.md#ivk-approve-change-change---no-pr) several named changes in one run and one pull request, for several drafts ready at once, each read in full; [`--all`](docs/commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--queue` leaves the archive to the archive job after the merge; `--undo` takes back an unmerged archive | anyone |
