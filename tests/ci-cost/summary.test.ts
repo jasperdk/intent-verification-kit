@@ -73,4 +73,6 @@ test('ci-cost: a run of the suite writes the summary', () => {
   expect(text).toContain('### The ten test files that took longest');
   expect(text).toMatch(/^\| `tests\/intent-budget\.test\.ts` \| \d+\.\d \|$/m);
   expect(text).toMatch(/^\| `tests\/naming\.test\.ts` \| \d+\.\d \|$/m);
+  // The cores and the workers are in the run's output too.
+  expect(r.stdout).toMatch(/The machine has \d+ cores and the run had /);
 });

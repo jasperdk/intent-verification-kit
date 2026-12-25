@@ -68,10 +68,12 @@ interface Project {
 export default function setup(project: Project): () => void {
   return () => {
     try {
-      writeSummary(
+      const written = writeSummary(
         process.env,
         project.vitest.state.getTestModules().map((m) => ({ file: m.relativeModuleId, ms: m.diagnostic().duration })),
       );
+      // Also in the run's log, which is read where the summary is not.
+      if (written) console.log(machine(process.env));
     } catch {
       // The summary is a help to the reader of a run, never a reason for the run to fail.
     }
