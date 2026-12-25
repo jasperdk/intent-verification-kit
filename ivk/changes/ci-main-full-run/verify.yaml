@@ -105,3 +105,389 @@ runs:
         class: new
         hash: 610e9df47017602ccc609332861d4c85ffe205bcce0eaa7217ba004f5ed2420f
         red: true
+  - n: 2
+    at: 2026-12-25T03:31:26.597Z
+    by: verify
+    intent: d8b3e94595932f407a7673a1f4cc01a5af82e73a2e0aee7ed1097f389ed09a96
+    spec: b4e0a4f159c1301f92c484af21abbecaa03ee2813ccf0368484ab79161cede92
+    state: d1ca47e368ae84c2e5de8749616cdcd6bfe604489b73a6ea4377168450902799
+    decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+    checks: 64
+    passed: 64
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 3242
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 2668
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3628
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2685
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 2234
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 23433
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3080
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2207
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2735
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2601
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 2071
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2795
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 2078
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 1928
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2718
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2677
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7348
+        tests: 28
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2658
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2492
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 2241
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 2378
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+          record"
+        status: passed
+        exit_code: 0
+        duration_ms: 9184
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+          draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 5968
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+          open gate is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3986
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3083
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+          closed gate is a draft"
+        status: passed
+        exit_code: 0
+        duration_ms: 5893
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2704
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+          commit, not as git exports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 6515
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3180
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+          edit is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2705
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 10109
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3078
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is always
+          code"
+        status: passed
+        exit_code: 0
+        duration_ms: 9901
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+          push is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 3328
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a replaced run on main is
+          covered by a later full run"
+        status: passed
+        exit_code: 0
+        duration_ms: 2458
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+          its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 2435
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+          repository is selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 5530
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a test that reads only
+          outside ivk/ is left out"
+        status: passed
+        exit_code: 0
+        duration_ms: 2311
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is
+          selected"
+        status: passed
+        exit_code: 0
+        duration_ms: 2211
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the narrow run leaves out the
+          tests that read nothing under ivk/"
+        status: passed
+        exit_code: 0
+        duration_ms: 5278
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+          pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 2175
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+          request that changes no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2238
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+          record saves"
+        status: passed
+        exit_code: 0
+        duration_ms: 2294
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+          and what was skipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 8513
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+          it code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2589
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+          branch's script"
+        status: passed
+        exit_code: 0
+        duration_ms: 2175
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+        status: passed
+        exit_code: 0
+        duration_ms: 3335
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+          itself count as changing no code"
+        status: passed
+        exit_code: 0
+        duration_ms: 4704
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2734
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+          canonical check"
+        status: passed
+        exit_code: 0
+        duration_ms: 5432
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the page states the test files and
+          time of a narrow run"
+        status: passed
+        exit_code: 0
+        duration_ms: 2114
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1762
+        tests: 2
+      - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+        status: passed
+        exit_code: 0
+        duration_ms: 2802
+        tests: 1
+      - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+          script are zones"
+        status: passed
+        exit_code: 0
+        duration_ms: 2460
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 5166
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4155
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 2899
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3862
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6902
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3232
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 4369
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3105
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4482
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2858
+        tests: 1
