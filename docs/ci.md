@@ -163,6 +163,50 @@ leaves out are short ones; the slow ones (the eval tests, the archive job's and 
 tests) can read `ivk/` or cannot be bounded and still run, and the runners' spread is larger
 than what the 18 files take.
 
+## What the suite costs
+
+Jobs that run the whole suite are where CI's minutes go: over 1000 workflow runs of 21 to 23
+December 2026 they were 2762 of 3680 job minutes (each job counted in whole minutes, as GitHub
+counts them), and in a code run of `verify` the test step is nearly all of the job. Installing
+and building take seconds, so a cache would save nothing. The change `ci-cost` made the tests
+that take longest take less, by not doing the same work twice: the commands, cases and
+assertions of every changed test are those of before.
+
+Every run of the suite in CI names the ten test files that took longest in the step's summary,
+with their seconds, the number of test files the run held, the cores of the machine and the
+workers the run was allowed (`tests/helpers/longest-files.ts`, a global setup of
+`vitest.config.ts`). A file whose time grows is then seen in the run that shows it. The run
+of the invariant tests inside the verify step writes its own list. A local run names no
+summary file and writes nothing.
+
+| | Before | After |
+|---|---|---|
+| Job minutes of a code run, median | 13 | measured on the pull request |
+| Test step, median | 682 s | measured on the pull request |
+
+Before: the last twenty code runs on `main` before the pull request's commit, the `verify` job of each: [run 51766891660](https://github.com/jasperdk/intent-verification-kit/actions/runs/51766891660), [run 51751773184](https://github.com/jasperdk/intent-verification-kit/actions/runs/51751773184), [run 51747996976](https://github.com/jasperdk/intent-verification-kit/actions/runs/51747996976), [run 51715489941](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715489941), [run 51711973400](https://github.com/jasperdk/intent-verification-kit/actions/runs/51711973400), [run 51487004219](https://github.com/jasperdk/intent-verification-kit/actions/runs/51487004219), [run 51483017163](https://github.com/jasperdk/intent-verification-kit/actions/runs/51483017163), [run 51467867138](https://github.com/jasperdk/intent-verification-kit/actions/runs/51467867138), [run 51462082952](https://github.com/jasperdk/intent-verification-kit/actions/runs/51462082952), [run 51026585523](https://github.com/jasperdk/intent-verification-kit/actions/runs/51026585523), [run 51017778906](https://github.com/jasperdk/intent-verification-kit/actions/runs/51017778906), [run 51013636931](https://github.com/jasperdk/intent-verification-kit/actions/runs/51013636931), [run 51010878062](https://github.com/jasperdk/intent-verification-kit/actions/runs/51010878062), [run 51006296938](https://github.com/jasperdk/intent-verification-kit/actions/runs/51006296938), [run 50996981577](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996981577), [run 50996897426](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996897426), [run 50971433259](https://github.com/jasperdk/intent-verification-kit/actions/runs/50971433259), [run 50967115921](https://github.com/jasperdk/intent-verification-kit/actions/runs/50967115921), [run 50966506075](https://github.com/jasperdk/intent-verification-kit/actions/runs/50966506075), [run 50962989087](https://github.com/jasperdk/intent-verification-kit/actions/runs/50962989087).
+
+The ten test files that took longest, before:
+
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 143 |
+| `tests/archive-after-merge/follow.test.ts` | 90 |
+| `tests/archive/job.test.ts` | 71 |
+| `tests/evals/narrow.test.ts` | 55 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/run.test.ts` | 46 |
+| `tests/no-temp-leftovers.test.ts` | 40 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 32 |
+
+The ten test files that took longest, after:
+
+measured on the pull request
+
+**Workflow patch.** measured on the pull request
+
 ## A pending hook reinstall
 
 This repository's own `.claude/settings.json` names every tool the Claude Code adapter

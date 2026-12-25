@@ -35,7 +35,9 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `docs/ci.md`). A pull request that only adds owner records, or only
+canonical check from the reports (see `docs/ci.md`). Every vitest run in CI names its ten test files
+that took longest in the step's summary ([What the suite costs](docs/ci.md#what-the-suite-costs)): a test made to take
+less keeps its cases and assertions. A pull request that only adds owner records, or only
 edits changes whose intent gate is closed, runs just the tests that can read `ivk/`, `validate` and
 the ledger check, decided by the base branch's `scripts/ci-scope.mjs`
 ([The class of a run](docs/ci.md#the-class-of-a-run)); a push to `main` always runs every step. On pull requests its `replay` job
