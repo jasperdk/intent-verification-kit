@@ -245,7 +245,9 @@ export function check(input, root, opts = {}) {
   // Codex's patch tool run from the shell is judged as the patch it is, or refused where it cannot be.
   const viaShell = shellPatch(args.command, { commands: simpleCommands, program: commandWords, shells: SHELLS });
   if (viaShell !== null) return 'error' in viaShell ? unreadable(viaShell.error) : checkPatch(viaShell.patch, cwd, root, rules);
-  return checkCommand(args.command, { ...rules, root });
+  // The folder the call starts in words a refusal only (scratch-copies); the rules decide without it.
+  const startsIn = typeof input.cwd === 'string' && isAbsolute(input.cwd) ? input.cwd : undefined;
+  return checkCommand(args.command, { ...rules, root, startsIn });
 }
 
 /**

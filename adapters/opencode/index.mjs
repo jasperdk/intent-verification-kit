@@ -169,7 +169,9 @@ export function check(call, root, opts = {}) {
 
   if (tool === 'shell') {
     if (typeof args.command !== 'string') return unreadable('the shell call has no command');
-    return checkCommand(args.command, { ...rules, root });
+    // The folder the call starts in words a refusal only (scratch-copies); the rules decide without it.
+    const startsIn = typeof call.directory === 'string' && isAbsolute(call.directory) ? call.directory : undefined;
+    return checkCommand(args.command, { ...rules, root, startsIn });
   }
   if (tool === 'write' || tool === 'edit') {
     if (typeof args.path !== 'string' || args.path === '') return unreadable(`the ${tool} call names no file`);

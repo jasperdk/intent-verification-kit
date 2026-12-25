@@ -151,7 +151,9 @@ commit has is held whatever it holds, as the guard reads it, and removing it (or
 `ivk hooks install`) restores.
 
 The shell rules still refuse what they refused before: a plain command that removes or
-writes a hook file is refused before it runs. The check is for every other way, one call later.
+writes a hook file is refused before it runs, in any folder but for one case,
+[a scratch copy in the temporary folder](#a-scratch-copy-in-the-temporary-folder). The check
+is for every other way, one call later.
 Honest changes of hook files pass: `ivk hooks install` bringing them up to date, a setting
 added beside the installed entries, a hook file as another branch has it, and the guard
 workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
@@ -373,6 +375,73 @@ command run on the project, and no gate, reads it.
   moves, removes or checks out a whole folder that holds it, or a file edit of another
   checkout's or clone's `config.yaml`, which is not this project's file. The guard reports
   each once it is committed.
+
+## A scratch copy in the temporary folder
+
+The shell rule knows a hook file by the end of its path: a harness's project settings and the
+other files its adapter owns, a pre-push hook, the CI guard workflow, the archive job's files,
+and the folders that hold them (`.claude`, `.github`, `.github/workflows`, `.git/hooks` and the
+like). It refuses a shell command that writes, removes, moves or checks out one in any folder,
+because it cannot tell from a path's end whose file it is. A reviewer who puts a clone back to
+the code from before a fix, or a builder who tries a weakened workflow in a throwaway clone,
+writes such files without touching the project. One case passes for that.
+
+- **The one shell case.** A shell command that writes a hook file or a hook folder passes when
+  every place it names that is a hook file, a hook folder or any other folder is a literal
+  absolute path inside the system temporary folder, and no place it names is or holds one of
+  the project's own hook files. The places are each one the command writes, edits, removes or
+  checks out, a copy's or move's source and a link's original; a folder destination also counts
+  as that folder joined with each source's file name. A plain file beside them (a template a
+  `cp` reads) may lie anywhere, by an absolute path. The writers are the ones the
+  [fixture case](#a-tests-fixture-repository) reads: a redirect, `tee`, `sed -i`, `truncate`,
+  `dd`, `cp`, `mv`, `ln`, `install`, `rsync`, `rm`, `rmdir`, `unlink`, `shred`, `chmod`, and
+  `git rm`, `mv`, `checkout` (with `--`) and `restore`. It is the same in every harness and
+  shell tool.
+- **The project's hook files.** For this case the project's hook files are those in the project
+  folder (each harness's, the guard workflow under either of its names, the archive job's, and
+  the ones an adapter owns in any folder of the project), the pre-push hook git runs for the
+  project wherever its git data sits, which another worktree of the same repository shares, and
+  the settings a harness reads for the project from outside it, where its adapter finds them
+  from the hook's own environment: Claude Code's user and managed settings, and so the
+  [machine's entry](#hooks-from-the-machine). Sameness is judged by where a path really lands
+  and by identity: a path through a symlinked folder (also to a hook file that is not there yet)
+  and a folder above one are the project's, and so is a place whose identity cannot be told,
+  which includes a file with a second name (a hard link) and any folder inside the project
+  folder.
+- **git.** git passes only where it finds its repository from the folder it starts in, also
+  by `-C <folder>`, and every path is absolute: `git -C <clone> checkout <commit> -- <clone>/scripts/archive-job.mjs`,
+  or the same after `cd <clone> &&`. An option or a variable that names its work tree or its
+  git data (`--git-dir`, `--work-tree`, `-c`, any `GIT_…=` on the line) leaves the command
+  refused.
+- **A line the hook can read whole.** As for a fixture, the case holds only on a command line
+  that makes no link, move or copy beside another command (a `cd` before the one writer is
+  fine here), runs no program the hook cannot read, and does not set `PATH`. The temporary
+  folder is the one the hook's own process reports, real path resolved; a command cannot name
+  another. A relative path, `~`, `$HOME`, a variable, a pattern, a `.` or `..` segment, a
+  wrapper such as `xargs`, an option the hook does not place, a hook file copied in from
+  outside the temporary folder, and a clone outside the temporary folder leave the command
+  refused as before. So does a place with any character but letters, digits and
+  `. _ / - @ + : % =` (a comma, a bracket, `#`, `!`, a letter outside ASCII), and a `<` or `>`
+  anywhere on the command but in a redirect the hook reads: glued to a path or an option, the
+  shell or PowerShell could read it as a second place the hook never sees.
+- **The refusal says what passes.** Every refusal of a shell write to a hook file names this
+  case and the temporary folder. For a relative path it also names the absolute path that
+  passes (`Written that way, .claude/settings.json is /tmp/…/clone/.claude/settings.json.`),
+  resolved against the folder the harness says the call starts in, or a `cd` on the line. Only
+  the wording uses that folder: the decision is the same wherever a call starts. It names no
+  path that is one of the project's hook files, or whose identity it cannot tell.
+- **Nothing else is loosened.** The owner commands, the label `owner-step`,
+  `git push --no-verify` and setting `core.hooksPath` are refused wherever a call runs, a
+  clone in the temporary folder included, and so is every write to the project's own hook
+  files, ledger, canonical files, archive, loop records and approved files. A file edit is
+  judged as before, and a weakened hook file of the project still
+  [stops the next call](#a-weakened-hook-file). Work in a scratch copy reaches the project only
+  through a push or a pull request the guard judges.
+- **What the hook does not see.** It reads a command's words, not what runs. It does not see a
+  program that writes a hook file (a script or a test the command starts), a link made or
+  swapped by a program or between calls, a known writer that copies, syncs or checks out a
+  whole folder or work tree into the project, or a file edit outside the project, which is not
+  this project's file. The guard reports each once it is committed.
 
 ## Codex
 

@@ -201,7 +201,9 @@ export function check(input, root, opts = {}) {
       if (tool === 'Monitor' && args.command === undefined && isObject(args.ws)) return null;
       return unreadable(`the ${tool} call has no command`);
     }
-    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rules, root });
+    // The folder the call starts in words a refusal only (scratch-copies); the rules decide without it.
+    const startsIn = typeof input.cwd === 'string' && isAbsolute(input.cwd) ? input.cwd : undefined;
+    return pluginCommand(args.command) ?? checkCommand(args.command, { ...rules, root, startsIn });
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
