@@ -36,6 +36,8 @@ teammate's fresh clone before `npm ci`, it refuses every command and edit of the
 to install, instead of letting the agent work unchecked; only `npm ci` passes. The pre-push hook
 looks `ivk` up the same way and stops the push without it.
 
+## Branch protection and the Actions policy
+
 Commit `.claude/settings.json`, `.claude/ivk-hook.mjs` and the workflow. Then, in the hosting service's branch
 protection for the default branch:
 
@@ -45,6 +47,36 @@ protection for the default branch:
   what the guard judged;
 - and make `.github/workflows/**` a zone under `force_high`: another workflow can name a
   job `guard` too, and only a zone makes adding one a finding.
+
+**A public repository on GitHub also needs an Actions policy.** GitHub restricts
+`pull_request_target` on public repositories by default: without a policy that allows it, every
+run of the guard workflow ends in `startup_failure` after 0 seconds, the required `guard` check
+never reports, and no pull request can be merged. A private repository needs none. Create the
+policy in the repository's Settings, Actions, Policies: it targets actions, is active, includes
+only the workflow path `.github/workflows/ivk-guard.yml`, and restricts events to
+`pull_request_target`. `ivk hooks install` and `ivk hooks status` print a note about it wherever
+the guard workflow is there; they cannot tell whether a repository is public or already has the
+policy, since only GitHub knows.
+
+The same policy through the API, `POST /repos/{owner}/{repo}/actions/policies`, with the body of
+the policy this repository uses:
+
+```json
+{
+  "name": "Guard may use pull_request_target",
+  "target": "actions",
+  "enforcement": "active",
+  "conditions": { "workflow_path": { "include": [".github/workflows/ivk-guard.yml"], "exclude": [] } },
+  "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } }]
+}
+```
+
+GitHub's REST reference names `target` only in the response; the body with it is the one known to
+work. The policy includes only the guard workflow and allows only `pull_request_target`, the one
+event it runs on: a rule that restricts events is an allow list for the workflows it targets, so a
+wider path would block other workflows' events.
+
+## The guard workflow
 
 The workflow runs on `pull_request_target` for `opened`, `edited`, `synchronize`,
 `reopened`, `labeled` and `unlabeled`. GitHub reports a pull request pointed at another
