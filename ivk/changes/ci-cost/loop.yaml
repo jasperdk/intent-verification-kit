@@ -1,0 +1,14 @@
+events:
+  - n: 1
+    at: 2026-12-25T23:30:56.305Z
+    type: round
+    run: null
+  - n: 2
+    at: 2026-12-25T23:31:40.115Z
+    type: block
+    reason: "Three pull request runs under ten minutes are not reached without a
+      test checking less. Four runs with the changed tests and two workers took
+      12:03, 10:06, 13:49 and 12:26; their test step 640, 542, 753 and 666 s
+      (before: median 682 s). Runs of one commit differ by three minutes, more
+      than the changes save. Choosing which tests stay in a pull request run is
+      ci-narrowed-runs'. The owner decides."
