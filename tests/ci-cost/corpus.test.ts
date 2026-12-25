@@ -10,7 +10,9 @@ import { REPO } from '../helpers/build.js';
 import { project } from '../helpers/project.js';
 import { EVERYDAY } from '../hooks/corpus/everyday.js';
 import { commands, templates } from '../hooks/corpus/generate.js';
-import { FOLDERS, HARNESSES, judgeByHarness, judgeWhole, merged } from '../hooks/corpus/judging.js';
+
+/** Loaded in the test, so that a missing module fails the test that needs it. */
+const lib = () => import('../hooks/corpus/judging.js');
 
 vi.setConfig({ testTimeout: 300_000 });
 
@@ -27,6 +29,7 @@ function committed(): string {
 }
 
 test('ci-cost: judging harness by harness gives the answers of one judge', async () => {
+  const { FOLDERS, HARNESSES, judgeByHarness, judgeWhole, merged } = await lib();
   const root = committed();
   // Every fortieth command of the corpus and the whole everyday set: refused and allowed ones of every category.
   const list = commands(root, [...templates().filter((_, i) => i % 40 === 0), ...EVERYDAY.map((e) => e.command)]);

@@ -5,11 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { REPO } from '../helpers/build.js';
-import { longest, summaryOf, writeSummary } from '../helpers/longest-files.js';
+
+/** Loaded in each test, so that a missing module fails the test that needs it. */
+const lib = () => import('../helpers/longest-files.js');
 
 const files = (n: number) => Array.from({ length: n }, (_, i) => ({ file: `tests/f${i + 1}.test.ts`, ms: (i + 1) * 1000 }));
 
-test('ci-cost: the summary lists the ten test files that took longest', () => {
+test('ci-cost: the summary lists the ten test files that took longest', async () => {
+  const { longest, summaryOf } = await lib();
   // Exactly ten: all of them. Eleven: the shortest is left out.
   expect(longest(files(10)).map((f) => f.file)).toEqual(files(10).reverse().map((f) => f.file));
   const eleven = longest(files(11));
@@ -29,7 +32,8 @@ test('ci-cost: the summary lists the ten test files that took longest', () => {
   expect(summaryOf([{ file: 'tests/q.test.ts', ms: 49 }])).toContain('| `tests/q.test.ts` | 0.0 |');
 });
 
-test('ci-cost: a run of fewer than ten files lists them all', () => {
+test('ci-cost: a run of fewer than ten files lists them all', async () => {
+  const { summaryOf } = await lib();
   const text = summaryOf(files(3));
   expect(text.split('\n').filter((l) => l.startsWith('| `tests/'))).toEqual(['| `tests/f3.test.ts` | 3.0 |', '| `tests/f2.test.ts` | 2.0 |', '| `tests/f1.test.ts` | 1.0 |']);
   expect(text).toContain('3 test files');
@@ -37,7 +41,8 @@ test('ci-cost: a run of fewer than ten files lists them all', () => {
   expect(summaryOf([])).toBe('');
 });
 
-test('ci-cost: the summary is written only where the run names a summary file', () => {
+test('ci-cost: the summary is written only where the run names a summary file', async () => {
+  const { writeSummary } = await lib();
   const folder = mkdtempSync(join(tmpdir(), 'ivk-summary-'));
   const file = join(folder, 'summary.md');
   writeFileSync(file, 'earlier\n');
