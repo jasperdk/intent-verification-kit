@@ -82,7 +82,7 @@ jobs:
         run: npm test -- --exclude 'tests/invariants/**' $IVK_CI_TESTS
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results
-          VITEST_MAX_WORKERS: 2
+          VITEST_MAX_WORKERS: 4
       - run: node bin/ivk.js validate
       # The ledger's chain and the canonical files agree with each other (README, The ledger).
       # Run here, where the editor of a pull request cannot change the check that runs on main.
