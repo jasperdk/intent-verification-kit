@@ -23,7 +23,9 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // temp-root first: every temporary folder of the run, also of the processes tests
     // start, is made in one folder that is removed when the run ends (tests/helpers/temp-root.ts).
-    globalSetup: ['tests/helpers/temp-root.ts', 'tests/helpers/build.ts'],
+    // longest-files last, so that it ends first: when the run ends it names the ten test files that
+    // took longest in the run's summary, where the run names one (in CI, never locally).
+    globalSetup: ['tests/helpers/temp-root.ts', 'tests/helpers/build.ts', 'tests/helpers/longest-files.ts'],
     env: git,
     // Most tests start processes: on a busy machine they take longer than the default 5 s.
     // A test that hangs still fails, only later.

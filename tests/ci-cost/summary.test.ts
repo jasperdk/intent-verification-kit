@@ -52,6 +52,11 @@ test('ci-cost: the summary is written only where the run names a summary file', 
   // No file named, or an empty name: nothing is written anywhere.
   expect(writeSummary({}, files(2))).toBe(false);
   expect(writeSummary({ GITHUB_STEP_SUMMARY: '' }, files(2))).toBe(false);
+  // The cores and the workers of the run are named, for whoever weighs the one against the other.
+  const { machine } = await lib();
+  expect(machine({ VITEST_MAX_WORKERS: '2' }, 4)).toBe('The machine has 4 cores and the run had at most 2 workers.');
+  expect(machine({}, 2)).toBe("The machine has 2 cores and the run had Vitest's default number of workers.");
+  expect(readFileSync(file, 'utf8')).toMatch(/The machine has \d+ cores and the run had /);
   // A summary file that cannot be written does not fail the run.
   expect(writeSummary({ GITHUB_STEP_SUMMARY: join(folder, 'no-such-folder', 'summary.md') }, files(2))).toBe(false);
 });
