@@ -11,18 +11,21 @@ A run of the suite SHALL append to the run's summary, where the run names a summ
 - WHEN the summary is written
 - THEN the first lists all ten, longest first, and the second leaves out the one that took least
 - CHECK: `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary lists the ten test files that took longest"`
+- REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
 #### Scenario: Fewer than ten files
 - GIVEN a run of three test files, and a run of none
 - WHEN the summary is written
 - THEN the three are listed with their seconds, and the run of none writes nothing
 - CHECK: `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of fewer than ten files lists them all"`
+- REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
 #### Scenario: Only where a summary is asked for
 - GIVEN a run that names a summary file that holds text, a run that names none, and a run that names one in a folder that does not exist
 - WHEN each ends
 - THEN the first adds the list after the text that was there, and the other two write nothing and do not fail
 - CHECK: `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary is written only where the run names a summary file"`
+- REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
 #### Scenario: A run of the suite
 - GIVEN the suite's own configuration and a summary file
@@ -39,12 +42,14 @@ The tests of the hook's shell rules SHALL judge every command of the corpus and 
 - WHEN it is judged by one judge, and harness by harness one, two and four at a time
 - THEN the refusals and the counts of every harness and folder are the same each way
 - CHECK: `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: judging harness by harness gives the answers of one judge"`
+- REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
 #### Scenario: One judgement by the present rules
 - GIVEN the tests of the hook's shell rules
 - WHEN they are read
 - THEN one place judges the corpus and the everyday set by the present rules, the two tests that need those answers read them from it, the recorded commit is still judged, and no test is skipped
 - CHECK: `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: the present rules judge the corpus once for the tests that read it"`
+- REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
 ### Criterion: The page states the saving from real runs
 Serves: The saving is stated from real runs, A pull request run ends in under ten minutes
