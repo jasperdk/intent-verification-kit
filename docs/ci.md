@@ -645,9 +645,13 @@ The job `judge` holds a read-only token (`contents: read`, `pull-requests: read`
 plan. The job `record` is the only one that names `ARCHIVE_DEPLOY_KEY`. It checks the plan's
 hash, builds the same tool, records, commits only the `change.yaml` files and pushes without
 force. A refused push, for example because `main` moved first, records nothing, and the run
-fails saying so. The workflow shares the archive job's concurrency group, so the two never push
-at once. A run that GitHub cancels while it waits (a newer push to the same group) records
-nothing either. Running it again helps only while `main` has not moved: a re-run commits on top
+fails saying so. Only the job `record` is in the archive job's concurrency group, so the two
+never push at once, and a run with nothing to record (every run while the route is off) never
+enters the group and cannot displace a waiting Archive run. What remains: GitHub keeps one
+waiting entry per group and replaces it with a newer one. When a `record` job and an Archive run
+wait together, the one that queued first is cancelled. A cancelled Archive run leaves its
+changes queued for the next archive run, which a later push to `main` starts. A cancelled
+`record` job records nothing and shows as cancelled. Running it again helps only while `main` has not moved: a re-run commits on top
 of the same merge and pushes without force, so once `main` has a later commit it can never push.
 Then the owner approves at a terminal with `ivk approve`.
 

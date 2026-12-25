@@ -114,8 +114,9 @@ and the owner sees why. `2` for wrong usage or a plan that is not the one `judge
 
 ## The workflow: `.github/workflows/review-approval.yml`
 
-It runs `on: push` to `main`, with `permissions: contents: read`, and is in concurrency group
-`archive` (the archive job's), so the two never push at once. `cancel-in-progress` is false.
+It runs `on: push` to `main`, with `permissions: contents: read`. Only the job `record` is in
+concurrency group `archive` (the archive job's), so the two never push at once and a run with
+nothing to record never enters the group; `cancel-in-progress` is false.
 The job `judge` has `contents: read` and `pull-requests: read`, checks out `github.sha` with
 `persist-credentials: false` and full history, and runs the script taken from the first parent
 (`git show "$BEFORE:scripts/review-approval.mjs"`). So the merged pull request's script never

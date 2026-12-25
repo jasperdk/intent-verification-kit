@@ -392,8 +392,8 @@ test('approve-by-review: the tool comes from the default branch before the merge
 const workflowDoc = (path: string) => parse(readFileSync(join(REPO, path), 'utf8')) as {
   on: unknown;
   permissions: Record<string, string>;
-  concurrency: { group: string; 'cancel-in-progress': boolean };
-  jobs: Record<string, { permissions?: Record<string, string>; steps: Array<{ uses?: string; with?: Record<string, unknown>; run?: string }> }>;
+  concurrency?: { group: string; 'cancel-in-progress': boolean };
+  jobs: Record<string, { concurrency?: { group: string; 'cancel-in-progress': boolean }; if?: string; permissions?: Record<string, string>; steps: Array<{ uses?: string; with?: Record<string, unknown>; run?: string }> }>;
 };
 
 test('approve-by-review: only the push holds a write credential', () => {
@@ -419,8 +419,16 @@ test('approve-by-review: only the push holds a write credential', () => {
 test('approve-by-review: the workflow runs one at a time with the archive job', () => {
   const ours = workflowDoc(WORKFLOW_FILE);
   const archive = workflowDoc('.github/workflows/archive.yml');
-  expect(ours.concurrency.group).toBe(archive.concurrency.group);
-  expect(ours.concurrency['cancel-in-progress']).toBe(false);
+  // Only the job that pushes is in the archive job's group: a run with nothing to record never
+  // enters it, so it cannot displace a waiting archive run.
+  expect(archive.concurrency?.group).toBe('archive');
+  expect(ours.concurrency).toBeUndefined();
+  for (const [name, job] of Object.entries(ours.jobs)) {
+    if (name === 'record') {
+      expect(job.concurrency).toEqual({ group: archive.concurrency?.group, 'cancel-in-progress': false });
+      expect(job.if, 'record runs only with something to record').toMatch(/records != '0'/);
+    } else expect(job.concurrency, name).toBeUndefined();
+  }
   expect(ours.on).toEqual({ push: { branches: ['main'] } });
 });
 
