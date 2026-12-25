@@ -1,0 +1,2819 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: ci
+    files:
+      intent.md: >
+        # CI
+
+
+        ## Intent
+
+
+        On every pull request and every push to `main`, this repository's CI
+        runs the whole test suite and then `openintend verify`, which runs the
+        checks of every canonical spec. All of those checks but one are
+        selections from the same test suite, so the tests they name run twice in
+        one job. In a run on 2026-12-07 the suite took 5 minutes 49 seconds and
+        `verify` another 2 minutes 15 seconds: about a quarter of the job
+        repeated work it had just done. The share grows with every archived
+        change, because each one adds checks. Agents wait on that job before a
+        pull request can be reviewed, so the repeat is paid on every round of
+        every change.
+
+
+        What the second pass is for is real: it shows that every command a
+        canonical spec names still exists and still passes, so the code has not
+        drifted from what was archived. Success is that CI still answers that
+        question for every canonical check, and no test runs twice to answer it.
+        A person reading a green run can rely on it exactly as much as today, or
+        more.
+
+
+        ## Domain Context
+
+
+        - **CI:** the checks GitHub runs for this repository on a pull request
+        and on a push to `main`.
+
+        - **The suite:** every test under `tests/`, as `npm test` runs it.
+
+        - **Canonical check:** a `CHECK` command of a `spec.md` under
+        `openintend/intents/`.
+
+        - **Test selection:** a canonical check that does nothing but run tests
+        of the suite, chosen by file, by name, or both.
+
+        - **Other check:** a canonical check that is not a test selection, such
+        as a script.
+
+        - **Pending capability:** a capability whose check fails while an open
+        `flow: 2` change with an open `intent` gate touches it; today that does
+        not fail project-wide `verify`.
+
+
+        ## Outcomes
+
+
+        ### Outcome: No test runs twice in one CI run
+
+        In one run of CI, a test of the suite is executed once on the code being
+        checked, whether
+
+        or not canonical checks select it. On a pull request the `replay` job
+        also runs the checks
+
+        of the changes it replays, on the code as it was before they were built.
+        That answers
+
+        another question, so it does not count as running a test twice.
+
+
+        ### Outcome: CI still fails when a canonical check would fail
+
+        A CI run fails when a canonical check that is a test selection selects a
+        test that failed, and when an other check exits non-zero or times out,
+        and the output names the capability and the command, as `openintend
+        verify` does today.
+
+
+        ### Outcome: A check that selects no test fails CI
+
+        A canonical check whose test selection matches no test of the suite, for
+        instance after a test was renamed or a file removed, fails the run and
+        is named. Today such a command can exit `0` and pass.
+
+
+        ### Outcome: The time saved is visible
+
+        The pull request that makes the change states the duration of CI before
+        and after, from real runs.
+
+
+        ### Outcome: A pull request that changes no code skips the suite
+
+        A pull request is an "owner record" when it only adds approval, review
+        or acceptance entries to a `change.yaml` or appends lines to
+        `ivk/ledger.jsonl`. It is a "draft" when every changed path is in the
+        folder of an open change whose intent gate is closed on the base branch
+        and in the pull request, except `queued.yaml`, `refused.yaml`,
+        `verify.yaml`, `fidelity.md` and `loop.yaml`. Both run `validate`,
+        `ledger --check`, the guard and the tests that read this repository's
+        `ivk/`, and skip the rest of the suite and the canonical `verify`.
+        Everything else is "code" and runs as today, documentation-only and any
+        edit of a change with an open gate included. *My call:* a closed intent
+        gate makes no canonical check pending.
+
+
+        ### Outcome: The tests that read ivk/ are chosen by a rule
+
+        They are chosen by a rule, not a list; a test fails when a test file
+        reaches this repository's root outside it.
+
+
+        ### Outcome: The required checks still report
+
+        For both, `verify`, `replay` and `guard` run; no path filter skips one.
+        The closing pull request states `verify`'s duration for both, before and
+        after, from real runs.
+
+
+        ### Outcome: The run says what it skipped
+
+        The `verify` job's summary and a notice name the class, what made it
+        code, and the skipped steps.
+
+
+        ### Outcome: Doubt runs everything
+
+        The class is decided by plain git and code from the base branch, which
+        reads each gate as the guard does, never by code of the pull request. A
+        push to `main` is decided against `main` before the push, and is code
+        when that commit is unknown or no ancestor. When the paths or a gate
+        cannot be read, or that code fails, everything runs.
+
+
+        ## Constraints
+
+
+        ### Constraint: The CLI behaves as before for its users
+
+        `openintend verify` with and without a change, `archive` and every other
+        command accept, refuse, run and write what they do today. Anything added
+        to the CLI for this is an addition that changes no existing output or
+        exit code.
+
+
+        ### Constraint: Pending capabilities do not fail CI
+
+        A failing check of a pending capability is reported as pending and does
+        not fail the run, as today.
+
+
+        ### Constraint: No check is skipped unseen
+
+        In a run of code, every canonical check is answered from the suite's
+        results or run, and a check CI cannot place fails the run. A run of an
+        owner record or a draft answers no canonical check and says so. It
+        changes no code, test, canonical file or change with an open gate, so a
+        full run would give the base branch's answers, save that an added
+        approval may make a failing check pending.
+
+
+        ### Constraint: The local rule is unchanged
+
+        Before saying a task is done, an agent still runs build, test,
+        `validate` and `verify` locally, and each still exits `0` in this
+        repository.
+
+
+        ### Constraint: No new runtime dependency
+
+        The package's runtime dependencies stay `commander` and `yaml`.
+
+
+        ### Constraint: The documents say what CI does
+
+        The documentation (`README.md` and the page under `docs/` that describes
+        CI) and
+
+        `CLAUDE.md` describe what CI runs after the change.
+
+
+        ### Constraint: The archive job is unchanged
+
+        The archive job stays with the open change `archive-keeps-main-green`; a
+        merge that queues a change is code.
+
+
+        ### Constraint: Only the owner changes the workflow
+
+        The build changes `.github/workflows/ci.yml`, a `force_high` zone, and
+        adds the deciding script to the zones, so the change is at `high` risk.
+
+
+        ## Out of Scope
+
+
+        Making the suite itself faster. Checks of one spec that overlap each
+        other when `ivk verify` runs them locally; they are written in canonical
+        specs and are a choice made there. The run `archive` makes of a change's
+        checks, which the open change `reuse-verify-run` is about. Pipelines of
+        projects that adopt Intent Verification Kit: this is about this
+        repository's own CI, though a small addition to the CLI that other
+        projects could use the same way is welcome.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are the owner and the agents who read a green CI run
+        as evidence that the archived behaviour still holds. The harm to avoid
+        is a weaker green: saving two minutes by no longer checking what the
+        canonical specs promise, or by passing a check that was never matched to
+        a result. That is why a check that selects nothing, or that cannot be
+        placed, fails the run. Nobody is measured or named by this change.
+      spec.md: >
+        # Spec: ci
+
+
+        ## Criteria
+
+
+        ### Criterion: CI runs each test once
+
+        Serves: No test runs twice in one CI run
+
+        On the code being checked, CI SHALL run the suite once, minus the tests
+        an other check runs itself, and SHALL answer every canonical test
+        selection from the reports of those runs instead of starting it. A test
+        that appears in more than one report SHALL fail the run. The checks the
+        `replay` job runs on the code at red SHALL be a job of their own, whose
+        runs are in none of those reports.
+
+
+        #### Scenario: The workflow runs each test in one place
+
+        - GIVEN this repository's CI workflow, its test configuration and the
+        canonical specs
+
+        - WHEN the steps are read
+
+        - THEN the suite step leaves out exactly the tests the one other
+        canonical check runs itself, both steps write reports to the same
+        folder, the verify step answers from it, and the nested repository
+        `verify` test is skipped there
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in
+        CI"`
+
+        - BASELINE: CI has run this way since `ci-tests-once`
+
+
+        #### Scenario: The replay is a job of its own
+
+        - GIVEN this repository's CI workflow
+
+        - WHEN its jobs are read
+
+        - THEN one job replays, on pull requests only, and the job that runs the
+        suite does not
+
+        - CHECK: `npx vitest run tests/verify/replay-repository.test.ts -t "this
+        repository replays in CI"`
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in
+        CI"`
+
+        - BASELINE: CI has replayed in a job of its own since `replay-red`; only
+        this text did not mention it
+
+
+        #### Scenario: A selection is answered and not run
+
+        - GIVEN a canonical spec with a test selection and an other check, and a
+        report holding the selected test
+
+        - WHEN `verify --results` runs
+
+        - THEN only the other check is started, and the selection passes from
+        the report
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        selection is answered from the reports and not run"`
+
+
+        #### Scenario: A test in two reports fails the run
+
+        - GIVEN two reports that hold the same test of the same file
+
+        - WHEN `verify --results` reads them
+
+        - THEN the run fails and the test is named
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        test in two reports fails the run"`
+
+
+        ### Criterion: A selection selects what Vitest would
+
+        Serves: No test runs twice in one CI run, CI still fails when a
+        canonical check would fail
+
+        A test selection SHALL select the tests Vitest would run for the same
+        command: files whose path contains a filter, case-insensitively, and
+        tests whose name, describe titles and title joined by ` > `, matches the
+        pattern.
+
+
+        #### Scenario: Commands are read as shell words
+
+        - GIVEN commands with file filters, `-t` in its four spellings, single
+        and double quotes, and escapes
+
+        - WHEN they are placed
+
+        - THEN each is a selection with those filters and that pattern
+
+        - CHECK: `npx vitest run tests/verify/selection.test.ts -t "placeCheck"`
+
+
+        #### Scenario: The selection agrees with Vitest
+
+        - GIVEN canonical commands of this repository, with a folder, a file, a
+        pattern with alternatives and a nested describe
+
+        - WHEN the tests they select are compared with what `vitest list` lists
+        for the same arguments
+
+        - THEN they are the same tests
+
+        - CHECK: `npx vitest run tests/verify/selection.test.ts -t "agrees with
+        vitest"`
+
+
+        ### Criterion: A failing check fails the run and is named
+
+        Serves: CI still fails when a canonical check would fail
+
+        `verify --results` SHALL fail when a selected test failed or its file
+        failed to load, when an other check exits non-zero or times out, and
+        when any test in the reports failed; the capability is named `failed` on
+        stdout and the command, with the failed tests, on stderr.
+
+
+        #### Scenario: A selected test failed
+
+        - GIVEN a report in which a selected test failed
+
+        - WHEN `verify --results` runs
+
+        - THEN it exits 1, the capability is `failed`, and stderr names the
+        command and the test
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        selected test that failed fails its capability and is named"`
+
+
+        #### Scenario: A selected file failed to load
+
+        - GIVEN a report in which a selected file has a load error and no tests
+
+        - WHEN `verify --results` runs
+
+        - THEN the check fails
+
+        - CHECK: `npx vitest run tests/verify/results.test.ts -t "a file that
+        failed to load fails"`
+
+
+        #### Scenario: An other check fails or times out
+
+        - GIVEN an other check that exits 1 and one that times out
+
+        - WHEN `verify --results` runs
+
+        - THEN both are run and both fail the run, named as today
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: an
+        other check that fails or times out fails the run"`
+
+
+        #### Scenario: A failed test no check selects
+
+        - GIVEN a report with a failed test that no canonical check selects
+
+        - WHEN `verify --results` runs
+
+        - THEN the run fails and the test is named
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        failed test fails the run even when no check selects it"`
+
+
+        #### Scenario: The verify step runs after a failed suite
+
+        - GIVEN the CI workflow
+
+        - WHEN the suite step fails
+
+        - THEN the verify step still runs, so the failed check is named
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the verify step runs when
+        the tests failed"`
+
+
+        ### Criterion: A selection that matches no test fails
+
+        Serves: A check that selects no test fails CI
+
+        A test selection that selects no test, or only skipped ones, SHALL fail
+        and be named with `selects no test of the suite`.
+
+
+        #### Scenario: A renamed test
+
+        - GIVEN a canonical selection whose file or name pattern matches no test
+        in the reports
+
+        - WHEN `verify --results` runs
+
+        - THEN it exits 1 and names the command
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        selection that matches no test fails"`
+
+
+        #### Scenario: Only skipped tests
+
+        - GIVEN a selection whose only matching test was skipped
+
+        - WHEN it is answered
+
+        - THEN it fails as selecting no test
+
+        - CHECK: `npx vitest run tests/verify/results.test.ts -t "only skipped
+        tests select no test"`
+
+
+        ### Criterion: A check that cannot be placed fails
+
+        Serves: No check is skipped unseen
+
+        A command with a word `vitest` that is not a test selection the CLI can
+        read SHALL fail the run without being run, even in a pending capability;
+        every other command SHALL be run.
+
+
+        #### Scenario: Unreadable vitest commands
+
+        - GIVEN commands with another option, a `:line` filter, a pipe, a
+        variable, a glob or an invalid pattern, and one that runs vitest in
+        another way
+
+        - WHEN they are placed
+
+        - THEN each is unplaceable with a reason
+
+        - CHECK: `npx vitest run tests/verify/selection.test.ts -t
+        "unplaceable"`
+
+
+        #### Scenario: An unplaceable check fails the run
+
+        - GIVEN a canonical check `npx vitest run tests/a.test.ts --bail` in a
+        capability an approved open change touches
+
+        - WHEN `verify --results` runs
+
+        - THEN it is not run, the capability is `failed`, and the run exits 1
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        check that cannot be placed fails, even when pending"`
+
+
+        ### Criterion: Pending capabilities stay pending
+
+        Serves: Pending capabilities do not fail CI
+
+        A failing selection or other check of a capability that an approved open
+        `flow: 2` change touches SHALL be `pending` and SHALL not fail the run.
+
+
+        #### Scenario: A pending selection
+
+        - GIVEN a canonical selection that matches no test, in a capability an
+        approved open `flow: 2` change touches
+
+        - WHEN `verify --results` runs
+
+        - THEN the capability is `pending` and it exits 0
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+        failing selection of a pending capability is pending"`
+
+
+        ### Criterion: Without the option verify is unchanged
+
+        Serves: The CLI behaves as before for its users
+
+        `openintend verify` without `--results` SHALL accept, refuse, run and
+        print what it did before; `--results` with a change SHALL be a usage
+        error.
+
+
+        #### Scenario: Project and change verify as before
+
+        - GIVEN the existing tests of `verify`
+
+        - WHEN they run
+
+        - THEN they pass unchanged
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "^(?!project:
+        this repository verifies)(?!results: )"`
+
+
+        #### Scenario: The option only without a change
+
+        - GIVEN `verify c1 --results r.json`, a missing path, and a file that is
+        not a test report
+
+        - WHEN it runs
+
+        - THEN each exits 2 and nothing runs
+
+        - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results:
+        usage errors"`
+
+
+        ### Criterion: The local rule holds
+
+        Serves: The local rule is unchanged
+
+        Without `IVK_TEST_RESULTS` and its old name `OPENINTEND_TEST_RESULTS`,
+        `npm test` SHALL run every test, the nested repository `verify` test
+        included, with no extra reporter, and `CLAUDE.md` SHALL still ask for
+        build, test, `validate` and `verify`.
+
+
+        #### Scenario: The local configuration
+
+        - GIVEN `vitest.config.ts`, `package.json` and `CLAUDE.md`
+
+        - WHEN they are read without the variable set
+
+        - THEN no reporter or exclusion is added, the test script is `vitest
+        run`, and the four commands are required
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the local rule"`
+
+
+        ### Criterion: The documents say what CI runs
+
+        Serves: The documents say what CI does, The time saved is visible
+
+        The documentation (`docs/ci.md`, linked from `README.md`) and
+        `CLAUDE.md` SHALL describe the CI steps and `verify --results`, the page
+        of `openintend verify` SHALL document the option, and `docs/ci.md` SHALL
+        state CI's duration before and after this change, from named runs.
+
+
+        #### Scenario: The documents
+
+        - GIVEN `docs/ci.md`, the page of `openintend verify` and `CLAUDE.md`
+
+        - WHEN they are read
+
+        - THEN `docs/ci.md` and `CLAUDE.md` both name `--results` and the
+        left-out invariant tests, and the page of `openintend verify` documents
+        the option
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the documents say what CI
+        runs"`
+
+
+        #### Scenario: The time saved
+
+        - GIVEN `docs/ci.md`
+
+        - WHEN it is read
+
+        - THEN it states a duration before and one after, each with the link of
+        a real run
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the README states CI's
+        duration before and after"`
+
+
+        ### Criterion: The changed paths decide the class
+
+        Serves: A pull request that changes no code skips the suite, Doubt runs
+        everything
+
+        The class of a pull request SHALL be decided from the paths it changes
+        against its merge
+
+        base. It SHALL be `owner record` when its only differences are added
+        entries under
+
+        `approvals:`, `reviews:` or acceptances of a `change.yaml` of an open
+        change, and lines
+
+        appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed
+        path is in a folder
+
+        `ivk/changes/<id>/` outside the archive whose `intent` gate is closed on
+        the base branch and
+
+        at the head, and is not its `queued.yaml`, `refused.yaml`,
+        `verify.yaml`, `fidelity.md` or
+
+        `loop.yaml`. It SHALL be `code` otherwise. Each gate SHALL be read by
+        the base branch's build
+
+        of `ivk`, on the base branch's project and on the pull request's, with
+        the policy source the
+
+        guard uses; a change whose folder is absent on a side SHALL count as
+        closed there, and a gate that build cannot read SHALL make the pull
+        request `code`. A push to `main` SHALL be
+
+        decided against the commit `main` pointed at before the push, and SHALL
+        be `code` when that
+
+        commit is missing, all zeros, or not an ancestor of the pushed commit.
+
+
+        #### Scenario: An approval is an owner record
+
+        - GIVEN a pull request whose only change is an added approval in one
+        open change's `change.yaml`
+
+        - WHEN the class is decided
+
+        - THEN it is an owner record
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an approval is an
+        owner record"`
+
+
+        #### Scenario: A new intent draft is a draft
+
+        - GIVEN a pull request that adds a change folder with a `change.yaml`,
+        an intent delta and a spec delta
+
+        - WHEN the class is decided
+
+        - THEN it is a draft
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a new intent draft
+        is a draft"`
+
+
+        #### Scenario: Any edit of a change with an open gate is code
+
+        - GIVEN a change whose current approval opens its intent gate on the
+        base branch, and pull requests that each only edit a file under its
+        `intents/`, edit its spec delta, remove its spec delta, or remove its
+        folder
+
+        - WHEN the class is decided
+
+        - THEN each is code, named by that path, because a change with an open
+        gate can keep its capabilities' failing checks pending
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of a change
+        with an open gate is code"`
+
+
+        #### Scenario: A change opened by policy is code
+
+        - GIVEN a base branch whose `ivk/config.yaml` sets
+        `risk.standard.intent: policy`, an unapproved open change at standard
+        risk whose gate that policy opens, and pull requests that each only edit
+        its intent or remove its folder
+
+        - WHEN the class is decided
+
+        - THEN each is code, and the notice names the change's open gate as the
+        reason
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a change opened by
+        policy is code"`
+
+
+        #### Scenario: An edit of a change with a closed gate is a draft
+
+        - GIVEN an open change with an approval of an earlier text, so that its
+        intent gate is closed, and a pull request that only edits its spec delta
+
+        - WHEN the class is decided
+
+        - THEN it is a draft
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit of a change
+        with a closed gate is a draft"`
+
+
+        #### Scenario: An edit that opens a gate is code
+
+        - GIVEN an open change whose intent gate is closed on the base branch,
+        and a pull request that edits its intent back to the approved text
+
+        - WHEN the class is decided
+
+        - THEN it is code, because the gate is open at the head
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a
+        gate is code"`
+
+
+        #### Scenario: A gate is read from the commit as committed
+
+        - GIVEN a pull request that opens an intent gate at the head and adds,
+        in the change's folder, git attributes that change what an export of the
+        files holds
+
+        - WHEN the class is decided
+
+        - THEN it is code, because the gate is read from the committed files,
+        and an attributes file is code wherever it is
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate is read from
+        the commit, not as git exports it"`
+
+
+        #### Scenario: A gate that cannot be read is code
+
+        - GIVEN a pull request that only edits a change whose `change.yaml` the
+        base branch's build cannot load
+
+        - WHEN the class is decided
+
+        - THEN it is code, and the notice says the gate could not be read
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate that cannot
+        be read is code"`
+
+
+        #### Scenario: An approval together with an edit is code
+
+        - GIVEN a pull request that adds an approval to a change and edits that
+        change's spec delta
+
+        - WHEN the class is decided
+
+        - THEN it is code
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an approval together
+        with an edit is code"`
+
+
+        #### Scenario: Everything else is code
+
+        - GIVEN pull requests that each change one of: a workflow, a script,
+        `package.json`, `package-lock.json`, a file under `src/`, `tests/`,
+        `adapters/`, `schemas/` or `docs/`, the README, a canonical intent, a
+        decision, a rule set, the archive, `ivk/config.yaml`, `ivk/README.md`,
+        or a change's `queued.yaml`, `verify.yaml`, `fidelity.md` or `loop.yaml`
+
+        - WHEN the class is decided
+
+        - THEN each is code, named by that path
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "everything else is
+        code"`
+
+
+        #### Scenario: A rewritten ledger line is code
+
+        - GIVEN a pull request that changes a line of the ledger that is on the
+        base branch
+
+        - WHEN the class is decided
+
+        - THEN it is code
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger
+        line is code"`
+
+
+        #### Scenario: A push to main is decided against main before the push
+
+        - GIVEN a push to `main` of two commits, a change under `src/` and then
+        an added approval
+
+        - WHEN the class is decided for that push
+
+        - THEN it is code, named by the file under `src/`; and a push of one
+        merge commit that only adds an approval is an owner record
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a push to main is
+        decided against main before the push"`
+
+
+        #### Scenario: An unknown commit before the push is code
+
+        - GIVEN pushes whose commit before the push is all zeros, is not in the
+        checkout, or is not an ancestor of the pushed commit
+
+        - WHEN the class is decided
+
+        - THEN each is code, and the notice says the paths could not be read
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an unknown commit
+        before the push is code"`
+
+
+        ### Criterion: A skipped run still checks what reads ivk/
+
+        Serves: A pull request that changes no code skips the suite
+
+        For an owner record or a draft the `verify` job SHALL run `validate`,
+        `ledger --check` and
+
+        the tests that read this repository's `ivk/` folder, and SHALL skip the
+        rest of the suite and
+
+        `verify --results`; for code it SHALL run every step it runs today. The
+        pending hook reinstall step SHALL run in every class.
+
+
+        #### Scenario: The workflow's steps per class
+
+        - GIVEN this repository's CI workflow
+
+        - WHEN its `verify` job is read
+
+        - THEN the suite and the canonical verify run only for code, and
+        validate, the ledger check and the tests that read `ivk/` run for every
+        class
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the verify job runs the
+        steps of its class"`
+
+
+        ### Criterion: The tests that read ivk/ are found by one rule
+
+        Serves: The tests that read ivk/ are chosen by a rule
+
+        The tests that read this repository's own files SHALL be selected by one
+        rule the workflow
+
+        names, and a test SHALL fail when a test file reaches this repository's
+        root outside it.
+
+
+        #### Scenario: A test that reads the root without the rule
+
+        - GIVEN the test files of this repository
+
+        - WHEN they are read
+
+        - THEN every file that reaches the repository's root does so in the way
+        the rule selects
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "every test that
+        reads the repository is selected"`
+
+
+        ### Criterion: The required jobs run on every pull request
+
+        Serves: The required checks still report
+
+        The jobs `verify` and `replay` of the CI workflow and `guard` of the
+        guard workflow SHALL
+
+        have no `paths` or `paths-ignore` filter, and SHALL start on every pull
+        request; `docs/ci.md`
+
+        SHALL state the duration of `verify` for an owner record and a draft
+        before and after this
+
+        change, each with the link of a real run.
+
+
+        #### Scenario: No path filter
+
+        - GIVEN the CI and guard workflows
+
+        - WHEN their triggers and jobs are read
+
+        - THEN none has a path filter, and `verify`, `replay` and `guard` start
+        on every pull request
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the required jobs start on
+        every pull request"`
+
+        - BASELINE: neither workflow has a path filter and the three jobs start
+        on every pull request today; this change keeps that while it skips steps
+        inside `verify`
+
+
+        #### Scenario: A pull request that changes no code reports every
+        required check
+
+        - GIVEN this repository's CI and guard workflows, and an owner record or
+        a draft
+
+        - WHEN their jobs are read
+
+        - THEN no job's condition reads the class, the class decision cannot
+        fail the job, and so `verify`, `replay` and `guard` each run and report
+        a result, never a skipped job
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "a required check reports
+        for a pull request that changes no code"`
+
+
+        #### Scenario: The time saved
+
+        - GIVEN `docs/ci.md`
+
+        - WHEN it is read
+
+        - THEN it states the duration of `verify` for an owner record and a
+        draft, before and after, each with the link of a real run
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the page states the time
+        an owner record saves"`
+
+
+        ### Criterion: The run names its class and what it skipped
+
+        Serves: The run says what it skipped
+
+        The class decision SHALL print a notice and write to the job summary the
+        class, for code the
+
+        first path that made it code, and the steps skipped.
+
+
+        #### Scenario: An owner record's notice
+
+        - GIVEN an owner record
+
+        - WHEN the class is decided
+
+        - THEN the notice and the summary name the class and the skipped suite
+        and canonical verify
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "the notice names the
+        class and what was skipped"`
+
+
+        #### Scenario: Code names its path
+
+        - GIVEN a pull request that changes an approval and a file under `src/`
+
+        - WHEN the class is decided
+
+        - THEN the notice names code and that file
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "code names the path
+        that made it code"`
+
+
+        ### Criterion: The class comes from the base branch and doubt runs
+        everything
+
+        Serves: Doubt runs everything
+
+        The `verify` job SHALL run the deciding script and the `ivk` that reads
+        the gates as the base
+
+        branch has them, checked out and built from the base branch apart from
+        the pull request's
+
+        checkout, never the pull request's copy, and SHALL run every step when
+        the merge base or the changed
+
+        paths cannot be read or the script exits non-zero.
+
+
+        #### Scenario: The pull request's copy is not run
+
+        - GIVEN this repository's CI workflow
+
+        - WHEN its `verify` job is read
+
+        - THEN the deciding script and the `ivk` that reads the gates come from
+        the base branch
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "the class is decided by
+        the base branch's script"`
+
+
+        #### Scenario: A failed decision runs everything
+
+        - GIVEN a base branch without the deciding script, or a judge that
+        cannot be built
+
+        - WHEN the class step runs
+
+        - THEN it says the class could not be decided, sets no skip and no test
+        selection, and every step runs
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "a failed decision runs
+        everything"`
+
+
+        #### Scenario: A pull request cannot make itself count as changing no
+        code
+
+        - GIVEN pull requests that each change, beside an added approval, the
+        deciding script, the workflow, the test configuration, a test helper or
+        the package manifest, and a class step that is given no text of the pull
+        request
+
+        - WHEN the class is decided
+
+        - THEN each is code, named by that path
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a pull request
+        cannot make itself count as changing no code"`
+
+
+        #### Scenario: No merge base
+
+        - GIVEN a checkout in which the merge base cannot be found
+
+        - WHEN the class is decided
+
+        - THEN it is code, and the notice says the paths could not be read
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "unreadable paths are
+        code"`
+
+
+        ### Criterion: A skipped run answers no canonical check and says so
+
+        Serves: No check is skipped unseen
+
+        A run of an owner record or a draft SHALL answer no canonical check,
+        pass none and fail
+
+        none, and its notice SHALL say that the base branch's answers stand.
+
+
+        #### Scenario: Nothing is answered
+
+        - GIVEN a draft
+
+        - WHEN the `verify` job runs
+
+        - THEN no canonical check is reported as passed, and the notice says the
+        base branch's answers stand
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a skipped run
+        answers no canonical check"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No new runtime dependency
+
+        - CHECK: `npx vitest run tests/invariants/dependencies.test.ts`
+
+
+        ### Constraint: The archive job is unchanged
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a queued change is
+        code"`
+
+
+        ### Constraint: Only the owner changes the workflow
+
+        - CHECK: `npx vitest run tests/ci-scope.test.ts -t "the workflow and the
+        deciding script are zones"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: The invariant tests are run by their budget check, not
+        by the suite step
+
+        The intent counts `budget.mjs` as the one other check, which must be
+        run, and it times its own run of `tests/invariants`. Running those tests
+        in the suite step as well would run them twice, so CI's suite step
+        leaves that folder out and the report of the run inside `budget.mjs`
+        answers the selections of it. The time budget is measured as before.
+
+
+        ### Assumption: The nested repository verify test is skipped in CI
+
+        `project: this repository verifies` runs every canonical check from
+        inside the suite. In CI the verify step answers the same question in the
+        same job, so the test is skipped when `IVK_TEST_RESULTS`, or its old
+        name `OPENINTEND_TEST_RESULTS`, is set. Locally it runs as before.
+
+
+        ### Assumption: Every failed test fails a run with --results
+
+        Today `npm test` fails CI on any failed test, also one only a pending
+        capability selects. With the invariant tests run inside `budget.mjs`, a
+        failing invariant test in a pending capability would otherwise pass; so
+        with `--results` any failed test in the reports fails the run, which
+        keeps CI as strict as today.
+
+
+        ### Assumption: Durations on 18 December 2026
+
+        The owner-record pull request #613 ran `verify` for 7 min 8 s, 6 min 34
+        s of it the suite
+
+        (run 50240623787); `replay` took 15 s, `guard` about 25 s, `decide` 15
+        to 35 s. Its merge
+
+        ran `verify` on `main` again for 6 min 38 s (run 50241760256). The draft
+        pull request #619
+
+        ran `verify` in three rounds for 8 min 6 s, 6 min 10 s and 9 min 12 s
+        (runs 50251522267,
+
+        50253327572, 50255262854).
+
+
+        ### Assumption: Replay and the review check stay as they are
+
+        `replay` costs about 15 s and finds no red run in an owner record or a
+        draft, which hold no
+
+        `verify.yaml` or `loop.yaml`; `decide` reads no file. Neither changes.
+
+
+        ### Assumption: Only an open intent gate reaches a canonical result
+
+        The canonical `verify` reads open change folders in two places only: a
+        failing check is
+
+        `pending` while an open change whose intent gate is open touches its
+        capability or reverses
+
+        its decision. A gate opens by a person's approval or by the default
+        branch's risk policy
+
+        (`intent: policy` in `ivk/config.yaml`), so the class reads the gate,
+        not the approval list.
+
+        A change whose gate is closed on both sides changes no canonical answer;
+        an added approval can
+
+        only turn a failing check pending, as a full run would. Everything else
+        that reads open
+
+        changes runs in every class: `validate` (with the decisions' and the
+        coverage checks) and the
+
+        guard (with intent coverage). Decisions, rule sets, contexts and
+        canonical files are outside
+
+        the change folders and so are code. If a later change lets a closed gate
+        reach a canonical
+
+        result, this rule must change with it.
+
+
+        ### Assumption: Reading the gates costs seconds
+
+        The `verify` job checks the base branch out into a folder of its own,
+        installs and builds it
+
+        (1 to 3 s each with the npm cache, as in run 50240623787), and runs that
+        build's
+
+        `ivk gate <change> intent` for each change the pull request touches, on
+        both projects; it
+
+        starts no code of the pull request.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 08e5b1db5e317eed0ba8dd92591583ceb735891a
+      clean: true
+      at: 2026-12-23T23:34:30.679Z
+      by: verify
+      intent: d8b3e94595932f407a7673a1f4cc01a5af82e73a2e0aee7ed1097f389ed09a96
+      spec: b4e0a4f159c1301f92c484af21abbecaa03ee2813ccf0368484ab79161cede92
+      checks: 7
+      passed: 0
+      failed: 7
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is always
+            code"
+          status: failed
+          exit_code: 1
+          duration_ms: 3326
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+            push is code"
+          status: failed
+          exit_code: 1
+          duration_ms: 2716
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a replaced run on main is
+            covered by a later full run"
+          status: failed
+          exit_code: 1
+          duration_ms: 3401
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a test that reads only
+            outside ivk/ is left out"
+          status: failed
+          exit_code: 1
+          duration_ms: 2788
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is
+            selected"
+          status: failed
+          exit_code: 1
+          duration_ms: 2518
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "the narrow run leaves out the
+            tests that read nothing under ivk/"
+          status: failed
+          exit_code: 1
+          duration_ms: 2412
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the page states the test files and
+            time of a narrow run"
+          status: failed
+          exit_code: 1
+          duration_ms: 2412
+          tests: 1
+      items:
+        - capability: ci
+          kind: scenario
+          criterion: The changed paths decide the class
+          name: A push to main is always code
+          class: new
+          hash: f4715cabe323c95a73bc10f352d7dc315bd01cfed53d67fabc34b62480d7fe82
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The changed paths decide the class
+          name: An unknown commit before the push is code
+          class: new
+          hash: 4d863e96bed7e5aa526b61a68f4e58668773100ed9cd82b91fb227b72e1d199a
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The changed paths decide the class
+          name: A replaced run on main is covered by a later full run
+          class: new
+          hash: 01d73a05383703ed366be377e9d2b9bff56758825d500b2ffc5d49841c44f176
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The tests that read ivk/ are found by one rule
+          name: A test that reads only outside ivk/ is left out
+          class: new
+          hash: ab27a691994a2d093360d4c7ca93b776f6a922b465f7f31917b4bcf90f9f52da
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The tests that read ivk/ are found by one rule
+          name: A test that can read ivk/ is selected
+          class: new
+          hash: d7fba70569e69c1ff9389288f8dd947e677a1cf63c5960a48005eee7f2761bfc
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The tests that read ivk/ are found by one rule
+          name: This repository's narrow run
+          class: new
+          hash: f049cb3d5d4efe4a8b6ed5af2c44355ceeb164bc73f0a472c3f1226174f255b5
+          red: true
+        - capability: ci
+          kind: scenario
+          criterion: The page states the figures of a narrow run
+          name: The figures
+          class: new
+          hash: 610e9df47017602ccc609332861d4c85ffe205bcce0eaa7217ba004f5ed2420f
+          red: true
+    - n: 2
+      at: 2026-12-25T03:31:26.597Z
+      by: verify
+      intent: d8b3e94595932f407a7673a1f4cc01a5af82e73a2e0aee7ed1097f389ed09a96
+      spec: b4e0a4f159c1301f92c484af21abbecaa03ee2813ccf0368484ab79161cede92
+      state: d1ca47e368ae84c2e5de8749616cdcd6bfe604489b73a6ea4377168450902799
+      decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+      checks: 64
+      passed: 64
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+          status: passed
+          exit_code: 0
+          duration_ms: 3242
+          tests: 1
+        - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+            repository replays in CI"
+          status: passed
+          exit_code: 0
+          duration_ms: 2668
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+            is answered from the reports and not run"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3628
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+            two reports fails the run"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2685
+          tests: 1
+        - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+          status: passed
+          exit_code: 0
+          duration_ms: 2234
+          tests: 35
+        - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+          status: passed
+          exit_code: 0
+          duration_ms: 23433
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+            test that failed fails its capability and is named"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3080
+          tests: 1
+        - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+            load fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 2207
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+            check that fails or times out fails the run"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2735
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+            test fails the run even when no check selects it"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2601
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+            failed"
+          status: passed
+          exit_code: 0
+          duration_ms: 2071
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+            that matches no test fails"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2795
+          tests: 1
+        - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+            select no test"
+          status: passed
+          exit_code: 0
+          duration_ms: 2078
+          tests: 1
+        - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+          status: passed
+          exit_code: 0
+          duration_ms: 1928
+          tests: 18
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+            cannot be placed fails, even when pending"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2718
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+            selection of a pending capability is pending"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2677
+          tests: 1
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+            repository verifies)(?!results: )"'
+          status: passed
+          exit_code: 0
+          duration_ms: 7348
+          tests: 28
+        - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+            errors"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2658
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the local rule"
+          status: passed
+          exit_code: 0
+          duration_ms: 2492
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+          status: passed
+          exit_code: 0
+          duration_ms: 2241
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+            before and after"
+          status: passed
+          exit_code: 0
+          duration_ms: 2378
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+            record"
+          status: passed
+          exit_code: 0
+          duration_ms: 9184
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+            draft"
+          status: passed
+          exit_code: 0
+          duration_ms: 5968
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "any edit of a change with an
+            open gate is code"
+          status: passed
+          exit_code: 0
+          duration_ms: 3986
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a change opened by policy is
+            code"
+          status: passed
+          exit_code: 0
+          duration_ms: 3083
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an edit of a change with a
+            closed gate is a draft"
+          status: passed
+          exit_code: 0
+          duration_ms: 5893
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an edit that opens a gate is
+            code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2704
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+            commit, not as git exports it"
+          status: passed
+          exit_code: 0
+          duration_ms: 6515
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be read is
+            code"
+          status: passed
+          exit_code: 0
+          duration_ms: 3180
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an approval together with an
+            edit is code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2705
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "everything else is code"
+          status: passed
+          exit_code: 0
+          duration_ms: 10109
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line is
+            code"
+          status: passed
+          exit_code: 0
+          duration_ms: 3078
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a push to main is always
+            code"
+          status: passed
+          exit_code: 0
+          duration_ms: 9901
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "an unknown commit before the
+            push is code"
+          status: passed
+          exit_code: 0
+          duration_ms: 3328
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a replaced run on main is
+            covered by a later full run"
+          status: passed
+          exit_code: 0
+          duration_ms: 2458
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the verify job runs the steps of
+            its class"
+          status: passed
+          exit_code: 0
+          duration_ms: 2435
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "every test that reads the
+            repository is selected"
+          status: passed
+          exit_code: 0
+          duration_ms: 5530
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a test that reads only
+            outside ivk/ is left out"
+          status: passed
+          exit_code: 0
+          duration_ms: 2311
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is
+            selected"
+          status: passed
+          exit_code: 0
+          duration_ms: 2211
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "the narrow run leaves out the
+            tests that read nothing under ivk/"
+          status: passed
+          exit_code: 0
+          duration_ms: 5278
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the required jobs start on every
+            pull request"
+          status: passed
+          exit_code: 0
+          duration_ms: 2175
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "a required check reports for a pull
+            request that changes no code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2238
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the page states the time an owner
+            record saves"
+          status: passed
+          exit_code: 0
+          duration_ms: 2294
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "the notice names the class
+            and what was skipped"
+          status: passed
+          exit_code: 0
+          duration_ms: 8513
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "code names the path that made
+            it code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2589
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the class is decided by the base
+            branch's script"
+          status: passed
+          exit_code: 0
+          duration_ms: 2175
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "a failed decision runs everything"
+          status: passed
+          exit_code: 0
+          duration_ms: 3335
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a pull request cannot make
+            itself count as changing no code"
+          status: passed
+          exit_code: 0
+          duration_ms: 4704
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "unreadable paths are code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2734
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+            canonical check"
+          status: passed
+          exit_code: 0
+          duration_ms: 5432
+          tests: 1
+        - command: npx vitest run tests/ci.test.ts -t "the page states the test files and
+            time of a narrow run"
+          status: passed
+          exit_code: 0
+          duration_ms: 2114
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1762
+          tests: 2
+        - command: npx vitest run tests/ci-scope.test.ts -t "a queued change is code"
+          status: passed
+          exit_code: 0
+          duration_ms: 2802
+          tests: 1
+        - command: npx vitest run tests/ci-scope.test.ts -t "the workflow and the deciding
+            script are zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2460
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+            reader cannot read is refused and says a plain form can be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 5166
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4155
+          tests: 1
+        - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+            and archives without the credential"
+          status: passed
+          exit_code: 0
+          duration_ms: 2899
+          tests: 1
+        - command: 'npx vitest run tests/configurable-gates.test.ts -t
+            "configurable-gates: a branch cannot open its own gate"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3862
+          tests: 1
+        - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+            SIGTERM during verify and guard leave nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 6902
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            exits 2 whenever it cannot find or run the launcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 3232
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            finds the project from a folder with its own repository"
+          status: passed
+          exit_code: 0
+          duration_ms: 4369
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+            project folder moves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 3105
+          tests: 1
+        - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4482
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 2858
+          tests: 1
+paths:
+  ivk/intents/ci/capability.yaml: |
+    risk: high
+  ivk/intents/ci/intent.md: >
+    # CI
+
+
+    ## Intent
+
+
+    On every pull request and every push to `main`, this repository's CI runs
+    the whole test suite and then `openintend verify`, which runs the checks of
+    every canonical spec. All of those checks but one are selections from the
+    same test suite, so the tests they name run twice in one job. In a run on
+    2026-12-07 the suite took 5 minutes 49 seconds and `verify` another 2
+    minutes 15 seconds: about a quarter of the job repeated work it had just
+    done. The share grows with every archived change, because each one adds
+    checks. Agents wait on that job before a pull request can be reviewed, so
+    the repeat is paid on every round of every change.
+
+
+    What the second pass is for is real: it shows that every command a canonical
+    spec names still exists and still passes, so the code has not drifted from
+    what was archived. Success is that CI still answers that question for every
+    canonical check, and no test runs twice to answer it. A person reading a
+    green run can rely on it exactly as much as today, or more.
+
+
+    ## Domain Context
+
+
+    - **CI:** the checks GitHub runs for this repository on a pull request and
+    on a push to `main`.
+
+    - **The suite:** every test under `tests/`, as `npm test` runs it.
+
+    - **Canonical check:** a `CHECK` command of a `spec.md` under
+    `openintend/intents/`.
+
+    - **Test selection:** a canonical check that does nothing but run tests of
+    the suite, chosen by file, by name, or both.
+
+    - **Other check:** a canonical check that is not a test selection, such as a
+    script.
+
+    - **Pending capability:** a capability whose check fails while an open
+    `flow: 2` change with an open `intent` gate touches it; today that does not
+    fail project-wide `verify`.
+
+
+    ## Outcomes
+
+
+    ### Outcome: No test runs twice in one CI run
+
+    In one run of CI, a test of the suite is executed once on the code being
+    checked, whether
+
+    or not canonical checks select it. On a pull request the `replay` job also
+    runs the checks
+
+    of the changes it replays, on the code as it was before they were built.
+    That answers
+
+    another question, so it does not count as running a test twice.
+
+
+    ### Outcome: CI still fails when a canonical check would fail
+
+    A CI run fails when a canonical check that is a test selection selects a
+    test that failed, and when an other check exits non-zero or times out, and
+    the output names the capability and the command, as `openintend verify` does
+    today.
+
+
+    ### Outcome: A check that selects no test fails CI
+
+    A canonical check whose test selection matches no test of the suite, for
+    instance after a test was renamed or a file removed, fails the run and is
+    named. Today such a command can exit `0` and pass.
+
+
+    ### Outcome: The time saved is visible
+
+    The pull request that makes the change states the duration of CI before and
+    after, from real runs.
+
+
+    ### Outcome: A pull request that changes no code skips the suite
+
+    A pull request is an "owner record" when it only adds approval, review or
+    acceptance entries to a `change.yaml` or appends lines to
+    `ivk/ledger.jsonl`. It is a "draft" when every changed path is in the folder
+    of an open change whose intent gate is closed on the base branch and in the
+    pull request, except `queued.yaml`, `refused.yaml`, `verify.yaml`,
+    `fidelity.md` and `loop.yaml`. Both run `validate`, `ledger --check`, the
+    guard and the tests that read this repository's `ivk/`, and skip the rest of
+    the suite and the canonical `verify`. Everything else is "code" and runs as
+    today, documentation-only and any edit of a change with an open gate
+    included. *My call:* a closed intent gate makes no canonical check pending.
+
+
+    ### Outcome: The tests that read ivk/ are chosen by a rule
+
+    They are chosen by a rule, not a list; a test fails when a test file reaches
+    this repository's root outside it.
+
+
+    ### Outcome: The required checks still report
+
+    For both, `verify`, `replay` and `guard` run; no path filter skips one. The
+    closing pull request states `verify`'s duration for both, before and after,
+    from real runs.
+
+
+    ### Outcome: The run says what it skipped
+
+    The `verify` job's summary and a notice name the class, what made it code,
+    and the skipped steps.
+
+
+    ### Outcome: Doubt runs everything
+
+    The class is decided by plain git and code from the base branch, which reads
+    each gate as the guard does, never by code of the pull request. A push to
+    `main` is decided against `main` before the push, and is code when that
+    commit is unknown or no ancestor. When the paths or a gate cannot be read,
+    or that code fails, everything runs.
+
+
+    ## Constraints
+
+
+    ### Constraint: The CLI behaves as before for its users
+
+    `openintend verify` with and without a change, `archive` and every other
+    command accept, refuse, run and write what they do today. Anything added to
+    the CLI for this is an addition that changes no existing output or exit
+    code.
+
+
+    ### Constraint: Pending capabilities do not fail CI
+
+    A failing check of a pending capability is reported as pending and does not
+    fail the run, as today.
+
+
+    ### Constraint: No check is skipped unseen
+
+    In a run of code, every canonical check is answered from the suite's results
+    or run, and a check CI cannot place fails the run. A run of an owner record
+    or a draft answers no canonical check and says so. It changes no code, test,
+    canonical file or change with an open gate, so a full run would give the
+    base branch's answers, save that an added approval may make a failing check
+    pending.
+
+
+    ### Constraint: The local rule is unchanged
+
+    Before saying a task is done, an agent still runs build, test, `validate`
+    and `verify` locally, and each still exits `0` in this repository.
+
+
+    ### Constraint: No new runtime dependency
+
+    The package's runtime dependencies stay `commander` and `yaml`.
+
+
+    ### Constraint: The documents say what CI does
+
+    The documentation (`README.md` and the page under `docs/` that describes CI)
+    and
+
+    `CLAUDE.md` describe what CI runs after the change.
+
+
+    ### Constraint: The archive job is unchanged
+
+    The archive job stays with the open change `archive-keeps-main-green`; a
+    merge that queues a change is code.
+
+
+    ### Constraint: Only the owner changes the workflow
+
+    The build changes `.github/workflows/ci.yml`, a `force_high` zone, and adds
+    the deciding script to the zones, so the change is at `high` risk.
+
+
+    ## Out of Scope
+
+
+    Making the suite itself faster. Checks of one spec that overlap each other
+    when `ivk verify` runs them locally; they are written in canonical specs and
+    are a choice made there. The run `archive` makes of a change's checks, which
+    the open change `reuse-verify-run` is about. Pipelines of projects that
+    adopt Intent Verification Kit: this is about this repository's own CI,
+    though a small addition to the CLI that other projects could use the same
+    way is welcome.
+
+
+    ## Ethical Considerations
+
+
+    The people affected are the owner and the agents who read a green CI run as
+    evidence that the archived behaviour still holds. The harm to avoid is a
+    weaker green: saving two minutes by no longer checking what the canonical
+    specs promise, or by passing a check that was never matched to a result.
+    That is why a check that selects nothing, or that cannot be placed, fails
+    the run. Nobody is measured or named by this change.
+  ivk/intents/ci/spec.md: >
+    # Spec: ci
+
+
+    ## Criteria
+
+
+    ### Criterion: CI runs each test once
+
+    Serves: No test runs twice in one CI run
+
+    On the code being checked, CI SHALL run the suite once, minus the tests an
+    other check runs itself, and SHALL answer every canonical test selection
+    from the reports of those runs instead of starting it. A test that appears
+    in more than one report SHALL fail the run. The checks the `replay` job runs
+    on the code at red SHALL be a job of their own, whose runs are in none of
+    those reports.
+
+
+    #### Scenario: The workflow runs each test in one place
+
+    - GIVEN this repository's CI workflow, its test configuration and the
+    canonical specs
+
+    - WHEN the steps are read
+
+    - THEN the suite step leaves out exactly the tests the one other canonical
+    check runs itself, both steps write reports to the same folder, the verify
+    step answers from it, and the nested repository `verify` test is skipped
+    there
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in CI"`
+
+    - BASELINE: CI has run this way since `ci-tests-once`
+
+
+    #### Scenario: The replay is a job of its own
+
+    - GIVEN this repository's CI workflow
+
+    - WHEN its jobs are read
+
+    - THEN one job replays, on pull requests only, and the job that runs the
+    suite does not
+
+    - CHECK: `npx vitest run tests/verify/replay-repository.test.ts -t "this
+    repository replays in CI"`
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in CI"`
+
+    - BASELINE: CI has replayed in a job of its own since `replay-red`; only
+    this text did not mention it
+
+
+    #### Scenario: A selection is answered and not run
+
+    - GIVEN a canonical spec with a test selection and an other check, and a
+    report holding the selected test
+
+    - WHEN `verify --results` runs
+
+    - THEN only the other check is started, and the selection passes from the
+    report
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+    selection is answered from the reports and not run"`
+
+
+    #### Scenario: A test in two reports fails the run
+
+    - GIVEN two reports that hold the same test of the same file
+
+    - WHEN `verify --results` reads them
+
+    - THEN the run fails and the test is named
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a test
+    in two reports fails the run"`
+
+
+    ### Criterion: A selection selects what Vitest would
+
+    Serves: No test runs twice in one CI run, CI still fails when a canonical
+    check would fail
+
+    A test selection SHALL select the tests Vitest would run for the same
+    command: files whose path contains a filter, case-insensitively, and tests
+    whose name, describe titles and title joined by ` > `, matches the pattern.
+
+
+    #### Scenario: Commands are read as shell words
+
+    - GIVEN commands with file filters, `-t` in its four spellings, single and
+    double quotes, and escapes
+
+    - WHEN they are placed
+
+    - THEN each is a selection with those filters and that pattern
+
+    - CHECK: `npx vitest run tests/verify/selection.test.ts -t "placeCheck"`
+
+
+    #### Scenario: The selection agrees with Vitest
+
+    - GIVEN canonical commands of this repository, with a folder, a file, a
+    pattern with alternatives and a nested describe
+
+    - WHEN the tests they select are compared with what `vitest list` lists for
+    the same arguments
+
+    - THEN they are the same tests
+
+    - CHECK: `npx vitest run tests/verify/selection.test.ts -t "agrees with
+    vitest"`
+
+
+    ### Criterion: A failing check fails the run and is named
+
+    Serves: CI still fails when a canonical check would fail
+
+    `verify --results` SHALL fail when a selected test failed or its file failed
+    to load, when an other check exits non-zero or times out, and when any test
+    in the reports failed; the capability is named `failed` on stdout and the
+    command, with the failed tests, on stderr.
+
+
+    #### Scenario: A selected test failed
+
+    - GIVEN a report in which a selected test failed
+
+    - WHEN `verify --results` runs
+
+    - THEN it exits 1, the capability is `failed`, and stderr names the command
+    and the test
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+    selected test that failed fails its capability and is named"`
+
+
+    #### Scenario: A selected file failed to load
+
+    - GIVEN a report in which a selected file has a load error and no tests
+
+    - WHEN `verify --results` runs
+
+    - THEN the check fails
+
+    - CHECK: `npx vitest run tests/verify/results.test.ts -t "a file that failed
+    to load fails"`
+
+
+    #### Scenario: An other check fails or times out
+
+    - GIVEN an other check that exits 1 and one that times out
+
+    - WHEN `verify --results` runs
+
+    - THEN both are run and both fail the run, named as today
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: an other
+    check that fails or times out fails the run"`
+
+
+    #### Scenario: A failed test no check selects
+
+    - GIVEN a report with a failed test that no canonical check selects
+
+    - WHEN `verify --results` runs
+
+    - THEN the run fails and the test is named
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a failed
+    test fails the run even when no check selects it"`
+
+
+    #### Scenario: The verify step runs after a failed suite
+
+    - GIVEN the CI workflow
+
+    - WHEN the suite step fails
+
+    - THEN the verify step still runs, so the failed check is named
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the verify step runs when the
+    tests failed"`
+
+
+    ### Criterion: A selection that matches no test fails
+
+    Serves: A check that selects no test fails CI
+
+    A test selection that selects no test, or only skipped ones, SHALL fail and
+    be named with `selects no test of the suite`.
+
+
+    #### Scenario: A renamed test
+
+    - GIVEN a canonical selection whose file or name pattern matches no test in
+    the reports
+
+    - WHEN `verify --results` runs
+
+    - THEN it exits 1 and names the command
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+    selection that matches no test fails"`
+
+
+    #### Scenario: Only skipped tests
+
+    - GIVEN a selection whose only matching test was skipped
+
+    - WHEN it is answered
+
+    - THEN it fails as selecting no test
+
+    - CHECK: `npx vitest run tests/verify/results.test.ts -t "only skipped tests
+    select no test"`
+
+
+    ### Criterion: A check that cannot be placed fails
+
+    Serves: No check is skipped unseen
+
+    A command with a word `vitest` that is not a test selection the CLI can read
+    SHALL fail the run without being run, even in a pending capability; every
+    other command SHALL be run.
+
+
+    #### Scenario: Unreadable vitest commands
+
+    - GIVEN commands with another option, a `:line` filter, a pipe, a variable,
+    a glob or an invalid pattern, and one that runs vitest in another way
+
+    - WHEN they are placed
+
+    - THEN each is unplaceable with a reason
+
+    - CHECK: `npx vitest run tests/verify/selection.test.ts -t "unplaceable"`
+
+
+    #### Scenario: An unplaceable check fails the run
+
+    - GIVEN a canonical check `npx vitest run tests/a.test.ts --bail` in a
+    capability an approved open change touches
+
+    - WHEN `verify --results` runs
+
+    - THEN it is not run, the capability is `failed`, and the run exits 1
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a check
+    that cannot be placed fails, even when pending"`
+
+
+    ### Criterion: Pending capabilities stay pending
+
+    Serves: Pending capabilities do not fail CI
+
+    A failing selection or other check of a capability that an approved open
+    `flow: 2` change touches SHALL be `pending` and SHALL not fail the run.
+
+
+    #### Scenario: A pending selection
+
+    - GIVEN a canonical selection that matches no test, in a capability an
+    approved open `flow: 2` change touches
+
+    - WHEN `verify --results` runs
+
+    - THEN the capability is `pending` and it exits 0
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: a
+    failing selection of a pending capability is pending"`
+
+
+    ### Criterion: Without the option verify is unchanged
+
+    Serves: The CLI behaves as before for its users
+
+    `openintend verify` without `--results` SHALL accept, refuse, run and print
+    what it did before; `--results` with a change SHALL be a usage error.
+
+
+    #### Scenario: Project and change verify as before
+
+    - GIVEN the existing tests of `verify`
+
+    - WHEN they run
+
+    - THEN they pass unchanged
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+    repository verifies)(?!results: )"`
+
+
+    #### Scenario: The option only without a change
+
+    - GIVEN `verify c1 --results r.json`, a missing path, and a file that is not
+    a test report
+
+    - WHEN it runs
+
+    - THEN each exits 2 and nothing runs
+
+    - CHECK: `npx vitest run tests/commands/verify.test.ts -t "results: usage
+    errors"`
+
+
+    ### Criterion: The local rule holds
+
+    Serves: The local rule is unchanged
+
+    Without `IVK_TEST_RESULTS` and its old name `OPENINTEND_TEST_RESULTS`, `npm
+    test` SHALL run every test, the nested repository `verify` test included,
+    with no extra reporter, and `CLAUDE.md` SHALL still ask for build, test,
+    `validate` and `verify`.
+
+
+    #### Scenario: The local configuration
+
+    - GIVEN `vitest.config.ts`, `package.json` and `CLAUDE.md`
+
+    - WHEN they are read without the variable set
+
+    - THEN no reporter or exclusion is added, the test script is `vitest run`,
+    and the four commands are required
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the local rule"`
+
+
+    ### Criterion: The documents say what CI runs
+
+    Serves: The documents say what CI does, The time saved is visible
+
+    The documentation (`docs/ci.md`, linked from `README.md`) and `CLAUDE.md`
+    SHALL describe the CI steps and `verify --results`, the page of `openintend
+    verify` SHALL document the option, and `docs/ci.md` SHALL state CI's
+    duration before and after this change, from named runs.
+
+
+    #### Scenario: The documents
+
+    - GIVEN `docs/ci.md`, the page of `openintend verify` and `CLAUDE.md`
+
+    - WHEN they are read
+
+    - THEN `docs/ci.md` and `CLAUDE.md` both name `--results` and the left-out
+    invariant tests, and the page of `openintend verify` documents the option
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the documents say what CI
+    runs"`
+
+
+    #### Scenario: The time saved
+
+    - GIVEN `docs/ci.md`
+
+    - WHEN it is read
+
+    - THEN it states a duration before and one after, each with the link of a
+    real run
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the README states CI's
+    duration before and after"`
+
+
+    ### Criterion: The changed paths decide the class
+
+    Serves: A pull request that changes no code skips the suite, Doubt runs
+    everything
+
+    The class of a pull request SHALL be decided from the paths it changes
+    against its merge
+
+    base. It SHALL be `owner record` when its only differences are added entries
+    under
+
+    `approvals:`, `reviews:` or acceptances of a `change.yaml` of an open
+    change, and lines
+
+    appended to `ivk/ledger.jsonl`. It SHALL be `draft` when every changed path
+    is in a folder
+
+    `ivk/changes/<id>/` outside the archive whose `intent` gate is closed on the
+    base branch and
+
+    at the head, and is not its `queued.yaml`, `refused.yaml`, `verify.yaml`,
+    `fidelity.md` or
+
+    `loop.yaml`. It SHALL be `code` otherwise. Each gate SHALL be read by the
+    base branch's build
+
+    of `ivk`, on the base branch's project and on the pull request's, with the
+    policy source the
+
+    guard uses; a change whose folder is absent on a side SHALL count as closed
+    there, and a gate that build cannot read SHALL make the pull request `code`.
+    A push to `main` SHALL be
+
+    decided against the commit `main` pointed at before the push, and SHALL be
+    `code` when that
+
+    commit is missing, all zeros, or not an ancestor of the pushed commit.
+
+
+    #### Scenario: An approval is an owner record
+
+    - GIVEN a pull request whose only change is an added approval in one open
+    change's `change.yaml`
+
+    - WHEN the class is decided
+
+    - THEN it is an owner record
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an approval is an owner
+    record"`
+
+
+    #### Scenario: A new intent draft is a draft
+
+    - GIVEN a pull request that adds a change folder with a `change.yaml`, an
+    intent delta and a spec delta
+
+    - WHEN the class is decided
+
+    - THEN it is a draft
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a new intent draft is a
+    draft"`
+
+
+    #### Scenario: Any edit of a change with an open gate is code
+
+    - GIVEN a change whose current approval opens its intent gate on the base
+    branch, and pull requests that each only edit a file under its `intents/`,
+    edit its spec delta, remove its spec delta, or remove its folder
+
+    - WHEN the class is decided
+
+    - THEN each is code, named by that path, because a change with an open gate
+    can keep its capabilities' failing checks pending
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "any edit of a change
+    with an open gate is code"`
+
+
+    #### Scenario: A change opened by policy is code
+
+    - GIVEN a base branch whose `ivk/config.yaml` sets `risk.standard.intent:
+    policy`, an unapproved open change at standard risk whose gate that policy
+    opens, and pull requests that each only edit its intent or remove its folder
+
+    - WHEN the class is decided
+
+    - THEN each is code, and the notice names the change's open gate as the
+    reason
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a change opened by
+    policy is code"`
+
+
+    #### Scenario: An edit of a change with a closed gate is a draft
+
+    - GIVEN an open change with an approval of an earlier text, so that its
+    intent gate is closed, and a pull request that only edits its spec delta
+
+    - WHEN the class is decided
+
+    - THEN it is a draft
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit of a change with
+    a closed gate is a draft"`
+
+
+    #### Scenario: An edit that opens a gate is code
+
+    - GIVEN an open change whose intent gate is closed on the base branch, and a
+    pull request that edits its intent back to the approved text
+
+    - WHEN the class is decided
+
+    - THEN it is code, because the gate is open at the head
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an edit that opens a
+    gate is code"`
+
+
+    #### Scenario: A gate is read from the commit as committed
+
+    - GIVEN a pull request that opens an intent gate at the head and adds, in
+    the change's folder, git attributes that change what an export of the files
+    holds
+
+    - WHEN the class is decided
+
+    - THEN it is code, because the gate is read from the committed files, and an
+    attributes file is code wherever it is
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate is read from the
+    commit, not as git exports it"`
+
+
+    #### Scenario: A gate that cannot be read is code
+
+    - GIVEN a pull request that only edits a change whose `change.yaml` the base
+    branch's build cannot load
+
+    - WHEN the class is decided
+
+    - THEN it is code, and the notice says the gate could not be read
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a gate that cannot be
+    read is code"`
+
+
+    #### Scenario: An approval together with an edit is code
+
+    - GIVEN a pull request that adds an approval to a change and edits that
+    change's spec delta
+
+    - WHEN the class is decided
+
+    - THEN it is code
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an approval together
+    with an edit is code"`
+
+
+    #### Scenario: Everything else is code
+
+    - GIVEN pull requests that each change one of: a workflow, a script,
+    `package.json`, `package-lock.json`, a file under `src/`, `tests/`,
+    `adapters/`, `schemas/` or `docs/`, the README, a canonical intent, a
+    decision, a rule set, the archive, `ivk/config.yaml`, `ivk/README.md`, or a
+    change's `queued.yaml`, `verify.yaml`, `fidelity.md` or `loop.yaml`
+
+    - WHEN the class is decided
+
+    - THEN each is code, named by that path
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "everything else is
+    code"`
+
+
+    #### Scenario: A rewritten ledger line is code
+
+    - GIVEN a pull request that changes a line of the ledger that is on the base
+    branch
+
+    - WHEN the class is decided
+
+    - THEN it is code
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a rewritten ledger line
+    is code"`
+
+
+    #### Scenario: A push to main is decided against main before the push
+
+    - GIVEN a push to `main` of two commits, a change under `src/` and then an
+    added approval
+
+    - WHEN the class is decided for that push
+
+    - THEN it is code, named by the file under `src/`; and a push of one merge
+    commit that only adds an approval is an owner record
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a push to main is
+    decided against main before the push"`
+
+
+    #### Scenario: An unknown commit before the push is code
+
+    - GIVEN pushes whose commit before the push is all zeros, is not in the
+    checkout, or is not an ancestor of the pushed commit
+
+    - WHEN the class is decided
+
+    - THEN each is code, and the notice says the paths could not be read
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "an unknown commit before
+    the push is code"`
+
+
+    ### Criterion: A skipped run still checks what reads ivk/
+
+    Serves: A pull request that changes no code skips the suite
+
+    For an owner record or a draft the `verify` job SHALL run `validate`,
+    `ledger --check` and
+
+    the tests that read this repository's `ivk/` folder, and SHALL skip the rest
+    of the suite and
+
+    `verify --results`; for code it SHALL run every step it runs today. The
+    pending hook reinstall step SHALL run in every class.
+
+
+    #### Scenario: The workflow's steps per class
+
+    - GIVEN this repository's CI workflow
+
+    - WHEN its `verify` job is read
+
+    - THEN the suite and the canonical verify run only for code, and validate,
+    the ledger check and the tests that read `ivk/` run for every class
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the verify job runs the steps
+    of its class"`
+
+
+    ### Criterion: The tests that read ivk/ are found by one rule
+
+    Serves: The tests that read ivk/ are chosen by a rule
+
+    The tests that read this repository's own files SHALL be selected by one
+    rule the workflow
+
+    names, and a test SHALL fail when a test file reaches this repository's root
+    outside it.
+
+
+    #### Scenario: A test that reads the root without the rule
+
+    - GIVEN the test files of this repository
+
+    - WHEN they are read
+
+    - THEN every file that reaches the repository's root does so in the way the
+    rule selects
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "every test that reads
+    the repository is selected"`
+
+
+    ### Criterion: The required jobs run on every pull request
+
+    Serves: The required checks still report
+
+    The jobs `verify` and `replay` of the CI workflow and `guard` of the guard
+    workflow SHALL
+
+    have no `paths` or `paths-ignore` filter, and SHALL start on every pull
+    request; `docs/ci.md`
+
+    SHALL state the duration of `verify` for an owner record and a draft before
+    and after this
+
+    change, each with the link of a real run.
+
+
+    #### Scenario: No path filter
+
+    - GIVEN the CI and guard workflows
+
+    - WHEN their triggers and jobs are read
+
+    - THEN none has a path filter, and `verify`, `replay` and `guard` start on
+    every pull request
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the required jobs start on
+    every pull request"`
+
+    - BASELINE: neither workflow has a path filter and the three jobs start on
+    every pull request today; this change keeps that while it skips steps inside
+    `verify`
+
+
+    #### Scenario: A pull request that changes no code reports every required
+    check
+
+    - GIVEN this repository's CI and guard workflows, and an owner record or a
+    draft
+
+    - WHEN their jobs are read
+
+    - THEN no job's condition reads the class, the class decision cannot fail
+    the job, and so `verify`, `replay` and `guard` each run and report a result,
+    never a skipped job
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "a required check reports for a
+    pull request that changes no code"`
+
+
+    #### Scenario: The time saved
+
+    - GIVEN `docs/ci.md`
+
+    - WHEN it is read
+
+    - THEN it states the duration of `verify` for an owner record and a draft,
+    before and after, each with the link of a real run
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the page states the time an
+    owner record saves"`
+
+
+    ### Criterion: The run names its class and what it skipped
+
+    Serves: The run says what it skipped
+
+    The class decision SHALL print a notice and write to the job summary the
+    class, for code the
+
+    first path that made it code, and the steps skipped.
+
+
+    #### Scenario: An owner record's notice
+
+    - GIVEN an owner record
+
+    - WHEN the class is decided
+
+    - THEN the notice and the summary name the class and the skipped suite and
+    canonical verify
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "the notice names the
+    class and what was skipped"`
+
+
+    #### Scenario: Code names its path
+
+    - GIVEN a pull request that changes an approval and a file under `src/`
+
+    - WHEN the class is decided
+
+    - THEN the notice names code and that file
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "code names the path that
+    made it code"`
+
+
+    ### Criterion: The class comes from the base branch and doubt runs
+    everything
+
+    Serves: Doubt runs everything
+
+    The `verify` job SHALL run the deciding script and the `ivk` that reads the
+    gates as the base
+
+    branch has them, checked out and built from the base branch apart from the
+    pull request's
+
+    checkout, never the pull request's copy, and SHALL run every step when the
+    merge base or the changed
+
+    paths cannot be read or the script exits non-zero.
+
+
+    #### Scenario: The pull request's copy is not run
+
+    - GIVEN this repository's CI workflow
+
+    - WHEN its `verify` job is read
+
+    - THEN the deciding script and the `ivk` that reads the gates come from the
+    base branch
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "the class is decided by the
+    base branch's script"`
+
+
+    #### Scenario: A failed decision runs everything
+
+    - GIVEN a base branch without the deciding script, or a judge that cannot be
+    built
+
+    - WHEN the class step runs
+
+    - THEN it says the class could not be decided, sets no skip and no test
+    selection, and every step runs
+
+    - CHECK: `npx vitest run tests/ci.test.ts -t "a failed decision runs
+    everything"`
+
+
+    #### Scenario: A pull request cannot make itself count as changing no code
+
+    - GIVEN pull requests that each change, beside an added approval, the
+    deciding script, the workflow, the test configuration, a test helper or the
+    package manifest, and a class step that is given no text of the pull request
+
+    - WHEN the class is decided
+
+    - THEN each is code, named by that path
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a pull request cannot
+    make itself count as changing no code"`
+
+
+    #### Scenario: No merge base
+
+    - GIVEN a checkout in which the merge base cannot be found
+
+    - WHEN the class is decided
+
+    - THEN it is code, and the notice says the paths could not be read
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "unreadable paths are
+    code"`
+
+
+    ### Criterion: A skipped run answers no canonical check and says so
+
+    Serves: No check is skipped unseen
+
+    A run of an owner record or a draft SHALL answer no canonical check, pass
+    none and fail
+
+    none, and its notice SHALL say that the base branch's answers stand.
+
+
+    #### Scenario: Nothing is answered
+
+    - GIVEN a draft
+
+    - WHEN the `verify` job runs
+
+    - THEN no canonical check is reported as passed, and the notice says the
+    base branch's answers stand
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a skipped run answers no
+    canonical check"`
+
+
+    ## Constraint Checks
+
+
+    ### Constraint: No new runtime dependency
+
+    - CHECK: `npx vitest run tests/invariants/dependencies.test.ts`
+
+
+    ### Constraint: The archive job is unchanged
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "a queued change is
+    code"`
+
+
+    ### Constraint: Only the owner changes the workflow
+
+    - CHECK: `npx vitest run tests/ci-scope.test.ts -t "the workflow and the
+    deciding script are zones"`
+
+
+    ## Assumptions
+
+
+    ### Assumption: The invariant tests are run by their budget check, not by
+    the suite step
+
+    The intent counts `budget.mjs` as the one other check, which must be run,
+    and it times its own run of `tests/invariants`. Running those tests in the
+    suite step as well would run them twice, so CI's suite step leaves that
+    folder out and the report of the run inside `budget.mjs` answers the
+    selections of it. The time budget is measured as before.
+
+
+    ### Assumption: The nested repository verify test is skipped in CI
+
+    `project: this repository verifies` runs every canonical check from inside
+    the suite. In CI the verify step answers the same question in the same job,
+    so the test is skipped when `IVK_TEST_RESULTS`, or its old name
+    `OPENINTEND_TEST_RESULTS`, is set. Locally it runs as before.
+
+
+    ### Assumption: Every failed test fails a run with --results
+
+    Today `npm test` fails CI on any failed test, also one only a pending
+    capability selects. With the invariant tests run inside `budget.mjs`, a
+    failing invariant test in a pending capability would otherwise pass; so with
+    `--results` any failed test in the reports fails the run, which keeps CI as
+    strict as today.
+
+
+    ### Assumption: Durations on 18 December 2026
+
+    The owner-record pull request #613 ran `verify` for 7 min 8 s, 6 min 34 s of
+    it the suite
+
+    (run 50240623787); `replay` took 15 s, `guard` about 25 s, `decide` 15 to 35
+    s. Its merge
+
+    ran `verify` on `main` again for 6 min 38 s (run 50241760256). The draft
+    pull request #619
+
+    ran `verify` in three rounds for 8 min 6 s, 6 min 10 s and 9 min 12 s (runs
+    50251522267,
+
+    50253327572, 50255262854).
+
+
+    ### Assumption: Replay and the review check stay as they are
+
+    `replay` costs about 15 s and finds no red run in an owner record or a
+    draft, which hold no
+
+    `verify.yaml` or `loop.yaml`; `decide` reads no file. Neither changes.
+
+
+    ### Assumption: Only an open intent gate reaches a canonical result
+
+    The canonical `verify` reads open change folders in two places only: a
+    failing check is
+
+    `pending` while an open change whose intent gate is open touches its
+    capability or reverses
+
+    its decision. A gate opens by a person's approval or by the default branch's
+    risk policy
+
+    (`intent: policy` in `ivk/config.yaml`), so the class reads the gate, not
+    the approval list.
+
+    A change whose gate is closed on both sides changes no canonical answer; an
+    added approval can
+
+    only turn a failing check pending, as a full run would. Everything else that
+    reads open
+
+    changes runs in every class: `validate` (with the decisions' and the
+    coverage checks) and the
+
+    guard (with intent coverage). Decisions, rule sets, contexts and canonical
+    files are outside
+
+    the change folders and so are code. If a later change lets a closed gate
+    reach a canonical
+
+    result, this rule must change with it.
+
+
+    ### Assumption: Reading the gates costs seconds
+
+    The `verify` job checks the base branch out into a folder of its own,
+    installs and builds it
+
+    (1 to 3 s each with the npm cache, as in run 50240623787), and runs that
+    build's
+
+    `ivk gate <change> intent` for each change the pull request touches, on both
+    projects; it
+
+    starts no code of the pull request.
