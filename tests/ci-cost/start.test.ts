@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -53,6 +53,20 @@ const ownCode = (command: string, cwd: string) =>
 
 const commandFiles = (files: string[]) => files.filter((f) => f.startsWith('commands/'));
 
+/** What importing every harness adapter loads: commands that read a harness's settings load them as they run. */
+const adapterCode = (cwd: string) =>
+  loaded(
+    [
+      '--input-type=module',
+      '-e',
+      readdirSync(join(REPO, 'adapters'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && existsSync(join(REPO, 'adapters', entry.name, 'index.mjs')))
+        .map((entry) => `await import(${JSON.stringify(pathToFileURL(join(REPO, 'adapters', entry.name, 'index.mjs')).href)});`)
+        .join('\n'),
+    ],
+    cwd,
+  ).files;
+
 test('ci-cost: --version and --help load the code of no command', () => {
   const root = project();
   for (const args of [['--version'], ['--help'], ['gate', '--help']]) {
@@ -66,6 +80,7 @@ test('ci-cost: --version and --help load the code of no command', () => {
 test('ci-cost: a command loads the code of no other command', () => {
   const root = project(flow2Files('demo'));
   const start = loaded([BIN, '--version'], root).files;
+  const adapters = adapterCode(root);
   const bash = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm test' } });
   const runs: Array<{ command: string; args: string[]; input?: string }> = [
     { command: 'gate', args: ['gate', 'demo', 'intent'] },
@@ -80,8 +95,8 @@ test('ci-cost: a command loads the code of no other command', () => {
     const own = ownCode(run.command, root);
     // Of the commands' modules, only those the command's own module imports.
     expect(commandFiles(r.files), run.command).toEqual(commandFiles(own));
-    const allowed = new Set([...start, ...own]);
-    // Loaded by the start and by neither the CLI's own start nor the command's module.
+    const allowed = new Set([...start, ...own, ...adapters]);
+    // Loaded by the start and by neither the CLI's own start, the command's module nor the adapters it reads.
     expect(r.files.filter((f) => !allowed.has(f)), run.command).toEqual([]);
   }
 });

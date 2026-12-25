@@ -239,7 +239,7 @@ session for an issue.
 
 | Path | What it holds |
 |---|---|
-| `src/cli.ts` | Command registration only (commander) |
+| `src/cli.ts` | Command registration only (commander); a command's code is imported in its action, when it runs, so a start loads no other command (`tests/ci-cost/start.test.ts`) |
 | `src/commands/` | One `run<Name>(opts): CommandResult` per command |
 | `src/intent/` | Parse and validate intent files and deltas; pure |
 | `src/change/` | Load a change, its hashes, approvals, acceptances and gates |

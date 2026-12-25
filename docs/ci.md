@@ -17,11 +17,13 @@ nothing changes: `npm test` runs every test and `verify` runs every check. A pul
 changes no code, an owner record or a draft, runs fewer of these steps: see
 [The class of a run](#the-class-of-a-run).
 
-The suite step also sets `VITEST_MAX_WORKERS: 2`. The runner has two cores, and
-Vitest's default of one worker fewer than the cores would run the test files one after
-another; with two workers the same tests run on both cores. On `main` at `d23f75b8` the
-step took 9 min 52 s with one worker
+The suite step also sets `VITEST_MAX_WORKERS: 2`. On `main` at `d23f75b8` the step took
+9 min 52 s with one worker
 ([run 49245344470](https://github.com/jasperdk/intent-verification-kit/actions/runs/49245344470)).
+The runner has four cores, which every run's summary names, but most tests start processes
+of their own (`git`, the CLI) that use the other two: a run with four workers saved nothing
+([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088),
+25 December 2026).
 
 What this saved, measured on GitHub's runners (the whole `verify` job). The two runs are from the
 repository before it moved and exist only there:
@@ -170,7 +172,9 @@ December 2026 they were 2762 of 3680 job minutes (each job counted in whole minu
 counts them), and in a code run of `verify` the test step is nearly all of the job. Installing
 and building take seconds, so a cache would save nothing. The change `ci-cost` made the tests
 that take longest take less, by not doing the same work twice: the commands, cases and
-assertions of every changed test are those of before.
+assertions of every changed test are those of before. It also made the CLI start faster, which
+the suite starts as a process thousands of times: a start loads the code of the command it
+runs and no other, so `ivk --version` went from about 0.7 s to 0.2 s on a busy machine.
 
 Every run of the suite in CI names the ten test files that took longest in the step's summary,
 with their seconds, the number of test files the run held, the cores of the machine and the
