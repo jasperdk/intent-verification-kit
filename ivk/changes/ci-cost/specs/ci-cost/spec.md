@@ -51,6 +51,29 @@ The tests of the hook's shell rules SHALL judge every command of the corpus and 
 - CHECK: `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: the present rules judge the corpus once for the tests that read it"`
 - REPLAY: none (what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there)
 
+### Criterion: A start of the CLI loads only the command it runs
+Serves: Tests that take long take less, A pull request run ends in under ten minutes
+A start of the CLI SHALL load the code of the command it runs, and of the commands that code itself uses, and of no other command; `--version` and `--help` SHALL load the code of no command. Every command SHALL keep its arguments, options, output and exit codes. Where the code of the command a hook runs cannot be loaded, the hook SHALL refuse the call with exit 2 and say that the hook failed, as before; another command whose code cannot be loaded SHALL fail with exit 1 and the error, as before.
+
+#### Scenario: Version and help
+- GIVEN a project
+- WHEN `ivk --version`, `ivk --help` and `ivk gate --help` are run
+- THEN each exits 0 and loads the code of no command
+- CHECK: `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: --version and --help load the code of no command"`
+
+#### Scenario: One command
+- GIVEN a project with an open change
+- WHEN `gate`, `status`, `validate`, `ledger` and `hook claude-code pre-tool-use` are run
+- THEN each loads its own command's code, of the other commands only those its code imports, and nothing that neither its code nor `--version` loads
+- CHECK: `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a command loads the code of no other command"`
+
+#### Scenario: Code that cannot load
+- GIVEN a build whose `hook` command's code throws when it is loaded, and one whose `gate` command's code does
+- WHEN the hook is asked about a call, and `gate` is run
+- THEN the hook refuses with exit 2 and says it failed, not a rule, and `gate` fails with exit 1 and the error and prints nothing on stdout
+- CHECK: `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a hook whose command cannot load refuses the call, exit 2"`
+- BASELINE: on the default branch a build whose command code cannot load fails this way; the check keeps it so when the code is loaded later
+
 ### Criterion: The page states the saving from real runs
 Serves: The saving is stated from real runs, A pull request run ends in under ten minutes
 The page that describes CI SHALL state, before and after, the median job minutes of a code run first, then the median test step and the ten test files that took longest with their seconds. The before SHALL be the last twenty code runs on `main` before the pull request's commit, each named with its link. It SHALL name at least three pull request runs of this change, each a code run, each with its link and its time from its start to the end of its last job, and each SHALL have ended in under ten minutes.
@@ -107,6 +130,9 @@ The figures need real runs of the pull request, and writing them into the page m
 
 ### Assumption: Faster means less repeated work
 A test is made to take less only by not doing the same work twice, or by doing it side by side: the commands, cases and assertions stay. Where that does not bring a pull request run under ten minutes, the worker stops and says how far it got, as the intent says.
+
+### Assumption: The CLI's start is part of what the tests take
+The intent asks that the test files that take longest take less, and is silent on the product's code. The suite starts the CLI as a process: 1958 times in the first 113 of its 326 test files (counted on 25 December 2026), and every start loaded the code of every command. Asked on issue #776 whether this change may make the CLI start faster, the owner answered "2: yes" (25 December 2026, passed on by the orchestrator). No constraint and nothing out of scope keeps such a change out: no test is changed by it, and a command does what it did.
 
 ### Assumption: Side by side within one job is not a split over jobs
 The intent rules out splitting the suite over parallel jobs, because that lowers wall time and not job minutes. Judging the harnesses side by side inside the one job uses cores the job already pays for: it lowers the job's minutes and its wall time together.
