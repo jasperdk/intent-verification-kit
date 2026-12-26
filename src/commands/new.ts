@@ -3,7 +3,9 @@ import { contextNames } from '../context/layout.js';
 import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { defaultBranch } from '../archive/default-branch.js';
 import { isPerformer } from '../archive/preflight.js';
+import { sourceDefaultRisk } from '../change/policy.js';
 import { canonicalDir, changesDir, isChangeId, isLinkedChangeFolder, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
@@ -99,6 +101,23 @@ interface NewPlan {
   files: Array<[string, string]>;
 }
 
+/**
+ * The class of a change created without `--risk` (new-default-risk): `default_risk` on the default
+ * branch, as the checkout's git has it, read from the source the gates read; the checkout's own
+ * only where there is no default branch. A default branch whose class does not read refuses.
+ */
+function newDefaultRisk(root: string): Risk {
+  if (defaultBranch(root) === null) return defaultRisk(root);
+  const risk = sourceDefaultRisk({ root });
+  if (risk === null) {
+    throw new UsageError(
+      `default_risk in ivk/config.yaml on the default branch cannot be read: use ${RISKS.join(', ')}`,
+      agentNext(`run ivk new with --risk ${RISKS.join(', ')}, and tell the owner that default_risk on the default branch does not read`),
+    );
+  }
+  return risk;
+}
+
 /** Every check that can refuse `new`, and the files it would write. Writes nothing. */
 function planNew(opts: NewOptions): NewPlan | CommandResult {
   const root = requireProjectRoot(opts.cwd);
@@ -112,7 +131,7 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
     throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`, agentNext(`run ivk new with --risk ${RISKS.join(', ')}`));
   }
-  const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
+  const risk = opts.risk === undefined ? newDefaultRisk(root) : (opts.risk as Risk);
   const implementer = opts.implementer ?? 'human';
   if (!isPerformer(implementer)) {
     throw new UsageError(

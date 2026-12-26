@@ -146,7 +146,7 @@ export function buildProgram(): Command {
     .command('new')
     .description('Start an intent-driven change: change.yaml and intent or delta templates; at a terminal, asks the intent one question at a time')
     .argument('<id>', 'the change ID')
-    .option('--risk <class>', 'low, standard or high; defaults to the project default')
+    .option('--risk <class>', 'low, standard or high; defaults to default_risk on the default branch')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
     .option(
       '--capability <path>',
