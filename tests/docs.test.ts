@@ -448,6 +448,9 @@ describe("a fixture's settings are its own", () => {
       expect(text, name).toMatch(/whole folder that holds it/i);
       expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
     }
+    // fixture-dev-null: the null device may stand beside the write as a redirect, no other device file.
+    expect(page).toMatch(/redirect to or from `\/dev\/null`[^.]*beside/i);
+    expect(page).toMatch(/no other device file/i);
   });
 });
 
