@@ -1,0 +1,68 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 91b89ebfe4bc5b01f568aedf90f7c7890ea80a5b
+    clean: true
+    at: 2026-12-26T01:01:42.979Z
+    by: verify
+    intent: 16f224875e77b2fda11736af6c6d098bb43966736a0ae741aec2bfff3aa4c096
+    spec: 29a7750d143eac9aeed8a29cf6ca3bce9bf207702521de5cac7faebd628fc53a
+    checks: 4
+    passed: 1
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t
+          "pending-reinstall-judge: not a date"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4487
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t
+          "pending-reinstall-judge: relisting"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3349
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t
+          "pending-reinstall-judge: new entry"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4667
+        tests: 1
+      - command: 'npx vitest run tests/hooks/coverage.test.ts -t
+          "pending-reinstall-judge: base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2978
+        tests: 1
+    items:
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: An until that is not a date counts as later
+        class: baseline
+        hash: 7b82db1ced364d97643af778f4e205cc6b9a86f004f2b570f28bf06d0b3654ea
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: A listed tool stays listed until the reinstall
+        class: new
+        hash: b5d27f1a5e5672bcfc2fbb6eebb8e139befe4f4d8dd6b36dbd2732e9413c3995
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: A newly listed tool is due within 14 days
+        class: new
+        hash: 96ea35250a7a967aa61365c0a96dd672e0a16206e21109e42ebc45df3fa3a951
+        red: true
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The matcher covers every shell tool
+        name: The base branch's copy judges a pull request
+        class: new
+        hash: 8c21dcd585439a1b3bb83c54f6bdb6df056b5486ea3c3ad7f67f21244ab67295
+        red: true
