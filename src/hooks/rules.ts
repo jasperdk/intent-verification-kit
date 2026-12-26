@@ -9,6 +9,7 @@ import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolve
 import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
+import { refEdit } from './refs.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
@@ -227,6 +228,13 @@ function namesProjectConfig(word: string): boolean {
   return [MOVE.from, MOVE.to].some((folder) => w === `${folder}/config.yaml` || w.endsWith(`/${folder}/config.yaml`));
 }
 
+/** The refusal of a git command that edits the local view of the default branch (hook-remote-refs). */
+const REF_REFUSAL = (what: string) =>
+  `Refused: ${what}. That edits the local view of the default branch (origin/HEAD, the refs under refs/remotes/origin/, ` +
+  'and a local branch or tag named origin/…, which git reads before them), and "ivk gate" reads the risk policy from that view. ' +
+  `Agents never edit it by hand; "git fetch origin" brings it up to date from the remote. ${STOP} ` +
+  agentNext('run git fetch origin to bring the local view of the default branch up to date');
+
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
 function checkHookCommand(words: string[]): string | null {
   const written = writesTo(words, namesConfig);
@@ -389,6 +397,8 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words);
     if (hooks) return hooks;
+    const ref = refEdit(words);
+    if (ref) return REF_REFUSAL(ref);
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
