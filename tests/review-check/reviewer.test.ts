@@ -34,14 +34,17 @@ interface Case {
   comments?: unknown[];
   options?: Options;
   pr?: Partial<PullRequest>;
-  reviewers?: string;
+  /** The variable's text; null leaves it out, as a run without the variable. */
+  reviewers?: string | null;
   reader?: { run: (input: Record<string, unknown>) => Promise<unknown> };
 }
 
 async function decide({ g, head, reviews = [], comments = [], options = {}, pr = {}, reviewers = REVIEWER, reader = present }: Case) {
   const fake = github(g, { head, ...pr }, reviews, comments, options);
   const log: string[] = [];
-  await reader.run({ eventName: 'pull_request_target', event: { pull_request: { number: 7 } }, repo: REPO, api: fake.api, log: (l: string) => log.push(l), reviewers });
+  const input: Record<string, unknown> = { eventName: 'pull_request_target', event: { pull_request: { number: 7 } }, repo: REPO, api: fake.api, log: (l: string) => log.push(l) };
+  if (reviewers !== null) input.reviewers = reviewers;
+  await reader.run(input);
   expect(fake.statuses).toHaveLength(1);
   expect(fake.statuses[0].sha).toBe(head);
   return { ...fake.statuses[0].body, log, calls: fake.calls };
@@ -112,9 +115,9 @@ test('with no reviewer named every decision and call is as before', async () => 
     { g, head: r, pr: { labels: ['owner-step'], ref: 'owner-step/approve-x' } },
   ];
   for (const [i, c] of cases.entries()) {
-    const then = await decide({ ...c, reader: before as Case['reader'] });
-    for (const reviewers of [undefined, '', ' \n ']) {
-      const now = await decide({ ...c, reviewers: reviewers as string });
+    const then = await decide({ ...c, reviewers: null, reader: before as Case['reader'] });
+    for (const reviewers of [null, '', ' \n ']) {
+      const now = await decide({ ...c, reviewers });
       expect({ state: now.state, description: now.description, calls: now.calls }, `case ${i}`).toEqual({ state: then.state, description: then.description, calls: then.calls });
     }
   }
@@ -223,7 +226,8 @@ test('the description names the reviewer whose verdict decided', async () => {
   const changes = await decide({ g, head: r, reviews: [review(REVIEWER, CHANGES, r)] });
   expect(changes.state).toBe('failure');
   expect(changes.description).toBe(`no approval at ${s8(r)}: latest verdict is changes requested at ${s8(r)} by reviewer ${REVIEWER}`);
-  const objection = await decide({ g, head: r, reviews: [review('owner', APPROVED, r)], options: { commitComments: { [r]: [onCommit(REVIEWER, CHANGES, r)] } } });
+  // A first line that asks for changes without a verdict phrase, after the owner's approval.
+  const objection = await decide({ g, head: r, reviews: [review('owner', APPROVED, r)], options: { commitComments: { [r]: [onCommit(REVIEWER, 'The changes requested in round 1 still stand.', r)] } } });
   expect(objection.description).toBe(`no approval at ${s8(r)}: changes requested after the approval by reviewer ${REVIEWER}`);
 });
 
