@@ -539,6 +539,13 @@ describe("a fixture's settings are its own", () => {
           `PATH=${outer}/bin:/usr/bin cat ${outer}/x > ${file}`,
           `export PATH=${outer}/bin; echo x > ${file}`,
           `${outer}/bin/echo x > ${file}`,
+          // fixture-dev-null: an `&` the shell reads as a separator hides no command behind a redirect.
+          `true; &>/dev/null ln -s ${root} ${T}/${n}h; echo x > ${T}/${n}h/${CONFIG}`,
+          `echo '>'&ln -s ${root} ${T}/${n}i; echo x > ${T}/${n}i/${CONFIG}`,
+          `echo \\>&ln -s ${root} ${T}/${n}j; echo x > ${T}/${n}j/${CONFIG}`,
+          `echo "2>"&ln -s ${root} ${T}/${n}k; echo x > ${T}/${n}k/${CONFIG}`,
+          `echo x &>/dev/null ln -s ${root} ${T}/${n}u; echo x > ${T}/${n}u/${CONFIG}`,
+          `sh -c 'echo &>/dev/null ln -s ${root} ${T}/${n}s; echo x > ${T}/${n}s/${CONFIG}'`,
         ];
         for (const command of commands) {
           expect(checkCommand(command), command).toMatch(TODAY);
@@ -586,6 +593,8 @@ describe("a fixture's settings are its own", () => {
         `cp /dev/null ${file}`,
         `echo x | tee ${file} /dev/null`,
         `rm -f ${file} /dev/null`,
+        `echo x | tee ${file} '<' /dev/null`,
+        `echo x | tee ${file} "2>/dev/null"`,
         // Another spelling, or another device file.
         `rm -f ${file} 2>/dev//null`,
         `rm -f ${file} 2>/dev/./null`,
