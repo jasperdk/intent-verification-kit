@@ -5,7 +5,7 @@ import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '
 import { coverageRefusals } from '../change/coverage.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { canonicalDir, type Change, changesDir, EarlierChangeError, loadChange, readIfExists, reversalsOf } from '../change/load.js';
+import { canonicalDir, type Change, changesDir, EarlierChangeError, loadChange, openChangeIds, readIfExists, reversalsOf } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
@@ -382,16 +382,6 @@ export interface ResultsSummary {
   duplicates: string[];
   /** Each failed test and each file that failed to load. */
   failedTests: string[];
-}
-
-/** IDs of the open changes: folders under `changes/` with a `change.yaml`, except `archive`. */
-function openChangeIds(root: string): string[] {
-  const dir = changesDir(root);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'archive' && existsSync(join(dir, e.name, 'change.yaml')))
-    .map((e) => e.name)
-    .sort();
 }
 
 /**

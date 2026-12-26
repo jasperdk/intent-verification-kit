@@ -2,7 +2,7 @@ import { lstatSync, realpathSync, statSync, type Stats } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { MOVE } from '../project.js';
-import { commandWords } from './shell.js';
+import { commandWords, type Words } from './shell.js';
 
 /**
  * fixture-config: the one shell write to a `config.yaml` the hook lets through. A test's
@@ -332,16 +332,84 @@ function sedSteady(args: string[]): 'steady' | null {
 const KNOWN = ['rm', 'unlink', 'rmdir', 'shred', 'tee', 'truncate', 'chmod', 'dd', 'mv', 'cp', 'ln', 'install', 'rsync', 'sed', 'gsed', 'git'];
 
 export const REDIRECT = /^\d*(?:>>?|>\||&>>?)(.*)$/;
+/** An input redirect from a file: not a here-document or here-string, not `<>`, not `<&`. */
+const INPUT = /^\d*<(?![<>&])(.*)$/;
+/** The null device, as a redirect of the command may name it (fixture-dev-null). */
+const NULL_DEVICE = '/dev/null';
+
+/**
+ * The simple commands of a line as the shell runs them: a command the reader split at a
+ * redirect's `&` (`2>&1`, `>&2`, `&>`) joined again with the one before. Only the fixture
+ * case reads a line so; every other rule reads it as the reader gives it.
+ */
+export function joinRedirects(commands: Words[]): Map<Words, Words> {
+  const out = new Map<Words, Words>();
+  let last: Words | null = null;
+  for (const words of commands) {
+    if (words.joins && last !== null && joinable(words)) {
+      const dup = words.joins === 'dup';
+      const head = dup ? [...last.slice(0, -1), `${last.at(-1)}&${words[0]}`] : [...last, `&${words[0]}`];
+      // Where each word of the piece lands in the joined command: with `dup` its first word ends the last one.
+      const at = dup ? last.length - 1 : last.length;
+      const joined: Words = Object.assign([...head, ...words.slice(1)], {
+        heredocs: [...(last.heredocs ?? []), ...(words.heredocs ?? [])],
+        substitutions: [...(last.substitutions ?? []), ...(words.substitutions ?? [])],
+        quoted: [...(last.quoted ?? []), ...(words.quoted ?? []).map((k) => at + k)],
+      });
+      for (const [plain, group] of out) if (group === last) out.set(plain, joined);
+      out.set(words, joined);
+      last = joined;
+    } else {
+      out.set(words, words);
+      last = words;
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether a piece the reader marked may join the command before it. After `>&` only a
+ * descriptor may follow, and after `&>` only its target: where `sh` reads that `&` as a separator, any other word would run as a
+ * command of its own, which the line rule must see.
+ */
+function joinable(piece: Words): boolean {
+  if (piece.quoted?.includes(0)) return false;
+  // `2>&1`, `>&2`, `2>&-`: a descriptor. Any other word after `>&` is read as the reader splits it.
+  if (piece.joins === 'dup') return /^(\d+|-)$/.test(piece[0]);
+  return piece.length === 1 ? /^>>?[^>&|]/.test(piece[0]) : piece.length === 2 && /^>>?$/.test(piece[0]) && !piece.quoted?.includes(1);
+}
+
+/** What a redirect's target names: null for a descriptor it duplicates or closes, else the file. */
+function redirectFile(target: string): string | null {
+  if (!target.startsWith('&')) return target;
+  const rest = target.slice(1);
+  return /^(\d+|-)$/.test(rest) ? null : rest;
+}
+
+/** Whether `/dev/null` is the null device: a character device, not a link, not the project's config.yaml. */
+function nullDevice(projects: Protected[]): boolean {
+  try {
+    if (lstatSync(NULL_DEVICE).isSymbolicLink()) return false;
+    const stat = statSync(NULL_DEVICE);
+    return stat.isCharacterDevice() && !projects.some(({ place }) => place.rest.length === 0 && sameEntry(place.found, stat));
+  } catch {
+    return false;
+  }
+}
+
 
 /**
  * Whether a simple command that writes a `config.yaml` is the one case that passes: a
  * fixture's settings written inside the system temporary folder (see the top of this file).
  */
-export function writesFixtureConfig(words: string[], root: string): boolean {
+export function writesFixtureConfig(words: Words, root: string): boolean {
   const temp = tempFolder();
   const projects = temp === null ? null : projectConfigs(root);
   if (temp === null || projects === null) return false;
-  const read = readPlaces(words);
+  let silent: boolean | undefined;
+  /** `/dev/null` as a redirect's target is no place when it is the null device (fixture-dev-null). */
+  const isNull = (target: string) => target === NULL_DEVICE && (silent ??= nullDevice(projects));
+  const read = readPlaces(words, isNull);
   if (read === null) return false;
   if (!read.places.every((place) => fits(place, temp, projects))) return false;
   // Every word that names a config.yaml is one of those places: no script, source or value hides another.
@@ -349,7 +417,7 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   return words.every((word, i) => {
     if (!NAMES_CONFIG.test(word)) return true;
     const value = placeWord(words, i, read.program);
-    return value !== undefined && named.has(value);
+    return value !== undefined && value !== null && named.has(value);
   });
 }
 
@@ -367,10 +435,24 @@ export interface PlacesRead {
  * know, what `readWriter` reads; null when the reading cannot place them (a wrapper before the
  * program, an option it does not know).
  */
-export function readPlaces(words: string[]): PlacesRead | null {
+export function readPlaces(words: Words, isNull: (target: string) => boolean = () => false): PlacesRead | null {
   const places: string[] = [];
   const rest: string[] = [];
+  const quoted = new Set(words.quoted ?? []);
   for (let i = 0; i < words.length; i++) {
+    // A quoted or escaped word is never a redirect: the shell passes it to the program.
+    if (quoted.has(i)) {
+      rest.push(words[i]);
+      continue;
+    }
+    const input = INPUT.exec(words[i]);
+    if (input) {
+      const target = input[1] !== '' ? input[1] : words[i + 1];
+      if (target !== undefined && isNull(target)) {
+        if (input[1] === '') i++;
+        continue;
+      }
+    }
     const m = REDIRECT.exec(words[i]);
     if (!m) {
       rest.push(words[i]);
@@ -378,7 +460,8 @@ export function readPlaces(words: string[]): PlacesRead | null {
     }
     const target = m[1] !== '' ? m[1] : words[++i];
     if (target === undefined) return null;
-    if (!target.startsWith('&')) places.push(target);
+    const file = redirectFile(target);
+    if (file !== null && !isNull(file)) places.push(file);
   }
   const program = commandWords(rest);
   // Only assignments may stand before the program: a wrapper such as xargs adds words the rule cannot see.
@@ -398,11 +481,17 @@ export function readPlaces(words: string[]): PlacesRead | null {
   return { places, program, before };
 }
 
-/** The path a word of a simple command stands for: a redirect's target, dd's `of=`, or the word itself. */
-export function placeWord(words: string[], i: number, program: string[]): string | undefined {
+/**
+ * The path a word of a simple command stands for: a redirect's target (null for a descriptor it
+ * duplicates or closes), dd's `of=`, or the word itself. A quoted word is never a redirect.
+ */
+export function placeWord(words: Words, i: number, program: string[]): string | null | undefined {
   const word = words[i];
-  const m = REDIRECT.exec(word);
-  if (m) return m[1] !== '' ? m[1] : words[i + 1];
+  const m = words.quoted?.includes(i) ? null : REDIRECT.exec(word);
+  if (m) {
+    const target = m[1] !== '' ? m[1] : words[i + 1];
+    return target === undefined ? undefined : redirectFile(target);
+  }
   return word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
 }
 

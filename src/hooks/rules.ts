@@ -6,7 +6,7 @@ import { spend } from './budget.js';
 import { caseBlind } from './case.js';
 import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
-import { lineRole, placeWord, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
+import { joinRedirects, lineRole, placeWord, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { GIT_ENV, newCall, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
@@ -251,7 +251,7 @@ function scratchLine(words: string[], opts: RuleOptions): string {
   for (let i = 0; i < words.length; i++) {
     const word = placeWord(words, i, program);
     // Only a relative word can name a path of its own; the rule's predicate after the cheap test.
-    if (word === undefined || word === '' || isAbsolute(word) || !namesConfig(word)) continue;
+    if (word === undefined || word === null || word === '' || isAbsolute(word) || !namesConfig(word)) continue;
     const path = scratchPath(word, opts.root, opts.startsIn);
     if (path !== null) return `${line}Written that way, ${word} is ${path}. `;
   }
@@ -376,7 +376,8 @@ function steadyLine(command: string): { fixture: boolean; scratch: boolean } {
   let moves = 0;
   let gitEnv = false;
   const walk = (text: string, depth: number): boolean => {
-    for (const words of simpleCommands(text)) {
+    // Read as the shell runs it: `2>&1` and `&>` are redirects, not separators (fixture-dev-null).
+    for (const words of new Set(joinRedirects(simpleCommands(text)).values())) {
       if (words.some((word) => SETS_PATH.test(word))) return false;
       if (words.some((word) => GIT_ENV.test(word))) gitEnv = true;
       const program = commandWords(words);
@@ -412,7 +413,10 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     if (!steady.fixture) opts = { ...opts, fixtureCase: false };
     if (!steady.scratch) opts = { ...opts, scratchCase: false };
   }
-  for (const words of simpleCommands(command)) {
+  const commands = simpleCommands(command);
+  // The fixture case reads each command with the redirects the reader split at their `&`; every other rule reads it as split.
+  const joined = joinRedirects(commands);
+  for (const words of commands) {
     spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
@@ -466,7 +470,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
-    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(words, opts.root)) continue;
+    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(joined.get(words) ?? words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;

@@ -1,0 +1,1383 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 1c58ffbe967c3fdc07fca6c41bdf15b508a9c52e
+    clean: true
+    at: 2026-12-26T02:06:35.762Z
+    by: verify
+    intent: d0448d1004094c10c43e81242a963fa530d9ca8989825c274f69c53a45fb2890
+    spec: 309ce132389b5501885419e1e2861cbabfec9c659965e043ad99cf84b724a45b
+    checks: 8
+    passed: 2
+    failed: 6
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          new writes the class of the default branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 9649
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the class is still written into change.yaml"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3236
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          --risk is written as typed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2562
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          without a default branch the checkout decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2593
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the default branch is read as the checkout has it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2629
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: a
+          default branch that names no class reads standard"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2554
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: an
+          unreadable class on the default branch refuses"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3428
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the page says which default_risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2564
+        tests: 1
+    items:
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A checkout with another default
+        class: new
+        hash: ae6f36e647fcdad9f3dcb27d28e0fb8cdd274e6e6461e01ad0c0b17ddb3741a8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The owner still sees the class
+        class: new
+        hash: e93962d863789e6c6a50d75493c2463ef7a826f303ad0bbb0fe925657656691b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class given by hand
+        class: baseline
+        hash: 75919300710d3b71c49c6e515c1fcbf3456b481b5b66333a12bc39fa4f0ebd4f
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: No default branch
+        class: baseline
+        hash: 21e246677b9941082804ba20ff211697e2bc6c28cb7f17cdac1972407c26b37e
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A copy of the default branch that is behind
+        class: new
+        hash: 25fb9cd8c50c0cc7d5fd6ac9472089a24d33ee2a2ff42739ee252e4f1925dffd
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A default branch that names no class
+        class: new
+        hash: 79fd63e0a30f2c21ae26edeb4b12d2113a16b5a683772594884302822b5772b8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class on the default branch that cannot be read
+        class: new
+        hash: 60badcc9ddc661685a9c5b837be3ee2e6a6d6720d5810c8b5e10575f5e32145c
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The page of the command
+        class: new
+        hash: 1a617fc10f394221f8ffc26c8d3145d9ce6af193c888f230593bc70a24352a81
+        red: true
+  - n: 2
+    kind: red
+    commit: 2a88e306a9826c4736e52188fd711236f0004305
+    clean: true
+    at: 2026-12-26T02:07:52.760Z
+    by: verify
+    intent: d0448d1004094c10c43e81242a963fa530d9ca8989825c274f69c53a45fb2890
+    spec: 309ce132389b5501885419e1e2861cbabfec9c659965e043ad99cf84b724a45b
+    checks: 8
+    passed: 2
+    failed: 6
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          new writes the class of the default branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2649
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the class is still written into change.yaml"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2866
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          --risk is written as typed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2675
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          without a default branch the checkout decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3230
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the default branch is read as the checkout has it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2789
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: a
+          default branch that names no class reads standard"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3333
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: an
+          unreadable class on the default branch refuses"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2692
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the page says which default_risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2562
+        tests: 1
+    items:
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A checkout with another default
+        class: new
+        hash: ae6f36e647fcdad9f3dcb27d28e0fb8cdd274e6e6461e01ad0c0b17ddb3741a8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The owner still sees the class
+        class: new
+        hash: e93962d863789e6c6a50d75493c2463ef7a826f303ad0bbb0fe925657656691b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class given by hand
+        class: baseline
+        hash: 75919300710d3b71c49c6e515c1fcbf3456b481b5b66333a12bc39fa4f0ebd4f
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: No default branch
+        class: baseline
+        hash: 21e246677b9941082804ba20ff211697e2bc6c28cb7f17cdac1972407c26b37e
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A copy of the default branch that is behind
+        class: new
+        hash: 25fb9cd8c50c0cc7d5fd6ac9472089a24d33ee2a2ff42739ee252e4f1925dffd
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A default branch that names no class
+        class: new
+        hash: 79fd63e0a30f2c21ae26edeb4b12d2113a16b5a683772594884302822b5772b8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class on the default branch that cannot be read
+        class: new
+        hash: 60badcc9ddc661685a9c5b837be3ee2e6a6d6720d5810c8b5e10575f5e32145c
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The page of the command
+        class: new
+        hash: 1a617fc10f394221f8ffc26c8d3145d9ce6af193c888f230593bc70a24352a81
+        red: true
+  - n: 3
+    at: 2026-12-26T03:41:49.988Z
+    by: verify
+    intent: d0448d1004094c10c43e81242a963fa530d9ca8989825c274f69c53a45fb2890
+    spec: 309ce132389b5501885419e1e2861cbabfec9c659965e043ad99cf84b724a45b
+    state: b6fb4e820db498d2635f177bf938636f3479b7057ec93403594474e275ac2501
+    decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+    checks: 93
+    passed: 93
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/risk-policy.test.ts -t "no risk map gives today's
+          rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 2368
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "a class or a field left
+          out keeps today's rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 1988
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "the project file"
+        status: passed
+        exit_code: 0
+        duration_ms: 2043
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "names match
+          case-insensitively"
+        status: passed
+        exit_code: 0
+        duration_ms: 2269
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "without
+          a risk map the issues are today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 3139
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a listed
+          section is required at its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 3336
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "the
+          outcome rule holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 2996
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate-risk-policy.test.ts -t "project
+          section: read like a built-in section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3190
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a delta
+          replaces it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3018
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "new: the intent
+          includes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2978
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "new, guided"
+        status: passed
+        exit_code: 0
+        duration_ms: 2730
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "show: a project
+          section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3039
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "approve summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 2766
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          always"
+        status: passed
+        exit_code: 0
+        duration_ms: 3723
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          never"
+        status: passed
+        exit_code: 0
+        duration_ms: 3330
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          when-unchecked at standard"
+        status: passed
+        exit_code: 0
+        duration_ms: 3288
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "without a risk
+          map the rule is today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 3164
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "approve says
+          what else"
+        status: passed
+        exit_code: 0
+        duration_ms: 2826
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: each
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2084
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: a risk
+          value that is not a map"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2187
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "policy
+          check"
+        status: passed
+        exit_code: 0
+        duration_ms: 2802
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a dropped
+          section and a lower acceptance rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2994
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "removing the
+          risk map"
+        status: passed
+        exit_code: 0
+        duration_ms: 2967
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a value the head
+          cannot use"
+        status: passed
+        exit_code: 0
+        duration_ms: 2771
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a stronger
+          policy, or a rewrite"
+        status: passed
+        exit_code: 0
+        duration_ms: 2994
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "only the owner
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 3013
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "settled
+          intents"
+        status: passed
+        exit_code: 0
+        duration_ms: 2948
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "docs: the risk policy is
+          documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1942
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the person steps are documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3051
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the intent rule per class"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3239
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: no intent rule is today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3969
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: an unknown intent rule"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3082
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: lights off from new to archive"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4341
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: checks still decide"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3547
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the record names the policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3112
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          step has one policy record"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3128
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3275
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          default_risk counts from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3202
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an
+          undeclared risk follows the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4130
+        tests: 1
+      - command: "npx vitest run tests/policy-gate-gaps.test.ts -t \"policy-gate-gaps: a
+          capability's unstored risk follows the default branch\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3592
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          raise lets no change the policy opened cover a zone"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3210
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          the local default branch is a documented limit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2853
+        tests: 1
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the
+          acceptance rule comes from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3205
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: open changes follow the setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3942
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          stronger setting is no finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3443
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          raise to a looser class is a weaker default"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3248
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: policy changes are shown"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3867
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a block stands"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3425
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: instructions without a person"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2950
+        tests: 1
+      - command: "npx vitest run tests/configurable-gates.test.ts -t
+          \"configurable-gates: risk statements stay a person's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 2994
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the governing class decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3276
+        tests: 1
+      - command: "npx vitest run tests/gate-zone-raise.test.ts -t \"gate-zone-raise: a
+          zone raise is the guard's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3283
+        tests: 1
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: no
+          zone line for a high change or without zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3217
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the hook refuses a weaker policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3069
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change with a request opens by the policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3251
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change without a request waits for a person"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3511
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: a person's step still waits with a request\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3064
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: validate reports a request key that cannot work"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3075
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an issue an owner marked counts"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3458
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an item that is no issue of the base repository
+          is no request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3234
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request that does not count is a finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3821
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: only a title that starts with the id names the
+          change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3544
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: only the owner's latest labelling under that
+          name counts\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3206
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a reopened request counts by its current state"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3393
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: the guard judges the head's request on the
+          change's pull requests only\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3343
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request named twice"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3727
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an archived change of the same id holds its
+          request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4149
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: an owner's later edit is a notice\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3107
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the instructions ask to quote the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3077
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the record names the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3872
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: dropping the request is a weaker policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3678
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the hook refuses dropping the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3103
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request
+          key is documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3162
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          new writes the class of the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2889
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the class is still written into change.yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2727
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          --risk is written as typed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2713
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          without a default branch the checkout decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2548
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the default branch is read as the checkout has it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2713
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: a
+          default branch that names no class reads standard"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3038
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: an
+          unreadable class on the default branch refuses"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2739
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the page says which default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2637
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1836
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: without the request key nothing changes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3349
+        tests: 1
+      - command: 'npx vitest run tests/self.test.ts -t "risk-policy-origin: this
+          repository requires no request and opens no gate by policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2974
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4273
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4480
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 3043
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6469
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3201
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 4337
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3121
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4748
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2684
+        tests: 1
+  - n: 4
+    at: 2026-12-26T03:51:36.433Z
+    by: verify
+    intent: d0448d1004094c10c43e81242a963fa530d9ca8989825c274f69c53a45fb2890
+    spec: 309ce132389b5501885419e1e2861cbabfec9c659965e043ad99cf84b724a45b
+    state: dd3b307169d41db226c67e92fa34abfee2fc76cd6f6c3be8644333b1701e00a1
+    decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+    checks: 93
+    passed: 93
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/risk-policy.test.ts -t "no risk map gives today's
+          rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 2065
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "a class or a field left
+          out keeps today's rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2154
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "the project file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1987
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "names match
+          case-insensitively"
+        status: passed
+        exit_code: 0
+        duration_ms: 2036
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "without
+          a risk map the issues are today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 2668
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a listed
+          section is required at its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 2979
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "the
+          outcome rule holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 2933
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate-risk-policy.test.ts -t "project
+          section: read like a built-in section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2364
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a delta
+          replaces it"
+        status: passed
+        exit_code: 0
+        duration_ms: 2793
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "new: the intent
+          includes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3181
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "new, guided"
+        status: passed
+        exit_code: 0
+        duration_ms: 2449
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "show: a project
+          section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2650
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "approve summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 2761
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          always"
+        status: passed
+        exit_code: 0
+        duration_ms: 3702
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          never"
+        status: passed
+        exit_code: 0
+        duration_ms: 3255
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          when-unchecked at standard"
+        status: passed
+        exit_code: 0
+        duration_ms: 3408
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "without a risk
+          map the rule is today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 3325
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "approve says
+          what else"
+        status: passed
+        exit_code: 0
+        duration_ms: 3002
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: each
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2100
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: a risk
+          value that is not a map"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2294
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "policy
+          check"
+        status: passed
+        exit_code: 0
+        duration_ms: 2939
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a dropped
+          section and a lower acceptance rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 3005
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "removing the
+          risk map"
+        status: passed
+        exit_code: 0
+        duration_ms: 2894
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a value the head
+          cannot use"
+        status: passed
+        exit_code: 0
+        duration_ms: 3091
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a stronger
+          policy, or a rewrite"
+        status: passed
+        exit_code: 0
+        duration_ms: 2968
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "only the owner
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 3007
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "settled
+          intents"
+        status: passed
+        exit_code: 0
+        duration_ms: 3405
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "docs: the risk policy is
+          documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2035
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the person steps are documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3008
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the intent rule per class"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4011
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: no intent rule is today"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4034
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: an unknown intent rule"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3305
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: lights off from new to archive"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4636
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: checks still decide"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3768
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the record names the policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3474
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          step has one policy record"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3558
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3581
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          default_risk counts from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3347
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: an
+          undeclared risk follows the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4327
+        tests: 1
+      - command: "npx vitest run tests/policy-gate-gaps.test.ts -t \"policy-gate-gaps: a
+          capability's unstored risk follows the default branch\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3795
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          raise lets no change the policy opened cover a zone"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3387
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps:
+          the local default branch is a documented limit"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3265
+        tests: 1
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: the
+          acceptance rule comes from the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3257
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: open changes follow the setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3827
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          stronger setting is no finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3206
+        tests: 1
+      - command: 'npx vitest run tests/policy-gate-gaps.test.ts -t "policy-gate-gaps: a
+          raise to a looser class is a weaker default"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3283
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: policy changes are shown"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4121
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a block stands"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3433
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: instructions without a person"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2880
+        tests: 1
+      - command: "npx vitest run tests/configurable-gates.test.ts -t
+          \"configurable-gates: risk statements stay a person's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3232
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the governing class decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3499
+        tests: 1
+      - command: "npx vitest run tests/gate-zone-raise.test.ts -t \"gate-zone-raise: a
+          zone raise is the guard's\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3321
+        tests: 1
+      - command: 'npx vitest run tests/gate-zone-raise.test.ts -t "gate-zone-raise: no
+          zone line for a high change or without zones"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3233
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: the hook refuses a weaker policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3121
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change with a request opens by the policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3168
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a change without a request waits for a person"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3415
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: a person's step still waits with a request\""
+        status: passed
+        exit_code: 0
+        duration_ms: 2889
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: validate reports a request key that cannot work"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3220
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an issue an owner marked counts"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3030
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an item that is no issue of the base repository
+          is no request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3366
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request that does not count is a finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3865
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: only a title that starts with the id names the
+          change"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3893
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: only the owner's latest labelling under that
+          name counts\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3196
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a reopened request counts by its current state"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3220
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: the guard judges the head's request on the
+          change's pull requests only\""
+        status: passed
+        exit_code: 0
+        duration_ms: 4009
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: a request named twice"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3920
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: an archived change of the same id holds its
+          request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4136
+        tests: 1
+      - command: "npx vitest run tests/risk-policy-origin.test.ts -t
+          \"risk-policy-origin: an owner's later edit is a notice\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3190
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the instructions ask to quote the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2825
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the record names the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3608
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: dropping the request is a weaker policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3465
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: the hook refuses dropping the request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3221
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "risk-policy-origin: the request
+          key is documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3075
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          new writes the class of the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3033
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the class is still written into change.yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2704
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          --risk is written as typed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2528
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          without a default branch the checkout decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2502
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the default branch is read as the checkout has it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2844
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: a
+          default branch that names no class reads standard"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2755
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: an
+          unreadable class on the default branch refuses"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2900
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the page says which default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2349
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1943
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy-origin.test.ts -t
+          "risk-policy-origin: without the request key nothing changes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3278
+        tests: 1
+      - command: 'npx vitest run tests/self.test.ts -t "risk-policy-origin: this
+          repository requires no request and opens no gate by policy"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2442
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4246
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4604
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 2943
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6133
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3212
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 4378
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3163
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4942
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2814
+        tests: 1

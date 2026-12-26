@@ -1,6 +1,6 @@
 // untrusted-pull-requests, "Nothing protected is out of sight": what the guard cannot read
 // as the pull request's own is a finding.
-import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { twoFoldersMessage } from '../../src/earlier-names.js';
@@ -165,15 +165,18 @@ test('a committed package file in a zone counts and an installed one does not', 
 
 test('links inside the project are judged as before', () => {
   const root = repository(
-    { ...FILES, 'lib/k.ts': 'k\n', ...Object.fromEntries(Object.entries(flow2Files('linked', { capability: 'third' })).map(([p, t]) => [p.replace('ivk/changes/', 'shared/'), t])) },
+    { ...FILES, 'lib/k.ts': 'k\n', ...flow2Files('linked', { capability: 'third' }) },
     `${CONFIG}${RULES}`,
     {
       prepare: (r) => {
+        // Approved as a plain folder, then moved behind a link: no command reads a linked change folder (linked-change-folders).
+        approveIntentAs(r, 'linked');
+        mkdirSync(join(r, 'shared'), { recursive: true });
+        renameSync(join(r, 'ivk/changes/linked'), join(r, 'shared/linked'));
         symlinkSync('../../shared/linked', join(r, 'ivk/changes/linked'));
         symlinkSync('../../lib/k.ts', join(r, 'src/auth/k.ts'));
         mkdirSync(join(r, 'docs'), { recursive: true });
         symlinkSync('/nonexistent/outside/the/project', join(r, 'docs/outside'));
-        approveIntentAs(r, 'linked');
       },
     },
   );

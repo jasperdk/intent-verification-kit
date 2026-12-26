@@ -142,7 +142,7 @@ export function writesScratchHookFile(words: string[], root: string, names: (wor
   const judged = new Set(read.places);
   const hidden = words.some((_, i) => {
     const value = placeWord(words, i, read.program);
-    return value !== undefined && !judged.has(value) && names(value);
+    return value !== undefined && value !== null && !judged.has(value) && names(value);
   });
   if (hidden) return false;
   const named = new Map(read.places.map((place) => [place, names(place)]));

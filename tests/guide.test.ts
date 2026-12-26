@@ -13,6 +13,7 @@ import {
 import { INTENT_SCHEMA, parseIntentFile } from '../src/intent/intent-file.js';
 import { section } from '../src/intent/sections.js';
 import { createTerminal } from '../src/prompt.js';
+import { BUILT_IN_SECTIONS } from '../src/risk-policy.js';
 import { intentTemplate } from '../src/templates.js';
 import { fakeTerminal } from './helpers/cli.js';
 
@@ -25,11 +26,14 @@ describe('The dialogue follows the template', () => {
   test("asks every element in the template's order", () => {
     const names = INTENT_SCHEMA.sections.map((s) => s.name);
     expect(GUIDE.map((step) => step.element)).toEqual(names);
-    const headings = intentTemplate('x')
-      .split('\n')
-      .filter((line) => line.startsWith('## '))
-      .map((line) => line.slice(3));
-    expect(headings).toEqual(names);
+    const headings = (template: string) =>
+      template
+        .split('\n')
+        .filter((line) => line.startsWith('## '))
+        .map((line) => line.slice(3));
+    // The template of every class holds the six elements; at high it also holds the two lists of a security promise (security-promise-lists).
+    expect(headings(intentTemplate('x'))).toEqual([...BUILT_IN_SECTIONS]);
+    expect(headings(intentTemplate('x', [], true))).toEqual(names);
   });
 
   test('each question names the element and says when it is required', async () => {
@@ -41,20 +45,28 @@ describe('The dialogue follows the template', () => {
     expect(out).toContain('Outcomes (required at risk standard)');
     expect(out).toContain('Out of Scope');
     expect(out).not.toContain('Out of Scope (required');
-    for (const step of GUIDE) expect(out).toContain(step.kind === 'items' ? step.name : step.question);
+    for (const step of GUIDE) {
+      // The lists of a security promise are asked at high only (security-promise-lists).
+      if (step.kind === 'list') expect(out).not.toContain(step.first);
+      else expect(out).toContain(step.kind === 'items' ? step.name : step.question);
+    }
   });
 
   test('follow-ups ask how an outcome is met, what must never happen and who is affected', () => {
     const step = (element: string) => GUIDE.find((s) => s.element === element)!;
-    expect(step('Outcomes').followUps).toContain('How would we know this is met?');
-    expect(step('Constraints').followUps.some((q) => /must never happen\?/.test(q))).toBe(true);
+    const followUps = (element: string) => {
+      const found = step(element);
+      return found.kind === 'list' ? [] : found.followUps;
+    };
+    expect(followUps('Outcomes')).toContain('How would we know this is met?');
+    expect(followUps('Constraints').some((q) => /must never happen\?/.test(q))).toBe(true);
     const ethical = step('Ethical Considerations');
-    expect([ethical.question, ...ethical.followUps]).toContain('Who is affected?');
+    expect([ethical.kind === 'text' ? ethical.question : '', ...followUps('Ethical Considerations')]).toContain('Who is affected?');
   });
 
   test('no question offers a default answer', () => {
     for (const step of GUIDE) {
-      const asked = [step.question, ...step.followUps, ...(step.kind === 'items' ? [step.name] : [])];
+      const asked = step.kind === 'list' ? [step.first, step.next] : [step.question, ...step.followUps, ...(step.kind === 'items' ? [step.name] : [])];
       for (const q of asked) {
         expect(q).toContain('?');
         expect(q).not.toMatch(/\[|e\.g\.|for example|such as/i);
@@ -117,7 +129,8 @@ describe('An empty answer is skipped', () => {
     const answers: IntentAnswers = { Intent: ['Why.'] };
     expect(stillEmpty(answers, 'standard')).toEqual(['Domain Context', 'Outcomes']);
     expect(stillEmpty(answers, 'low')).toEqual([]);
-    expect(stillEmpty({}, 'high')).toEqual(INTENT_SCHEMA.sections.map((s) => s.name));
+    // The six elements high requires; the two lists of a security promise are optional (security-promise-lists).
+    expect(stillEmpty({}, 'high')).toEqual([...BUILT_IN_SECTIONS]);
   });
 });
 

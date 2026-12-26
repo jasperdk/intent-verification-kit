@@ -5,8 +5,12 @@ line. When the change names no capability, it adds a line saying so: `ivk valida
 reports such a change as `change-empty` until it has one, and the line says how to add
 one (write `intents/<capability>/intent.md` in the change, or remove the change and run
 `ivk new <id> --capability <capability>`).
+After the files, when another open change touches one of the change's capabilities, it prints
+the [changes in flight](status.md#changes-in-flight), the list `ivk status <id>` gives: read it
+before writing the intent. It prints nothing more when there are none.
 
-- `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
+- `change.yaml` with `id`, `risk` (default: `default_risk` on the default branch; see
+  [The default class](#the-default-class)), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
   in `config.yaml`, otherwise `3`), `red: required` (the change is bound to
   [red before green](../intents-and-specs.md#red-before-green); no option turns it off),
@@ -23,6 +27,13 @@ one (write `intents/<capability>/intent.md` in the change, or remove the change 
   intent is in the old format (`Success Criteria`), which a delta cannot apply to. A
   capability path may be nested (`billing/invoices`); repeating one creates it once. No
   segment may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
+- At risk `high` the built-in templates also hold the two headings of
+  [a security promise](../intents-and-specs.md#a-security-promise): `## What Is Protected` and `## What Is Not Protected`
+  after Constraints in an `intent.md`, and `## REPLACED What Is Protected` and
+  `## REPLACED What Is Not Protected` at the end of a `delta.md`. Each has a comment:
+  fill in both when the change promises that something is protected, delete both when
+  it does not. Left empty, `validate` reports them. Below `high` the templates hold
+  neither, and a project's own template is written as the project has it.
 - For `--capability rules` (the project's [rule set](../rules.md)) and
   `--capability rules/<context>` (a context the project has) with no canonical rule set
   yet: a rule-set template, `# rules`, `## Intent` and `## Constraints` with one
@@ -36,6 +47,27 @@ one (write `intents/<capability>/intent.md` in the change, or remove the change 
   `"<change>" is not an archived change` and writes nothing. Such a change has to show
   the fault before it is corrected: see
   [A correction reproduces the fault first](../intents-and-specs.md#a-correction-reproduces-the-fault-first).
+
+## The default class
+
+Without `--risk`, `new` writes the class from `default_risk` on the default branch
+(`origin/HEAD`), as the checkout's git has it: nothing is fetched, so a copy that is behind
+gives the class it still names. The checkout's own `ivk/config.yaml` sets the class only
+where there is no default branch (no git repository, no remote, or no `origin/HEAD`). So a
+branch that edits `default_risk` does not change the class of the changes it creates, as it
+does not move [the gates](../workflow.md#the-risk-policy).
+
+- The class is still written as `risk:` in `change.yaml`: the owner reads it when approving
+  the intent, and a later change of `default_risk` does not move it.
+- A default branch whose config leaves `default_risk` out, or that holds no
+  `ivk/config.yaml`, reads `standard`.
+- A `default_risk` on the default branch that is no class, or an `ivk/config.yaml` there that
+  is no YAML or no mapping, exits `2` and writes nothing:
+  `default_risk in ivk/config.yaml on the default branch cannot be read`. Give the class
+  with `--risk`.
+- `--risk <class>` is written as typed, whatever the default.
+- The project sections the intent template gets are still read from the checkout's risk
+  policy, at the class written.
 
 ## Project templates
 
@@ -96,6 +128,17 @@ over the network.
    questions themselves are always the built-in ones.
 3. **Outcomes and constraints.** These are asked for one at a time: a name, then the
    text. An empty name ends the list.
+   At risk `high`, after the constraints, `new` asks for the two lists of a security
+   promise, each answer one line: "What does this change promise to protect? Name the
+   first asset, file or path. Leave it empty when it promises no protection.", then
+   "What is the next asset, file or path it protects? Leave it empty when there is no
+   other." until an empty answer; then "What does it not protect? Name the first limit
+   of the promise." and "What is the next thing it does not protect? Leave it empty
+   when there is no other.". Each answer is written as given, as a list line under its
+   element. An empty first answer writes neither heading. When you name what is
+   protected and no limit, `new` says that `ivk validate` will report What Is Not
+   Protected as an empty list, and fills nothing in. These answers get no follow-ups
+   and no probes. A `delta.md` gets no questions: its template asks instead.
 4. **Follow-ups.** After a non-empty answer, fixed follow-up questions ask you to look
    further: "How would we know this is met?" after an outcome, "What must never
    happen?" after a constraint, and "Who is affected?" under Ethical Considerations.

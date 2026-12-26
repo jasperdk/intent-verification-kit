@@ -1,0 +1,19 @@
+id: "pending-reinstall-judge"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-22"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-26T00:31:08.507Z
+    digest: 1c4de4aa059f826fe4bcfa0a9e948e016a05a2541e904089c7bd39019e021201
+    base: 434a89f1a917445012448d6482eeec00f1f1f8e50a3e86c83002a729127ac51b
+    bound:
+      'guard-hardening: Outcome "The hook covers every shell tool it has rules for"': 8e553941f367dc43052daa9edd5f303ee9e6bee2140e7b54d863a02a1fb22ad4
+    bound_ids:
+      'guard-hardening: Outcome "The hook covers every shell tool it has rules for"': O4

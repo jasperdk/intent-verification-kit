@@ -89,6 +89,7 @@
         "red",
         "reproduction",
         "progress",
+        "in_flight",
         "next"
       ],
       "properties": {
@@ -576,6 +577,36 @@
               }
             }
           ]
+        },
+        "in_flight": {
+          "description": "The changes in flight (draft-checks): the other open changes of the checkout that touch a capability of the change or name a path in a zone it also names. A list to read; it does not say whether two changes conflict.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "change",
+              "capabilities",
+              "zones"
+            ],
+            "properties": {
+              "change": {
+                "type": "string"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         },
         "next": {
           "$ref": "#/$defs/next"

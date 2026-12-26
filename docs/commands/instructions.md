@@ -3,7 +3,8 @@
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
 `design`, `tasks`, `fidelity`, `loop` or `elicit`. The `intent` and `delta` templates are the ones
-`ivk new` writes, `spec` is the one the agent fills in after the intent is
+`ivk new` writes (at risk `high` it adds the two headings of
+[a security promise](../intents-and-specs.md#a-security-promise), which the rules name), `spec` is the one the agent fills in after the intent is
 approved, `design` the one it fills in when the change calls for a design, and `tasks`
 the one it fills in if it splits the work, with
 `<capability>` or `<id>` in place of the name. `fidelity`

@@ -11,8 +11,9 @@ import { matchingFiles, zonesIn } from './zones.js';
 /**
  * What the guard cannot read as the pull request's own (untrusted-pull-requests, "Nothing
  * protected is out of sight"): a protected path, or a folder above one, that became a link
- * leading out of the project; the guard workflow, or a folder above it, as a link at all; and
- * a submodule in the project folder. Protected are the project folder and everything in it,
+ * leading out of the project; the project folder, or anything in it, as a link at all
+ * (linked-change-folders, "Nothing in the project folder is a link"); the guard workflow, or a
+ * folder above it, as a link at all; and a submodule in the project folder. Protected are the project folder and everything in it,
  * the hook files, the zones, and the files an owner's step runs. The label covers none of
  * these. A link the base already had is left as it is: it is not the pull request's doing.
  */
@@ -91,7 +92,12 @@ export function insideTarget(root: string, path: string): string | null {
   return resolved.join('/');
 }
 
-export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): string[] {
+/**
+ * `hidden`: what the guard cannot read as the pull request's own, which ends the judging. `links`: each
+ * link the pull request adds in the project folder that stays inside the project (linked-change-folders);
+ * a finding with or without the label, beside what the other rules find behind it.
+ */
+export function survey({ base, head, tip, folder, tracked }: UnseenOptions): { hidden: string[]; links: string[] } {
   const roots = [base, head, ...(tip === undefined ? [] : [tip])];
   const workflows = [WORKFLOW, EARLIER_WORKFLOW];
   const candidates = new Set<string>([...walk(head, folder), ...hookConfigFiles(), ...treeHookFiles(head)]);
@@ -106,12 +112,13 @@ export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): str
   }
 
   const found = new Map<string, string>();
+  const links = new Map<string, string>();
   for (const path of candidates) {
     const segments = path.split('/');
     const workflow = workflows.includes(path);
     for (let i = 1; i <= segments.length; i++) {
       const at = segments.slice(0, i).join('/');
-      if (found.has(at)) break;
+      if (found.has(at) || links.has(at)) break;
       const points = linkOf(head, at);
       if (points === null) continue;
       if (linkOf(base, at) === points) break;
@@ -131,6 +138,17 @@ export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): str
         );
         break;
       }
+      // linked-change-folders: in the project folder nothing is a link the pull request adds, also one that
+      // stays inside the project and leads to the same contents. The guard can read through it, so the other
+      // rules still judge what lies behind it.
+      if (at === folder || at.startsWith(`${folder}/`)) {
+        links.set(
+          at,
+          `${at}: is a link (to ${points}), and nothing in the project folder is a link: a folder or file there is a plain one, ` +
+            `also where the link leads to the same contents. The label owner-step does not cover it. ${agentNext('put the folder or file itself there')}`,
+        );
+        break;
+      }
     }
   }
 
@@ -145,5 +163,5 @@ export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): str
       );
     }
   }
-  return [...found.values()].sort();
+  return { hidden: [...found.values()].sort(), links: [...links.values()].sort() };
 }

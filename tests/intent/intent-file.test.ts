@@ -53,9 +53,13 @@ test('schema lists the six sections with outcome and constraint items', () => {
     'Domain Context',
     'Outcomes',
     'Constraints',
+    // The two optional lists of a security promise (security-promise-lists).
+    'What Is Protected',
+    'What Is Not Protected',
     'Out of Scope',
     'Ethical Considerations',
   ]);
+  expect(INTENT_SCHEMA.sections.filter((s) => s.item === undefined && /Protected$/.test(s.name))).toHaveLength(2);
   expect(INTENT_SCHEMA.sections.find((s) => s.name === 'Outcomes')?.item?.kind).toBe('Outcome');
   expect(INTENT_SCHEMA.sections.find((s) => s.name === 'Constraints')?.item?.kind).toBe(
     'Constraint',

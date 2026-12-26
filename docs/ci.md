@@ -43,14 +43,13 @@ links the installed packages one by one, so that the build stamps its tests keep
 
 Not every pull request changes code. The first step of `verify` after `setup-node`,
 `decide the class`, sorts each run into one of three classes, from the paths the pull request
-changes against its merge base (on a push to `main`, against the commit `main` pointed at before
-the push):
+changes against its merge base. A push to `main` is always code:
 
 | Class | When | What `verify` runs |
 |---|---|---|
-| owner record | it only adds entries under `approvals:` or `reviews:` (acceptances) of an open change's `change.yaml`, or appends lines to `ivk/ledger.jsonl` | install, build, the pending hook reinstall, the tests that read this repository, `validate`, `ledger --check` |
+| owner record | it only adds entries under `approvals:` or `reviews:` (acceptances) of an open change's `change.yaml`, or appends lines to `ivk/ledger.jsonl` | install, build, the pending hook reinstall, the tests that can read `ivk/`, `validate`, `ledger --check` |
 | draft | every changed path is in the folder of an open change whose intent gate is closed on the base branch and in the pull request, and is none of its `queued.yaml`, `refused.yaml`, `verify.yaml`, `fidelity.md` and `loop.yaml` | the same |
-| code | anything else: documentation, a workflow, a test, an edit of a change with an open intent gate, a queued change | every step |
+| code | anything else: documentation, a workflow, a test, an edit of a change with an open intent gate, a queued change; and every push to `main` | every step |
 
 An owner record or a draft skips the rest of the suite and `verify --results` (with the
 invariant-tests budget check): such a run answers no canonical check, passes none and fails
@@ -63,25 +62,48 @@ base branch (the judge), never by the pull request's copy: the step extracts the
 tree with `git archive` into a folder of its own, installs and builds it there (a few seconds
 with the npm cache), and runs that script in the pull request's checkout. It reads each intent
 gate as the guard does, with the base branch's risk policy. A change whose folder is absent on
-one side counts as closed there. When the paths or a gate cannot be read, the commit before a
-push is unknown or no ancestor, the judge cannot be built, or the script fails, the class is
-code and every step runs. The script is a `force_high` zone, as the workflows are.
+one side counts as closed there. When the paths or a gate cannot be read, the judge cannot be
+built, or the script fails, the class is code and every step runs.
+
+**A push to `main` runs everything.** Whatever it changes, a push to `main` is code, so every
+commit on `main` is covered by a full run: its own, or that of a later push, whose tree holds
+it. A run on `main` is never cancelled once it runs; GitHub may replace a run that is still
+waiting with that of a newer push, and that newer run is full too. (Before `ci-main-full-run`, a
+push was classed against the commit `main` pointed at before it, and the merge of an owner record
+or a draft skipped the suite on `main`.) The script is a `force_high` zone, as the workflows are.
 
 **What it says.** The step prints a notice and writes the job summary: the class, for code the
 first path that made it code and why, and for the other two the skipped steps.
 
-**The tests that read this repository** are chosen by one rule, `selectedTests` in the script,
-not a list: every test file under `tests/` that names the
-repository's root (`REPO`, `ROOT`, `process.cwd()`, its own folder with `import.meta.dirname` or
-`__dirname`, or a `new URL(..., import.meta.url)` that leaves `tests/`), or imports anything but
-the built program (`BIN`) from a file that does. Imports are followed out of `tests/` into the
-modules beside it (`evals/`, `scripts/`, `site/`), each of which reaches the root when it names its
-own location or the working folder; the product (`src/`, `adapters/`) takes its project folder
-as an argument and is not followed. The step passes them to the suite in
+**The tests that can read `ivk/`** are chosen by one rule, `selectedTests` in the script,
+not a list. It starts from the forms by which a test file reaches the repository's root: the
+names `REPO` and `ROOT`, a call of `repoRoot()`, `process.cwd()`, the file's own folder
+(`import.meta.dirname`, `__dirname`), a `new URL(..., import.meta.url)`, a path given to `node:fs`
+as it is (read from the working folder: the root), and a program started without a `cwd`, which
+runs at the root. It follows imports out of `tests/` into the modules
+beside it (`evals/`, `scripts/`, `site/`); the product (`src/`, `adapters/`) takes its project
+folder as an argument and is not followed. A test file is left out only when the rule shows that
+it reads nothing under `ivk/`:
+
+- every path it builds from one of those forms is written out in full, as
+  `join(REPO, 'docs', 'ci.md')`, `` `${REPO}/docs` `` or `new URL('../docs/ci.md', import.meta.url)`,
+  and lies inside the repository and outside `ivk/`; a name given such a path (`const DOCS =
+  join(REPO, 'docs')`) is followed where it is used, also in a file that imports it;
+- everything it takes from a module is shown the same way, each export on its own (a function
+  of a helper that joins the root with a value can read anything; another function of the same
+  helper that reads one page cannot), together with what the module runs when it is loaded.
+
+Anything else selects the test: the root itself passed on or stored, a path joined from a
+value (also a URL built from one), a path that leaves the repository, a program started without
+a `cwd` or with one inside the repository (the CLI finds the root above it), or a module whose
+export or loading can read `ivk/`, also one it passes on with `export { name }` or `export *`. The rule reads the files' text; comments that start a line
+are left out, any other text counts. `reachingTests` in the script is the earlier rule (every
+file that reaches the root), kept for comparison. The step passes the selection to the suite in
 `IVK_CI_TESTS`, after the suite's own `--exclude`, which still leaves out the invariant tests;
 for code the variable is empty and the command is the one above. A test in
-`tests/ci-scope.test.ts` fails when a test file reaches the root another way, such as a relative
-path given to `node:fs`, so a new test cannot be left out unseen.
+`tests/ci-scope.test.ts` fails when a test file reaches the root in no form of the earlier rule,
+such as by a relative path given to `node:fs` alone, so a new test cannot be left out unseen and a
+test in this repository names the root.
 
 **The required checks still report.** No workflow has a `paths` or `paths-ignore` filter and no
 job's condition reads the class: `verify`, `replay` and `guard` start on every pull request and
@@ -115,6 +137,31 @@ its merge 6 min 56 s on `main`
 ([run 50916021104](https://github.com/jasperdk/intent-verification-kit/actions/runs/50916021104)),
 and the draft #730 7 min 33 s
 ([run 50905383712](https://github.com/jasperdk/intent-verification-kit/actions/runs/50905383712)).
+
+### The narrow run, before and after
+
+`ci-main-full-run` narrowed the selection from the tests that reach the repository's root to
+those that can read `ivk/`. On the commit that built it the earlier rule reaches 179 test files
+(167 outside `tests/invariants/`) and the new one selects 152 (141); the eval tests, the archive
+job's tests and the tests that read documentation through a helper that takes any path stay
+selected, since their reach cannot be bounded. The test files the suite ran and the duration of
+`verify`, measured on GitHub's runners:
+
+| Run | Test files | `verify` | Run |
+|---|---|---|---|
+| Owner record, before | 159 | 7 min 35 s | [run 50918014145](https://github.com/jasperdk/intent-verification-kit/actions/runs/50918014145) |
+| Draft, before | 159 | 5 min 34 s | [run 50913261365](https://github.com/jasperdk/intent-verification-kit/actions/runs/50913261365) |
+| Owner record, after | 141 | 9 min 49 s | [run 51715310985](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715310985) |
+| Draft, after | 141 | 7 min 59 s | [run 51715878638](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715878638) |
+
+The "before" rows are pull requests #732 and #716, the first rounds measured for
+`ci-skips-unchanged-code`. The "after" rows are the first owner record and the first draft that
+ran with the rule on `main`: #784, on 25 December, and #785, both on base commits that hold it.
+Each ran 141 test files instead of 159, 18 fewer, but neither was faster: the owner record took
+2 min 14 s longer and the draft 2 min 25 s longer than the "before" runs. The tests the rule
+leaves out are short ones; the slow ones (the eval tests, the archive job's and the replay
+tests) can read `ivk/` or cannot be bounded and still run, and the runners' spread is larger
+than what the 18 files take.
 
 ## A pending hook reinstall
 
