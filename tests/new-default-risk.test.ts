@@ -5,7 +5,7 @@ import { loadChange } from '../src/change/load.js';
 import { runNew } from '../src/commands/new.js';
 import { repoFile } from './helpers/docs.js';
 import { project } from './helpers/project.js';
-import { advanceMain, onMain, repo, type Repo } from './helpers/remote.js';
+import { advanceMain, repo, type Repo } from './helpers/remote.js';
 
 // new-default-risk: `ivk new` without --risk writes the class from default_risk on the default
 // branch, as the checkout's git has it, and the checkout's only where there is no default branch.
@@ -23,8 +23,7 @@ function branchWith(r: Repo, risk: string): void {
 }
 
 test('new-default-risk: new writes the class of the default branch', () => {
-  const r = repo({});
-  onMain(r, { [CONFIG]: withDefault('standard') }, 'default_risk standard');
+  const r = repo({ [CONFIG]: withDefault('standard') });
 
   // A checkout that raises default_risk, and one that lowers it: the default branch's is written.
   for (const [id, mine] of [['raised', 'high'], ['lowered', 'low']] as const) {
