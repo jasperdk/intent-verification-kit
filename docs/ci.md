@@ -627,3 +627,97 @@ queued pull request's; but whatever it runs can read the key.
 A secret is readable by any workflow that runs on `main`. A pull request that adds a new
 workflow naming `ARCHIVE_DEPLOY_KEY` is not a guard finding: review a new workflow with that in
 mind.
+
+## The review-approval job
+
+`.github/workflows/review-approval.yml` lets an owner approve an intent from the GitHub web or
+mobile app instead of running `ivk approve` at a terminal (approve-by-review). It is **off by
+default**. It does anything only where `ivk/config.yaml` on `main`, before the merge, sets
+`approve_by_review: true` and names `owners`.
+
+**How an owner approves.** Give the pull request that adds or changes the change's files under
+`ivk/changes/<change>/intents/` an approving review. Its first line must be
+`Approve intent: <change-id>`. After the merge, the job records the approval in the change's
+`change.yaml` on `main`, with the same `digest`, `base` and bound items that `ivk approve`
+records. It adds `via: review`, `review_id`, `review_url` and `reviewed_commit`, and
+`ivk status` shows `approved by <login> by review <link>`. An approving review without that
+line records nothing. So does a review of a pull request that does not show the change's
+`intents/`.
+
+**What must hold.** If any of the following fails, nothing is recorded and the run's log says
+why:
+
+- The pull request is the one GitHub reports as merged into `main` at the commit the push left,
+  and that commit's first parent is `main`'s tip before the push. A rebase merge does not
+  qualify; a merge commit or a squash merge does. After a squash merge the reviewed commits are
+  not in `main`'s history, and the judge fetches them without a credential: on a private
+  repository whose head branch is deleted at the merge it cannot get them, so nothing is recorded.
+  Use a merge commit there, or approve at a terminal.
+- For each login in `owners`, the review that counts is that owner's latest review before the
+  merge that approves or asks for changes. Comment reviews and dismissed reviews are left out.
+  If any owner's counted review asks for changes, nothing is recorded. If a review of that owner
+  after the counted one was dismissed, nothing is recorded either: a dismissal is someone's act
+  on the owner's later decision, and doubt records nothing. The owner then gives a new review.
+- A review whose text was edited at all, by any login and at any time, names nothing: through
+  the owner's account an approval that named no change could otherwise be edited to name one.
+  Give a new approving review instead.
+- At the commit of every counted review that names the change, the change's approved files and
+  the canonical intents it amends are the same as at the merge. A push after the review, or a
+  change on `main` to a capability the change amends, records nothing.
+- `ivk approve` would approve the change at the merge. A change already approved at that digest
+  gets no second approval.
+- GitHub can be asked, and every reviewed commit can be fetched.
+
+**It cannot be turned by the pull request it judges.** The setting, `owners`, the script and
+the tool all come from the merge's first parent. Both jobs run
+`git show "$BEFORE:scripts/review-approval.mjs"`, and the script imports ivk built from that
+commit. So a pull request that turns the route on, or adds its reviewer to `owners`, is judged
+by the settings before it, and the merge that adds the job records nothing. Three more checks
+keep it that way:
+
+- The guard fails a pull request that changes `approve_by_review`. Only the owner's label
+  `owner-step` turns that finding into a notice.
+- The guard fails a pull request that changes or removes the workflow or the script, as it does
+  for the archive job's files. Both are also in `force_high` here.
+- The tool-call hook refuses an agent's approving review given with `gh pr review` or `gh api`
+  (REST or GraphQL), defining or importing a `gh` alias, and starting the script with
+  `node <path>`. A comment review, such as a review verdict, passes, also posted as JSON from a
+  quoted here-document ([the hooks](hooks.md) give the exact form). It does not cover an
+  approving review given other than through `gh`, arguments that reach `gh` from standard input,
+  or other ways of starting the script: named limits
+  ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)); the guard still fails
+  any approval written in a pull request. See [the hooks](hooks.md).
+
+The job `judge` holds a read-only token (`contents: read`, `pull-requests: read`) and writes a
+plan. The job `record` is the only one that names `ARCHIVE_DEPLOY_KEY`. It checks the plan's
+hash, builds the same tool, records, commits only the `change.yaml` files and pushes without
+force. A refused push, for example because `main` moved first, records nothing, and the run
+fails saying so. Only the job `record` is in the archive job's concurrency group, so the two
+never push at once, and a run with nothing to record (every run while the route is off) never
+enters the group and cannot displace a waiting Archive run. What remains: GitHub keeps one
+waiting entry per group and replaces it with a newer one. When a `record` job and an Archive run
+wait together, the one that queued first is cancelled. A cancelled Archive run leaves its
+changes queued for the next archive run, which a later push to `main` starts. A cancelled
+`record` job records nothing and shows as cancelled. Running it again helps only while `main` has not moved: a re-run commits on top
+of the same merge and pushes without force, so once `main` has a later commit it can never push.
+Then the owner approves at a terminal with `ivk approve`.
+
+**What an approval by review proves.** It proves that a login named in `owners` gave it at that
+commit. It also covers the change's `change.yaml` and `contexts/` that the diff may not show,
+so read them too. Where agents act through an owner's account, it proves no more than the label
+`owner-step`, and only the tool-call hook stands in the way of an agent that approves in the
+owner's name. Before you turn it on, give your agents their own GitHub identity, so that only an
+owner can give the review. GitHub refuses an approving review from a pull request's author, so
+where the owner's account opens the pull requests, as agents acting through it do, the owner
+cannot approve them at all and the route cannot be used until the agents have their own
+identity.
+
+**Setting it up (the owner).**
+
+1. Set up the archive job's deploy key ([above](#setting-it-up-the-owner-once)). The record job
+   uses the same secret.
+2. Give the agents their own GitHub identity, outside `owners`.
+3. In an owner step, set `approve_by_review: true` and `owners` in `ivk/config.yaml`.
+
+This repository keeps the route off until its agents have their own GitHub identity
+([#31](https://github.com/jasperdk/intent-verification-kit/issues/31)).

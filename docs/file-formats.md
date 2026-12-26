@@ -92,6 +92,7 @@ require_intent: false     # true: every file outside ivk/ needs a change with an
 intent_exempt:            # paths the coverage rule leaves out; none when omitted
   - "docs/**"
 owners: [your-login]      # GitHub logins whose label owner-step the guard counts; anyone's when omitted
+approve_by_review: false  # true: an owner's approving review that names a change approves its intent; false when omitted
 risk:                     # the risk policy per class; today's rules when omitted
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
@@ -132,6 +133,7 @@ dotted path.
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
 | `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
 | `owners` | The owners' GitHub logins: where the base branch names them, the guard counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); `hooks install` then gives the guard workflow read access to pull requests | none: the label counts as before | a list of GitHub logins; an empty list names no one, as does a key with no value, which `validate` warns about | `guard`, `validate`, `hooks install` |
+| `approve_by_review` | The [review route](ci.md#the-review-approval-job): an approving review by a login in `owners`, whose first line is `Approve intent: <change-id>`, of a pull request that adds or changes that change's `intents/`, records the intent approval on the default branch after the merge. An approval by review proves that a login named in `owners` gave it at that commit; it also covers the change's `change.yaml` and `contexts/` the diff may not show. Where agents act through an owner's account it proves no more than the label `owner-step`, and only the tool-call hook stands in the way; give agents their own GitHub identity before turning it on. Read from the default branch before the merge; changing it is a guard finding only the owner's label covers | `false` | `true`, `false` | the review-approval job, `validate`, `guard` |
 | `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule, who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) and whether an opener other than a person needs an owner's request (`risk.<class>.request`, [only work an owner asked for](workflow.md#only-work-an-owner-asked-for)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`), `intent` (`person`, `policy`) and `request` (`required`, which needs `owners`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
@@ -471,6 +473,11 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   as `'handover: Outcome "The note lists open tasks"': O2`; `{}` when none had an id, as for an
   item the change only adds), so that a later supersede of
   that id closes the `intent` gate ([workflow](workflow.md#changes-and-gates)).
+- An `approvals:` entry the [review-approval job](ci.md#the-review-approval-job) recorded
+  holds every key `ivk approve` writes, with `by` the owner's GitHub login and `at` the time
+  of the review, and adds `via: review`, `review_id` (GitHub's id of the review),
+  `review_url` and `reviewed_commit` (the commit the review was given at). No hash reads
+  them; `status` and `gate` show the approval as `approved by <login> by review <link>`.
 - `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole

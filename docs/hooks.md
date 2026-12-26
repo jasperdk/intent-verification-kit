@@ -211,6 +211,28 @@ workflow and the pre-push hook are the same whatever the choice.
   what it leaves cannot be told. A fixture repository's `config.yaml` is not judged: see
   [A test's fixture repository](#a-tests-fixture-repository). The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
+- **An agent gives no approving review.** Where `approve_by_review` is on, an owner's approving
+  review that names a change records its intent approval
+  ([the review-approval job](ci.md#the-review-approval-job)). The tool-call hook refuses a shell
+  command that gives a pull request an approving review and one that starts
+  `scripts/review-approval.mjs`, under Rule 1. A review that only comments, such as a review
+  verdict, passes. It reads the options as `gh` does, as it reads the label `owner-step`:
+  `gh pr review` with `--approve` in any spelling (`--approve=true`, `-a`, `-a` among other short
+  options), and `gh api` with the field `event=APPROVE` on any path, `event=APPROVE` in a path's
+  query, a review body or field read from a file or stdin, or a GraphQL mutation that adds or
+  submits a review, unless its query gives a comment or a change request as the event and no
+  field says `APPROVE`. One review read from stdin passes, since a review with inline comments
+  can only be posted as JSON: `--input -` fed by one here-document with a quoted delimiter
+  (`<<'JSON'`), with nothing else redirected to stdin and no field read from a file, whose text
+  is a JSON object that says `"event"` once, as `COMMENT` or `REQUEST_CHANGES`. On a project where agents act through an owner's account this is
+  the only check against an agent that approves in the owner's name; an approval whose text was
+  edited names nothing, so editing one in that account gains nothing. It also refuses defining or
+  importing a `gh` alias (`gh alias set`, `gh alias import`), which could otherwise give an
+  approving review or add the label under another name; listing and deleting aliases passes.
+  Not covered ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)): an
+  approving review given other than through `gh`, and arguments that reach `gh` from standard
+  input. Starting the recording script in other ways than `node <path>` is not refused either;
+  the guard fails any approval it would write in a pull request.
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
   weaker: a section no longer required, an acceptance asked less often, or `intent: policy`

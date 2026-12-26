@@ -90,11 +90,13 @@ function personGate(change: Change, hashes: Hashes): Gate2 {
   // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
   const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
   if (movedRisk.length > 0) return { open: false, reason: `${STORED_RISK_MOVED}: ${movedRisk.join('; ')}` };
+  // An approval by review (approve-by-review) says so, with the review's link.
+  const given = approval.via === 'review' ? `approved by ${approval.by} by review ${approval.review_url ?? ''} at ${approval.at}` : null;
   if (carried !== null) {
     const from = [...new Set(carried.map((edit) => edit.from))].join(', ');
-    return { open: true, by: approval.by, at: approval.at, note: `approved by ${approval.by} at ${approval.at}; kept: carried edits from ${from}`, carried };
+    return { open: true, by: approval.by, at: approval.at, note: `${given ?? `approved by ${approval.by} at ${approval.at}`}; kept: carried edits from ${from}`, carried };
   }
-  return { open: true, by: approval.by, at: approval.at };
+  return given === null ? { open: true, by: approval.by, at: approval.at } : { open: true, by: approval.by, at: approval.at, note: given };
 }
 
 /**

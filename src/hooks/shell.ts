@@ -20,7 +20,11 @@ import { spend } from './budget.js';
  * (`all`). The reader still splits there, as the other rules expect; only the fixture case
  * joins them.
  */
-export type Words = string[] & { heredocs?: string[]; substitutions?: string[]; quoted?: number[]; joins?: 'dup' | 'all' };
+/**
+ * `heredocQuoted` says, for each body in `heredocs` and in the same order, whether its delimiter
+ * was quoted, so that the shell expands nothing in the body (approve-by-review).
+ */
+export type Words = string[] & { heredocs?: string[]; heredocQuoted?: boolean[]; substitutions?: string[]; quoted?: number[]; joins?: 'dup' | 'all' };
 
 /** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
@@ -78,7 +82,7 @@ export function simpleCommands(command: string): Words[] {
   /** Whether the current word holds a quote or an escape. */
   let quoted = false;
   /** Here-documents opened on the current line, read when the line ends. */
-  let pending: Array<{ delimiter: string; strip: boolean; owner: Words }> = [];
+  let pending: Array<{ delimiter: string; strip: boolean; literal: boolean; owner: Words }> = [];
   const endWord = () => {
     if (word !== null) {
       words.push(word);
@@ -148,7 +152,8 @@ export function simpleCommands(command: string): Words[] {
       while (command[i] === ' ' || command[i] === '\t') i++;
       const m = command.slice(i).match(/^(?:'([^']*)'|"([^"]*)"|([^\s;&|()<>]+))/);
       const delimiter = m ? (m[1] ?? m[2] ?? m[3]).replace(/\\/g, '') : '';
-      pending.push({ delimiter, strip, owner: words });
+      const literal = m !== null && (m[1] !== undefined || m[2] !== undefined || m[3].includes('\\'));
+      pending.push({ delimiter, strip, literal, owner: words });
       i += (m ? m[0].length : 0) - 1;
     } else if (c === '\n' && pending.length > 0) {
       endCommand();
@@ -164,6 +169,7 @@ export function simpleCommands(command: string): Words[] {
           body.push(line);
         }
         doc.owner.heredocs = [...(doc.owner.heredocs ?? []), body.join('\n')];
+        doc.owner.heredocQuoted = [...(doc.owner.heredocQuoted ?? []), doc.literal];
       }
       pending = [];
       i = at - 1;
@@ -398,4 +404,162 @@ export function addsOwnerStepLabel(words: string[]): boolean {
     if (field && hasLabel(field[1])) return true;
   }
   return false;
+}
+
+/**
+ * Whether a simple command gives a pull request an approving review with `gh` (approve-by-review),
+ * read as gh reads its options, as the label check reads them:
+ * - `gh pr review … --approve` in any spelling gh accepts: `--approve`, `--approve=<true>`, `-a`,
+ *   `-a=<true>` and `-a` among other short options (`-ab <body>`, `-abApprove…`), with gh's own
+ *   options before or after `pr`;
+ * - `gh api` with the field `event=APPROVE` (`-f`, `-F`, `--field`, `--raw-field`, glued or not)
+ *   on any path, or `event=APPROVE` in the query of a path;
+ * - `gh api` on a pull request's reviews with a body or a field read from a file or stdin
+ *   (`--input`, `-F <name>=@<file>`), which cannot be told, unless the body is a here-document
+ *   that says so itself (`onlyCommentsOnStdin`): a review with inline comments, such as a review
+ *   verdict, can only be posted as JSON;
+ * - `gh api graphql` with a mutation that adds or submits a review, unless the query itself gives
+ *   the event `COMMENT` or `REQUEST_CHANGES` and no field says `APPROVE`; or a query read from a
+ *   file or stdin.
+ * A review that only comments or asks for changes is not one.
+ */
+export function givesApprovingReview(words: Words): boolean {
+  const all = commandWords(words);
+  if (basename(all[0] ?? '') !== 'gh') return false;
+  const valued = ['-R', '--repo', '--hostname'];
+  const skip = (from: number) => {
+    let at = from;
+    while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+    return at;
+  };
+  let at = skip(1);
+  if (all[at] === 'pr') {
+    at = skip(at + 1);
+    return all[at] === 'review' && approvesInReview(all.slice(at + 1));
+  }
+  if (all[at] !== 'api') return false;
+  const w = all.slice(at + 1);
+  const fieldValues: string[] = [];
+  let fromFile = false;
+  let fileField = false;
+  for (let i = 0; i < w.length; i++) {
+    const word = w[i];
+    if (word === '--input' || word.startsWith('--input=')) fromFile = true;
+    let value: string | null = null;
+    if (['-f', '-F', '--field', '--raw-field'].includes(word)) value = w[i + 1] ?? '';
+    else if (/^--(?:raw-)?field=/.test(word)) value = word.replace(/^--(?:raw-)?field=/, '');
+    else if (/^-[fF]./.test(word)) value = word.slice(2);
+    if (value === null) continue;
+    fieldValues.push(value);
+    if ((word === '-F' || word.startsWith('-F') || word.startsWith('--field')) && /^[^=]*=@/.test(value)) fromFile = fileField = true;
+  }
+  if (fieldValues.some((v) => /^event=approve$/i.test(v.trim()))) return true;
+  const paths = w.filter((word) => !word.startsWith('-'));
+  if (paths.some((p) => /[?&]event=approve(&|$)/i.test(p))) return true;
+  if (paths.some((p) => /\/pulls\/[^/?]+\/reviews(\/[^/?]+(\/events)?)?\/?(\?|$)/.test(p)) && fromFile) return !onlyCommentsOnStdin(words, w, fileField);
+  if (paths.includes('graphql')) {
+    if (fromFile) return true;
+    // A mutation that adds or submits a review fails closed: it passes only when the query gives a
+    // comment or a change request as the event itself and no field says APPROVE (a variable, say).
+    const reviewing = fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v));
+    if (!reviewing) return false;
+    if (fieldValues.some((v) => /\bAPPROVE\b/i.test(v))) return true;
+    return !fieldValues.some((v) => /(add|submit)PullRequestReview\b/i.test(v) && /\bevent\s*:\s*(COMMENT|REQUEST_CHANGES)\b/.test(v));
+  }
+  return false;
+}
+
+/**
+ * Whether the body `gh api` reads is known and gives a review that only comments or asks for
+ * changes: `--input -` once and no field read from a file (`fileField`), standard input being one
+ * here-document with a quoted delimiter and no other redirect of it, whose text is a JSON object
+ * with `event` written once, as `COMMENT` or `REQUEST_CHANGES`. Everything else cannot be told.
+ */
+function onlyCommentsOnStdin(words: Words, args: string[], fileField: boolean): boolean {
+  const inputs: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i];
+    if (word === '--input') inputs.push(args[i + 1] ?? '');
+    else if (word.startsWith('--input=')) inputs.push(word.slice('--input='.length));
+  }
+  if (fileField || inputs.length !== 1 || inputs[0] !== '-') return false;
+  if (words.heredocs?.length !== 1 || words.heredocQuoted?.[0] !== true) return false;
+  // Another redirect of standard input (`< file`, `<<<`, `0<&3`) would be read instead.
+  if (words.some((word) => word.includes('<'))) return false;
+  const body = words.heredocs[0];
+  // One `event`, written plainly: a second key, or one spelled with an escape, may be read differently.
+  if (body.includes('\\u') || (body.match(/"event"/g) ?? []).length !== 1) return false;
+  try {
+    const review: unknown = JSON.parse(body);
+    if (typeof review !== 'object' || review === null || Array.isArray(review)) return false;
+    const event = (review as Record<string, unknown>).event;
+    return event === 'COMMENT' || event === 'REQUEST_CHANGES';
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the arguments after `gh pr review` turn `--approve` on, read as gh's option parser reads them. */
+function approvesInReview(args: string[]): boolean {
+  const on = (value: string) => !/^(false|f|0)$/i.test(value);
+  const valuedLong = ['--body', '--body-file', '--repo'];
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i];
+    if (word === '--') return false;
+    if (word === '--approve') return true;
+    if (word.startsWith('--approve=')) {
+      if (on(word.slice('--approve='.length))) return true;
+      continue;
+    }
+    if (valuedLong.includes(word)) { i++; continue; }
+    if (word.startsWith('--') || !word.startsWith('-') || word === '-') continue;
+    // A cluster of short options: `-a` is a switch; `-b`, `-F` and `-R` take the rest, or the next word.
+    for (let c = 1; c < word.length; c++) {
+      const flag = word[c];
+      if (flag === 'a') {
+        if (word[c + 1] === '=') {
+          if (on(word.slice(c + 2))) return true;
+          break;
+        }
+        return true;
+      }
+      if ('bFR'.includes(flag)) {
+        if (c === word.length - 1) i++;
+        break;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a simple command defines or imports a `gh` alias (`gh alias set`, `gh alias import`): an
+ * alias can give an approving review or add the label `owner-step` under a name the checks above
+ * do not read. Listing and deleting aliases, and using `gh`, are not.
+ */
+export function definesGhAlias(words: string[]): boolean {
+  const all = commandWords(words);
+  if (basename(all[0] ?? '') !== 'gh') return false;
+  const valued = ['-R', '--repo', '--hostname'];
+  let at = 1;
+  while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+  if (all[at] !== 'alias') return false;
+  at++;
+  while (at < all.length && all[at].startsWith('-')) at += valued.includes(all[at]) ? 2 : 1;
+  return all[at] === 'set' || all[at] === 'import';
+}
+
+/** The script that records approvals by review (approve-by-review); only its workflow starts it. */
+export const REVIEW_APPROVAL_SCRIPT_NAME = 'review-approval.mjs';
+const SCRIPT_RUNNERS = ['node', 'bun', 'deno', 'tsx'];
+
+/** Whether a simple command starts the review-approval script: `node <path>/review-approval.mjs …` or the script itself. */
+export function startsReviewApprovalScript(words: string[]): boolean {
+  const w = commandWords(words);
+  const isScript = (word: string | undefined) => word !== undefined && basename(word.replace(/\\/g, '/')) === REVIEW_APPROVAL_SCRIPT_NAME;
+  if (isScript(w[0])) return true;
+  if (!SCRIPT_RUNNERS.includes(basename(w[0] ?? ''))) return false;
+  let at = 1;
+  while (at < w.length && (w[at].startsWith('-') || w[at] === 'run')) at++;
+  return isScript(w[at]);
 }
