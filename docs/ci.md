@@ -182,8 +182,8 @@ which is empty except between an adapter change and its reinstall.
   entry whose date has passed it prints a `::warning::` annotation naming the tool and the
   date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
   meanwhile reports the tool-call hook as out of date.
-- **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
-  It exits `1` when the base's list has an entry whose date has passed and the pull request
+- **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`
+  (see [The judge](#the-judge-of-a-pending-reinstall) below). It exits `1` when the base's list has an entry whose date has passed and the pull request
   changes a hook file, `adapters/claude-code/index.mjs` or the list, without leaving the list
   empty. A hook file is one the guard protects as a hook: the files `ivk hooks install`
   writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`) and the
@@ -191,15 +191,40 @@ which is empty except between an adapter change and its reinstall.
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
 - **The renewal rule.** The same step exits `1` when the pull request's list gives a tool
-  the base's list names a later date than the base's, or an `until` that is not a date. The
-  base's date binds whatever else the pull request changes, and there is no exception: a
-  reinstall that needs longer stays overdue, which stops only hook work. Keeping the date,
-  moving it earlier, emptying the list with the reinstall and listing a new tool pass. So a
-  pending reinstall is overdue at most 14 days after the tool was first listed.
+  the base's list names with a date a later date than the base's. An `until` that is not a
+  date counts as later. The base's earliest date for a tool binds whatever else the pull
+  request changes, and there is no exception: a reinstall that needs longer stays overdue,
+  which stops only hook work. Keeping the date, moving it earlier, emptying the list with
+  the reinstall and listing a new tool within 14 days pass.
+- **The listed rule.** The step exits `1` when the pull request's list drops a tool the
+  base's list names while the pull request's `.claude/settings.json` does not name it in the
+  tool-call hook entry (a `PreToolUse` entry whose command ends in
+  ` hook claude-code pre-tool-use`; settings that cannot be read name no tool). A pending
+  tool stays listed until the reinstall, also when the pull request makes the adapter stop
+  checking it (the list test then fails on the entry): taking it off and listing it again
+  later with a fresh date is closed.
+- **The new-entry rule.** The step exits `1` when the pull request lists a tool the base's
+  list gives no date with an `until` that is not a date or that is more than 14 days after
+  the day of the run. With the renewal and listed rules, a pending reinstall is overdue at
+  most 14 days after the tool was first listed.
 
-The step runs the pull request's own copy of the script and of `ci.yml`, so a pull request
-could weaken it; that shows in its diff, and the guard, which runs from the base branch, is
-unchanged. Other projects see no change: nothing of this is in `src/`.
+### The judge of a pending reinstall
+
+On a pull request the step runs the base branch's copy of `scripts/pending-reinstall.mjs`,
+not the pull request's: the class step ([The class of a run](#the-class-of-a-run)) extracts
+the base branch into `$RUNNER_TEMP/ivk-judge` and builds it, and the step runs
+`node "$JUDGE/scripts/pending-reinstall.mjs" --base "origin/$BASE_REF"` with the pull
+request's checkout as its working folder. The list, the settings and the changed paths come
+from the pull request; the code that judges them is the base's. A pull request that edits
+the script is judged as if it had not. When the judge's copy is missing (the class step could
+not extract it), the step fails with an error annotation; it never falls back to the pull
+request's own copy. On a push to `main` there is no base: the step only warns, with the
+checkout's own copy.
+
+What the judge does not cover: the step itself is in the pull request's own `ci.yml`, so a
+pull request that edits that step could still weaken it. That shows in its diff, and only
+the owner edits workflows. The guard, which runs from the base branch, is unchanged. Other
+projects see no change: nothing of this is in `src/`.
 
 ## Replay in your own CI
 
