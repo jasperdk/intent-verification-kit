@@ -49,13 +49,22 @@ So a pull request whose latest verdict is a named reviewer's approval at the hea
 `review`, and the owner posts nothing.
 
 ### Outcome: Only the owner names a reviewer
-*My call (recommended):* the names are a repository variable, set in GitHub's settings by
-an administrator; no pull request, file, label or comment changes them. With no reviewer
+The names are a repository variable, set in GitHub's settings by an administrator (the
+owner's decision, 26 December 2026); no pull request, file, label or comment changes them. With no reviewer
 named the check decides every pull request as it does today. A value the check cannot
 read for sure names nobody.
 
+### Outcome: A named reviewer may post on the head commit
+A named reviewer's comment on a commit of the pull request is read as a review is, so a
+verdict arrives while the factory keeps the pull request's conversation locked (the
+owner's decision, 26 December 2026). Only the comment's author as GitHub records it shows
+it is the reviewer's, and only the commit GitHub records it on gives its commit; a full
+hash in its text naming another commit makes it name none. Such comments are read on
+every commit GitHub lists for the pull request, and posting one decides `review` again.
+Anyone else's commit comment is ignored.
+
 ### Outcome: A reviewer never approves its own work
-A named reviewer's text counts for nothing on a pull request it opened, or one where
+A named reviewer's text, a commit comment too, counts for nothing on a pull request it opened, or one where
 GitHub gives it as the author or committer of a commit; the same when the commits cannot
 all be read. The reviewer acts under a GitHub identity of its own, separate from the
 workers' (the owner's decision on #31, 26 December 2026), so only the reviewer's own
@@ -71,9 +80,9 @@ reviewer, or not at all and why.
 ### Outcome: The documentation says what the factory provides
 `docs/ci.md` names what must hold outside this repository for a reviewer's verdict to
 arrive, and that nothing here provides it: the reviewer acts under a GitHub identity of
-its own, whose credential no worker holds; the owner names that identity; and the pull
-request's conversation is open to it when it posts, because GitHub refuses a review on a
-locked conversation from an account without write access.
+its own, whose credential no worker holds; the owner names that identity; and, where the
+pull request's conversation is locked, the reviewer posts its verdict as a comment on the
+head commit, because GitHub refuses a review there from an account without write access.
 
 ### Outcome: The documentation says what the check proves
 `docs/ci.md`, the README, `CLAUDE.md` and the comments in the script and the workflow no
@@ -94,7 +103,7 @@ named reviewer. Anyone else's text is ignored.
 
 ### Constraint: Nothing else changes
 How a first line is read, how an owner-step pull request passes, which events decide the
-check, that a lookup which fails counts for nothing, and what code the check runs all stay
+check (one is added: a comment on a commit), that a lookup which fails counts for nothing, and what code the check runs all stay
 as they are. Who may give a verdict changes only by the named reviewers. A pull request
 with no merge of main since its latest verdict is decided as before.
 
@@ -102,7 +111,7 @@ with no merge of main since its latest verdict is decided as before.
 `scripts/review-check.mjs` is a `force_high` zone deciding a required check, hence
 `high` risk. The owner applies the build's changes to it and to the workflow; the agent
 writes the tests, the documentation and the patch. The workflow changes only to hand the
-reviewers' names to the script, and gets no new right. The owner sets the names.
+reviewers' names to the script and to run on a comment on a commit, and gets no new right. The owner sets the names.
 
 ## REPLACED Out of Scope
 
@@ -130,6 +139,8 @@ the Main ruleset, for instance to require an up-to-date branch.
 
 Creating the reviewer's identity, giving it a credential, and the factory's lock on a
 pull request's conversation (#31, #783): the documentation names them and nothing here
-changes them. Reading a verdict from anywhere but a review or comment on the pull request.
+changes them. Reading a verdict from anywhere but a review or comment on the pull request,
+or a named reviewer's comment on one of its commits; a commit comment by an account with
+write access stays ignored.
 Naming reviewers in `ivk/config.yaml` or shipping that to other projects. GitHub's own
 required approving review.
