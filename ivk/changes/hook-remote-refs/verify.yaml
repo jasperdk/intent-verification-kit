@@ -1,0 +1,56 @@
+runs:
+  - n: 1
+    kind: red
+    commit: e5bc06149e936661e516fc7d6d182ef739cb9e2f
+    clean: true
+    at: 2026-12-26T00:54:02.293Z
+    by: verify
+    intent: e333dc82ab9566f690195396f70c9089f8ab16b5482dd244bc59f4589ffdab27
+    spec: a3ce2d0e155753cb8528f67636e1171962915440101eacd14b08f9a6f78786ce
+    checks: 3
+    passed: 1
+    failed: 2
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hook-remote-refs/rules.test.ts -t "an edit of the
+          default branch's local view is refused in every harness"
+        status: failed
+        exit_code: 1
+        duration_ms: 4770
+        tests: 1
+      - command: npx vitest run tests/hook-remote-refs/rules.test.ts -t "fetching from
+          origin and reading the view pass in every harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 16471
+        tests: 1
+      - command: npx vitest run tests/hook-remote-refs/docs.test.ts -t "the
+          documentation names the refused ref edits and what the hook does not
+          see"
+        status: failed
+        exit_code: 1
+        duration_ms: 2925
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: An edit of the default branch's local view is refused
+        name: Ref edits in every harness
+        class: new
+        hash: 08b28b82e897772fd72d0cfb9be4caca082c23c08ce43870131f5996ece2ab2f
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Fetching and reading the view pass
+        name: Fetches and reads in every harness
+        class: baseline
+        hash: a34ab6593cc6ed44d8ce11a9188c9cdd94d64d60ff23f848ab2262f2f4d0121b
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The documentation names the refused ref edits
+        name: The pages say it
+        class: new
+        hash: 6f1c9f7d8604102f0bdafb592d1c4d62fe76576086c5376c2d3fdf5118a29514
+        red: true
