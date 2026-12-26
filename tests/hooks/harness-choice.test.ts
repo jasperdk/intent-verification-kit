@@ -545,6 +545,7 @@ describe("a fixture's settings are its own", () => {
           `echo \\>&ln -s ${root} ${T}/${n}j; echo x > ${T}/${n}j/${CONFIG}`,
           `echo "2>"&ln -s ${root} ${T}/${n}k; echo x > ${T}/${n}k/${CONFIG}`,
           `echo x &>/dev/null ln -s ${root} ${T}/${n}u; echo x > ${T}/${n}u/${CONFIG}`,
+          `echo 2>&ln -s ${root} ${T}/${n}v; echo x > ${T}/${n}v/${CONFIG}`,
           `sh -c 'echo &>/dev/null ln -s ${root} ${T}/${n}s; echo x > ${T}/${n}s/${CONFIG}'`,
         ];
         for (const command of commands) {

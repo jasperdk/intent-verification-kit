@@ -336,11 +336,15 @@ export function joinRedirects(commands: Words[]): Map<Words, Words> {
   const out = new Map<Words, Words>();
   let last: Words | null = null;
   for (const words of commands) {
-    if (words.joins && last !== null) {
-      const head = words.joins === 'dup' ? [...last.slice(0, -1), `${last.at(-1)}&${words[0]}`] : [...last, `&${words[0]}`];
+    if (words.joins && last !== null && joinable(words)) {
+      const dup = words.joins === 'dup';
+      const head = dup ? [...last.slice(0, -1), `${last.at(-1)}&${words[0]}`] : [...last, `&${words[0]}`];
+      // Where each word of the piece lands in the joined command: with `dup` its first word ends the last one.
+      const at = dup ? last.length - 1 : last.length;
       const joined: Words = Object.assign([...head, ...words.slice(1)], {
         heredocs: [...(last.heredocs ?? []), ...(words.heredocs ?? [])],
         substitutions: [...(last.substitutions ?? []), ...(words.substitutions ?? [])],
+        quoted: [...(last.quoted ?? []), ...(words.quoted ?? []).map((k) => at + k)],
       });
       for (const [plain, group] of out) if (group === last) out.set(plain, joined);
       out.set(words, joined);
@@ -351,6 +355,18 @@ export function joinRedirects(commands: Words[]): Map<Words, Words> {
     }
   }
   return out;
+}
+
+/**
+ * Whether a piece the reader marked may join the command before it. After `>&` only a
+ * descriptor may follow, and after `&>` only its target: where `sh` reads that `&` as a separator, any other word would run as a
+ * command of its own, which the line rule must see.
+ */
+function joinable(piece: Words): boolean {
+  if (piece.quoted?.includes(0)) return false;
+  // `2>&1`, `>&2`, `2>&-`: a descriptor. Any other word after `>&` is read as the reader splits it.
+  if (piece.joins === 'dup') return /^(\d+|-)$/.test(piece[0]);
+  return piece.length === 1 ? /^>>?[^>&|]/.test(piece[0]) : piece.length === 2 && /^>>?$/.test(piece[0]) && !piece.quoted?.includes(1);
 }
 
 /** What a redirect's target names: null for a descriptor it duplicates or closes, else the file. */
@@ -375,7 +391,7 @@ function nullDevice(projects: Project[]): boolean {
  * Whether a simple command that writes a `config.yaml` is the one case that passes: a
  * fixture's settings written inside the system temporary folder (see the top of this file).
  */
-export function writesFixtureConfig(words: string[], root: string): boolean {
+export function writesFixtureConfig(words: Words, root: string): boolean {
   const temp = tempFolder();
   const projects = temp === null ? null : projectConfigs(root);
   if (temp === null || projects === null) return false;
@@ -384,7 +400,13 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   let silent: boolean | undefined;
   /** `/dev/null` as a redirect's target is no place when it is the null device. */
   const isNull = (target: string) => target === NULL_DEVICE && (silent ??= nullDevice(projects));
+  const quoted = new Set(words.quoted ?? []);
   for (let i = 0; i < words.length; i++) {
+    // A quoted or escaped word is never a redirect: the shell passes it to the program.
+    if (quoted.has(i)) {
+      rest.push(words[i]);
+      continue;
+    }
     const input = INPUT.exec(words[i]);
     if (input) {
       const target = input[1] !== '' ? input[1] : words[i + 1];
@@ -423,7 +445,7 @@ export function writesFixtureConfig(words: string[], root: string): boolean {
   const named = new Set(places);
   return words.every((word, i) => {
     if (!NAMES_CONFIG.test(word)) return true;
-    const m = REDIRECT.exec(word);
+    const m = quoted.has(i) ? null : REDIRECT.exec(word);
     const target = m ? (m[1] !== '' ? m[1] : words[i + 1]) : word.startsWith('of=') && basename(program[0] ?? '') === 'dd' ? word.slice(3) : word;
     const value = m && target !== undefined ? redirectFile(target) : target;
     return value !== undefined && value !== null && named.has(value);

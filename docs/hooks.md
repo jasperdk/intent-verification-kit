@@ -372,8 +372,10 @@ command run on the project, and no gate, reads it.
   otherwise, or named as a word of the command (`cp /dev/null …`, a second file of `tee`), it
   is a place outside the temporary folder, and no other device file (`/dev/stdout`,
   `/dev/stderr`, `/dev/fd/<n>`, `/dev/tty`, `/dev/zero`) counts as no place. A redirect that
-  duplicates or closes a descriptor (`2>&1`, `>&2`, `2>&-`) names no place; `&>`, `&>>` and
-  `>&<file>` send both outputs to their target, which is a place. A fixture outside the
+  duplicates or closes a descriptor (`2>&1`, `>&2`, `2>&-`) names no place; `&>` and `&>>`
+  send both outputs to their target, which is a place, and may stand only after the
+  command's words with nothing but the target after them. A quoted or escaped word is never
+  read as a redirect. A fixture outside the
   temporary folder, also a committed one, is written by file edit.
 - **What the hook does not see.** It reads a command's words, not what runs. It does not see
   a program that writes the project's `config.yaml` (a script or a test the command starts),
