@@ -1,0 +1,120 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 1c58ffbe967c3fdc07fca6c41bdf15b508a9c52e
+    clean: true
+    at: 2026-12-26T02:06:35.762Z
+    by: verify
+    intent: d0448d1004094c10c43e81242a963fa530d9ca8989825c274f69c53a45fb2890
+    spec: 309ce132389b5501885419e1e2861cbabfec9c659965e043ad99cf84b724a45b
+    checks: 8
+    passed: 2
+    failed: 6
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          new writes the class of the default branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 9649
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the class is still written into change.yaml"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3236
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          --risk is written as typed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2562
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          without a default branch the checkout decides"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2593
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the default branch is read as the checkout has it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2629
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: a
+          default branch that names no class reads standard"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2554
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk: an
+          unreadable class on the default branch refuses"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3428
+        tests: 1
+      - command: 'npx vitest run tests/new-default-risk.test.ts -t "new-default-risk:
+          the page says which default_risk"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2564
+        tests: 1
+    items:
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A checkout with another default
+        class: new
+        hash: ae6f36e647fcdad9f3dcb27d28e0fb8cdd274e6e6461e01ad0c0b17ddb3741a8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The owner still sees the class
+        class: new
+        hash: e93962d863789e6c6a50d75493c2463ef7a826f303ad0bbb0fe925657656691b
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class given by hand
+        class: baseline
+        hash: 75919300710d3b71c49c6e515c1fcbf3456b481b5b66333a12bc39fa4f0ebd4f
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: No default branch
+        class: baseline
+        hash: 21e246677b9941082804ba20ff211697e2bc6c28cb7f17cdac1972407c26b37e
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A copy of the default branch that is behind
+        class: new
+        hash: 25fb9cd8c50c0cc7d5fd6ac9472089a24d33ee2a2ff42739ee252e4f1925dffd
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A default branch that names no class
+        class: new
+        hash: 79fd63e0a30f2c21ae26edeb4b12d2113a16b5a683772594884302822b5772b8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: A class on the default branch that cannot be read
+        class: new
+        hash: 60badcc9ddc661685a9c5b837be3ee2e6a6d6720d5810c8b5e10575f5e32145c
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A new change takes the class of the default branch
+        name: The page of the command
+        class: new
+        hash: 1a617fc10f394221f8ffc26c8d3145d9ce6af193c888f230593bc70a24352a81
+        red: true
