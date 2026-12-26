@@ -85,6 +85,26 @@
   name: A sole code owner merges their own step
   state: active
   since: owner-step-preflight
+- id: O22
+  kind: outcome
+  name: One approve run asks about several named changes
+  state: active
+  since: approve-several
+- id: O23
+  kind: outcome
+  name: The run publishes one pull request
+  state: active
+  since: approve-several
+- id: O24
+  kind: outcome
+  name: A named change that cannot be asked stops the run before it asks
+  state: active
+  since: approve-several
+- id: O25
+  kind: outcome
+  name: The documentation shows the run
+  state: active
+  since: approve-several
 - id: C1
   kind: constraint
   name: Failed checks are never a person's choice
@@ -169,6 +189,26 @@
   kind: constraint
   name: The approval covers the same files as before
   state: active
+- id: C22
+  kind: constraint
+  name: Each approval is bound to its own change
+  state: active
+  since: approve-several
+- id: C23
+  kind: constraint
+  name: A run records every chosen approval or none
+  state: active
+  since: approve-several
+- id: C24
+  kind: constraint
+  name: The guard lets nothing new through
+  state: active
+  since: approve-several
+- id: C25
+  kind: constraint
+  name: It fits the open changes
+  state: active
+  since: approve-several
 - id: R1
   kind: criterion
   name: Each prompt shows a summary of what is decided
@@ -328,3 +368,33 @@
   name: The documentation covers a sole code owner
   state: active
   since: owner-step-preflight
+- id: R34
+  kind: criterion
+  name: Several named changes are asked about in full, each on its own
+  state: active
+  since: approve-several
+- id: R35
+  kind: criterion
+  name: The run publishes one pull request of change.yaml files
+  state: active
+  since: approve-several
+- id: R36
+  kind: criterion
+  name: A change that cannot be asked stops the whole run first
+  state: active
+  since: approve-several
+- id: R37
+  kind: criterion
+  name: A failure after the answers records nothing for any change
+  state: active
+  since: approve-several
+- id: R38
+  kind: criterion
+  name: The guard judges the run's pull request as the single approvals
+  state: active
+  since: approve-several
+- id: R39
+  kind: criterion
+  name: The documentation shows the form with several changes
+  state: active
+  since: approve-several
