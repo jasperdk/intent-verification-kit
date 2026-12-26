@@ -448,7 +448,42 @@ describe("a fixture's settings are its own", () => {
       expect(text, name).toMatch(/whole folder that holds it/i);
       expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
     }
+    // fixture-dev-null: the null device may stand beside the write as a redirect, no other device file.
+    expect(page).toMatch(/redirect to or from `\/dev\/null`[^.]*beside/i);
+    expect(page).toMatch(/no other device file/i);
   });
+});
+
+// approve-several: the form with several changes is on the approve page, in the README's
+// commands table and in docs/commands.md.
+test('approve with several changes is documented', () => {
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const FORM = 'ivk approve <change> <change>...';
+  const page = repoFile('docs/commands/approve.md');
+  const part = flat(section(page, `## \`${FORM} [--no-pr]\``));
+  // The prompt per change and the one name.
+  expect(part).toMatch(/each named change[^.]*in the order named[^.]*whole prompt `ivk approve <change>` shows/);
+  expect(part).toMatch(/asks your name once/);
+  expect(part).toContain('2. Do not approve: nothing is recorded for this change');
+  // When it stops before it asks.
+  expect(part).toMatch(/Before it asks anything[^.]*checks every named change/);
+  for (const reason of ['would be refused', 'nothing to approve', 'not on the default branch']) expect(part, reason).toContain(reason);
+  expect(part).toMatch(/name of no change[^.]*exit(s)? `2`/);
+  // Every chosen approval or none.
+  expect(part).toMatch(/nothing is recorded for any change/);
+  // The one pull request.
+  expect(part).toMatch(/publishe[sd] in one (commit and one )?pull request labelled `owner-step`/);
+  expect(part).toMatch(/only the `change\.yaml` (file )?of each/);
+  expect(part).toContain('`ivk approve <change> intent`');
+
+  // The README's commands table and docs/commands.md give the form and say when to use it.
+  for (const [name, text] of [['README.md', README], ['docs/commands.md', repoFile('docs/commands.md')]] as const) {
+    const row = text.split('\n').find((line) => line.startsWith('| [`approve`]'));
+    expect(row, name).toBeDefined();
+    expect(row!, name).toContain('<change> <change>...');
+    expect(row!, name).toMatch(/#ivk-approve-change-change---no-pr\)/);
+    expect(flat(row!), name).toMatch(/several drafts ready at once, each read in full/);
+  }
 });
 
 test('security-promise-lists: the pages describe the lists', () => {

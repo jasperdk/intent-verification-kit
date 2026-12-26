@@ -58,7 +58,7 @@ package: see [library.md](library.md#--json-output).
 | [`block`](commands/block.md) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](commands/instructions.md) | Explain a file and print its template | anyone |
 | [`show`](commands/show.md) | Outline a change or a capability | anyone |
-| [`approve`](commands/approve.md) | Approve the intent, before any work is built; [`--all`](commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
+| [`approve`](commands/approve.md) | Approve the intent, before any work is built; [`<change> <change>...`](commands/approve.md#ivk-approve-change-change---no-pr) several named changes in one run and one pull request, for several drafts ready at once, each read in full; [`--all`](commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
@@ -81,7 +81,7 @@ create no temporary folder never sweep. See [Temporary folders](temp-folders.md)
 
 ## An owner step opens its own pull request
 
-After `approve` (with `--all` too), `accept` or `verdict` has
+After `approve` (with `--all` or several named changes too), `accept` or `verdict` has
 recorded your decision, it publishes it, so that you no longer create a branch,
 commit, push, open a pull request or add a label by hand. This is the route `github`,
 the default; `publish.via` in `config.yaml` can name another, for a project on another
@@ -121,7 +121,8 @@ Your checkout is as it was before the step: the record arrives with the merge of
 ```
 
 **A change that is new to the default branch.** When no file of an intent-driven
-change's folder is on the default branch yet, `approve` (with `--all` too) publishes
+change's folder is on the default branch yet, `approve` (with `--all` too; a run with
+several named changes stops before it asks and names the change) publishes
 the change together with your approval, so a drafted change no longer needs a pull
 request of its own before it can be approved. The commit adds the change's
 `change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
@@ -207,7 +208,8 @@ commands are for when:
   exists there: an approval of text that is not on the default branch would not be
   current there. A change partly on the default branch is such a case: its missing
   intent file is named. For `approve --all` one such file stops the whole run's pull
-  request;
+  request; for `approve` with [several named changes](commands/approve.md#ivk-approve-change-change---no-pr)
+  it also takes every approval of the run back, and the step exits `1`;
 - for `override`, the file it wrote is not the same on the default branch as the one
   the diff was shown against.
 

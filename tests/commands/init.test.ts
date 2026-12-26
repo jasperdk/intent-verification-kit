@@ -388,6 +388,9 @@ test('existing commands are unchanged', () => {
   // verdict-sitting adds verdict's --all, before --no-pr, and makes the change optional for it; pinned on its own.
   expect(others.verdict).toEqual(['[change] [verdict]', '--all | --no-pr']);
   others.verdict = BEFORE_INIT.verdict;
+  // approve-several makes approve's argument a list (one change, optionally its step, or several changes); pinned on its own.
+  expect(others.approve).toEqual(['[changes]', '--all | --no-pr']);
+  others.approve = BEFORE_INIT.approve;
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.

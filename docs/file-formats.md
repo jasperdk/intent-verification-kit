@@ -120,7 +120,7 @@ dotted path.
 |---|---|---|---|---|
 | `version` | The config format | `1` | `1` | nobody; `validate` warns about another value |
 | `project` | A label for people | none | any text | nobody |
-| `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
+| `default_risk` | The risk of a change or canonical capability that declares none, and the class `ivk new` writes without `--risk`, which it reads [from the default branch](commands/new.md#the-default-class) | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
@@ -243,7 +243,7 @@ root, after every record is written. It reads the step as one line of JSON on st
 |---|---|
 | `version` | `1`; a later shape gets a new version |
 | `step` | `approve`, `accept`, `verdict` or `override` |
-| `changes` | The changes the step recorded on; several for `approve --all` |
+| `changes` | The changes the step recorded on; several for `approve --all` and for `approve` with several named changes |
 | `files` | The files to publish, relative to the project root: those the step wrote and, for a change new to the default branch, its approved intent files |
 | `subject`, `body` | The commit subject and body the route `github` would use |
 | `branch` | The branch name that route would use, with `-2`, `-3` … added when the checkout knows the name is taken |
