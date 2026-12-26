@@ -119,6 +119,17 @@ test('new-default-risk: an unreadable class on the default branch refuses', () =
   // A class given by hand needs no default.
   expect(create(r.root, 'c1', 'high').exitCode).toBe(0);
   expect(written(r.root, 'c1')).toContain('risk: "high"');
+
+  // A config on the default branch that is no YAML, or no mapping, does not read either.
+  for (const [id, broken] of [['no-yaml', 'version: 1\ndefault_risk: [high\n'], ['no-mapping', '- default_risk: high\n']] as const) {
+    const b = repo({ [CONFIG]: broken });
+    branchWith(b, 'high');
+    const out = create(b.root, id);
+    expect(out.exitCode).toBe(2);
+    expect(out.stderr).toContain('default branch');
+    expect(out.stderr).toContain('--risk');
+    expect(existsSync(join(b.root, 'ivk/changes', id))).toBe(false);
+  }
 });
 
 test('new-default-risk: the page says which default_risk', () => {

@@ -61,7 +61,8 @@ does not move [the gates](../workflow.md#the-risk-policy).
   the intent, and a later change of `default_risk` does not move it.
 - A default branch whose config leaves `default_risk` out, or that holds no
   `ivk/config.yaml`, reads `standard`.
-- A `default_risk` on the default branch that is no class exits `2` and writes nothing:
+- A `default_risk` on the default branch that is no class, or an `ivk/config.yaml` there that
+  is no YAML or no mapping, exits `2` and writes nothing:
   `default_risk in ivk/config.yaml on the default branch cannot be read`. Give the class
   with `--risk`.
 - `--risk <class>` is written as typed, whatever the default.

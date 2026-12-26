@@ -5,12 +5,15 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defaultBranch } from '../archive/default-branch.js';
 import { isPerformer } from '../archive/preflight.js';
+import { git } from '../change/history.js';
 import { sourceDefaultRisk } from '../change/policy.js';
+import { parse as parseYaml } from 'yaml';
 import { canonicalDir, changesDir, isChangeId, isLinkedChangeFolder, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import {
+  CONFIG_PATH,
   type CommandResult,
   defaultRisk,
   loopMaxRounds,
@@ -107,8 +110,10 @@ interface NewPlan {
  * only where there is no default branch. A default branch whose class does not read refuses.
  */
 function newDefaultRisk(root: string): Risk {
-  if (defaultBranch(root) === null) return defaultRisk(root);
-  const risk = sourceDefaultRisk({ root });
+  const ref = defaultBranch(root);
+  if (ref === null) return defaultRisk(root);
+  // The gates read a config that does not parse as `{}`; `new` refuses it rather than guess `standard`.
+  const risk = isMappingOrAbsent(git(root, ['show', `${ref}:./${CONFIG_PATH}`])) ? sourceDefaultRisk({ root }) : null;
   if (risk === null) {
     throw new UsageError(
       `default_risk in ivk/config.yaml on the default branch cannot be read: use ${RISKS.join(', ')}`,
@@ -116,6 +121,17 @@ function newDefaultRisk(root: string): Risk {
     );
   }
   return risk;
+}
+
+/** Whether a config text is missing (null) or parses as a YAML mapping. */
+function isMappingOrAbsent(text: string | null): boolean {
+  if (text === null) return true;
+  try {
+    const data: unknown = parseYaml(text);
+    return data === null || (typeof data === 'object' && !Array.isArray(data));
+  } catch {
+    return false;
+  }
 }
 
 /** Every check that can refuse `new`, and the files it would write. Writes nothing. */
