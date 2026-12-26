@@ -3,12 +3,17 @@ import { contextNames } from '../context/layout.js';
 import { isReservedRuleName, isRuleSetName, ruleSetContext } from '../rules/sets.js';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { defaultBranch } from '../archive/default-branch.js';
 import { isPerformer } from '../archive/preflight.js';
+import { git } from '../change/history.js';
+import { sourceDefaultRisk } from '../change/policy.js';
+import { parse as parseYaml } from 'yaml';
 import { canonicalDir, changesDir, isChangeId, isLinkedChangeFolder, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import {
+  CONFIG_PATH,
   type CommandResult,
   defaultRisk,
   loopMaxRounds,
@@ -99,6 +104,36 @@ interface NewPlan {
   files: Array<[string, string]>;
 }
 
+/**
+ * The class of a change created without `--risk` (new-default-risk): `default_risk` on the default
+ * branch, as the checkout's git has it, read from the source the gates read; the checkout's own
+ * only where there is no default branch. A default branch whose class does not read refuses.
+ */
+function newDefaultRisk(root: string): Risk {
+  const ref = defaultBranch(root);
+  if (ref === null) return defaultRisk(root);
+  // The gates read a config that does not parse as `{}`; `new` refuses it rather than guess `standard`.
+  const risk = isMappingOrAbsent(git(root, ['show', `${ref}:./${CONFIG_PATH}`])) ? sourceDefaultRisk({ root }) : null;
+  if (risk === null) {
+    throw new UsageError(
+      `default_risk in ivk/config.yaml on the default branch cannot be read: use ${RISKS.join(', ')}`,
+      agentNext(`run ivk new with --risk ${RISKS.join(', ')}, and tell the owner that default_risk on the default branch does not read`),
+    );
+  }
+  return risk;
+}
+
+/** Whether a config text is missing (null) or parses as a YAML mapping. */
+function isMappingOrAbsent(text: string | null): boolean {
+  if (text === null) return true;
+  try {
+    const data: unknown = parseYaml(text);
+    return data === null || (typeof data === 'object' && !Array.isArray(data));
+  } catch {
+    return false;
+  }
+}
+
 /** Every check that can refuse `new`, and the files it would write. Writes nothing. */
 function planNew(opts: NewOptions): NewPlan | CommandResult {
   const root = requireProjectRoot(opts.cwd);
@@ -112,7 +147,7 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
     throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`, agentNext(`run ivk new with --risk ${RISKS.join(', ')}`));
   }
-  const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
+  const risk = opts.risk === undefined ? newDefaultRisk(root) : (opts.risk as Risk);
   const implementer = opts.implementer ?? 'human';
   if (!isPerformer(implementer)) {
     throw new UsageError(
