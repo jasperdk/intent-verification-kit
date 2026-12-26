@@ -1,0 +1,361 @@
+runs:
+  - n: 1
+    kind: red
+    commit: c3ebc7d2aabc537d541812ceeacda292edf3638a
+    clean: true
+    at: 2026-12-26T06:15:29.745Z
+    by: verify
+    intent: c131c6e98e582d1be483622a3687101e2f0ab2b5d184939c420845dbd6fc8234
+    spec: 08410dc65f3b39837e67b98788561e65d49e8a82f7f8201638c4819df25f2f49
+    checks: 27
+    passed: 5
+    failed: 22
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs on pushes, reviews, comments and labels"
+        status: failed
+        exit_code: 1
+        duration_ms: 2098
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's approval at the head passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 1953
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's request for changes after an approval fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 1986
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's approval carries over a clean merge of main"
+        status: failed
+        exit_code: 1
+        duration_ms: 1989
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named reviewer
+          is found in any case"
+        status: failed
+        exit_code: 1
+        duration_ms: 2083
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          takes the reviewers from a repository variable"
+        status: failed
+        exit_code: 1
+        duration_ms: 2064
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a value that
+          does not read names nobody"
+        status: failed
+        exit_code: 1
+        duration_ms: 1968
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the names are
+          separated by commas or white space"
+        status: failed
+        exit_code: 1
+        duration_ms: 1872
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "with no reviewer
+          named every decision and call is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2032
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's comment on the head commit approves it"
+        status: failed
+        exit_code: 1
+        duration_ms: 1898
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          by anyone but a named reviewer counts for nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1851
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          whose text names another commit names none"
+        status: failed
+        exit_code: 1
+        duration_ms: 1977
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          on an older commit is no approval at the head"
+        status: failed
+        exit_code: 1
+        duration_ms: 1896
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit
+          comment's approval carries over a clean merge of main"
+        status: failed
+        exit_code: 1
+        duration_ms: 2024
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          asking for changes after the approval fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 1995
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a comment on a commit
+          decides the open pull requests that hold it"
+        status: failed
+        exit_code: 1
+        duration_ms: 2020
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's verdict on a pull request it opened counts for nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 2100
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's verdict on a pull request it has a commit in counts for
+          nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1991
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named reviewer
+          counts for nothing when the commits cannot all be read"
+        status: failed
+        exit_code: 1
+        duration_ms: 2117
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "an account with
+          write access counts as before beside a named reviewer"
+        status: passed
+        exit_code: 0
+        duration_ms: 1994
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the description
+          names the reviewer whose verdict decided"
+        status: failed
+        exit_code: 1
+        duration_ms: 1846
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the log says how
+          each login counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1992
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation names what the factory provides for a reviewer"
+        status: failed
+        exit_code: 1
+        duration_ms: 2136
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation says what a passing review check proves"
+        status: failed
+        exit_code: 1
+        duration_ms: 2202
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "without a merge of
+          main since the latest verdict every decision is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2463
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review
+          check's files are a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 2018
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs only base branch code with one write right"
+        status: passed
+        exit_code: 0
+        duration_ms: 2066
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: Every event decides the current head
+        name: The events that start the check
+        class: new
+        hash: 9c2c0e119e9225d2a3899815327f531e6a06ddcb52fdfba2c764bc1791c0e2f2
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's verdict counts
+        name: A named reviewer approves the head
+        class: new
+        hash: b78681a453a4c7b835fe34f5edc5f808b3751f397de93cd4b5638ae5c3e271ef
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's verdict counts
+        name: A named reviewer asks for changes after an approval
+        class: new
+        hash: 92972af945a7c6204d081e3bbf2e83b8005f10c2fb6aafd548e65615e63a54c7
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's verdict counts
+        name: A named reviewer's approval carries
+        class: new
+        hash: 85133cdc8e959a010a09e5c092701ffff15d5bc2f0d7ab73d2d9107e225bd943
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's verdict counts
+        name: The name in another case
+        class: new
+        hash: eb355d5ce6d2ffb9be06e7f524897b4aa8ecce968154bf2e4cfda6ab1e5f71d6
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only the owner names a reviewer
+        name: The workflow hands over the variable
+        class: new
+        hash: e369a80b9f54e06e0e696172f0ba51eb8473048e01fa49c6de1766f1548fc63d
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only the owner names a reviewer
+        name: A value that does not read
+        class: new
+        hash: 3dd6064ee08b3f1ee614afb6b44673facfc411a1f99e7002a112c84769de0e3e
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only the owner names a reviewer
+        name: Several names
+        class: new
+        hash: 02fc98f591dbeb90003f6ec42bae2a4a0f70b0171be542435a54c835e3a67171
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Only the owner names a reviewer
+        name: Nobody named
+        class: baseline
+        hash: 54e18c7a06b8b7f0caef8bdb05ec1e571b4cd14706398635c228fa0a0924975b
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: An approval on the head commit
+        class: new
+        hash: e6e8b9b9fb78745e8421ae655ea012c6cb6e5b812a1b8304899b7aa445389c03
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: Anyone else's commit comment
+        class: new
+        hash: fbd65cda83c6d48ff5f2117bb7f9d9a8e992359e42c77641d360b4de5d858710
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: A commit comment that names another commit
+        class: new
+        hash: 89432b3ab259373b14653279664094a7b97e797e4d41d744ff4b73d876ec6c65
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: A commit comment on an older commit
+        class: new
+        hash: f1b25cfad50c94cbec074bbfdc23f018c901fcd9bb7579a13bbcbf6d5dcc152e
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: A commit comment's approval carries
+        class: new
+        hash: 2049f06374478afa743d6540609b47e3949ce263ae54108c327469e30197267f
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: A request for changes on the head commit after an approval
+        class: new
+        hash: 60aaf72238815e665c27df9bfee37c168a90eb35228cb9c4c6622aec4ed21fd5
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A named reviewer's commit comment is a verdict
+        name: A commit comment decides its pull requests
+        class: new
+        hash: 218f27b8da43471c38bd7208eef5dca75c4a646aa3ad7792fd8212f603eaa811
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A reviewer never approves its own work
+        name: The reviewer opened the pull request
+        class: new
+        hash: 36b002e1a1db8a9134978ba80c1ff32497d6c750c1a077dd1ce036cf63fe94e5
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A reviewer never approves its own work
+        name: The reviewer wrote or committed a commit
+        class: new
+        hash: 9d2cbb51e0bd1835939aefee516de2c3478239ff6242bac23207c942f945a5f1
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A reviewer never approves its own work
+        name: The commits cannot all be read
+        class: new
+        hash: 42e94e8dc4455c9bb19fa935f6db28d063d0f8b7980c399e6073f6b7b4dab3bc
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A reviewer never approves its own work
+        name: A writer beside a named reviewer
+        class: baseline
+        hash: 194e3a3263b8d40c193b37faf6134d8814829eb310a7a6d1cf8630bb496c50e4
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The status names the reviewer
+        name: The description
+        class: new
+        hash: e05ea79419bc2d2654e1b9dec626b6c06cc17c08d32f0fcdf1440834ce763ad2
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The status names the reviewer
+        name: The log
+        class: new
+        hash: 5f874f09784ad8748b53de7f67f9f2cd698900647b271f52067d05032bbd580b
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation names the factory's part and what the check proves
+        name: What the factory provides
+        class: new
+        hash: f607d90f85882754bcc77a796601bf25fe826b10e2632486fd6e1e355f2824b4
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation names the factory's part and what the check proves
+        name: What the check proves
+        class: new
+        hash: 0df47e5d8ec4719f6cd8eacff3056b57759a7a9867e7651f1464c50a47d57171
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: Nothing else changes
+        class: baseline
+        hash: b629c484f39bba80e6c897840fafbcc57638e9169be69628a4926526073d38a5
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: The owner patches the check
+        class: baseline
+        hash: ac3473e5756bbf5547d386c7defef0a3dca60caaa87b68e3f92e5e30623129a3
+        red: true

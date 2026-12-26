@@ -295,7 +295,7 @@ requested` is always a request for changes, and a request for changes after a co
 stays one when the rest of its line mentions changes requested without a space (as GitHub's
 term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
-or admin permission. A review names the commit GitHub records for it. If the first full commit
+or admin permission, or from a named reviewer (see **A named reviewer** below). A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit
 hash in its text. A short hash names no commit and contradicts none. Start the first line with
 the verdict, as in this review posted at `34e2e32dc7f622aca48be340668381e13693c126`, an
@@ -321,6 +321,44 @@ commit. It fails in these cases, and its description names the head and the late
 
 A pull request labelled `owner-step` on a branch whose name starts with `owner-step/`, as an
 owner step opens it, passes without a verdict.
+
+**A named reviewer.** The owner may name reviewers in the repository variable `IVK_REVIEWERS`
+(Settings, Secrets and variables, Actions, Variables), set by an administrator: GitHub logins
+separated by commas or white space, such as `proofworks-reviewer[bot]`, compared without case
+(change reviewer-verdict). A value with any part that is no login names nobody, and the log says
+which part. No file, label, comment or pull request names a reviewer, and with no reviewer named
+the check decides every pull request as it did before.
+
+A named reviewer's verdict counts in every rule of this section as one from an account with write
+access does, also when GitHub gives it no write access, as for an app. It counts for nothing where
+that reviewer opened the pull request, is the author or committer of one of its commits as GitHub
+links them to a login, or where the pull request's commits cannot all be read (a failed call, or
+more than the 250 GitHub lists). A named reviewer that also has write access is judged the same
+way on its own work. An account with write access that is not named counts as before, whoever
+wrote the code.
+
+A named reviewer may also post its verdict as a comment on a commit of the pull request. It is
+read as a review is: its commit is the one GitHub records the comment on, and none when the first
+full hash in its text names another. The check reads the comments on every commit GitHub lists
+for the pull request, so such a verdict carries as a review does. A comment on a commit by anyone
+else, also by an account with write access, counts for nothing. Posting one decides the check
+again. GitHub starts no run when a comment on a commit is edited or deleted, so such a change is
+read at the next event of the pull request.
+
+When a named reviewer's text decides the check, the description ends `by reviewer <login>`, as
+in `approved at 1c67f66f by reviewer proofworks-reviewer[bot]`. The log gives the named reviewers
+and, for each login whose text was read, whether it counted by write access, as a named reviewer,
+or not, and why.
+
+**What the factory provides.** For a reviewer's verdict to reach the check without the owner
+posting it, three things must hold, and nothing in this repository provides them:
+
+- the reviewer acts under a GitHub identity of its own, separate from the workers', whose
+  credential no worker holds;
+- the owner names that identity in the repository variable `IVK_REVIEWERS`;
+- where the factory locks a pull request's conversation, the reviewer posts its verdict as a
+  comment on the head commit: GitHub refuses a review on a locked conversation from an account
+  without write access, and a comment on a commit is not part of that conversation.
 
 **When a verdict carries.** A verdict carries over a clean merge of `main` and nothing else
 (change verdict-carries-merge). When the latest verdict names a commit R that is not the head,
@@ -361,8 +399,9 @@ the log names every full hash. A verdict that does not carry gets the usual fail
 changes, not those changes together with `main`'s new code: CI, not a reviewer, judged the code
 with `main`, since every other check runs again at the new head and none reads the carry.
 
-**When it is decided.** It is decided again on a push, a new target, a label change and a
-posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided
+**When it is decided.** It is decided again on a push, a new target, a label change, a
+posted, edited or deleted comment (`pull_request_target`, `issue_comment`), and a posted comment
+on a commit (`commit_comment`), for the open pull requests that hold the commit. It is also decided
 after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
 request's own copy of a workflow, so a review only starts
 `.github/workflows/review-event.yml`. That workflow holds no right and only prints a line. Its
@@ -372,20 +411,28 @@ on the head commit the pull request has when it is read.
 
 **What runs.** Every event takes `review.yml` from the base branch. Its one job checks out only
 the base branch's script, keeps no credential, installs nothing and runs
-`node scripts/review-check.mjs` with the job's token. The script reads the pull request,
-its reviews, its comments and its authors' permissions through GitHub's API. It never reads a
+`node scripts/review-check.mjs` with the job's token and the variable `IVK_REVIEWERS`. The
+script reads the pull request, its reviews, its comments and its authors' permissions through
+GitHub's API, and, when a reviewer is named, the pull request's commits and their comments. It never reads a
 file of the pull request. The job's rights are `contents: read`, `pull-requests: read` and
 `statuses: write`, and it stops after two minutes. The script is a zone in `ivk/config.yaml`,
 and so are the workflows.
 
-**The limit.** Every verdict here is posted from the owner's own account, also by Orchestrator's
-reviewer, and agents work with that account's token. Anyone with the token can post
-`Verdict: approved` or set the status. So `review` stops an accidental merge, not a deliberate
-one. A green `review` shows that an approval text exists at the head, not that anyone read the code.
+**The limit.** The check reads who posted a text, never who held the credential. Anyone holding
+a token of an account with write access, or a named reviewer's, can post `Verdict: approved`, and
+a token that may write statuses can set the status. A green `review` shows that an approval text
+exists at the head by an account with write access or by a named reviewer that did not write the
+pull request, not that anyone read the code. It is a proof of review only as far as the factory
+keeps those credentials from the workers, which this repository cannot check; where an agent
+holds such a token, `review` stops an accidental merge, not a deliberate one. A reviewer's verdict
+decides `review` and nothing else: merging, the `owner-step` label and every owner step stay the
+owner's.
 
 **The owner's step, once:** add `review` as a required status check in the `Main` ruleset
 (Settings, Rules, Rulesets, `Main`, "Require status checks to pass", add `review`). Until then
-the status is shown on every pull request but does not hold back a merge.
+the status is shown on every pull request but does not hold back a merge. For a reviewer's
+verdict to count without write access, the owner also sets the repository variable
+`IVK_REVIEWERS` (see **A named reviewer** above).
 
 ## The archive job
 

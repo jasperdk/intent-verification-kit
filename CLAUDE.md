@@ -305,18 +305,24 @@ not done.
   after an approval needs a new review: a rebase never carries, and a merge of `main`
   pushed with a fix needs a new verdict. CI, not a reviewer, judged the code with `main`.
   Requested changes need a re-review of the fixes. Do not report
-  a pull request as ready, and do not merge it, without that verdict. Reviews are
-  posted from the owner's account, so GitHub shows them as comments, not approvals:
-  read the verdict and the commit it was given at, not GitHub's review state. The
+  a pull request as ready, and do not merge it, without that verdict. GitHub may show a
+  review as a comment, not an approval: read the verdict and the commit it was given at,
+  not GitHub's review state. The
   `review` check (`.github/workflows/review.yml`, `docs/ci.md#the-review-check`) sets a
   status that passes only when the latest verdict, a review or comment whose first line
   is `Verdict: approved` or `Verdict: changes requested`, names the head commit and says
-  approved; an owner step's pull request passes without one. It stops an accidental
-  merge, not a deliberate one: never post a review verdict on a pull request you worked
-  on, and never set that status yourself; verdicts come from the review.
+  approved; an owner step's pull request passes without one. A verdict counts from an
+  account with write access, or from a named reviewer (the repository variable
+  `IVK_REVIEWERS`) that did not open the pull request or write a commit of it, also as a
+  comment on a commit of the pull request. It proves a review only as far as the reviewer's
+  credential is kept from the workers: never post a review verdict on a pull request you
+  worked on, and never set that status yourself; verdicts come from the review. A
+  reviewer's verdict decides `review` and nothing else: merging, the `owner-step` label and
+  every owner step stay the owner's.
 - **Writing a review verdict** (whoever reviews a pull request here, Orchestrator's
   reviewer included). Post it as a review on the pull request at the commit you
-  reviewed. Start the first line with the verdict, with nothing before it:
+  reviewed; where the conversation is locked, a named reviewer posts it as a comment on
+  that commit instead. Start the first line with the verdict, with nothing before it:
   `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
   full stop do not matter). Name the reviewed commit, the one the review is posted at,
   by its full 40-character hash, and no other commit in full: give the base or an
