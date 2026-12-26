@@ -6,7 +6,7 @@ The owner wrote on issue #776 on 24 December 2026 (`ci-cost` quotes the whole): 
 
 On 26 December 2026 the owner took the recommended answers (through the orchestrator): a push to `main` is not narrowed; a pull request's CI may run an affected selection, with the overrides that needs; a changed kept-out test runs.
 
-Success: a pull request run of code ends in under ten minutes, running only the tests its changes can affect, and a full run still answers every check.
+Success: a narrowed pull request run ends in under ten minutes, running only the tests its changes can affect, and a full run still answers every check.
 
 ## Domain Context
 
