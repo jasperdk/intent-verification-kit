@@ -22,10 +22,6 @@ on:
 permissions:
   contents: read
 
-# One run at a time with the archive job, never cancelled while it runs.
-concurrency:
-  group: archive
-  cancel-in-progress: false
 
 jobs:
   judge:
