@@ -8,17 +8,23 @@ import { spend } from './budget.js';
  * does not expand variables or run anything.
  */
 
-/** A simple command: its words, and the bodies of the here-documents it opens. */
 /**
  * A simple command: its words, the bodies of the here-documents it opens, and the commands
  * inside `$(…)` and backticks within its double quotes, which the shell runs (single quotes
  * and here-document bodies are data and give none).
+ *
+ * For the fixture case (fixture-dev-null): `quoted` lists the words that hold a quote or an
+ * escape, which the shell never reads as a redirect. `joins` marks a command that continues
+ * the one before across an `&` the shell reads as part of a redirect, not as a separator:
+ * after an unquoted `<` or `>` (`2>&1`, `>&2`: `dup`), or `&>` after words of the command
+ * (`all`). The reader still splits there, as the other rules expect; only the fixture case
+ * joins them.
  */
 /**
- * `heredocs` holds the body of each here-document of the command, and `quoted` whether its
- * delimiter was quoted (the shell then expands nothing in the body), in the same order.
+ * `heredocQuoted` says, for each body in `heredocs` and in the same order, whether its delimiter
+ * was quoted, so that the shell expands nothing in the body (approve-by-review).
  */
-export type Words = string[] & { heredocs?: string[]; quoted?: boolean[]; substitutions?: string[] };
+export type Words = string[] & { heredocs?: string[]; heredocQuoted?: boolean[]; substitutions?: string[]; quoted?: number[]; joins?: 'dup' | 'all' };
 
 /** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
@@ -73,11 +79,17 @@ export function simpleCommands(command: string): Words[] {
   const out: Words[] = [];
   let words: Words = [];
   let word: string | null = null;
+  /** Whether the current word holds a quote or an escape. */
+  let quoted = false;
   /** Here-documents opened on the current line, read when the line ends. */
-  let pending: Array<{ delimiter: string; strip: boolean; quoted: boolean; owner: Words }> = [];
+  let pending: Array<{ delimiter: string; strip: boolean; literal: boolean; owner: Words }> = [];
   const endWord = () => {
-    if (word !== null) words.push(word);
+    if (word !== null) {
+      words.push(word);
+      if (quoted) (words.quoted ??= []).push(words.length - 1);
+    }
     word = null;
+    quoted = false;
   };
   const endCommand = () => {
     endWord();
@@ -89,11 +101,13 @@ export function simpleCommands(command: string): Words[] {
     if ((i & 1023) === 0) spend('shell');
     const c = command[i];
     if (c === "'") {
+      quoted = true;
       const end = command.indexOf("'", i + 1);
       const stop = end === -1 ? command.length : end;
       word = (word ?? '') + command.slice(i + 1, stop);
       i = stop;
     } else if (c === '"') {
+      quoted = true;
       word = word ?? '';
       for (i++; i < command.length && command[i] !== '"'; i++) {
         if (command[i] === '\\' && i + 1 < command.length) {
@@ -120,7 +134,10 @@ export function simpleCommands(command: string): Words[] {
         }
       }
     } else if (c === '\\' && i + 1 < command.length) {
-      if (command[i + 1] !== '\n') word = (word ?? '') + command[i + 1];
+      if (command[i + 1] !== '\n') {
+        word = (word ?? '') + command[i + 1];
+        quoted = true;
+      }
       i++;
     } else if (command.startsWith('<<<', i)) {
       // A here-string: `<<<` is one word, and the word after it is the text.
@@ -135,8 +152,8 @@ export function simpleCommands(command: string): Words[] {
       while (command[i] === ' ' || command[i] === '\t') i++;
       const m = command.slice(i).match(/^(?:'([^']*)'|"([^"]*)"|([^\s;&|()<>]+))/);
       const delimiter = m ? (m[1] ?? m[2] ?? m[3]).replace(/\\/g, '') : '';
-      const quoted = m !== null && (m[1] !== undefined || m[2] !== undefined || m[3].includes('\\'));
-      pending.push({ delimiter, strip, quoted, owner: words });
+      const literal = m !== null && (m[1] !== undefined || m[2] !== undefined || m[3].includes('\\'));
+      pending.push({ delimiter, strip, literal, owner: words });
       i += (m ? m[0].length : 0) - 1;
     } else if (c === '\n' && pending.length > 0) {
       endCommand();
@@ -152,14 +169,18 @@ export function simpleCommands(command: string): Words[] {
           body.push(line);
         }
         doc.owner.heredocs = [...(doc.owner.heredocs ?? []), body.join('\n')];
-        doc.owner.quoted = [...(doc.owner.quoted ?? []), doc.quoted];
+        doc.owner.heredocQuoted = [...(doc.owner.heredocQuoted ?? []), doc.literal];
       }
       pending = [];
       i = at - 1;
     } else if (/\s/.test(c) && c !== '\n') {
       endWord();
     } else if (';&|\n()`'.includes(c)) {
+      // Only where the shell reads the `&` as part of a redirect: after an unquoted `<` or `>`, or `&>` after words of the command.
+      const joins =
+        c !== '&' ? undefined : word !== null && !quoted && /^\d*[<>]$/.test(word) ? 'dup' : word === null && words.length > 0 && command[i + 1] === '>' ? 'all' : undefined;
       endCommand();
+      if (joins) words.joins = joins;
     } else {
       word = (word ?? '') + c;
     }
@@ -462,7 +483,7 @@ function onlyCommentsOnStdin(words: Words, args: string[], fileField: boolean): 
     else if (word.startsWith('--input=')) inputs.push(word.slice('--input='.length));
   }
   if (fileField || inputs.length !== 1 || inputs[0] !== '-') return false;
-  if (words.heredocs?.length !== 1 || words.quoted?.[0] !== true) return false;
+  if (words.heredocs?.length !== 1 || words.heredocQuoted?.[0] !== true) return false;
   // Another redirect of standard input (`< file`, `<<<`, `0<&3`) would be read instead.
   if (words.some((word) => word.includes('<'))) return false;
   const body = words.heredocs[0];

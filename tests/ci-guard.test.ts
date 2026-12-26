@@ -719,3 +719,44 @@ test('a file beyond the companions beside an override is no owner step', () => {
   write(head, { [`${DIR}/progress.md`]: '- 1. do it\n' });
   expect(run(base, head, true)).toEqual([closedGate]);
 });
+
+// approve-several: the pull request of one approve run over several changes is judged
+// change by change, as the single approvals are.
+test('approve several: approvals of several changes are judged as the single approvals', () => {
+  const several = () => {
+    const head = project({ ...flow2Files('one'), ...flow2Files('two'), 'ivk/intents/kept/intent.md': INTENT_OK });
+    const base = baseOf(head);
+    approveIntentAs(head, 'one');
+    approveIntentAs(head, 'two');
+    return { head, base };
+  };
+  // With the owner's label: a notice per approval, no finding.
+  const labelled = several();
+  const withLabel = guard({ base: labelled.base, head: labelled.head, allowOwnerStep: true });
+  expect(withLabel.violations).toEqual([]);
+  expect(withLabel.notices).toHaveLength(2);
+  expect(withLabel.notices.join('\n')).toContain('ivk/changes/one/change.yaml');
+  expect(withLabel.notices.join('\n')).toContain('ivk/changes/two/change.yaml');
+
+  // Without it: a finding per approval.
+  const plain = guard({ base: labelled.base, head: labelled.head, allowOwnerStep: false });
+  expect(plain.violations).toHaveLength(2);
+  for (const id of ['one', 'two']) {
+    expect(plain.violations.filter((v) => v.includes(`ivk/changes/${id}/change.yaml`) && v.includes('approvals changed'))).toHaveLength(1);
+  }
+
+  // With the label and an edit to a canonical intent: it fails on that edit, as the same edit beside one approval fails.
+  const edited = several();
+  write(edited.head, { 'ivk/intents/kept/intent.md': `${INTENT_OK}\nedited\n` });
+  const both = guard({ base: edited.base, head: edited.head, allowOwnerStep: true });
+  expect(both.notices).toHaveLength(2);
+
+  const single = project({ ...flow2Files('one'), ...flow2Files('two'), 'ivk/intents/kept/intent.md': INTENT_OK });
+  const singleBase = baseOf(single);
+  approveIntentAs(single, 'one');
+  write(single, { 'ivk/intents/kept/intent.md': `${INTENT_OK}\nedited\n` });
+  const alone = guard({ base: singleBase, head: single, allowOwnerStep: true });
+  expect(alone.notices).toHaveLength(1);
+  expect(alone.violations.join('\n')).toContain('ivk/intents/kept/intent.md: changed outside an archive');
+  expect(both.violations).toEqual(alone.violations);
+}, 30_000);

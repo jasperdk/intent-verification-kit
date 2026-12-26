@@ -1,7 +1,10 @@
 # `ivk approve <change> [step]`
 
 Records your approval of a change's intent. Needs an interactive terminal; there is no
-option to skip that. `step` may be left out or be `intent`; any other step exits `2`.
+option to skip that. `step` may be left out or be `intent`: `ivk approve <change> intent`,
+exactly those two words, names the step. Any other second word is read as a second change
+([several changes in one run](#ivk-approve-change-change---no-pr)), and exits `2` when no
+change has that name.
 
 The prompt is a summary you can decide on without opening a file. For each capability
 whose intent the change holds it shows whether the capability is new or changes the
@@ -255,6 +258,112 @@ the gate answers it too. If the change is edited or the loop moves while you are
 (a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
 again.
 
+## `ivk approve <change> <change>... [--no-pr]`
+
+Asks about each named change in turn, in the order named, each with the whole prompt
+`ivk approve <change>` shows for it alone: the full summary, what the approval covers, the
+budget and a stopped loop, and what differs since an earlier approval. Use it when several
+drafts are ready at once and you read each in full; you name the changes, so you decide
+which go together. It needs an interactive terminal, as every `approve`. It asks your name
+once, then shows each change under its place in the run, with two numbered choices and
+nothing preselected:
+
+```
+2 named changes are asked about, each on its own and in full.
+After you approve, a pull request opens. Merge it and pull: then the agent can
+start.
+Your name [A. Reviewer]:
+
+[1/2]
+Approving the intent of "shift-handover" (risk standard).
+
+handover (new)
+
+  Purpose
+    The outgoing shift leaves a note the incoming shift can act on.
+
+  Outcomes
+    1. The next shift knows what is left
+       Someone coming on shift sees what still has to be done without asking
+       anyone.
+
+  Constraints
+    1. The note is plain text
+       It can be read on any terminal.
+
+  Full text: ivk/changes/shift-handover/intents/handover/intent.md
+
+This approval covers:
+  - ivk/changes/shift-handover/change.yaml (id "shift-handover", risk
+    "standard")
+  - ivk/changes/shift-handover/intents/handover/intent.md
+You will not be asked again: the change is archived when its checks pass.
+  1. Approve: the agent may derive the spec and build it
+  2. Do not approve: nothing is recorded for this change
+Choice (1-2):
+```
+
+There is no answer that covers several changes: each is answered on its own. A name given
+twice is asked about once. `--all` beside a name is a usage error (exit `2`).
+`ivk approve <change> intent`, exactly two words, keeps its meaning: `intent` is the step,
+not a second change.
+
+**It stops before it asks.** Before it asks anything, the run checks every named change
+as `ivk approve <change>` would alone. A name of no change is a usage error and exits `2`,
+naming it. Otherwise, when any named change cannot be asked about, the run asks nothing,
+records nothing, names each such change with its reason and what to do, and exits `1`:
+
+- a change `ivk approve <change>` would be refused for: one that changes nothing, one
+  whose `change.yaml` an open pull request labelled `owner-step` changes, or one of the
+  [earlier workflow](../earlier-workflow.md);
+- a change whose intent does not validate;
+- a change with nothing to approve, because its `intent` gate is open and its loop did not
+  stop. It stops the run instead of being passed over: a list that does not match yours is
+  corrected, not guessed;
+- a change whose folder is not on the default branch, as your checkout knows that branch.
+  Such a change is approved alone with `ivk approve <change>`, which
+  [publishes its files with the approval](../commands.md#an-owner-step-opens-its-own-pull-request),
+  so the run publishes `change.yaml` files and nothing else.
+
+```text
+Nothing was asked or recorded: 2 of the 3 named changes cannot be asked about.
+  shift-notes: its intent does not validate (ivk/changes/shift-notes/intents/handover/intent.md: "## Domain Context" is required at risk "standard" and is missing.); fix it, then "ivk validate"
+  shift-rota: nothing to approve: its intent is approved; name the other changes without it
+```
+
+A change whose [loop](loop.md) stopped is asked about, with the prompt `ivk approve
+<change>` shows for it.
+
+**Every chosen approval or none.** The approvals are recorded together after the last
+answer, for the changes answered `1`. Each is the entry `ivk approve <change>` would record
+for that change alone at that moment, bound by hash to its own change: an edit to one
+change's approved files later closes that change's gate only. Answering `2` is a choice:
+the others answered `1` are recorded. When no change is answered `1`, nothing is recorded
+and it exits `1` (`No approval recorded: no change was approved`). Otherwise nothing is
+recorded for any change, the cause is named, and it exits `1`, when:
+
+- three invalid answers are given to any change, or input ends;
+- a change shown is edited, or its loop moves (a round, a verify run, a lift), before the
+  approvals are recorded;
+- the tip of the default branch does not hold what was shown for a change, or cannot take
+  its approval. For `ivk approve <change>` such an approval stays in your checkout
+  unpublished; a run over several changes takes every approval back instead;
+- git fails before the push.
+
+So no `change.yaml` keeps an approval that is not in the pushed commit.
+
+**One pull request.** Every approval of the run is published in one commit and one pull
+request labelled `owner-step`, which lists the changes; the commit holds only the
+`change.yaml` of each approved change. Two or more approvals go on the branch
+`owner-step/approve-all` with the subject `change: approve <n> intents`, as for `--all`; a
+run that records one takes the branch and the subject of `ivk approve <change>`. With
+`--no-pr` the approvals are recorded and the commands for that one commit are printed
+instead. A run that records nothing publishes nothing, and no run adds to an `owner-step`
+pull request already open. The [guard](guard.md) judges the pull request change by change,
+as it judges the same approvals one by one: with your `owner-step` label each added
+approval is a notice, without it each is a finding. The run records approvals of intents
+only, never an acceptance, a verdict or an [override](override.md).
+
 ## `ivk approve --all [--no-pr]`
 
 Goes through every open intent-driven change whose `intent` gate is closed, one after
@@ -308,4 +417,4 @@ Every approval of the run is published in one pull request, on the branch
 `owner-step/approve-all` with the subject `change: approve <n> intents`; a run that
 records nothing publishes nothing.
 
-Each change an approval is recorded for fires the event `approved` once, after the approval is recorded and its pull request opened (`approve --all` too). A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).
+Each change an approval is recorded for fires the event `approved` once, after the approval is recorded and its pull request opened (`approve --all` and a run with several named changes too). A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).
