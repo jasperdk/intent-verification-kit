@@ -32,6 +32,7 @@ None yet.
 - [decision-records](intents/decision-records/intent.md): How a change is built is decided in its `design.md`: which structure, which library, which of two ways, and why.
 - [decision-words](intents/decision-words/intent.md): Intent Verification Kit asks a person for three decisions on a change: that the intent is right before anything is built, that a verified result may become the source of truth, and later how well…
 - [documentation](intents/documentation/intent.md): Intent Verification Kit's `README.md` has grown to 2,502 lines.
+- [draft-checks](intents/draft-checks/intent.md): A drafted intent reaches its reviewer unchecked.
 - [evals](intents/evals/intent.md): A harness engineer deciding whether to wire OpenIntend into an agent harness has no evidence to decide on: the tests show the CLI works as specified, not that using it gives results closer to what a…
 - [event-commands](intents/event-commands/intent.md): Nothing happens outside the repository when a change is approved, verified, blocked, accepted or archived.
 - [first-run](intents/first-run/intent.md): A newcomer installs the tool in minutes, then gets stuck.

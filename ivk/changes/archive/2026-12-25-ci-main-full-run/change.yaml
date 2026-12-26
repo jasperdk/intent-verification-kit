@@ -1,0 +1,9 @@
+id: "ci-main-full-run"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-22"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-22T08:26:51.310Z, digest: 06ea156e076507e01088c849668c1c695817ca4213fd7daa9ab02d4974c7d1bc, base: f7a93a63ba4769ce3ac4a6916a3e243dec9562076821ff3b929fa08aa57a4274, bound: { 'ci: Outcome "Doubt runs everything"': cdb8c4281d8b1c5258ad92f32d0c7aeb7bf80e1b37d53f61e34d7b6926237611, 'ci: Outcome "The tests that read ivk/ are chosen by a rule"': a3ccadc8d2fcd847d4e56d92bfeb718f4c4e3656e6f28d43da5058ce45690319, 'ci: Constraint "The archive job is unchanged"': 5ab3b5bcf45c941c8f2b21263810ebcff329fbf71c487d84a2813362759386f5 }, bound_ids: { 'ci: Outcome "Doubt runs everything"': O9, 'ci: Outcome "The tests that read ivk/ are chosen by a rule"': O6, 'ci: Constraint "The archive job is unchanged"': C7 } } ]

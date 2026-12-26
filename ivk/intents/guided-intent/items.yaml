@@ -70,6 +70,16 @@
   name: Probing keeps the intent short
   state: active
   since: intent-elicitation
+- id: O17
+  kind: outcome
+  name: A high-risk dialogue asks what is protected
+  state: active
+  since: security-promise-lists
+- id: O18
+  kind: outcome
+  name: The elicit guide asks for both lists
+  state: active
+  since: security-promise-lists
 - id: C1
   kind: constraint
   name: No model and no new dependency
@@ -183,3 +193,13 @@
   name: The length is shown before writing
   state: active
   since: intent-elicitation
+- id: R18
+  kind: criterion
+  name: The dialogue writes both lists from the answers
+  state: active
+  since: security-promise-lists
+- id: R19
+  kind: criterion
+  name: The elicit guide asks the same
+  state: active
+  since: security-promise-lists

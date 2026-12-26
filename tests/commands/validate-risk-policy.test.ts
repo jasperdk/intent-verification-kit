@@ -4,10 +4,13 @@ import { parseIntentFile, requiredElements, validateIntentFile } from '../../src
 import type { Issue } from '../../src/intent/types.js';
 import { DEFAULT_POLICY, readPolicy } from '../../src/risk-policy.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+import { flow2Files, INTENT_OK as HELPER_INTENT, project, SPEC_OK, write } from '../helpers/project.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
+
+/** The helper's intent with an outcome that names something observable: these drafts get no draft finding (draft-checks). */
+const INTENT_OK = HELPER_INTENT.replace('Something is true.', 'It prints `o`.');
 
 const C = 'ivk/changes/c1';
 const INTENT_FILE = `${C}/intents/cap/intent.md`;
@@ -58,7 +61,7 @@ test('required sections: a listed section is required at its class, missing or e
 
 test('required sections: a class the map leaves out keeps today\'s list, and the outcome rule holds whatever the list says', () => {
   // standard is not named: a standard change needs no Security.
-  const standard = project(flow2Files('c1'), config(SECURITY));
+  const standard = project(flow2Files('c1', { intent: INTENT_OK }), config(SECURITY));
   expect(reportOf(standard, INTENT_FILE)).toEqual([]);
   // high lists only Intent: the other five are not required, but at least one outcome is.
   const onlyIntent = project(

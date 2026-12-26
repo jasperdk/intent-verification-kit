@@ -1,11 +1,11 @@
 import { movedItemsOf } from '../change/moved-items.js';
+import { IN_FLIGHT_NONE, type InFlight, inFlight, inFlightLines } from '../change/in-flight.js';
 import { rulesLine } from '../rules/display.js';
 import { statusLine as readmeLine } from '../readme/render.js';
 import { contextsLine } from '../context/display.js';
 import { decisionsLine } from '../decision/display.js';
 import { itemStatusLine } from '../items/change.js';
 import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
 import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
@@ -23,7 +23,9 @@ import {
   changesDir,
   EarlierChangeError,
   loadChange,
+  openChangeIds,
   readIfExists,
+  refuseLinkedChange,
 } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
@@ -68,6 +70,8 @@ interface ChangeStatus {
   queue: QueueState | null;
   /** Queued changes whose archive waits for this one to be corrected (archive-keeps-main-green). */
   holds: Array<{ id: string; error: string }>;
+  /** The other open changes that share a capability or a zone (draft-checks): a list, never a step. */
+  inFlight: InFlight[];
   next: Next;
 }
 
@@ -110,15 +114,8 @@ function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null
   return last && answerOf(last.decision) === 'fix' ? 'asked: the last acceptance answered fix' : byPolicy;
 }
 
-/** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
-export function openChangeIds(root: string): string[] {
-  const dir = changesDir(root);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'archive' && existsSync(join(dir, e.name, 'change.yaml')))
-    .map((e) => e.name)
-    .sort();
-}
+// The one list of open changes is the change module's (linked-change-folders); kept as an export of this module too.
+export { openChangeIds };
 
 /** The intent and delta files of a change, as absolute paths. */
 export function intentFilesOf(change: Change): string[] {
@@ -240,6 +237,7 @@ function statusOf(change: Change): ChangeStatus {
     red: redStatus(change),
     queue,
     holds,
+    inFlight: inFlight(change.root, change.id),
     next,
   };
 }
@@ -263,7 +261,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function toJson({ change, input, progress, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus) {
+function toJson({ change, input, progress, classes, acceptedFiles, red, queue, holds, inFlight: flying, next }: ChangeStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -309,6 +307,7 @@ function toJson({ change, input, progress, classes, acceptedFiles, red, queue, h
     progress,
     queue: queue === null ? null : { queued: true, refusal: queue.refusal },
     ...(holds.length === 0 ? {} : { holds_back: holds }),
+    in_flight: flying,
     next: nextJson(next),
   };
 }
@@ -362,7 +361,7 @@ function redLine(red: RedStatus): string | null {
   );
 }
 
-function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, holds, next }: ChangeStatus): string {
+function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, queue, holds, inFlight: flying, next }: ChangeStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -396,6 +395,8 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   }
   const redText = redLine(red);
   if (redText !== null) lines.push(redText);
+  // The work in flight beside this change (draft-checks): for the drafter to read; it is never a step.
+  lines.push(...(flying.length === 0 ? [IN_FLIGHT_NONE] : inFlightLines(flying)));
   lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...queueLines(queue, change.id));
@@ -468,6 +469,8 @@ export function runStatus(opts: StatusOptions): CommandResult {
     }
 
     const id = opts.change;
+    // A change folder that is a link is no change, archived under that ID or not (linked-change-folders).
+    refuseLinkedChange(root, id);
     if (!openChangeIds(root).includes(id)) {
       const entry = findEntry(readLedgerFile(ledgerFile(root)), id);
       if (entry) {
