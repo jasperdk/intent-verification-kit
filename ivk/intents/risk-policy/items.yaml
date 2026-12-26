@@ -292,3 +292,8 @@
   name: Only the default branch's policy opens a gate
   state: active
   since: gate-zone-raise
+- id: R27
+  kind: criterion
+  name: A new change takes the class of the default branch
+  state: active
+  since: new-default-risk
