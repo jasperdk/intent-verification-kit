@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import { check, MATCHER, preToolUseEntry, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { checkList, judgePull } from '../../scripts/pending-reinstall.mjs';
 import { REPO } from '../helpers/build.js';
@@ -200,7 +201,7 @@ test('hook-reinstall-lag: overdue: a base with an overdue entry stops only a pul
     ['add-entry', list([OVERDUE, { tool: 'Agent', until: '2026-12-30' }]), 1],
     ['adapter', { 'adapters/claude-code/index.mjs': 'export const MATCHER = "Bash|Edit";\n' }, 1],
     ['hook-file', { '.github/workflows/ivk-guard.yml': 'name: guard 2\n' }, 1],
-    ['reinstall', { '.claude/settings.json': '{ "hooks": {} }\n', ...list([]) }, 0],
+    ['reinstall', { '.claude/settings.json': settingsNaming([...SETTINGS_TOOLS, 'Monitor']), ...list([]) }, 0],
   ];
   for (const [name, files, exitCode] of cases) {
     const r = pull(name, files);
@@ -244,8 +245,8 @@ test('pending-reinstall-renewal: later: no pull request moves the date of a list
   const cases: Array<[string, Record<string, string>]> = [
     ['keep', { 'README.md': '# changed\n' }],
     ['earlier', list([{ tool: 'Monitor', until: '2999-01-05' }])],
-    ['reinstall', { '.claude/settings.json': '{ "hooks": {} }\n', ...list([]) }],
-    ['new-tool', list([PENDING_ENTRY, { tool: 'Agent', until: '2999-01-12' }])],
+    ['reinstall', { '.claude/settings.json': settingsNaming([...SETTINGS_TOOLS, 'Monitor']), ...list([]) }],
+    ['new-tool', list([PENDING_ENTRY, { tool: 'Agent', until: daysAhead(14) }])],
   ];
   for (const [name, files] of cases) {
     const r = pull(name, files);
@@ -261,6 +262,118 @@ test('pending-reinstall-renewal: later: no pull request moves the date of a list
   expect(judge(base, [{ tool: 'Monitor', until: '2026-12-19' }, { tool: 'Monitor', until: '2026-12-25' }])).toHaveLength(1);
   expect(judge(base, [{ tool: 'Monitor', until: 'later' }]).join('\n')).toMatch(/Monitor.*2026-12-20.*not a date/);
   expect(judge([...base, { tool: 'Monitor', until: '2026-12-25' }], [{ tool: 'Monitor', until: '2026-12-22' }])).toHaveLength(1);
+});
+
+/** Settings whose Intent Verification Kit tool-call hook entry names `tools`. */
+function settingsNaming(tools: string[]): string {
+  const entry = { matcher: tools.join('|'), hooks: [{ type: 'command', command: 'npx --no-install ivk hook claude-code pre-tool-use' }] };
+  return `${JSON.stringify({ hooks: { PreToolUse: [entry] } })}\n`;
+}
+
+/** The date `days` after the day of the run, as the script counts it (UTC). */
+function daysAhead(days: number): string {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** A pull request on a branch of `root` cut from main, judged by the script with `--base main`. */
+function pullOn(root: string) {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  return (name: string, files: Record<string, string>) => {
+    git('checkout', '-q', '-b', name, 'main');
+    write(root, files);
+    git('add', '-A');
+    git('commit', '-q', '-m', name);
+    const r = run(root, '--base', 'main');
+    git('checkout', '-q', 'main');
+    return r;
+  };
+}
+
+const listFile = (entries: unknown[]) => ({ [PENDING]: `${JSON.stringify(entries)}\n` });
+
+test('pending-reinstall-judge: not a date: an until that is not a date counts as a later date', () => {
+  const pull = pullOn(repo([{ tool: 'Monitor', until: '2999-01-10' }]));
+  for (const until of ['soon', '2999-02-30', '']) {
+    const r = pull(`undated-${until || 'empty'}`, listFile([{ tool: 'Monitor', until }]));
+    expect(r.exitCode, r.out).toBe(1);
+    expect(r.out).toMatch(/Monitor.*2999-01-10.*not a date/);
+  }
+});
+
+test('pending-reinstall-judge: relisting: a tool the base lists stays listed until the settings name it', () => {
+  const pull = pullOn(repo([{ tool: 'Monitor', until: '2999-01-10' }]));
+  const dropped = pull('dropped', listFile([]));
+  expect(dropped.exitCode, dropped.out).toBe(1);
+  expect(dropped.out).toMatch(/Monitor.*settings/);
+  const unchecked = pull('unchecked', { 'adapters/claude-code/index.mjs': 'export const MATCHER = "Bash|Edit";\n', ...listFile([]) });
+  expect(unchecked.exitCode, unchecked.out).toBe(1);
+  expect(unchecked.out).toMatch(/Monitor/);
+  // Dropped and listed again in the same pull request with a fresh date: the renewal rule still binds.
+  const renamed = pull('renamed', listFile([{ tool: 'Monitor', until: '2999-02-01' }]));
+  expect(renamed.exitCode, renamed.out).toBe(1);
+  const reinstalled = pull('reinstalled', { '.claude/settings.json': settingsNaming([...SETTINGS_TOOLS, 'Monitor']), ...listFile([]) });
+  expect(reinstalled.exitCode, reinstalled.out).toBe(0);
+  // The rule itself: another hook entry naming the tool is not the reinstall.
+  const other = { hooks: { PreToolUse: [{ matcher: 'Monitor', hooks: [{ type: 'command', command: 'echo other' }] }] } };
+  const pullOther = pullOn(repo([{ tool: 'Monitor', until: '2999-01-10' }]));
+  const elsewhere = pullOther('elsewhere', { '.claude/settings.json': `${JSON.stringify(other)}\n`, ...listFile([]) });
+  expect(elsewhere.exitCode, elsewhere.out).toBe(1);
+  const broken = pullOther('broken', { '.claude/settings.json': '{ not json\n', ...listFile([]) });
+  expect(broken.exitCode, broken.out).toBe(1);
+});
+
+test('pending-reinstall-judge: new entry: a tool the base does not list is due within 14 days of the run', () => {
+  const pull = pullOn(repo([]));
+  const fits = pull('fits', listFile([{ tool: 'Monitor', until: daysAhead(14) }]));
+  expect(fits.exitCode, fits.out).toBe(0);
+  const far = pull('far', listFile([{ tool: 'Monitor', until: daysAhead(15) }]));
+  expect(far.exitCode, far.out).toBe(1);
+  expect(far.out).toMatch(/Monitor.*more than 14 days ahead/);
+  const undated = pull('undated', listFile([{ tool: 'Monitor', until: 'soon' }]));
+  expect(undated.exitCode, undated.out).toBe(1);
+  expect(undated.out).toMatch(/Monitor.*not a date/);
+  // A base entry without a date gives no bound: the pull request's entry is judged as new.
+  const pullUndated = pullOn(repo([{ tool: 'Monitor', until: 'soon' }]));
+  const renewed = pullUndated('renewed', listFile([{ tool: 'Monitor', until: '2999-01-10' }]));
+  expect(renewed.exitCode, renewed.out).toBe(1);
+  expect(renewed.out).toMatch(/Monitor.*more than 14 days ahead/);
+});
+
+test('pending-reinstall-judge: base: on a pull request CI runs the base branch\'s copy of the script', () => {
+  const ci = parseYaml(readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8'));
+  const steps: Array<{ id?: string; name?: string; run?: string; env?: Record<string, string> }> = ci.jobs.verify.steps;
+  const scope = steps.findIndex((s) => s.id === 'scope');
+  const at = steps.findIndex((s) => s.name === 'pending hook reinstall');
+  expect(at).toBeGreaterThan(scope);
+  const step = steps[at];
+  expect(step.env?.JUDGE).toBe(steps[scope].env?.JUDGE);
+  expect(step.env?.BASE_REF).toBe('${{ github.base_ref }}');
+
+  // A pull request that moves a pending date later and makes its own copy of the script pass everything.
+  const root = repo([{ tool: 'Monitor', until: '2999-01-10' }]);
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  git('update-ref', 'refs/remotes/origin/main', 'main');
+  git('checkout', '-q', '-b', 'weakened');
+  write(root, { 'scripts/pending-reinstall.mjs': 'process.exit(0);\n', ...listFile([{ tool: 'Monitor', until: '2999-02-01' }]) });
+  git('add', '-A');
+  git('commit', '-q', '-m', 'weakened');
+  // The judge: the base's script beside its build, as the class step leaves it.
+  const judge = mkdtempSync(join(tmpdir(), 'ivk-judge-'));
+  mkdirSync(join(judge, 'scripts'));
+  copyFileSync(SCRIPT, join(judge, 'scripts/pending-reinstall.mjs'));
+  symlinkSync(join(REPO, 'dist'), join(judge, 'dist'));
+  const runStep = (env: Record<string, string>) => {
+    const r = spawnSync('bash', ['-e', '-c', step.run!], { cwd: root, encoding: 'utf8', env: { ...process.env, ...env } });
+    return { exitCode: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const judged = runStep({ BASE_REF: 'main', JUDGE: judge });
+  expect(judged.exitCode, judged.out).toBe(1);
+  expect(judged.out).toMatch(/Monitor.*2999-01-10.*2999-02-01/);
+  const noJudge = runStep({ BASE_REF: 'main', JUDGE: mkdtempSync(join(tmpdir(), 'ivk-no-judge-')) });
+  expect(noJudge.exitCode, noJudge.out).not.toBe(0);
+  expect(noJudge.out).toMatch(/base branch's .*could not be run/);
+  const push = runStep({ BASE_REF: '', JUDGE: judge });
+  expect(push.exitCode, push.out).toBe(0);
 });
 
 test('hook-reinstall-lag: status: settings that lack a checked tool are out of date until the reinstall', () => {
