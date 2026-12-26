@@ -1,0 +1,19 @@
+id: "new-default-risk"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-22"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-26T00:35:46.324Z
+    digest: 95eda6b595c0a6609da4b09de24b4c521af41f99867482a0d5f5eed9aafecefb
+    base: a41666dab0f8bd689a59b72a06d1b20090d75b0c14fba4c2ad108a450fa2e330
+    bound:
+      'risk-policy: Outcome "The setting counts from the default branch"': bc916d17eccd64c8bb29b5979bd7120dd05fc12732d49baf2f4eefdd280ec356
+    bound_ids:
+      'risk-policy: Outcome "The setting counts from the default branch"': O11
