@@ -250,7 +250,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'red', 'reproduction', 'progress', 'queue', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'red', 'reproduction', 'progress', 'queue', 'in_flight', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'accept', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
@@ -274,6 +274,7 @@ test('flow 2: a change without progress.md says nothing about tasks done', () =>
     'Items: proposes 3',
     'Run: none',
     'Classes: 2 new, 0 baseline, 0 regression',
+    'In flight: no other open change shares a capability or a zone',
     'Loop: round 0',
     'Next (owner): ivk approve x',
   ]);
@@ -298,6 +299,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
     'Items: proposes 3',
     'Run: none',
     'Classes: 2 new, 0 baseline, 0 regression',
+    'In flight: no other open change shares a capability or a zone',
     'Loop: round 0',
     'Tasks done: 2',
     'Next (owner): ivk approve x',
@@ -405,7 +407,7 @@ test('status shows the loop line', () => {
   for (const minute of [1, 2, 3, 4]) expect(askLoop(root, minute).exitCode).toBe(1);
   const lines = status(root, 'x').stdout.split('\n');
   // Between the run line and the tasks done.
-  expect(lines.slice(4)).toEqual(['Items: proposes 3', 'Run: none', 'Classes: 2 new, 0 baseline, 0 regression', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): ivk verify x']);
+  expect(lines.slice(4)).toEqual(['Items: proposes 3', 'Run: none', 'Classes: 2 new, 0 baseline, 0 regression', 'In flight: no other open change shares a capability or a zone', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): ivk verify x']);
 
   const unlimited = loopProject(null);
   expect(loopLineOf(unlimited)).toBe('Loop: round 0');

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
-import { unseen } from '../guard/unseen.js';
+import { survey } from '../guard/unseen.js';
 import { askGitHub, askRequest } from '../guard/github.js';
 import type { RequestAsked } from '../guard/request.js';
 import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
@@ -147,8 +147,9 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         base: listed(git('ls-tree', '-r', '-z', '--full-tree', sha, '--', repo.prefix === '' ? '.' : repo.prefix), repo.prefix, 2),
         head: listed(git('ls-files', '-s', '-z'), '', 1),
       };
-      const hidden = unseen({ base, head, tip, folder: headFolder, tracked: tracked.head });
-      if (hidden.length > 0) return failed(hidden);
+      const { hidden, links } = survey({ base, head, tip, folder: headFolder, tracked: tracked.head });
+      // A link inside the project is a finding beside the others: what lies behind it is still judged (linked-change-folders).
+      if (hidden.length > 0) return failed([...hidden, ...links].sort());
       if (baseFolder !== null && baseFolder !== headFolder) {
         const problems = moveProblems(repo, tipFolder, baseFolder, headFolder);
         if (problems.length > 0) return failed(problems);
@@ -187,7 +188,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       } finally {
         if (copy !== null) removeTemporaryFolder(copy);
       }
-      const violations = [...(label !== null && !label.accepted ? [label.finding] : []), ...result.violations.map(named)];
+      const violations = [...(label !== null && !label.accepted ? [label.finding] : []), ...links, ...result.violations.map(named)];
       const notices = result.notices.map(named);
       const ownerStep = result.ownerStep.map(named);
       const closedGates = result.closedGates.map(named);

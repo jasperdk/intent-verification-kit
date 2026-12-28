@@ -25,6 +25,7 @@ None yet.
 - [check-evidence](intents/check-evidence/intent.md): `openintend verify <change>` runs every check of a change's spec and records the run in `verify.yaml` as totals: how many checks ran, passed and failed.
 - [check-reuse](intents/check-reuse/intent.md): `openintend archive <change>` runs every check of a `flow: 2` change once more before it publishes, even when `openintend verify <change>` passed a minute earlier and nothing has changed since.
 - [ci](intents/ci/intent.md): On every pull request and every push to `main`, this repository's CI runs the whole test suite and then `openintend verify`, which runs the checks of every canonical spec.
+- [ci-cost](intents/ci-cost/intent.md): The owner asked (issue #776): "You have to optimize the CI build so it runs faster and is spending fewer CI minutes in GitHub." On 23 December 2026: "Minutes matter more.
 - [close-in-one-pr](intents/close-in-one-pr/intent.md): A change is finished when it is archived: only then are its intent and spec the canonical ones and its line in the ledger.
 - [codex-adapter](intents/codex-adapter/intent.md): A project whose agents run in Codex gets the process rules as text in `AGENTS.md` and the CI guard after the fact.
 - [contexts](intents/contexts/intent.md): Every capability is a folder directly under `ivk/intents/`.
@@ -32,6 +33,7 @@ None yet.
 - [decision-records](intents/decision-records/intent.md): How a change is built is decided in its `design.md`: which structure, which library, which of two ways, and why.
 - [decision-words](intents/decision-words/intent.md): Intent Verification Kit asks a person for three decisions on a change: that the intent is right before anything is built, that a verified result may become the source of truth, and later how well…
 - [documentation](intents/documentation/intent.md): Intent Verification Kit's `README.md` has grown to 2,502 lines.
+- [draft-checks](intents/draft-checks/intent.md): A drafted intent reaches its reviewer unchecked.
 - [evals](intents/evals/intent.md): A harness engineer deciding whether to wire OpenIntend into an agent harness has no evidence to decide on: the tests show the CLI works as specified, not that using it gives results closer to what a…
 - [event-commands](intents/event-commands/intent.md): Nothing happens outside the repository when a change is approved, verified, blocked, accepted or archived.
 - [first-run](intents/first-run/intent.md): A newcomer installs the tool in minutes, then gets stuck.

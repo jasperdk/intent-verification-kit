@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
-import { runApprove, runApproveAll } from '../../src/commands/approve.js';
+import { intentPrompt, runApprove, runApproveAll, runApproveSeveral } from '../../src/commands/approve.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runBlock } from '../../src/commands/block.js';
 import { runGate } from '../../src/commands/gate.js';
@@ -14,7 +14,7 @@ import type { Runner } from '../../src/verify/run.js';
 import { REPO } from '../helpers/build.js';
 import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, write } from '../helpers/project.js';
-import { repo } from '../helpers/remote.js';
+import { advanceMain, commitsOn, type Repo, repo, subjectOf } from '../helpers/remote.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 import { FIX, gitChange, queueAndCommit, refuse } from '../helpers/queued.js';
@@ -824,4 +824,267 @@ test('approve asks about a loop stopped for no progress', async () => {
   expect(next.exitCode).toBe(1);
   expect(next.stderr).toBe('c1: continue (round 1 of 20). Next (implementer): ivk verify c1');
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
+});
+
+// approve-several: `ivk approve <change> <change>...` asks about each named change in
+// full, the name once, records the approvals together and publishes one pull request.
+
+const SEVERAL_T = new Date('2026-12-22T09:00:00.000Z');
+async function approveSeveral(
+  root: string,
+  changes: string[],
+  answers: string[],
+  options: { edit?: { atChoice: number; run: () => void }; env?: NodeJS.ProcessEnv; noPr?: boolean } = {},
+) {
+  const terminal = fakeTerminal(answers);
+  const ask = terminal.ask.bind(terminal);
+  let choices = 0;
+  terminal.ask = async (question) => {
+    if (question.startsWith('Choice')) {
+      choices += 1;
+      if (options.edit && choices === options.edit.atChoice) options.edit.run();
+    }
+    return ask(question);
+  };
+  const publish = options.env === undefined && options.noPr === undefined ? undefined : { env: options.env, noPr: options.noPr };
+  const r = await runApproveSeveral({ cwd: root, changes, terminal, defaultName: () => GIT_NAME, now: SEVERAL_T, publish });
+  return { ...r, shown: terminal.output() };
+}
+const threeWaiting = () => ({ ...flow2Files('a'), ...flow2Files('b'), ...flow2Files('c') });
+const yamlAt = (root: string, id: string) => readFileSync(join(root, `ivk/changes/${id}/change.yaml`), 'utf8');
+const SEVERAL_CHOICES =
+  '  1. Approve: the agent may derive the spec and build it\n  2. Do not approve: nothing is recorded for this change\nChoice (1-2): ';
+const remoteOwnerBranches = (r: Repo) => r.git(r.bare, 'branch', '--list', 'owner-step/*', '--format=%(refname:short)');
+const prCreates = (r: Repo) => r.ghCalls().filter((call) => call.startsWith('pr create'));
+
+test('approve several: each named change is asked about in full and bound on its own', async () => {
+  const root = project(threeWaiting());
+  const full = (id: string) => intentPrompt(loadChange(root, id), false, 80);
+  const [promptA, promptB] = [full('a'), full('b')];
+  const r = await approveSeveral(root, ['a', 'b'], ['', '1', '2']);
+  expect(r.exitCode).toBe(0);
+
+  // The whole prompt of `ivk approve <change>` for each, in the order named; the third is not asked about.
+  expect(r.shown).toContain(promptA);
+  expect(r.shown).toContain(promptB);
+  expect(promptA).toContain('Something is true.');
+  expect(r.shown.indexOf(promptA)).toBeLessThan(r.shown.indexOf(promptB));
+  expect(r.shown).not.toContain('"c"');
+  // The name once; two numbered choices per change, nothing preselected.
+  expect(r.shown.match(/Your name/g)).toHaveLength(1);
+  expect(r.shown.split(SEVERAL_CHOICES)).toHaveLength(3);
+
+  expect(approvalsOf(root, 'b')).toEqual([]);
+  expect(approvalsOf(root, 'c')).toEqual([]);
+  expect(r.stdout).toContain(`a intent: approved by ${GIT_NAME} at ${SEVERAL_T.toISOString()}`);
+  expect(r.stdout).toContain('b: not approved, nothing recorded');
+
+  // The entry is the one `ivk approve a` records for it alone at that moment.
+  const alone = project(threeWaiting());
+  const single = await runApprove({ cwd: alone, change: 'a', terminal: fakeTerminal(['', '1']), defaultName: () => GIT_NAME, now: SEVERAL_T });
+  expect(single.exitCode).toBe(0);
+  expect(approvalsOf(root, 'a')).toHaveLength(1);
+  expect(approvalsOf(root, 'a')).toEqual(approvalsOf(alone, 'a'));
+  expect(yamlAt(root, 'a')).toBe(yamlAt(alone, 'a'));
+  expect(runGate({ cwd: root, change: 'a', step: 'intent' }).exitCode).toBe(0);
+  expect(runGate({ cwd: root, change: 'b', step: 'intent' }).exitCode).toBe(1);
+
+  // The order is the order named, and a name given twice is asked once.
+  const other = project(threeWaiting());
+  const reversed = await approveSeveral(other, ['c', 'a', 'c'], ['', '1', '1']);
+  expect(reversed.exitCode).toBe(0);
+  expect(reversed.shown.indexOf('Approving the intent of "c"')).toBeLessThan(reversed.shown.indexOf('Approving the intent of "a"'));
+  expect(reversed.shown.match(/Choice \(1-2\)/g)).toHaveLength(2);
+  expect(approvalsOf(other, 'c')).toHaveLength(1);
+  expect(approvalsOf(other, 'a')).toHaveLength(1);
+});
+
+test('approve several: nothing approved exits 1 and --all beside names is a usage error', async () => {
+  const root = project(threeWaiting());
+  const before = snapshot(root);
+  const r = await approveSeveral(root, ['a', 'b'], ['', '2', '2']);
+  expect(r.exitCode).toBe(1);
+  expect(withoutHint(r.stderr)).toBe('No approval recorded: no change was approved');
+  expect(r.shown.match(/Choice \(1-2\)/g)).toHaveLength(2);
+  expect(snapshot(root)).toEqual(before);
+
+  const all = cli(root, ['approve', 'a', 'b', '--all'], '\n1\n1\n');
+  expect(all.exitCode).toBe(2);
+  expect(all.stderr).toContain('approve --all takes no change');
+  expect(all.stdout).toBe('');
+  expect(snapshot(root)).toEqual(before);
+
+  // Without a terminal the form with several changes exits 2 and writes nothing, as every approve.
+  const piped = cli(root, ['approve', 'a', 'b'], '\n1\n1\n');
+  expect(piped.exitCode).toBe(2);
+  expect(piped.stderr).toContain('interactive terminal');
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approve several: one pull request holds the change.yaml of each approval', async () => {
+  const r = repo(threeWaiting());
+  const before = { a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') };
+  const result = await approveSeveral(r.root, ['a', 'b'], ['', '1', '1'], { env: r.env });
+  expect(result.exitCode).toBe(0);
+  expect(remoteOwnerBranches(r)).toBe('owner-step/approve-all');
+  expect(commitsOn(r, 'owner-step/approve-all')).toEqual([['ivk/changes/a/change.yaml', 'ivk/changes/b/change.yaml']]);
+  expect(subjectOf(r, 'owner-step/approve-all')).toBe('change: approve 2 intents');
+  expect(r.git(r.bare, 'log', '-1', '--format=%b', 'owner-step/approve-all')).toContain('- `a`\n- `b`');
+  expect(prCreates(r)).toHaveLength(1);
+  expect(prCreates(r)[0]).toMatch(/--label owner-step$/);
+  expect(prCreates(r)[0]).toContain('- `a` - `b`');
+  // The checkout is as it was: the records arrive with the merge.
+  expect({ a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') }).toEqual(before);
+  expect(r.git(r.clone, 'status', '--porcelain')).toBe('');
+
+  // One approval of a run takes the branch and the subject of `ivk approve <change>`.
+  const one = repo(threeWaiting());
+  expect((await approveSeveral(one.root, ['a', 'b'], ['', '2', '1'], { env: one.env })).exitCode).toBe(0);
+  expect(remoteOwnerBranches(one)).toBe('owner-step/b-intent');
+  expect(commitsOn(one, 'owner-step/b-intent')).toEqual([['ivk/changes/b/change.yaml']]);
+  expect(subjectOf(one, 'owner-step/b-intent')).toBe('change: approve b');
+
+  // A run that records nothing publishes nothing.
+  const none = repo(threeWaiting());
+  expect((await approveSeveral(none.root, ['a', 'b'], ['', '2', '2'], { env: none.env })).exitCode).toBe(1);
+  expect(remoteOwnerBranches(none)).toBe('');
+  expect(prCreates(none)).toEqual([]);
+});
+
+test('approve several: --no-pr prints the commands for one commit', async () => {
+  const r = repo(threeWaiting());
+  const result = await approveSeveral(r.root, ['a', 'b'], ['', '1', '1'], { env: r.env, noPr: true });
+  expect(result.exitCode).toBe(0);
+  expect(approvalsOf(r.root, 'a')).toHaveLength(1);
+  expect(approvalsOf(r.root, 'b')).toHaveLength(1);
+  expect(approvalsOf(r.root, 'c')).toEqual([]);
+  expect(result.stdout).toContain('Not published: --no-pr was given.');
+  const both = 'ivk/changes/a/change.yaml ivk/changes/b/change.yaml';
+  expect(result.stdout).toContain(`  git add -- ${both}`);
+  // Every printed commit, the local one and the pull request's (whose body runs over several
+  // lines), is one commit of the two files: two `git add` and two `git commit` end with them.
+  expect(result.stdout.match(/^ {2}git commit /gm)).toHaveLength(2);
+  expect(result.stdout.match(/^ {2}git commit -m 'change: approve 2 intents' /gm)).toHaveLength(2);
+  expect(result.stdout.split(`-- ${both}\n`)).toHaveLength(5);
+  expect(result.stdout).toContain('  git push -u origin owner-step/approve-all');
+  expect(remoteOwnerBranches(r)).toBe('');
+  expect(r.ghCalls().filter((call) => call.startsWith('pr '))).toEqual([]);
+});
+
+test('approve several: a change that cannot be asked stops the run before it asks', async () => {
+  const root = project({ ...flow2Files('a'), ...flow2Files('bad', { intent: '# T\n## Intent\nwhy\n' }), ...flow2Files('done') });
+  approveIntentAs(root, 'done');
+  const before = snapshot(root);
+  const r = await approveSeveral(root, ['a', 'bad', 'done'], ['', '1', '1', '1']);
+  expect(r.exitCode).toBe(1);
+  expect(r.shown).toBe('');
+  expect(r.stdout).toBe('');
+  expect(r.stderr).toContain('Nothing was asked or recorded');
+  expect(r.stderr).toMatch(/^ {2}bad: its intent does not validate \(ivk\/changes\/bad\/intents\/cap\/intent\.md: /m);
+  expect(r.stderr).toMatch(/^ {2}done: nothing to approve/m);
+  expect(r.stderr).not.toMatch(/^ {2}a: /m);
+  expect(snapshot(root)).toEqual(before);
+
+  // A change whose folder is not on the default branch is approved alone.
+  const g = repo(flow2Files('a'));
+  write(g.root, flow2Files('fresh'));
+  const fresh = await approveSeveral(g.root, ['a', 'fresh'], ['', '1', '1'], { env: g.env });
+  expect(fresh.exitCode).toBe(1);
+  expect(fresh.shown).toBe('');
+  expect(fresh.stderr).toMatch(/^ {2}fresh: ivk\/changes\/fresh is not on the default branch.*ivk approve fresh/m);
+  expect(approvalsOf(g.root, 'a')).toEqual([]);
+  expect(approvalsOf(g.root, 'fresh')).toEqual([]);
+  expect(remoteOwnerBranches(g)).toBe('');
+
+  // A change whose loop stopped is asked about, as `ivk approve <change>` asks.
+  const stopped = spentChange();
+  write(stopped, flow2Files('a'));
+  const asked = await approveSeveral(stopped, ['a', 'c1'], ['', '1', '1']);
+  expect(asked.exitCode).toBe(0);
+  expect(asked.shown).toContain('The loop stopped: budget (2 of 2 rounds used).\n');
+  expect(approvalsOf(stopped, 'a')).toHaveLength(1);
+  expect(approvalsOf(stopped, 'c1')).toHaveLength(2);
+});
+
+test('approve several: a name of no change is a usage error', async () => {
+  const root = project(flow2Files('a'));
+  const before = snapshot(root);
+  const r = await approveSeveral(root, ['a', 'nope'], ['', '1', '1']);
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('No open change "nope"');
+  expect(r.shown).toBe('');
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approve several: an edit to one change records nothing for any', async () => {
+  const root = project(threeWaiting());
+  const r = await approveSeveral(root, ['a', 'b'], ['', '1', '1'], {
+    edit: { atChoice: 2, run: () => write(root, { 'ivk/changes/b/intents/cap/intent.md': `${INTENT_OK}more\n` }) },
+  });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toBe('');
+  expect(withoutHint(r.stderr)).toBe(
+    'No approval recorded for any change: "b" was edited while you were asked; run "ivk approve a b" again',
+  );
+  expect(approvalsOf(root, 'a')).toEqual([]);
+  expect(approvalsOf(root, 'b')).toEqual([]);
+});
+
+test('approve several: invalid answers, ended input, a moved loop or a differing tip record nothing for any', async () => {
+  // Three invalid answers to the second change.
+  const invalid = project(threeWaiting());
+  const before = snapshot(invalid);
+  const three = await approveSeveral(invalid, ['a', 'b'], ['', '1', 'x', '', 'yes']);
+  expect(three.exitCode).toBe(1);
+  expect(withoutHint(three.stderr)).toBe('No approval recorded for any change: no choice was made for "b"');
+  expect(snapshot(invalid)).toEqual(before);
+
+  // Input that ends at the second change.
+  const ended = await approveSeveral(invalid, ['a', 'b'], ['', '1']);
+  expect(ended.exitCode).toBe(1);
+  expect(ended.stderr).toContain('"b"');
+  expect(snapshot(invalid)).toEqual(before);
+
+  // The loop of the second moves before the approvals are recorded.
+  const blocked = blockedChange();
+  write(blocked, flow2Files('a'));
+  const moved = await approveSeveral(blocked, ['a', 'c1'], ['', '1', '1'], {
+    edit: { atChoice: 2, run: () => runBlock({ cwd: blocked, change: 'c1', lift: true }) },
+  });
+  expect(moved.exitCode).toBe(1);
+  expect(withoutHint(moved.stderr)).toBe(
+    'No approval recorded for any change: "c1" was edited while you were asked; run "ivk approve a c1" again',
+  );
+  expect(approvalsOf(blocked, 'a')).toEqual([]);
+  expect(approvalsOf(blocked, 'c1')).toHaveLength(1);
+
+  // The default branch's tip holds another intent of the second than was shown.
+  const r = repo(threeWaiting());
+  advanceMain(r, { 'ivk/changes/b/intents/cap/intent.md': `${INTENT_OK}\nEdited on main.\n` });
+  const yamls = { a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') };
+  const tip = await approveSeveral(r.root, ['a', 'b'], ['', '1', '1'], { env: r.env });
+  expect(tip.exitCode).toBe(1);
+  expect(tip.stdout).toBe('');
+  expect(tip.stderr).toContain('ivk/changes/b/intents/cap/intent.md is not the same on the default branch');
+  expect(tip.stderr).toContain('Nothing was recorded');
+  expect({ a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') }).toEqual(yamls);
+  expect(remoteOwnerBranches(r)).toBe('');
+  expect(prCreates(r)).toEqual([]);
+});
+
+test('approve several: a git failure before the push takes back every approval', async () => {
+  const r = repo(threeWaiting());
+  writeFileSync(join(r.bare, 'hooks', 'pre-receive'), '#!/bin/sh\necho "refused by the remote" >&2\nexit 1\n');
+  chmodSync(join(r.bare, 'hooks', 'pre-receive'), 0o755);
+  const yamls = { a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') };
+  const result = await approveSeveral(r.root, ['a', 'b'], ['', '1', '1'], { env: r.env });
+  expect(result.exitCode).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('The push failed');
+  expect(result.stderr).toContain('Nothing was recorded');
+  expect({ a: yamlAt(r.root, 'a'), b: yamlAt(r.root, 'b') }).toEqual(yamls);
+  expect(remoteOwnerBranches(r)).toBe('');
+  expect(r.git(r.clone, 'branch', '--list', 'owner-step/*')).toBe('');
+  expect(r.git(r.clone, 'status', '--porcelain')).toBe('');
+  expect(prCreates(r)).toEqual([]);
 });

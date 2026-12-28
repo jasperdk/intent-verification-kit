@@ -4,7 +4,8 @@
 
 An intent says why a capability exists and what must be true once it is built, in
 the language of the people it serves. It holds no scenarios and no checks. It has a
-title and up to six second-level headings, spelled as here (case does not matter):
+title and up to six second-level headings, spelled as here (case does not matter), and
+two optional ones for [a security promise](#a-security-promise):
 
 ```markdown
 # Shift handover
@@ -43,6 +44,61 @@ Who is affected, what harm could arise, whether this should exist.
 
 Which elements a file needs depends on its risk; see [Risk classes](workflow.md#risk-classes).
 
+### A security promise
+
+An intent may hold two more elements, `## What Is Protected` and
+`## What Is Not Protected`. Writing either one is how an author marks the intent as
+making a security promise. Each is a list, one thing per list line: under the first one
+asset, file or path the promise covers, by name; under the second one limit the promise
+has.
+
+```markdown
+## What Is Protected
+
+- ivk/ledger.jsonl
+- every file under ivk/intents/
+
+## What Is Not Protected
+
+- a file written by a program that a shell command runs
+```
+
+- **The rule.** At `high`, `validate` requires both lists once an intent holds one, and
+  checks their form: list lines only, at least one, none ending open. An item ends open
+  when it ends in "etc.", "and so on" or "…" (also written `...`), before closing
+  punctuation; "etc" right after `/`, `\`, `.`, `-`, `_` or `~` names a path, such as
+  `/etc`, and is closed. A list line is one line that starts with `-`, `*`, `+` or a number; a
+  wrapped second line is not one.
+- **The issues.** `security-list-missing` (one list without the other, at the line of the
+  one that is there), `security-list-empty` (a list with no text outside comments),
+  `security-list-not-a-list` (a line in a list that is not a list item) and
+  `security-list-open` (an item that ends open), each with its line. Each is an error in
+  an open change, where `status` names `ivk validate` as the next step, not the owner's
+  approval, and a warning in a canonical intent.
+- **Where it costs nothing.** Below `high` the two elements are accepted and not checked.
+  An intent with neither list gets no issue at any risk, so an intent written before the
+  lists existed stays valid. The lists hold no items: no criterion serves them, and the
+  gates, the approval by hash and the acceptance work as before. A
+  [rule set](rules.md) holds rules only, so a list there is `rule-set-section`.
+- **In a delta.** `## REPLACED What Is Protected` and `## REPLACED What Is Not Protected`
+  each hold the whole list. `REPLACED` adds the element where the canonical intent has
+  none, and `validate` judges the merged intent. An issue in a list the delta holds names
+  its line in `delta.md`; one in a list the canonical intent gives has no line there and
+  says it is in the merged intent.
+- **What `new` writes and asks.** At `high`, `new` writes both headings into the intent
+  template, after Constraints, and into the delta template as `## REPLACED` headings,
+  each with a comment: fill in both when the change promises that something is protected,
+  delete both when it does not. Left empty they are reported (`security-list-empty`, in a
+  delta `delta-empty`), so the author decides once per high-risk change. At a terminal
+  `new` asks what the change promises to protect, one asset or file at a time, and then
+  what it does not protect ([the dialogue](commands/new.md)); `ivk instructions elicit`
+  gives an agent the same questions, for a delta too.
+
+The cost: high-risk intents get longer for the owner to read, and a list of what is
+protected reads as complete, which is why the list of what is not protected goes with it.
+`validate` checks the lists' form, not that each line names a real asset or that
+nothing is left out: that stays with the person who approves the intent.
+
 ### The length of an intent
 
 The owner reads an intent before approving it, so `validate` warns with
@@ -61,6 +117,18 @@ and `status` do not show it.
 To shorten a draft, say each thing once, move how the change is built to `design.md`, or
 split the change. Do not move a decision the owner is making to a part `approve` does
 not show: a draft may stay over the limit. The limit is fixed; there is no setting.
+
+### Draft findings
+
+`validate` also names the mechanical faults of a draft as warnings, before a reviewer
+reads it: an outcome that names nothing observable (`outcome-not-observable`), a vague
+word in an outcome or a constraint (`vague-word`), an outcome whose only result shows
+after the merge (`outcome-after-merge`), and a path in a `force_high` zone named by a
+draft whose change is not at `high` risk (`zone-path-not-high`). Like `intent-too-long`
+they are for the agent that writes the intent, they stop with the first approval, and they
+change no exit code and no gate. Fix each one or answer it in the pull request; never
+quiet one by taking information out of the draft. [Draft findings](commands/validate.md#draft-findings)
+lists the rules, and says what they cannot judge.
 
 ## Specs
 
@@ -272,6 +340,28 @@ the owner. The rule sees that a check failed, not that it shows the fault the ar
 change had: that is for a reader to judge. It holds for a correction of the spec alone
 too, and never for a change without `corrects` or without `red: required`.
 
+### The intent-only state
+
+An intent is drafted, reviewed and approved before its spec is written. So while an open
+change has no spec file of its own for a capability (nothing under its
+`specs/<capability>/`), `validate` does not report the outcomes and constraints its intent
+adds or modifies there as unserved (`outcome-not-served`, `constraint-not-covered`): a delta
+to an existing capability validates with the intent alone, as a new capability does, and no
+placeholder spec is needed to pass it.
+
+- **What is still reported:** every other issue, an item of the canonical intent that the
+  change leaves alone and no criterion serves, and a criterion of the canonical spec that
+  serves an item the delta removes (`unknown-serves`): a removal still needs a spec delta
+  that removes that criterion or check.
+- **When it ends:** when the change writes the spec file. From then on every rule applies
+  as it always did, also to the items the change adds or modifies.
+- **What it does not open:** the `intent` gate requires what it required before, and
+  `approve` still refuses an intent that does not validate. `verify`, `verify --red`,
+  `verify --replay`, `archive`, `archive --queue` and the archive job still refuse a change
+  whose own spec does not cover what it adds or modifies ([Change coverage](#change-coverage)),
+  and `status` still names writing the spec as the agent's step once the gate is open. The
+  state is read from the files; no key in `change.yaml` records it.
+
 ### Change coverage
 
 A change that alters what a capability must do has to bring the spec for it. `verify`
@@ -320,7 +410,7 @@ The whole element as it should now read.
 
 | Delta | Title | Operations |
 |---|---|---|
-| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope or Ethical Considerations |
+| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope, Ethical Considerations, What Is Protected or What Is Not Protected |
 | Spec (`specs/<capability>/delta.md`) | `# Delta: <capability>` or `# Spec delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Criteria, Constraint Checks or Assumptions |
 
 - `ADDED` names an item the canonical file lacks; `MODIFIED` and `REMOVED` one it has.

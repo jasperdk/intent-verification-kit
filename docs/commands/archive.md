@@ -1,6 +1,8 @@
 # `ivk archive <change> [--queue] [--fresh] [--undo] [--results <path> [--no-run]] [--json]`
 
-Publishes a change on passing checks; there is no archive approval. Before running
+Publishes a change on passing checks; there is no archive approval. A change whose folder `ivk/changes/<id>` is a link exits `2` (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder ([file formats](../file-formats.md#project-layout)).
+
+Before running
 anything, it collects every reason it cannot go ahead:
 
 - no capability the change touches has a segment named `intent.md`, `delta.md`,

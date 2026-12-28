@@ -4,6 +4,7 @@ import { DEFAULT_POLICY, type RiskPolicy } from './risk-policy.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
 import { intentTemplate } from './templates.js';
+import { NOT_PROTECTED, PROTECTED } from './intent/security-lists.js';
 import { DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, vagueProbe } from './probes.js';
 
 export { AFTER_MERGE_WORDS, DONE_ANSWER, firstVague, namesOnlyAfterMerge, PROBE, VAGUE_WORDS, vagueProbe } from './probes.js';
@@ -34,7 +35,22 @@ export interface ItemsStep {
   followUps: string[];
 }
 
-export type GuideStep = TextStep | ItemsStep;
+/** A list of a security promise (security-promise-lists): one line per answer, asked only at risk `high`. */
+export interface ListStep {
+  element: string;
+  kind: 'list';
+  /** Asks the first line. */
+  first: string;
+  /** Asks each further line; an empty answer ends the list. */
+  next: string;
+  /** The list that must have a line before this one is asked. */
+  after?: string;
+}
+
+export type GuideStep = TextStep | ItemsStep | ListStep;
+
+/** What the elicit guide asks about something the outcomes or constraints protect that neither list names. */
+export const PLACEMENT_QUESTION = `Does that belong under ${PROTECTED} or under ${NOT_PROTECTED}?`;
 
 export const GUIDE: readonly GuideStep[] = [
   {
@@ -66,6 +82,20 @@ export const GUIDE: readonly GuideStep[] = [
     followUps: ['What must never happen?'],
   },
   {
+    element: PROTECTED,
+    kind: 'list',
+    first:
+      'What does this change promise to protect? Name the first asset, file or path. Leave it empty when it promises no protection.',
+    next: 'What is the next asset, file or path it protects? Leave it empty when there is no other.',
+  },
+  {
+    element: NOT_PROTECTED,
+    kind: 'list',
+    first: 'What does it not protect? Name the first limit of the promise.',
+    next: 'What is the next thing it does not protect? Leave it empty when there is no other.',
+    after: PROTECTED,
+  },
+  {
     element: 'Out of Scope',
     kind: 'text',
     question: 'What is this deliberately not doing?',
@@ -85,8 +115,12 @@ export interface ItemAnswers {
   answers: string[];
 }
 
-/** Per element: its answer and follow-up answers, or its items. A missing element got no answer. */
-export type IntentAnswers = Record<string, string[] | ItemAnswers[]>;
+/**
+ * Per element: its answer and follow-up answers, its items, or the lines of a list. A
+ * missing element got no answer; `null` is a list the person declined, whose heading is
+ * not written.
+ */
+export type IntentAnswers = Record<string, string[] | ItemAnswers[] | null>;
 
 /** What a rule set's intent needs, whatever the risk (inherited-rules): its intent and at least one rule. */
 const RULE_SET_ELEMENTS = ['Intent', 'Constraints'];
@@ -214,12 +248,44 @@ export async function askIntent(
 ): Promise<IntentAnswers | null> {
   const required = new Set(ruleSet ? RULE_SET_ELEMENTS : requiredElements(risk, policy));
   const present = new Set(sectionStarts(template).map((start) => start.step));
-  const steps = GUIDE.filter((step) => present.has(step));
+  // The lists of a security promise are asked at high only (security-promise-lists).
+  const steps = GUIDE.filter((step) => present.has(step) && (step.kind !== 'list' || risk === 'high'));
   const answers: IntentAnswers = {};
   try {
     for (const [index, step] of steps.entries()) {
-      const mark = required.has(step.element) ? (ruleSet ? ' (required in a rule set)' : ` (required at risk ${risk})`) : '';
+      if (step.kind === 'list' && step.after !== undefined && answers[step.after] === null) {
+        // Nothing is promised, so there is no limit to ask for: neither heading is written.
+        answers[step.element] = null;
+        continue;
+      }
+      const mark =
+        step.kind === 'list'
+          ? ' (only for a security promise)'
+          : required.has(step.element)
+            ? ruleSet
+              ? ' (required in a rule set)'
+              : ` (required at risk ${risk})`
+            : '';
       terminal.write(`\n${index + 1}/${steps.length} ${step.element}${mark}\n`);
+      if (step.kind === 'list') {
+        const lines: string[] = [];
+        answers[step.element] = lines;
+        for (;;) {
+          const line = (await askLine(terminal, `${lines.length === 0 ? step.first : step.next}\n> `)).trim();
+          if (line === '') break;
+          lines.push(line);
+        }
+        if (lines.length > 0) continue;
+        if (step.after === undefined) {
+          answers[step.element] = null;
+        } else {
+          terminal.write(
+            `No limit is named: "ivk validate" will report ${step.element} as an empty list until it holds one, ` +
+              'or until both lists are deleted.\n',
+          );
+        }
+        continue;
+      }
       if (step.kind === 'text') {
         const got: string[] = [];
         answers[step.element] = got;
@@ -258,7 +324,7 @@ export function answerWords(answers: IntentAnswers): Array<{ element: string; wo
   return Object.entries(answers)
     .map(([element, got]) => ({
       element,
-      words: (got as Array<string | ItemAnswers>).reduce(
+      words: ((got ?? []) as Array<string | ItemAnswers>).reduce(
         (sum: number, a) => sum + (typeof a === 'string' ? count(a) : count(a.name) + a.answers.reduce((n, t) => n + count(t), 0)),
         0,
       ),
@@ -270,9 +336,10 @@ export function answerWords(answers: IntentAnswers): Array<{ element: string; wo
 const paragraphs = (answers: string[]) => answers.filter((a) => a !== '').join('\n\n');
 
 /** The body an element's answers give, or `''` when they give none. */
-function elementBody(step: GuideStep, got: string[] | ItemAnswers[] | undefined): string {
-  if (got === undefined || got.length === 0) return '';
+function elementBody(step: GuideStep, got: string[] | ItemAnswers[] | null | undefined): string {
+  if (got === undefined || got === null || got.length === 0) return '';
   if (step.kind === 'text') return paragraphs(got as string[]);
+  if (step.kind === 'list') return (got as string[]).map((line) => `- ${line}`).join('\n');
   return (got as ItemAnswers[])
     .map((item) => {
       const text = paragraphs(item.answers);
@@ -286,6 +353,7 @@ function elementBody(step: GuideStep, got: string[] | ItemAnswers[] | undefined)
  * built-in one, its name filled in), with the body of each answered element replaced
  * by its answers as given. An element with no answer keeps the template's text, so the
  * tool adds only the names the person gave. Headings are kept as the template writes them.
+ * A list the person declined (`null`) loses its heading.
  */
 export function guidedIntent(template: string, answers: IntentAnswers): string {
   const starts = sectionStarts(template);
@@ -295,6 +363,8 @@ export function guidedIntent(template: string, answers: IntentAnswers): string {
     const end = starts[i + 1]?.at ?? template.length;
     const step = start.step && !filled.has(start.step) ? start.step : undefined;
     if (step) filled.add(step);
+    // A list the person declined: its heading is not written.
+    if (step && answers[step.element] === null) return;
     const body = step ? elementBody(step, answers[step.element]) : '';
     out += body === '' ? template.slice(start.at, end) : `${start.line}\n\n${body}\n${i + 1 < starts.length ? '\n' : ''}`;
   });
@@ -322,6 +392,17 @@ export function interruptOnSigint(
 /** The dialogue as numbered lines for an agent: what to ask, in order. */
 export function elicitSteps(): string[] {
   return GUIDE.map((step) => {
+    if (step.kind === 'list') {
+      const when =
+        step.after === undefined
+          ? 'An empty first answer means the change makes no security promise: write neither list.'
+          : `Ask it only when the user named something under ${step.after}.`;
+      return (
+        `${step.element}, at risk high only, for a complete intent and for a delta, one line at a time until the user ` +
+        `gives no other: ask "${step.first}", then "${step.next}". ${when} Write each answer as given, as a list line ` +
+        `("- <answer>") under "## ${step.element}", in a delta under "## REPLACED ${step.element}".`
+      );
+    }
     const followUps = step.followUps.map((q) => `"${q}"`).join(', then ');
     const follow = followUps === '' ? '' : `; after a non-empty answer ask ${followUps}`;
     return step.kind === 'text'

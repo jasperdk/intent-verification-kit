@@ -1,0 +1,21 @@
+id: "fixture-dev-null"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-22"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-24T01:09:44.044Z
+    digest: f5bed86acb69a1be90479da8041b13a8a12aa9496501b51857cbd46e7b486df7
+    base: 1e24040067481a23cc11284718509d16abea1f068373456aad0fc936ff351553
+    bound:
+      'harness-choice: Outcome "A shell write inside the temporary folder passes"': 52296cfe603f222ebfaae833e461a632ae05a72e5f095aa51441c5ca5df4bf6e
+      'harness-choice: Outcome "The documentation says what a test may do"': d069f518539b10c480c1ae7d5a39727381606cc3eeecb957d9037adf5e299139
+    bound_ids:
+      'harness-choice: Outcome "A shell write inside the temporary folder passes"': O7
+      'harness-choice: Outcome "The documentation says what a test may do"': O8

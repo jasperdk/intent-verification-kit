@@ -300,7 +300,7 @@ describe('checking', () => {
         level: 'error',
         code: 'delta-unknown-operation',
         message:
-          '"## CHANGED Outcomes" is not an operation: use ADDED, MODIFIED or REMOVED with Outcomes or Constraints, or REPLACED with Intent, Domain Context, Out of Scope or Ethical Considerations.',
+          '"## CHANGED Outcomes" is not an operation: use ADDED, MODIFIED or REMOVED with Outcomes or Constraints, or REPLACED with Intent, Domain Context, What Is Protected, What Is Not Protected, Out of Scope or Ethical Considerations.',
         line: 3,
       },
     ]);

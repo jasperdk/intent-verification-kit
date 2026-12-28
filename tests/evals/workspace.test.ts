@@ -207,7 +207,10 @@ test('a delta that adds an outcome is prepared although no criterion serves it y
   });
   const ws = workspace(t, 'ivk');
   expect(cliIn(ws, ['gate', ws.changeId!, 'intent']).exitCode).toBe(0);
-  expect(cliIn(ws, ['validate']).stdout).toContain('outcome-not-served');
+  // The intent-only state (draft-checks): validate no longer reports the added outcome while the change has no spec.
+  const validated = cliIn(ws, ['validate']);
+  expect(validated.stdout).not.toContain('outcome-not-served');
+  expect(validated.exitCode).toBe(0);
 }, SLOW);
 
 test('any other error in the request still stops the preparation', () => {

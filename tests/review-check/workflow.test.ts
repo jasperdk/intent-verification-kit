@@ -40,7 +40,10 @@ const onlyJob = (w: Workflow) => {
 
 test('the review check runs on pushes, reviews, comments and labels', () => {
   const on = workflow().on;
-  expect(Object.keys(on).sort()).toEqual(['issue_comment', 'pull_request_target', 'workflow_run']);
+  expect(Object.keys(on).sort()).toEqual(['commit_comment', 'issue_comment', 'pull_request_target', 'workflow_run']);
+  // A comment on a commit, the way a reviewer posts on a locked conversation (change reviewer-verdict).
+  // GitHub has no other type of this event.
+  expect(on.commit_comment!.types).toEqual(['created']);
   expect(on.pull_request_target!.types).toEqual(expect.arrayContaining(['opened', 'reopened', 'synchronize', 'edited', 'labeled', 'unlabeled']));
   expect(on.issue_comment!.types).toEqual(expect.arrayContaining(['created', 'edited', 'deleted']));
   // A review starts the review event workflow; its end starts the check from the base branch.
@@ -53,6 +56,7 @@ test('the review check runs on pushes, reviews, comments and labels', () => {
   expect(workflow().concurrency?.['cancel-in-progress']).toBe(false);
   expect(workflow().concurrency?.group).toContain('github.event.pull_request.number');
   expect(workflow().concurrency?.group).toContain('github.event.issue.number');
+  expect(workflow().concurrency?.group).toContain('github.event.comment.commit_id');
 });
 
 test('the review check runs only base branch code with one write right', () => {
@@ -231,4 +235,67 @@ test('the documentation says when a verdict carries', () => {
   for (const phrase of ['no file changed on both sides', 'zone', 'more than 20 commits', 'not carried:', 'carried to']) expect(flat).toContain(phrase);
   // The agents' rules no longer say that every push needs a new review.
   expect(pages['CLAUDE.md'].replace(/\s+/g, ' ')).not.toContain('A push after an approval, including a rebase, needs a new review;');
+});
+
+// The change reviewer-verdict (#783).
+test('the review check takes the reviewers from a repository variable', () => {
+  const w = workflow();
+  const job = onlyJob(w);
+  const env = job.steps.find((s) => s.run !== undefined)!.env ?? {};
+  expect(env).toEqual({ GITHUB_TOKEN: '${{ github.token }}', IVK_REVIEWERS: '${{ vars.IVK_REVIEWERS }}' });
+  // The variable is the one source of names: no other variable, input or file names a reviewer.
+  const source = text(WORKFLOW);
+  expect(source.match(/\bvars\./g)).toHaveLength(1);
+  expect(source).not.toMatch(/inputs\.|github\.event\.[a-z_.]*reviewer/i);
+  const script = text(SCRIPT);
+  expect(script).toContain('process.env.IVK_REVIEWERS');
+  expect(script).not.toMatch(/readFileSync\([^)]*(config|reviewer)/i);
+  // The rights stay as they were.
+  expect(w.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'write' });
+});
+
+const reviewSection = () => {
+  const ci = text('docs/ci.md');
+  return ci.slice(ci.indexOf('## The review check'), ci.indexOf('## The archive job')).replace(/\s+/g, ' ');
+};
+
+test('the documentation names what the factory provides for a reviewer', () => {
+  const flat = reviewSection();
+  for (const phrase of [
+    'a GitHub identity of its own',
+    'whose credential no worker holds',
+    'the repository variable `IVK_REVIEWERS`',
+    'a comment on the head commit',
+    'locked',
+    'nothing in this repository provides',
+    'opened the pull request',
+    'author or committer',
+  ]) {
+    expect(flat, phrase).toContain(phrase);
+  }
+});
+
+test('the documentation says what a passing review check proves', () => {
+  const ci = text('docs/ci.md');
+  const pages = {
+    'docs/ci.md': reviewSection(),
+    'README.md': text('README.md').replace(/\s+/g, ' '),
+    'CLAUDE.md': text('CLAUDE.md').replace(/\s+/g, ' '),
+    [SCRIPT]: text(SCRIPT).replace(/\s+/g, ' '),
+    [WORKFLOW]: text(WORKFLOW).replace(/\s+/g, ' '),
+  };
+  for (const [path, page] of Object.entries(pages)) {
+    expect(page, path).not.toMatch(/verdicts? (?:here )?(?:is |are )?posted from the owner's (?:own )?account/i);
+    expect(page, path).not.toMatch(/Reviews are posted from the owner's account/);
+  }
+  expect(ci).toBeTruthy();
+  const flat = pages['docs/ci.md'];
+  for (const phrase of [
+    'an account with write access or by a named reviewer that did not write the pull request',
+    'only as far as the factory keeps',
+    'merging, the `owner-step` label and every owner step stay the owner',
+  ]) {
+    expect(flat, phrase).toContain(phrase);
+  }
+  for (const path of ['README.md', 'CLAUDE.md']) expect(pages[path], path).toContain('named reviewer');
 });

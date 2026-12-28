@@ -2,6 +2,7 @@ import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
 import type { Issue, Risk } from './types.js';
 import { emptyItemIssues } from './empty-items.js';
+import { NOT_PROTECTED, PROTECTED, securityListIssues } from './security-lists.js';
 import { DEFAULT_POLICY, projectSections, type RiskPolicy, sectionKey } from '../risk-policy.js';
 
 /** The intent file of the intent-driven format: what a person asked for. */
@@ -11,6 +12,9 @@ export const INTENT_SCHEMA: Schema = {
     { name: 'Domain Context' },
     { name: 'Outcomes', item: { kind: 'Outcome' } },
     { name: 'Constraints', item: { kind: 'Constraint' } },
+    // The two optional lists of a security promise (security-promise-lists): no items, so a delta writes one with REPLACED.
+    { name: PROTECTED },
+    { name: NOT_PROTECTED },
     { name: 'Out of Scope' },
     { name: 'Ethical Considerations' },
   ],
@@ -23,7 +27,7 @@ export const INTENT_SCHEMA: Schema = {
 export const INTENT_WORD_LIMIT = 800;
 
 /**
- * The intent schema under a risk policy: the six built-in sections, then each project
+ * The intent schema under a risk policy: the built-in sections, then each project
  * section the policy names, as a section with no items.
  */
 export function intentSchema(policy: RiskPolicy = DEFAULT_POLICY): Schema {
@@ -137,6 +141,11 @@ export interface IntentCheck {
    * whose own items are judged on the delta.
    */
   emptyItems?: Issue['level'] | 'off';
+  /**
+   * The level of an issue in the two lists of a security promise (security-promise-lists),
+   * judged only at risk `high`: an `error` (the default), a `warning` for a canonical file.
+   */
+  securityLists?: Issue['level'];
 }
 
 /** The sections a rule set's intent may hold. */
@@ -144,7 +153,7 @@ const RULE_SET_SECTIONS = ['Intent', 'Constraints'];
 
 /** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
-  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false, ruleSet = false, emptyItems = 'error' } = check;
+  const { policy = DEFAULT_POLICY, settled = false, contextLanguage = false, ruleSet = false, emptyItems = 'error', securityLists = 'error' } = check;
   const { doc } = file;
   const issues: Issue[] = emptyItems === 'off' ? [] : emptyItemIssues(file, emptyItems);
   const add = (level: Issue['level'], code: string, message: string, line?: number) =>
@@ -189,6 +198,9 @@ export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCh
       add(level, 'empty-element', `"## ${name}" is required at risk "${risk}" and is empty.`, found.line);
     }
   }
+
+  // A security promise: at high both lists or neither, and their form. Below high they are accepted and not checked.
+  if (risk === 'high') issues.push(...securityListIssues(doc, securityLists));
 
   for (const name of doc.duplicates) {
     error('duplicate-element', `"## ${name}" appears more than once.`, section(doc, name)?.line);
@@ -236,7 +248,7 @@ export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCh
       add(
         'warning',
         'unknown-heading',
-        `"## ${heading.text}" is not one of the six elements and is ignored.`,
+        `"## ${heading.text}" is not an element of an intent and is ignored.`,
         heading.line,
       );
     }

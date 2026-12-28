@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { asText, PROJECT_FOLDER } from '../project.js';
+import { openChangeIds } from './folders.js';
 
 /**
  * risk-policy-origin: the request a change names (`request:` in its change.yaml), an issue
@@ -57,7 +58,8 @@ export function requestHolders(root: string): RequestHolder[] {
       return [];
     }
   };
-  for (const name of list(CHANGES)) if (name !== 'archive') look(`${CHANGES}/${name}`, name);
+  // The open changes are the one list's (linked-change-folders): a change folder that is a link names no request.
+  for (const name of openChangeIds(root)) look(`${CHANGES}/${name}`, name);
   for (const name of list(`${CHANGES}/archive`)) look(`${CHANGES}/archive/${name}`, name.replace(/^\d{4}-\d{2}-\d{2}-/, ''));
   return found;
 }

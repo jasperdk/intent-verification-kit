@@ -26,6 +26,8 @@ const runValidate = (opts: Parameters<typeof validate>[0]) => {
 vi.setConfig({ testTimeout: 30_000 });
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
+/** `INTENT_OK` with an outcome that names something observable: a draft of it gets no draft finding (draft-checks). */
+const OBSERVABLE_OK = INTENT_OK.replace('Something is true.', 'It prints `o`.');
 /** An intent-driven intent that lacks an element `standard` requires. */
 const NO_CONTEXT = '# T\n## Intent\nwhy\n## Outcomes\n### Outcome: O\nx\n';
 /** A canonical intent in the old format. */
@@ -331,7 +333,7 @@ const reservedMessage = (capability: string, name: string) =>
   `"${capability}" has a segment "${name}", a file name Intent Verification Kit uses in a capability folder; rename the capability`;
 
 test('a nested capability named delta.md is validated as a complete file and reported as reserved', () => {
-  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: INTENT_OK, [`${DELTA_DIR}/delta.md/intent.md`]: INTENT_OK });
+  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: OBSERVABLE_OK, [`${DELTA_DIR}/delta.md/intent.md`]: OBSERVABLE_OK });
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(1);
   const files = JSON.parse(r.stdout).files;
@@ -349,8 +351,8 @@ test('a nested capability named delta.md is validated as a complete file and rep
 test('capability zed and a nested zed/capability.yaml in one change: an error before archive', () => {
   const root = project({
     'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
-    'ivk/changes/c1/intents/zed/intent.md': INTENT_OK,
-    'ivk/changes/c1/intents/zed/capability.yaml/intent.md': INTENT_OK,
+    'ivk/changes/c1/intents/zed/intent.md': OBSERVABLE_OK,
+    'ivk/changes/c1/intents/zed/capability.yaml/intent.md': OBSERVABLE_OK,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
@@ -402,7 +404,7 @@ const codesOf = (root: string, path: string): string[] =>
     ?.issues.map((i: { code: string }) => i.code) ?? [];
 
 test('flow 2: an intent and a spec validate and both are listed', () => {
-  const root = helperProject(flow2Files('f'));
+  const root = helperProject(flow2Files('f', { intent: OBSERVABLE_OK }));
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout)).toEqual({
@@ -483,7 +485,8 @@ test('flow 2: a spec delta that leaves an outcome unserved is reported for the m
   expect(unserved.line).toBeUndefined();
 });
 
-test('flow 2: an intent-only delta is checked against the inherited canonical spec', () => {
+test('flow 2: an intent-only delta is not asked to be served by the inherited canonical spec', () => {
+  // The intent-only state (draft-checks): the change has no spec file of its own for the capability.
   const root = helperProject({
     'ivk/intents/cap/intent.md': INTENT_OK,
     'ivk/intents/cap/spec.md': SPEC_OK,
@@ -491,12 +494,8 @@ test('flow 2: an intent-only delta is checked against the inherited canonical sp
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: P\nAnother thing is true.\n',
   });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode).toBe(1);
-  const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/intents/cap/delta.md`);
-  const unserved = report.issues.find((i: { code: string }) => i.code === 'outcome-not-served');
-  expect(unserved.message).toContain('"P"');
-  expect(unserved.message).toMatch(/ \(in the merged spec\)$/);
-  expect(unserved.line).toBeUndefined();
+  expect(r.exitCode, r.stdout).toBe(0);
+  expect(codesOf(root, `${F2}/intents/cap/delta.md`)).not.toContain('outcome-not-served');
 });
 
 test('flow 2: a complete intent is checked against the inherited canonical spec', () => {
@@ -506,9 +505,10 @@ test('flow 2: a complete intent is checked against the inherited canonical spec'
     ...flow2Files('f', { intent: INTENT_OK.replace('### Outcome: O', '### Outcome: Q'), spec: null }),
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
-  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(
-    expect.arrayContaining(['unknown-serves', 'outcome-not-served']),
-  );
+  // The criterion that served the outcome the intent no longer has is reported. The outcome the change adds is
+  // not reported as unserved while the change has no spec file of its own (the intent-only state, draft-checks).
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toContain('unknown-serves');
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).not.toContain('outcome-not-served');
 });
 
 test('flow 2: an intent-only delta that keeps the canonical spec valid passes', () => {
@@ -558,7 +558,7 @@ test('flow 2: a capability touched only through capabilities: is checked at the 
 });
 
 test('flow 2: a replacement intent for an old-format capability without a spec keeps the migration error', () => {
-  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null }) });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null, intent: OBSERVABLE_OK }) });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
   expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(['old-format-needs-complete-files']);
 });
@@ -618,7 +618,7 @@ test('flow 2: a spec-only change on an old-format capability needs a complete in
 });
 
 test('flow 2: a complete intent may replace an old-format canonical intent', () => {
-  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f') });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { intent: OBSERVABLE_OK }) });
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(0);
   const out = JSON.parse(r.stdout);
@@ -627,7 +627,7 @@ test('flow 2: a complete intent may replace an old-format canonical intent', () 
 });
 
 test('flow 2: a change with an intent and no spec yet is valid', () => {
-  const root = helperProject(flow2Files('f', { spec: null }));
+  const root = helperProject(flow2Files('f', { spec: null, intent: OBSERVABLE_OK }));
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('1 file(s), 0 error(s), 0 warning(s)');
@@ -1136,4 +1136,57 @@ test('an item moved before the draft was created stays an error', () => {
   expect(r.stdout).toContain('delta-item-missing');
   expect(r.stdout).not.toContain('delta-item-moved');
   expect(r.stdout).toMatch(/[1-9]\d* error\(s\)/);
+});
+
+// --- the intent-only state (draft-checks) ------------------------------------
+
+test('an intent may stand without its spec', () => {
+  const root = deltaProject({
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]:
+      '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n\n## ADDED Constraints\n\n### Constraint: C\nIt exits 0.\n',
+  });
+  const unserved = (stdout: string) => stdout.split('\n').filter((l) => /outcome-not-served|constraint-not-covered/.test(l));
+  // No spec file of its own for the capability: neither added item is reported as unserved.
+  const alone = runValidate({ cwd: root });
+  expect(unserved(alone.stdout)).toEqual([]);
+  expect(alone.exitCode, alone.stdout).toBe(0);
+  const aloneJson = runValidate({ cwd: root, json: true });
+  expect(aloneJson.exitCode).toBe(0);
+  expect(aloneJson.stdout).not.toMatch(/outcome-not-served|constraint-not-covered/);
+  // The change writes the spec file, and its criteria serve neither: both are errors again.
+  write(root, {
+    'ivk/changes/x/specs/cap/delta.md':
+      '# Spec delta: cap\n\n## ADDED Criteria\n\n### Criterion: D\nServes: O\nIt SHALL also work.\n\n' +
+      '#### Scenario: T\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-t`\n',
+  });
+  const written = runValidate({ cwd: root });
+  expect(written.exitCode, written.stdout).toBe(1);
+  expect(unserved(written.stdout).join('\n')).toMatch(/error outcome-not-served Outcome "B"/);
+  expect(unserved(written.stdout).join('\n')).toMatch(/error constraint-not-covered Constraint "C"/);
+  const writtenJson = runValidate({ cwd: root, json: true });
+  expect(writtenJson.exitCode).toBe(1);
+  expect(writtenJson.stdout).toMatch(/outcome-not-served/);
+  expect(writtenJson.stdout).toMatch(/constraint-not-covered/);
+});
+
+test('an intent without its spec still reports what the change leaves alone or removes', () => {
+  // An outcome of the canonical intent that the canonical spec never served is not the change's: still an error.
+  const root = deltaProject({
+    'ivk/intents/cap/intent.md': INTENT_OK.replace('## Constraints', '### Outcome: P\nIt prints `p`.\n## Constraints'),
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).toMatch(/delta\.md error outcome-not-served Outcome "P" of the intent is served by no criterion\. \(in the merged spec\)$/m);
+  expect(r.stdout).not.toMatch(/outcome-not-served Outcome "B"/);
+  // A delta that removes an item the canonical spec serves still needs a spec delta.
+  const gone = deltaProject({
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    [`${DELTA_DIR}/delta.md`]:
+      '# Delta: cap\n\n## REMOVED Outcomes\n\n### Outcome: O\nReason: gone.\n\n## ADDED Outcomes\n\n### Outcome: B\nThe command prints `b`.\n',
+  });
+  const r2 = runValidate({ cwd: gone });
+  expect(r2.exitCode, r2.stdout).toBe(1);
+  expect(r2.stdout).toMatch(/unknown-serves/);
 });

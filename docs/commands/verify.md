@@ -10,6 +10,8 @@
 | That the finished checks still fail on the code as it was at red | `ivk verify shift-handover --replay` | The terminal and `verify.yaml`; the next `fidelity.md` |
 | The same in CI, for every red run a pull request adds | `ivk verify --replay --since origin/main` | The terminal; nothing is written |
 
+A change whose folder `ivk/changes/<id>` is a link exits `2` (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder ([file formats](../file-formats.md#project-layout)). `ivk verify` without a change leaves such a folder out of the open changes it reads.
+
 ## Verify an open change
 
 The CLI checks the files before it runs any commands.

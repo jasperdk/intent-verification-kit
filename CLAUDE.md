@@ -35,10 +35,12 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `docs/ci.md`). A run that only adds owner records, or only
-edits changes whose intent gate is closed, runs just the tests that read the repository, `validate` and
+canonical check from the reports (see `docs/ci.md`). Every vitest run in CI names its ten test files
+that took longest in the step's summary ([What the suite costs](docs/ci.md#what-the-suite-costs)): a test made to take
+less keeps its cases and assertions. A pull request that only adds owner records, or only
+edits changes whose intent gate is closed, runs just the tests that can read `ivk/`, `validate` and
 the ledger check, decided by the base branch's `scripts/ci-scope.mjs`
-([The class of a run](docs/ci.md#the-class-of-a-run)). On pull requests its `replay` job
+([The class of a run](docs/ci.md#the-class-of-a-run)); a push to `main` always runs every step. On pull requests its `replay` job
 runs `node bin/ivk.js verify --replay --since "origin/$BASE_REF"`: commit the spec
 and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/ivk-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
@@ -55,7 +57,8 @@ refusal record, in any letter case; `ivk archive` moves it unchanged), touches t
 or the archive other than through `ivk archive`, archives what the owner's approval
 or acceptance does not cover or that `ivk archive` would refuse (judged again from the base
 branch), writes an archive line whose facts differ from what the archive gives, adds a path that differs from a protected
-one only in case or Unicode form, drops an open change that holds an approval or acceptance
+one only in case or Unicode form, makes the project folder or anything in it a link (also one that
+stays inside the project), drops an open change that holds an approval or acceptance
 (the label covers that), or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow), or changes or removes the
 archive job (`.github/workflows/archive.yml`, `scripts/archive-job.mjs`). For a change whose
@@ -237,7 +240,7 @@ session for an issue.
 
 | Path | What it holds |
 |---|---|
-| `src/cli.ts` | Command registration only (commander) |
+| `src/cli.ts` | Command registration only (commander); a command's code is imported in its action, when it runs, so a start loads no other command (`tests/ci-cost/start.test.ts`) |
 | `src/commands/` | One `run<Name>(opts): CommandResult` per command |
 | `src/intent/` | Parse and validate intent files and deltas; pure |
 | `src/change/` | Load a change, its hashes, approvals, acceptances and gates |
@@ -305,18 +308,24 @@ not done.
   after an approval needs a new review: a rebase never carries, and a merge of `main`
   pushed with a fix needs a new verdict. CI, not a reviewer, judged the code with `main`.
   Requested changes need a re-review of the fixes. Do not report
-  a pull request as ready, and do not merge it, without that verdict. Reviews are
-  posted from the owner's account, so GitHub shows them as comments, not approvals:
-  read the verdict and the commit it was given at, not GitHub's review state. The
+  a pull request as ready, and do not merge it, without that verdict. GitHub may show a
+  review as a comment, not an approval: read the verdict and the commit it was given at,
+  not GitHub's review state. The
   `review` check (`.github/workflows/review.yml`, `docs/ci.md#the-review-check`) sets a
   status that passes only when the latest verdict, a review or comment whose first line
   is `Verdict: approved` or `Verdict: changes requested`, names the head commit and says
-  approved; an owner step's pull request passes without one. It stops an accidental
-  merge, not a deliberate one: never post a review verdict on a pull request you worked
-  on, and never set that status yourself; verdicts come from the review.
+  approved; an owner step's pull request passes without one. A verdict counts from an
+  account with write access, or from a named reviewer (the repository variable
+  `IVK_REVIEWERS`) that did not open the pull request or write a commit of it, also as a
+  comment on a commit of the pull request. It proves a review only as far as the reviewer's
+  credential is kept from the workers: never post a review verdict on a pull request you
+  worked on, and never set that status yourself; verdicts come from the review. A
+  reviewer's verdict decides `review` and nothing else: merging, the `owner-step` label and
+  every owner step stay the owner's.
 - **Writing a review verdict** (whoever reviews a pull request here, Orchestrator's
   reviewer included). Post it as a review on the pull request at the commit you
-  reviewed. Start the first line with the verdict, with nothing before it:
+  reviewed; where the conversation is locked, a named reviewer posts it as a comment on
+  that commit instead. Start the first line with the verdict, with nothing before it:
   `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
   full stop do not matter). Name the reviewed commit, the one the review is posted at,
   by its full 40-character hash, and no other commit in full: give the base or an

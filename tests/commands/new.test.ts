@@ -6,8 +6,10 @@ import { loadChange } from '../../src/change/load.js';
 import { type NewOptions, runNew, runNewGuided } from '../../src/commands/new.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/intent-file.js';
+import { BUILT_IN_SECTIONS } from '../../src/risk-policy.js';
 import { deltaTemplate, intentTemplate } from '../../src/templates.js';
-import { cli, fakeTerminal } from '../helpers/cli.js';
+import { GUIDE } from '../../src/guide.js';
+import { cli, fakeTerminal, words } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, snapshot } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -37,7 +39,9 @@ describe('A change can be started with one command', () => {
     const text = readFileSync(file, 'utf8');
     expect(text).toBe(intentTemplate('reports'));
     const doc = parseIntentFile(text).doc;
-    expect(doc.sections.map((s) => s.name)).toEqual(INTENT_SCHEMA.sections.map((s) => s.name));
+    // The six elements every class gets; the two lists of a security promise are written at high only (security-promise-lists).
+    expect(doc.sections.map((s) => s.name)).toEqual([...BUILT_IN_SECTIONS]);
+    expect(INTENT_SCHEMA.sections.map((s) => s.name).filter((name) => !doc.sections.some((found) => found.name === name))).toEqual(['What Is Protected', 'What Is Not Protected']);
     expect(text).toContain('## Outcomes');
     expect(text).toContain('## Out of Scope');
     expect(isOldFormat(text)).toBe(false);
@@ -512,6 +516,8 @@ describe('guided', () => {
       // At high risk each outcome and constraint is probed for its counter-case (intent-elicitation); an empty reply declines it.
       said[5], said[6], '', said[8], '', '', '',
       said[9], said[10], '', said[12], '', '', '',
+      // At high the dialogue asks what the change promises to protect (security-promise-lists); an empty answer declines it.
+      '',
       said[13], '', said[14], '',
       said[15], '', said[16], '', said[17], '',
     ]);
@@ -559,4 +565,146 @@ test('new binds the change to red before green', () => {
   expect(runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW }).exitCode).toBe(0);
   expect(readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8')).toMatch(/^red: required$/m);
   expect(loadChange(root, 'x').red).toBe('required');
+});
+
+describe('security-promise-lists', () => {
+  /** The `##` headings of a file outside comments, in order. */
+  const headings = (text: string) =>
+    text.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((line) => line.startsWith('## ')).map((line) => line.slice(3));
+  /** The comment under a `##` heading, or `''`. */
+  const commentUnder = (text: string, heading: string) => /^\s*<!--([\s\S]*?)-->/.exec(text.split(`${heading}\n`)[1] ?? '')?.[1].replace(/\s+/g, ' ') ?? '';
+  const codes = (root: string, path: string) => {
+    const { files } = JSON.parse(runValidate({ cwd: root, json: true }).stdout) as { files: Array<{ path: string; issues: Array<{ code: string; message: string }> }> };
+    return files.filter((file) => file.path === path).flatMap((file) => file.issues);
+  };
+
+  test('security-promise-lists: the high-risk template asks for both lists', () => {
+    const root = project(CANONICAL);
+    expect(runNew({ cwd: root, id: 'h', risk: 'high', capabilities: ['billing', 'reports'], now: NOW }).exitCode).toBe(0);
+    expect(runNew({ cwd: root, id: 's', risk: 'standard', capabilities: ['billing', 'reports'], now: NOW }).exitCode).toBe(0);
+    expect(runNew({ cwd: root, id: 'l', risk: 'low', capabilities: ['billing', 'reports'], now: NOW }).exitCode).toBe(0);
+
+    // A new capability at high: both headings after Constraints, each with the comment.
+    const intent = readFileSync(changePath(root, 'h', 'intents/billing/intent.md'), 'utf8');
+    expect(headings(intent)).toEqual(['Intent', 'Domain Context', 'Outcomes', 'Constraints', 'What Is Protected', 'What Is Not Protected', 'Out of Scope', 'Ethical Considerations']);
+    // An existing capability at high: both as REPLACED headings, each with the comment.
+    const delta = readFileSync(changePath(root, 'h', 'intents/reports/delta.md'), 'utf8');
+    expect(headings(delta)).toEqual(['REPLACED What Is Protected', 'REPLACED What Is Not Protected']);
+    for (const [text, prefix] of [[intent, '## '], [delta, '## REPLACED ']] as const) {
+      for (const name of ['What Is Protected', 'What Is Not Protected']) {
+        const comment = commentUnder(text, `${prefix}${name}`);
+        expect(comment, `${prefix}${name}`).toMatch(/fill (in )?both[^.]*promises that something is protected/i);
+        expect(comment, `${prefix}${name}`).toMatch(/delete both[^.]*does not/i);
+      }
+    }
+
+    // A rule set holds rules only: at high its delta gets neither heading (review of #771).
+    const rules = project({ ...CANONICAL, 'ivk/rules/intent.md': '# rules\n\n## Intent\n\nWhy.\n\n## Constraints\n\n### Constraint: R\n\nIt holds.\n' });
+    expect(runNew({ cwd: rules, id: 'r', risk: 'high', capabilities: ['rules'], now: NOW }).exitCode).toBe(0);
+    const ruleDelta = readFileSync(changePath(rules, 'r', 'intents/rules/delta.md'), 'utf8');
+    expect(ruleDelta).toBe(deltaTemplate('rules'));
+    expect(ruleDelta).not.toMatch(/What Is (Not )?Protected/);
+
+    // Below high neither: the templates are the ones every class had.
+    for (const id of ['s', 'l']) {
+      const plain = readFileSync(changePath(root, id, 'intents/billing/intent.md'), 'utf8');
+      const plainDelta = readFileSync(changePath(root, id, 'intents/reports/delta.md'), 'utf8');
+      expect(plain).toBe(intentTemplate('billing'));
+      expect(plainDelta).toBe(deltaTemplate('reports'));
+      expect(plain + plainDelta).not.toMatch(/What Is (Not )?Protected/i);
+    }
+
+    // Left empty, the headings are reported as an empty list: the author decides once.
+    const intentPath = 'ivk/changes/h/intents/billing/intent.md';
+    const deltaPath = 'ivk/changes/h/intents/reports/delta.md';
+    expect(codes(root, intentPath).filter((issue) => issue.code === 'security-list-empty').map((issue) => /"## ([^"]+)"/.exec(issue.message)?.[1])).toEqual([
+      'What Is Protected',
+      'What Is Not Protected',
+    ]);
+    expect(codes(root, deltaPath).filter((issue) => issue.code === 'delta-empty').map((issue) => /"## ([^"]+)"/.exec(issue.message)?.[1])).toEqual([
+      'REPLACED What Is Protected',
+      'REPLACED What Is Not Protected',
+    ]);
+    // Deleted, nothing about them is left.
+    const without = (text: string) => text.replace(/^## (?:REPLACED )?What Is (?:Not )?Protected\n\n<!--[\s\S]*?-->\n\n?/gm, '');
+    writeFileSync(changePath(root, 'h', 'intents/billing/intent.md'), without(intent));
+    writeFileSync(changePath(root, 'h', 'intents/reports/delta.md'), without(delta));
+    expect(readFileSync(changePath(root, 'h', 'intents/billing/intent.md'), 'utf8')).toBe(intentTemplate('billing'));
+    // The delta's headings are its last lines: what is left differs from the plain template by a blank line at most.
+    expect(`${readFileSync(changePath(root, 'h', 'intents/reports/delta.md'), 'utf8').trimEnd()}\n`).toBe(deltaTemplate('reports'));
+    expect(codes(root, intentPath).filter((issue) => issue.code.startsWith('security-list-'))).toEqual([]);
+
+    // The instructions describe the two elements and the rule, for an intent and for a delta.
+    const said = words(cli(root, ['instructions', 'intent']).stdout);
+    expect(said).toContain('What Is Protected: ');
+    expect(said).toContain('What Is Not Protected: ');
+    expect(said).toMatch(/Writing either one marks the intent as making a security promise/);
+    expect(said).toMatch(/At risk high "ivk validate" then requires both/);
+    for (const code of ['security-list-missing', 'security-list-empty', 'security-list-not-a-list', 'security-list-open']) expect(said).toContain(code);
+    expect(said).toMatch(/"etc\.", "and so on" or "…"/);
+    const saidDelta = words(cli(root, ['instructions', 'delta']).stdout);
+    expect(saidDelta).toContain('"## REPLACED What Is Protected"');
+    expect(saidDelta).toContain('"## REPLACED What Is Not Protected"');
+    expect(saidDelta).toMatch(/adds the element where the canonical intent has none/);
+  });
+
+  /** Empty answers up to the lists: Intent, Domain Context, no outcome, no constraint. */
+  const BEFORE = ['', '', '', ''];
+  /** Empty answers after them: Out of Scope, Ethical Considerations. */
+  const AFTER = ['', ''];
+  const [PROTECTED, NOT_PROTECTED] = GUIDE.filter((step) => step.kind === 'list');
+
+  test('security-promise-lists: the dialogue asks for both lists', async () => {
+    expect(PROTECTED?.element).toBe('What Is Protected');
+    expect(NOT_PROTECTED?.element).toBe('What Is Not Protected');
+    // Answered: two protected files and one limit, each written as given, as a list line.
+    const root = project();
+    const terminal = fakeTerminal([...BEFORE, 'ivk/ledger.jsonl', '  every file under ivk/intents/ ', '', 'a file a program writes', '', ...AFTER]);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], risk: 'high', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    const text = readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8');
+    expect(text).toContain('## What Is Protected\n\n- ivk/ledger.jsonl\n- every file under ivk/intents/\n\n## What Is Not Protected\n\n- a file a program writes\n\n## Out of Scope\n');
+    const codesOf = (dir: string) => codes(dir, 'ivk/changes/x/intents/reports/intent.md').map((issue) => issue.code).filter((code) => code.startsWith('security-list-'));
+    expect(codesOf(root)).toEqual([]);
+    // Asked after the constraints and before Out of Scope, what is protected first.
+    const asked = words(terminal.output());
+    const at = (question: string) => asked.indexOf(words(question));
+    const order = [GUIDE.find((step) => step.element === 'Constraints')!.name, PROTECTED.first, PROTECTED.next, NOT_PROTECTED.first, NOT_PROTECTED.next, GUIDE.find((step) => step.element === 'Out of Scope')!.question].map(at);
+    expect(order.every((index) => index !== -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+
+    // Declined: an empty first answer writes neither element, and asks nothing about limits.
+    const declined = project();
+    const second = fakeTerminal([...BEFORE, '', ...AFTER]);
+    expect((await runNewGuided({ cwd: declined, id: 'x', capabilities: ['reports'], risk: 'high', now: NOW, terminal: second })).exitCode).toBe(0);
+    const none = readFileSync(changePath(declined, 'x', 'intents/reports/intent.md'), 'utf8');
+    expect(none).not.toMatch(/What Is (Not )?Protected/);
+    expect(none).toBe(intentTemplate('reports'));
+    expect(words(second.output())).toContain(words(PROTECTED.first));
+    expect(words(second.output())).not.toContain(words(NOT_PROTECTED.first));
+    expect(codesOf(declined)).toEqual([]);
+
+    // Protected named and no limit: the dialogue says validate will report it, and fills nothing in.
+    const half = project();
+    const third = fakeTerminal([...BEFORE, 'ivk/ledger.jsonl', '', '', ...AFTER]);
+    expect((await runNewGuided({ cwd: half, id: 'x', capabilities: ['reports'], risk: 'high', now: NOW, terminal: third })).exitCode).toBe(0);
+    const partly = readFileSync(changePath(half, 'x', 'intents/reports/intent.md'), 'utf8');
+    expect(partly).toContain('## What Is Protected\n\n- ivk/ledger.jsonl\n');
+    expect(partly.split('## What Is Not Protected')[1].split('## Out of Scope')[0].replace(/<!--[\s\S]*?-->/g, '').trim()).toBe('');
+    expect(words(third.output())).toMatch(/"ivk validate" will report/);
+    expect(codesOf(half)).toEqual(['security-list-empty']);
+
+    // Below high the dialogue asks neither question.
+    const standard = project();
+    const fourth = fakeTerminal(ALL_EMPTY);
+    expect((await runNewGuided({ cwd: standard, id: 'x', capabilities: ['reports'], risk: 'standard', now: NOW, terminal: fourth })).exitCode).toBe(0);
+    expect(words(fourth.output())).not.toContain(words(PROTECTED.first));
+
+    // A delta gets no terminal questions at high either: its template asks instead.
+    const existing = project(CANONICAL);
+    const fifth = fakeTerminal([]);
+    expect((await runNewGuided({ cwd: existing, id: 'x', capabilities: ['reports'], risk: 'high', now: NOW, terminal: fifth })).exitCode).toBe(0);
+    expect(fifth.output()).toBe('');
+    expect(readFileSync(changePath(existing, 'x', 'intents/reports/delta.md'), 'utf8')).toContain('## REPLACED What Is Protected');
+  });
 });
