@@ -7,6 +7,7 @@ import { runValidate } from '../../src/commands/validate.js';
 import { runVerify, type VerifyOptions } from '../../src/commands/verify.js';
 import type { CheckResult, Runner } from '../../src/verify/run.js';
 import { git, gitProject } from '../helpers/affected.js';
+import { writeReport } from '../helpers/reports.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
 
@@ -218,12 +219,40 @@ test('an affected run writes nothing', () => {
 test('affected cannot be given with', () => {
   const root = gitProject({ ...FILES, ...flow2Files('c1') }, config());
   const { calls, runner } = fake();
-  for (const more of [{ change: 'c1' }, { red: true }, { replay: true, since: 'main' }, { list: true }, { results: 'out' }] as Partial<VerifyOptions>[]) {
+  for (const more of [{ change: 'c1' }, { red: true }, { replay: true, since: 'main' }, { list: true }] as Partial<VerifyOptions>[]) {
     const r = verify(root, runner, more);
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toMatch(/--affected/);
   }
   expect(calls).toEqual([]);
+});
+
+test('an affected run answers its selected checks from the test reports', () => {
+  const root = gitProject(FILES, config());
+  change(root, 'src/y.ts');
+  // The reports lie outside the project, so they are no changed file.
+  const reports = join(root, '..', `${root.split('/').pop()}-reports`);
+  writeReport(root, join('..', `${root.split('/').pop()}-reports`, 'suite.json'), {
+    'tests/a.test.ts': [['one', 'failed']],
+    'tests/b.test.ts': [['two', 'passed']],
+  });
+  const before = git(root, 'status', '--porcelain');
+  const { calls, runner } = fake();
+  const r = verify(root, runner, { results: reports });
+  // A is selected by src/y.ts and answered from the report, not run; B is left out.
+  expect(calls).not.toContain(A);
+  expect(calls).not.toContain(B);
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(/^Affected run, not a full run/);
+  expect(r.stdout).toContain(`Not run, 1 check:\n  cap2: \`${B}\``);
+  expect(r.stdout).toMatch(/\d+ of \d+ selected checks passed; 1 not run, 1 answered from the test results, \d+ run$/);
+  expect(r.stderr).toContain(A);
+  // It writes nothing, as without the reports.
+  expect(git(root, 'status', '--porcelain')).toBe(before);
+  const json = JSON.parse(verify(root, fake().runner, { results: reports, json: true }).stdout);
+  expect(json.affected).toBe(true);
+  expect(json.not_run.map((c: { command: string }) => c.command)).toEqual([B]);
+  expect(json.results.answered).toBe(1);
 });
 
 test("a full run's failure says what an affected run would have done", () => {

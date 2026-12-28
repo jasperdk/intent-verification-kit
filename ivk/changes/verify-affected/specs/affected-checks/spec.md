@@ -145,7 +145,7 @@ Serves: The local done condition names it
 
 ### Criterion: An affected run records nothing
 Serves: An affected run is never a record
-An affected run SHALL write no file and fire no event, so no later step can see it, and SHALL be exit 2 with a change, `--red`, `--replay`, `--list` or `--results`.
+An affected run SHALL write no file and fire no event, so no later step can see it, and SHALL be exit 2 with a change, `--red`, `--replay` or `--list`. With `--results` it SHALL answer the selected checks from the test reports as the full run does, name the checks it left out as not run, and still write nothing.
 
 #### Scenario: Nothing is written
 - GIVEN a git project with an open change, a canonical spec, rules and an `on.verified` command
@@ -155,20 +155,26 @@ An affected run SHALL write no file and fire no event, so no later step can see 
 
 #### Scenario: The options it cannot be given with
 - GIVEN a project
-- WHEN `--affected` is given with a change, `--red`, `--replay`, `--list` or `--results`
+- WHEN `--affected` is given with a change, `--red`, `--replay` or `--list`
 - THEN each is exit 2 with a usage message, and no check runs
 - CHECK: `npx vitest run tests/verify-affected/command.test.ts -t "affected cannot be given with"`
 
-### Criterion: CI does not use the affected run
-Serves: CI stays the full run
-No workflow of this repository and no step of the archive job SHALL run `--affected`, and a test SHALL fail when one does.
+#### Scenario: Answered from the test reports
+- GIVEN a git project with rules, a changed file under a rule, and test reports outside the project in which a selected test failed
+- WHEN `ivk verify --affected --results <dir>` runs, as text and as JSON
+- THEN the selected test check is answered from the reports and not run, the check left out is named as not run, the run fails with the failed check, the summary says how many were answered from the test results, and no file of the project changed
+- CHECK: `npx vitest run tests/verify-affected/command.test.ts -t "an affected run answers its selected checks from the test reports"`
 
-#### Scenario: The workflows and the archive job
-- GIVEN this repository's workflows and the archive job's script
+### Criterion: The archive job does not use the affected run
+Serves: The archive job stays the full run
+No step of the archive job SHALL run `--affected`, and a test SHALL fail when one does. Whether another workflow runs it is the change `ci-narrowed-runs`'.
+
+#### Scenario: The archive job
+- GIVEN the archive job's workflow and its script
 - WHEN they are read
-- THEN none holds `--affected`, and the same check flags a workflow text that does
-- CHECK: `npx vitest run tests/verify-affected/rules.test.ts -t "no workflow runs an affected run"`
-- BASELINE: no workflow or archive-job step runs `--affected` today; the test keeps it so
+- THEN neither holds `--affected`, and the same check flags a text that does
+- CHECK: `npx vitest run tests/verify-affected/rules.test.ts -t "the archive job runs no affected run"`
+- BASELINE: no archive-job step runs `--affected` today; the test keeps it so
 
 ### Criterion: A selected failure fails the run
 Serves: A failure is a failure

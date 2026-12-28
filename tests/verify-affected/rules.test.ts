@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { readConfig } from '../../src/project.js';
@@ -47,14 +47,12 @@ function affectedIn(files: Record<string, string>): string[] {
     .map(([path]) => path);
 }
 
-test('no workflow runs an affected run', () => {
-  const dir = join(REPO, '.github/workflows');
-  const files: Record<string, string> = Object.fromEntries(
-    readdirSync(dir).map((name) => [`.github/workflows/${name}`, readFileSync(join(dir, name), 'utf8')]),
-  );
-  files['scripts/archive-job.mjs'] = readFileSync(join(REPO, 'scripts/archive-job.mjs'), 'utf8');
-  expect(Object.keys(files)).toContain('.github/workflows/ci.yml');
+test('the archive job runs no affected run', () => {
+  const files: Record<string, string> = {
+    '.github/workflows/archive.yml': readFileSync(join(REPO, '.github/workflows/archive.yml'), 'utf8'),
+    'scripts/archive-job.mjs': readFileSync(join(REPO, 'scripts/archive-job.mjs'), 'utf8'),
+  };
   expect(affectedIn(files)).toEqual([]);
-  // The same check flags a workflow that runs one.
+  // The same check flags an archive job that runs one.
   expect(affectedIn({ 'x.yml': '      - run: node bin/ivk.js verify --affected\n' })).toEqual(['x.yml']);
 });

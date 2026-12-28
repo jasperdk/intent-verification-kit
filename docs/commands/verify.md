@@ -1,4 +1,4 @@
-# `ivk verify [change] [--json] [--results <path>]`, `ivk verify <change> --list [--json]`, `ivk verify <change> --red [--json]`, `ivk verify <change> --replay [--json]`, `ivk verify --replay --since <ref> [--json]`, `ivk verify --affected [--since <ref>] [--json]`
+# `ivk verify [change] [--json] [--results <path>]`, `ivk verify <change> --list [--json]`, `ivk verify <change> --red [--json]`, `ivk verify <change> --replay [--json]`, `ivk verify --replay --since <ref> [--json]`, `ivk verify --affected [--since <ref>] [--results <path>] [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
@@ -333,8 +333,8 @@ at least one check must run applies to a change, not to the project. `--json` pr
 ## Run only what a change can affect: `--affected`
 
 `ivk verify --affected` is the project-wide run limited to the checks the changed files can
-affect. It is for a contributor's machine when the full run does not finish there; CI stays the
-full run. It writes nothing (no `verify.yaml`, `fidelity.md`, `loop.yaml`, ledger line or other
+affect. It is for a contributor's machine when the full run does not finish there; the archive
+job never runs it. It writes nothing (no `verify.yaml`, `fidelity.md`, `loop.yaml`, ledger line or other
 file), fires no event, and no `archive`, `loop`, `status`, `gate` or guard decision sees it.
 
 **The changed files** are those that differ between the merge base of `--since <ref>` and
@@ -397,9 +397,14 @@ when a selected check failed and `0` otherwise. With a declared [test runner](#o
 one more line says that its test files no check names are not found: only the names of Vitest test
 files are known (a limit). `--json` prints `{ "affected": true, "ok", "base", "merge_base",
 "changed", "every"?, "checks", "passed", "selected": [{ "capabilities", "command", "by" }],
-"not_run": [{ "capabilities", "command" }], "not_found"?, "capabilities", "decisions"?, "failures" }`.
+"not_run": [{ "capabilities", "command" }], "not_found"?, "capabilities", "decisions"?, "failures",
+"results"? }`.
 
-`--affected` with a change, `--red`, `--replay`, `--list` or `--results` exits `2`.
+With `--results <path>` the selected checks are answered from the test reports, as in the full
+run ([`--results`](#reuse-test-reports-in-ci)), and the summary adds
+`, <n> answered from the test results, <m> run`; the checks left out are still named as not
+run, and the run still writes nothing. `--affected` with a change, `--red`, `--replay` or `--list`
+exits `2`.
 
 **When CI's full run fails.** In a pull request's run in GitHub Actions (`GITHUB_BASE_REF` set), when
 the changed files against `origin/<base>` can be read, a project-wide run with a failed check adds one line per failed command before the summary:
