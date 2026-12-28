@@ -112,3 +112,637 @@ runs:
         class: baseline
         hash: 00aa3ceb8a5a72cba3bb5b02115e2b5fc5cdbb644843a1ee99175303942e6319
         red: true
+  - n: 2
+    at: 2026-12-28T23:04:10.731Z
+    by: verify
+    intent: 57c3874a078540bd446cc3feb11f0cd227c6cc758ce4cdaf409cb443d044b5af
+    spec: 5cf57ff0098393686aa284dc467d8be4fddf760e7a615dc7164793f453b4b0a4
+    state: 930c363a0e7f76983e35cc9929bd9059f87ddb8ecad8e493a2e77deac08b8e46
+    decisions: 5b4f8b7d20670876c69d95a54465c2dfc4aa8473450225d62119f52ef50186c9
+    checks: 103
+    passed: 103
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval at the
+          head passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 9046
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval at
+          another commit fails and names both"
+        status: passed
+        exit_code: 0
+        duration_ms: 3762
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "no verdict fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2576
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a later changes
+          requested wins over an earlier approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2197
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a comment names
+          its commit by a full hash"
+        status: passed
+        exit_code: 0
+        duration_ms: 3094
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs on pushes, reviews, comments and labels"
+        status: passed
+        exit_code: 0
+        duration_ms: 2755
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "the status is set on
+          the head the API gives now"
+        status: passed
+        exit_code: 0
+        duration_ms: 2806
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a review event of a
+          fork finds its pull request by head"
+        status: passed
+        exit_code: 0
+        duration_ms: 2423
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a comment on an issue
+          decides nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2236
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict that
+          names another commit than its review names none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2029
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested in another form after the approval fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2303
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict without
+          write access is ignored"
+        status: passed
+        exit_code: 0
+        duration_ms: 1991
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested without write access blocks nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2046
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an owner step pull
+          request passes without a verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 1994
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "the label or the
+          branch alone does not pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 2246
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation names the owner's one step"
+        status: passed
+        exit_code: 0
+        duration_ms: 1989
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs only base branch code with one write right"
+        status: passed
+        exit_code: 0
+        duration_ms: 2066
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review event
+          workflow holds no right"
+        status: passed
+        exit_code: 0
+        duration_ms: 2623
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          installs nothing and stops within two minutes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2530
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review
+          check's files are a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 2142
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the CLI and its
+          dependencies are untouched by the review check"
+        status: passed
+        exit_code: 0
+        duration_ms: 2567
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a review with the
+          verdict after the commit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2513
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a re-review with
+          the verdict after the commit passes, bold or not"
+        status: passed
+        exit_code: 0
+        duration_ms: 2284
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a first line with
+          two verdict phrases is no verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 2112
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          after words that are no commit reference is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2399
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict phrase
+          in code is none, also at the start of the line"
+        status: passed
+        exit_code: 0
+        duration_ms: 2133
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a note that a
+          verdict is awaited never passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2169
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a verdict only on
+          a later line is none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2116
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a comment that
+          names the head in full before the verdict passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2260
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash
+          before the verdict names no commit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2098
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a full hash of the
+          base before the head names the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 2066
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a short hash of
+          another commit contradicts nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2223
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "a changes
+          requested after the commit fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2059
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval phrase
+          beside changes requested is no approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2479
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "every form of
+          changes requested the check names fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2112
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "changes requested
+          joined by hyphens or dashes fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 2547
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval beside
+          changes requested joined by hyphens or dashes is no approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2098
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "words joined by
+          other marks, or other words joined by a hyphen, leave an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2164
+        tests: 1
+      - command: npx vitest run tests/review-check/differential.test.ts -t "no first
+          line that the check read as a request for changes, or as no approval,
+          reads as one less now"
+        status: passed
+        exit_code: 0
+        duration_ms: 7037
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "no form of changes
+          requested passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2004
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation reads a verdict at the start or after the commit
+          reference"
+        status: passed
+        exit_code: 0
+        duration_ms: 2278
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation reads changes requested joined by hyphens or dashes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2185
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "the new form
+          changes no other rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2130
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an approval carries
+          over a clean merge of main"
+        status: passed
+        exit_code: 0
+        duration_ms: 2889
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an approval carries
+          over two merges of main"
+        status: passed
+        exit_code: 0
+        duration_ms: 2225
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a file both sides
+          changed carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2421
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "any other commit
+          since the verdict carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2212
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a rebase carries
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2743
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a base other than
+          the default branch carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2107
+        tests: 1
+      - command: 'npx vitest run tests/review-check/carry.test.ts -t "every path counts:
+          added, deleted, renamed and mode-only files"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2299
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the parent order of
+          a merge does not matter"
+        status: passed
+        exit_code: 0
+        duration_ms: 2569
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a zone both sides
+          touch carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2316
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a zone only main
+          touches still carries"
+        status: passed
+        exit_code: 0
+        duration_ms: 2321
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a change of main to
+          the check carries only when the pull request touches none of its zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 2748
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the zones are read
+          from the default branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 2530
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "zones that cannot
+          be read carry nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2476
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a request for
+          changes carries over a merge of main"
+        status: passed
+        exit_code: 0
+        duration_ms: 2521
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "an objection at a
+          carried commit still blocks"
+        status: passed
+        exit_code: 0
+        duration_ms: 2367
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a merge with a
+          change of its own carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2316
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a merge of another
+          branch or of three parents carries nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2150
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "messages, names and
+          pull request text do not change the carry"
+        status: passed
+        exit_code: 0
+        duration_ms: 2594
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "no other
+          workflow reads the review check"
+        status: passed
+        exit_code: 0
+        duration_ms: 2238
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a carried approval
+          names its commit, the head and the merges"
+        status: passed
+        exit_code: 0
+        duration_ms: 2251
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "a failed carry
+          names its first reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 2251
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation says when a verdict carries"
+        status: passed
+        exit_code: 0
+        duration_ms: 1869
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's approval at the head passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 2159
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's request for changes after an approval fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1952
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's approval carries over a clean merge of main"
+        status: passed
+        exit_code: 0
+        duration_ms: 2486
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named reviewer
+          is found in any case"
+        status: passed
+        exit_code: 0
+        duration_ms: 1930
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          takes the reviewers from a repository variable"
+        status: passed
+        exit_code: 0
+        duration_ms: 2046
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a value that
+          does not read names nobody"
+        status: passed
+        exit_code: 0
+        duration_ms: 2129
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the names are
+          separated by commas or white space"
+        status: passed
+        exit_code: 0
+        duration_ms: 1924
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "with no reviewer
+          named every decision and call is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2220
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's comment on the head commit approves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1948
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          by anyone but a named reviewer counts for nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2309
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          whose text names another commit names none"
+        status: passed
+        exit_code: 0
+        duration_ms: 2083
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          on an older commit is no approval at the head"
+        status: passed
+        exit_code: 0
+        duration_ms: 1961
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit
+          comment's approval carries over a clean merge of main"
+        status: passed
+        exit_code: 0
+        duration_ms: 2422
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a commit comment
+          asking for changes after the approval fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 1928
+        tests: 1
+      - command: npx vitest run tests/review-check/run.test.ts -t "a comment on a commit
+          decides the open pull requests that hold it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1934
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's verdict on a pull request it opened counts for nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1980
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named
+          reviewer's verdict on a pull request it has a commit in counts for
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1989
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a named reviewer
+          counts for nothing when the commits cannot all be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 2155
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "an account with
+          write access counts as before beside a named reviewer"
+        status: passed
+        exit_code: 0
+        duration_ms: 1924
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the description
+          names the reviewer whose verdict decided"
+        status: passed
+        exit_code: 0
+        duration_ms: 1982
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "the log says how
+          each login counted"
+        status: passed
+        exit_code: 0
+        duration_ms: 2128
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation names what the factory provides for a reviewer"
+        status: passed
+        exit_code: 0
+        duration_ms: 2187
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation says what a passing review check proves"
+        status: passed
+        exit_code: 0
+        duration_ms: 2001
+        tests: 1
+      - command: 'npx vitest run tests/review-check/carry.test.ts -t "a carry that
+          cannot be decided is no carry: a failed call, a truncated list, an
+          unreadable file, more than 20 commits"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2196
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "the carry walks at
+          most 20 commits and reads only the API"
+        status: passed
+        exit_code: 0
+        duration_ms: 2445
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "without a merge of
+          main since the latest verdict every decision is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2133
+        tests: 1
+      - command: npx vitest run tests/review-check/differential.test.ts -t "a first line
+          without changes requested joined by hyphens or dashes reads as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 4796
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 6898
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4550
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 3029
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4294
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 4480
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6753
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3674
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 4400
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3733
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5133
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 3215
+        tests: 1
