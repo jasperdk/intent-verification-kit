@@ -391,6 +391,9 @@ test('existing commands are unchanged', () => {
   // approve-several makes approve's argument a list (one change, optionally its step, or several changes); pinned on its own.
   expect(others.approve).toEqual(['[changes]', '--all | --no-pr']);
   others.approve = BEFORE_INIT.approve;
+  // owner-prompts-json adds --prompt to show, after --json (its approved intent asks for it); pinned on its own.
+  expect(others.show).toEqual(['<name>', '--json | --prompt <step>']);
+  others.show = BEFORE_INIT.show;
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.
