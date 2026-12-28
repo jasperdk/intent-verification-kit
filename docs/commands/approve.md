@@ -301,6 +301,7 @@ This approval covers:
   - ivk/changes/shift-handover/change.yaml (id "shift-handover", risk
     "standard")
   - ivk/changes/shift-handover/intents/handover/intent.md
+Digest: 8eeb66ac776727abf9822d400953c64fa9788813ac7d9e90e3628ce58702bf22
 You will not be asked again: the change is archived when its checks pass.
   1. Approve: the agent may derive the spec and build it
   2. Do not approve: nothing is recorded for this change

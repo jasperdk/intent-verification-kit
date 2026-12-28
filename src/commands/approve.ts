@@ -202,7 +202,8 @@ function approvalCapabilities(change: Change): ApprovalPrompt['capabilities'] {
     const items = m.intent.text === null ? [] : intentItems(m);
     return {
       capability: m.capability,
-      state: changes ? 'changes' : 'new',
+      // As the prompt names it: an existing capability in the present format "changes the canonical intent", also when its intent cannot be put together.
+      state: !m.exists || m.oldFormat ? 'new' : 'changes',
       items: items
         .filter((item) => !changes || item.mark !== '')
         .map((item) => ({
