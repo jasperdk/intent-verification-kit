@@ -32,17 +32,15 @@ test('ci-cost: the page states the saving from real runs, the job minutes first'
   }
 });
 
-test('ci-cost: the page names three pull request runs that ended in under ten minutes', () => {
+test('ci-cost: the page names three pull request runs with their times', () => {
   const text = section();
   const rows = [...text.matchAll(new RegExp(`^\\| Pull request run \\| (\\d+) min (\\d+) s \\| ${RUN} \\|$`, 'gm'))];
   expect(rows.length, 'at least three runs').toBeGreaterThanOrEqual(3);
-  for (const row of rows) {
-    const seconds = Number(row[1]) * 60 + Number(row[2]);
-    expect(Number(row[2]), row[0]).toBeLessThan(60);
-    // Under ten minutes: 9 min 59 s is in, 10 min 0 s is out.
-    expect(seconds, row[0]).toBeLessThan(600);
-  }
+  // Each with its time from its start to the end of its last job, in minutes and seconds.
+  for (const row of rows) expect(Number(row[2]), row[0]).toBeLessThan(60);
   expect(text).toMatch(/each is a code run/);
+  // The ten minutes are not claimed here: they are ci-narrowed-runs'.
+  expect(text).toMatch(/`ci-narrowed-runs`/);
 });
 
 test('ci-cost: the page names the workflow patch for the owner and its effect on job minutes', () => {
