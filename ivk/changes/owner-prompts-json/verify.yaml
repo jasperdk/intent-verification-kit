@@ -1,0 +1,488 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 66cd9f71fd37fa87d0a392d935f2a2a457079413
+    clean: true
+    at: 2026-12-28T06:54:10.573Z
+    by: verify
+    intent: 5236d61f038590b63524712bed5a663eb509359700eaf8ccb82eed27700c3df6
+    spec: c013de06f322a659930411675275835875e8deea1e1aaa392813f022163eb19a
+    checks: 17
+    passed: 2
+    failed: 15
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the approval
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 9271
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the approval
+          prompt of a change to an existing capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 3002
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 3054
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance
+          prompt after the files changed"
+        status: failed
+        exit_code: 1
+        duration_ms: 2955
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the verdict
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 2776
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "without --json
+          the prompt is text"
+        status: failed
+        exit_code: 1
+        duration_ms: 2751
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "a change the step
+          would refuse"
+        status: failed
+        exit_code: 1
+        duration_ms: 2743
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "it needs no
+          terminal and asks nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3134
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "a step that is
+          not one"
+        status: failed
+        exit_code: 1
+        duration_ms: 3279
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: failed
+        exit_code: 1
+        duration_ms: 2920
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the JSON holds
+          nothing the terminal does not show"
+        status: failed
+        exit_code: 1
+        duration_ms: 2820
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "each prompt
+          matches its schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 2765
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the pages name
+          the schemas"
+        status: failed
+        exit_code: 1
+        duration_ms: 2739
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "reading a prompt
+          writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3464
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the owner steps
+          still need a terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 4553
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the hook lets an
+          agent read a prompt"
+        status: passed
+        exit_code: 0
+        duration_ms: 2740
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the pages warn a
+          tool that shows less"
+        status: failed
+        exit_code: 1
+        duration_ms: 2709
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The approval prompt as JSON
+        class: new
+        hash: 81540703637ddb1f0981935ee4cda7a362d0eced5baebd585e5a173278dc5eca
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The approval prompt of a change to an existing capability
+        class: new
+        hash: 2579051e4ffd024ef7f53234d3454f6fc96c9808c3c1b78e492f31b60185d712
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The acceptance prompt as JSON
+        class: new
+        hash: 8519ee8bb24086b33ace681eb0c49bf6d48f92760d4249cefcac9c9ff62ed88e
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The acceptance prompt after the files changed
+        class: new
+        hash: 860affa984921abc7b48bf0cb009028078f9e98db86f42f1a059bc3527cd21de
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The verdict prompt as JSON
+        class: new
+        hash: 9f646dc68dd58a97e66b725dcbe3844633c10b1dc8ebf507730ff21eab5a057a
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: Without --json the prompt is text
+        class: new
+        hash: 2f04e3ad50565da35ac77a8a76576868dc5be144796d24a3b73a57e8d1374c12
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: A change the step would refuse
+        class: new
+        hash: c3d888e169da05003a9e94ffed1e0e44db331abfc77d9da4c2c5c7f669a8a420
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: It needs no terminal and asks nothing
+        class: new
+        hash: 2cd37693c14501c9e14618475d3ff8790bf662031901a34fc1e7bfa12a8ede12
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: A step that is not one
+        class: new
+        hash: 594443610c69aab6356a38b7534fee60b969e5b5dc226e129c669a2c47eed492
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The terminal and the JSON come from one source
+        name: The terminal shows and offers what the JSON holds
+        class: new
+        hash: 17bb0dfad86176833862e5b21b59d60ac698ddc8dff8331e16331798e89127a5
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The terminal and the JSON come from one source
+        name: The JSON holds nothing the terminal does not show
+        class: new
+        hash: 839b07fd2764f328083909fd3a0f549abb7169b4b1fdfbcfc136dc5a7ac4a278
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The prompt shapes have schemas and a page
+        name: Each prompt matches its schema
+        class: new
+        hash: ce32df47d1ef0e84a777b8a4588a9e6a9809f75dfce7a4c749ac3930ec2383ba
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The prompt shapes have schemas and a page
+        name: The pages name the schemas
+        class: new
+        hash: dd742e3faaa2d86aa702ebf337d37ae35b006f837b0a6099ec60dc4988bab8f8
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: Reading a prompt writes nothing
+        class: new
+        hash: f6406fdb75064b9f7df60bd9de4001d692d9f770102e94b43bcef18428ae4507
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The owner steps still need a terminal
+        class: baseline
+        hash: 91a57c7e73ba2a9358d517630a498601dd4b8df36fef4690fdbd462db86d4f51
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The hook lets an agent read a prompt
+        class: new
+        hash: 694fc7809871aa7b3b89238f0306a54e83a417617388ac9ba0b3a13f6b75d311
+        red: false
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The pages warn a tool that shows less
+        class: new
+        hash: 95739e6691b4c4dbb413ab6b5605b8e4884a50c7236a8a22433157489ce004d0
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Owner prompts are built once
+        class: decision
+        hash: 57dc46c3797d9a506c6012bfec663e5d15f376a15f4931faab7f3c5124dbb609
+        red: true
+  - n: 2
+    kind: red
+    commit: 12d4156fd25d90480fcec9ce5c2ad56afa9ea7cb
+    clean: true
+    at: 2026-12-28T06:55:15.004Z
+    by: verify
+    intent: 5236d61f038590b63524712bed5a663eb509359700eaf8ccb82eed27700c3df6
+    spec: 92f88929ea8da139b9d89e273349f88620d249331eefea50766afa618685023e
+    checks: 17
+    passed: 2
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the approval
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 2854
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the approval
+          prompt of a change to an existing capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 2803
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 3247
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance
+          prompt after the files changed"
+        status: failed
+        exit_code: 1
+        duration_ms: 3002
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the verdict
+          prompt as JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 2762
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "without --json
+          the prompt is text"
+        status: failed
+        exit_code: 1
+        duration_ms: 2803
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "a change the step
+          would refuse"
+        status: failed
+        exit_code: 1
+        duration_ms: 2791
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "it needs no
+          terminal and asks nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3258
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "a step that is
+          not one"
+        status: failed
+        exit_code: 1
+        duration_ms: 3136
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: failed
+        exit_code: 1
+        duration_ms: 2745
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the JSON holds
+          nothing the terminal does not show"
+        status: failed
+        exit_code: 1
+        duration_ms: 3117
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "each prompt
+          matches its schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 2751
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the pages name
+          the schemas"
+        status: failed
+        exit_code: 1
+        duration_ms: 2859
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "reading a prompt
+          writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 3308
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the owner steps
+          still need a terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 4438
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the hook lets an
+          agent read a prompt"
+        status: passed
+        exit_code: 0
+        duration_ms: 2928
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the pages warn a
+          tool that shows less"
+        status: failed
+        exit_code: 1
+        duration_ms: 2780
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The approval prompt as JSON
+        class: new
+        hash: 81540703637ddb1f0981935ee4cda7a362d0eced5baebd585e5a173278dc5eca
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The approval prompt of a change to an existing capability
+        class: new
+        hash: 2579051e4ffd024ef7f53234d3454f6fc96c9808c3c1b78e492f31b60185d712
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The acceptance prompt as JSON
+        class: new
+        hash: 8519ee8bb24086b33ace681eb0c49bf6d48f92760d4249cefcac9c9ff62ed88e
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The acceptance prompt after the files changed
+        class: new
+        hash: 860affa984921abc7b48bf0cb009028078f9e98db86f42f1a059bc3527cd21de
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: The verdict prompt as JSON
+        class: new
+        hash: 9f646dc68dd58a97e66b725dcbe3844633c10b1dc8ebf507730ff21eab5a057a
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: Without --json the prompt is text
+        class: new
+        hash: 2f04e3ad50565da35ac77a8a76576868dc5be144796d24a3b73a57e8d1374c12
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: A change the step would refuse
+        class: new
+        hash: c3d888e169da05003a9e94ffed1e0e44db331abfc77d9da4c2c5c7f669a8a420
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: It needs no terminal and asks nothing
+        class: new
+        hash: 2cd37693c14501c9e14618475d3ff8790bf662031901a34fc1e7bfa12a8ede12
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: An owner prompt is printed on request
+        name: A step that is not one
+        class: new
+        hash: 594443610c69aab6356a38b7534fee60b969e5b5dc226e129c669a2c47eed492
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The terminal and the JSON come from one source
+        name: The terminal shows and offers what the JSON holds
+        class: new
+        hash: 17bb0dfad86176833862e5b21b59d60ac698ddc8dff8331e16331798e89127a5
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The terminal and the JSON come from one source
+        name: The JSON holds nothing the terminal does not show
+        class: new
+        hash: 839b07fd2764f328083909fd3a0f549abb7169b4b1fdfbcfc136dc5a7ac4a278
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The prompt shapes have schemas and a page
+        name: Each prompt matches its schema
+        class: new
+        hash: ce32df47d1ef0e84a777b8a4588a9e6a9809f75dfce7a4c749ac3930ec2383ba
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: The prompt shapes have schemas and a page
+        name: The pages name the schemas
+        class: new
+        hash: dd742e3faaa2d86aa702ebf337d37ae35b006f837b0a6099ec60dc4988bab8f8
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: Reading a prompt writes nothing
+        class: new
+        hash: f6406fdb75064b9f7df60bd9de4001d692d9f770102e94b43bcef18428ae4507
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The owner steps still need a terminal
+        class: baseline
+        hash: 91a57c7e73ba2a9358d517630a498601dd4b8df36fef4690fdbd462db86d4f51
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The hook lets an agent read a prompt
+        class: baseline
+        hash: 694fc7809871aa7b3b89238f0306a54e83a417617388ac9ba0b3a13f6b75d311
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: Reading a prompt records nothing
+        name: The pages warn a tool that shows less
+        class: new
+        hash: 95739e6691b4c4dbb413ab6b5605b8e4884a50c7236a8a22433157489ce004d0
+        red: true
+      - capability: (decision)
+        kind: decision
+        criterion: null
+        name: Owner prompts are built once
+        class: decision
+        hash: 57dc46c3797d9a506c6012bfec663e5d15f376a15f4931faab7f3c5124dbb609
+        red: true
