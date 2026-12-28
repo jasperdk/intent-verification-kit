@@ -77,8 +77,9 @@ The CI documentation and the agents' rules SHALL say that the check reads a verd
 
 ### Constraint: Nothing else changes
 - CHECK: `npx vitest run tests/review-check/carry.test.ts -t "without a merge of main since the latest verdict every decision is as before"`
+- CHECK: `npx vitest run tests/review-check/reviewer.test.ts -t "with no reviewer named every decision and call is as before"`
 - CHECK: `npx vitest run tests/review-check/differential.test.ts -t "a first line without changes requested joined by hyphens or dashes reads as before"`
-- BASELINE: the check already decides these pull requests, and the check before this change is a frozen copy; the checks keep the carry from changing any decision, and every first line of the table without the joined form, alone and after an approval, read and decided as before, so the joined reading is the only one that changes
+- BASELINE: the check already decides these pull requests, and the check before this change is a frozen copy; the checks keep the carry and the named reviewers from changing any decision, and every first line of the table without the joined form, alone and after an approval, read and decided as before, so the joined reading is the only one that changes
 
 ## ADDED Constraint Checks
 
