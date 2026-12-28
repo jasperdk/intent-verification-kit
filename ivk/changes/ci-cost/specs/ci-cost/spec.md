@@ -125,8 +125,8 @@ The page SHALL say which workflow patch was handed to the owner on the issue, wi
 ### Assumption: The summary is written by the test run itself
 The intent asks for the list in the summary of a code run and forbids a workflow edit by the worker. So the run of the suite writes it, to the summary file GitHub names for the step (`GITHUB_STEP_SUMMARY`). Every run of the suite in CI writes one, also the narrow run of an owner record and the run of the invariant tests inside the verify step: each says how many test files it held, so the lists are told apart. A local run names no summary file and writes nothing.
 
-### Assumption: The runs the page names are of the commit that changed the tests
-The figures need real runs of the pull request, and writing them into the page makes a new commit. The page names runs of the last commit that changed code or tests; commits after it change only the page and the change's own files. The pull request's description names the runs of its head commit, which the intent asks for.
+### Assumption: The runs the page names are those with the changed tests
+The figures need real runs of the pull request, and writing them into the page makes a new commit. The page names the pull request runs with the changed tests and two workers, of the commits before the figures were written; the one run with four workers is named with the workflow patch. The commits after them change the page, the change's own files, a check's wording and what `main` brought in a merge.
 
 ### Assumption: Faster means less repeated work
 A test is made to take less only by not doing the same work twice, or by doing it side by side: the commands, cases and assertions stay.

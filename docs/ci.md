@@ -185,8 +185,8 @@ summary file and writes nothing.
 
 | | Before | After |
 |---|---|---|
-| Job minutes of a code run, median | 13 | measured on the pull request |
-| Test step, median | 682 s | measured on the pull request |
+| Job minutes of a code run, median | 13 | 13 |
+| Test step, median | 682 s | 653 s |
 
 Before: the last twenty code runs on `main` before the pull request's commit, the `verify` job of each: [run 51766891660](https://github.com/jasperdk/intent-verification-kit/actions/runs/51766891660), [run 51751773184](https://github.com/jasperdk/intent-verification-kit/actions/runs/51751773184), [run 51747996976](https://github.com/jasperdk/intent-verification-kit/actions/runs/51747996976), [run 51715489941](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715489941), [run 51711973400](https://github.com/jasperdk/intent-verification-kit/actions/runs/51711973400), [run 51487004219](https://github.com/jasperdk/intent-verification-kit/actions/runs/51487004219), [run 51483017163](https://github.com/jasperdk/intent-verification-kit/actions/runs/51483017163), [run 51467867138](https://github.com/jasperdk/intent-verification-kit/actions/runs/51467867138), [run 51462082952](https://github.com/jasperdk/intent-verification-kit/actions/runs/51462082952), [run 51026585523](https://github.com/jasperdk/intent-verification-kit/actions/runs/51026585523), [run 51017778906](https://github.com/jasperdk/intent-verification-kit/actions/runs/51017778906), [run 51013636931](https://github.com/jasperdk/intent-verification-kit/actions/runs/51013636931), [run 51010878062](https://github.com/jasperdk/intent-verification-kit/actions/runs/51010878062), [run 51006296938](https://github.com/jasperdk/intent-verification-kit/actions/runs/51006296938), [run 50996981577](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996981577), [run 50996897426](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996897426), [run 50971433259](https://github.com/jasperdk/intent-verification-kit/actions/runs/50971433259), [run 50967115921](https://github.com/jasperdk/intent-verification-kit/actions/runs/50967115921), [run 50966506075](https://github.com/jasperdk/intent-verification-kit/actions/runs/50966506075), [run 50962989087](https://github.com/jasperdk/intent-verification-kit/actions/runs/50962989087).
 
@@ -207,9 +207,40 @@ The ten test files that took longest, before:
 
 The ten test files that took longest, after:
 
-measured on the pull request
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 91 |
+| `tests/archive-after-merge/follow.test.ts` | 82 |
+| `tests/archive/job.test.ts` | 62 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/narrow.test.ts` | 49 |
+| `tests/no-temp-leftovers.test.ts` | 45 |
+| `tests/evals/run.test.ts` | 44 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 33 |
 
-**Workflow patch.** measured on the pull request
+These are of the run at `e076a33b` ([run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892)), the first with every change
+of `ci-cost`.
+
+After: the pull request runs with the changed tests and two workers; each is a code run, and its time
+runs from its start to the end of its last job:
+
+| | Time | Run |
+|---|---|---|
+| Pull request run | 12 min 3 s | [run 51772438397](https://github.com/jasperdk/intent-verification-kit/actions/runs/51772438397) |
+| Pull request run | 10 min 6 s | [run 51773986042](https://github.com/jasperdk/intent-verification-kit/actions/runs/51773986042) |
+| Pull request run | 13 min 49 s | [run 51853431261](https://github.com/jasperdk/intent-verification-kit/actions/runs/51853431261) |
+| Pull request run | 12 min 26 s | [run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892) |
+| Pull request run | 12 min 9 s | [run 51864737284](https://github.com/jasperdk/intent-verification-kit/actions/runs/51864737284) |
+
+Their `verify` jobs took 12, 10, 14, 13 and 13 job minutes, and their test steps 640, 542, 753, 666
+and 653 s. Runs of one commit differ by about three minutes, more than the change saved: the
+hook's shell rules' test went from 143 s to about 90 s, and the CLI starts faster, but the median
+job minutes stayed at 13. A run under ten minutes is not claimed here; it is the change
+`ci-narrowed-runs`', which runs fewer tests in a pull request run.
+
+**Workflow patch.** One patch was handed to the owner on [issue 776](https://github.com/jasperdk/intent-verification-kit/issues/776): `VITEST_MAX_WORKERS: 4` instead of `2`, because the runner has four cores. Its effect on job minutes, measured: none, as the one run with it took 12 job minutes ([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088)), within the spread of the runs with two; on wall time likewise (11 min 14 s). Its risk: the tests start processes of their own (`git`, the CLI) that compete for the same cores, and `archive.yml` must set the same number, which `tests/archive/workflow.test.ts` checks. The owner applied it to this pull request's branch and set it back to `2`; the pull request holds no workflow edit.
 
 ## A pending hook reinstall
 
