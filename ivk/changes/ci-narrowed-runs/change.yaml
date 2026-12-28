@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-24"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-28T07:53:01.236Z, digest: 2e248c03cf44ab1c633bcd19ab76351c46e7332360440e98c7a256a7f017edfe, base: 073904b5618f27c78b4a608edbb5cf04919b5b11007745557718167af5a801be, bound: { 'ci: Outcome "CI still fails when a canonical check would fail"': 58987c9a08005b8b088532ab637282d7269fdeb3c6fa9270e7660032e7b0ab00, 'ci: Outcome "A pull request that changes no code skips the suite"': 7268c029260ee33a586464f980bd5a515b985656c342a92f6ad767a542cca551, 'ci: Constraint "No check is skipped unseen"': 3f084b2c4cb908c8265d0a6ec96849dfb323c89f9e9f9cf9e39407f3db436bc8, ci-narrowed-runs: null }, bound_ids: { 'ci: Outcome "CI still fails when a canonical check would fail"': O2, 'ci: Outcome "A pull request that changes no code skips the suite"': O5, 'ci: Constraint "No check is skipped unseen"': C3 } } ]
