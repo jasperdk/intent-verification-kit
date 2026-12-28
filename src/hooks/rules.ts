@@ -6,7 +6,7 @@ import { spend } from './budget.js';
 import { caseBlind } from './case.js';
 import { addedFile, heldRefusal, type Hold, stillWeaker } from './intact.js';
 import { adapters, type HarnessAdapter, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from './harness.js';
-import { lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
+import { joinRedirects, lineRole, SETS_PATH, tempFolder, writesFixtureConfig } from './fixture.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
 import { listsIvk, packageOf } from './package.js';
@@ -332,7 +332,8 @@ function steadyLine(command: string): boolean {
   let linker = false;
   let commands = 0;
   const walk = (text: string, depth: number): boolean => {
-    for (const words of simpleCommands(text)) {
+    // Read as the shell runs it: `2>&1` and `&>` are redirects, not separators (fixture-dev-null).
+    for (const words of new Set(joinRedirects(simpleCommands(text)).values())) {
       if (words.some((word) => SETS_PATH.test(word))) return false;
       const program = commandWords(words);
       const texts = textsRun(words, program);
@@ -355,7 +356,10 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
   if (depth === 0 && opts.held) return allowedWhileHeld(command, opts.held) ? null : heldRefusal(opts.held);
   // A link, move or copy elsewhere on the line, or a program the rule cannot read, ends the fixture case for the whole line.
   if (depth === 0 && opts.root !== undefined && !steadyLine(command)) opts = { ...opts, fixtureCase: false };
-  for (const words of simpleCommands(command)) {
+  const commands = simpleCommands(command);
+  // The fixture case reads each command with the redirects the reader split at their `&`; every other rule reads it as split.
+  const joined = joinRedirects(commands);
+  for (const words of commands) {
     spend('rules');
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
@@ -407,7 +411,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
-    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(words, opts.root)) continue;
+    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(joined.get(words) ?? words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;

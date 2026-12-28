@@ -539,6 +539,14 @@ describe("a fixture's settings are its own", () => {
           `PATH=${outer}/bin:/usr/bin cat ${outer}/x > ${file}`,
           `export PATH=${outer}/bin; echo x > ${file}`,
           `${outer}/bin/echo x > ${file}`,
+          // fixture-dev-null: an `&` the shell reads as a separator hides no command behind a redirect.
+          `true; &>/dev/null ln -s ${root} ${T}/${n}h; echo x > ${T}/${n}h/${CONFIG}`,
+          `echo '>'&ln -s ${root} ${T}/${n}i; echo x > ${T}/${n}i/${CONFIG}`,
+          `echo \\>&ln -s ${root} ${T}/${n}j; echo x > ${T}/${n}j/${CONFIG}`,
+          `echo "2>"&ln -s ${root} ${T}/${n}k; echo x > ${T}/${n}k/${CONFIG}`,
+          `echo x &>/dev/null ln -s ${root} ${T}/${n}u; echo x > ${T}/${n}u/${CONFIG}`,
+          `echo 2>&ln -s ${root} ${T}/${n}v; echo x > ${T}/${n}v/${CONFIG}`,
+          `sh -c 'echo &>/dev/null ln -s ${root} ${T}/${n}s; echo x > ${T}/${n}s/${CONFIG}'`,
         ];
         for (const command of commands) {
           expect(checkCommand(command), command).toMatch(TODAY);
@@ -548,6 +556,62 @@ describe("a fixture's settings are its own", () => {
       // An honest setup on one line still passes.
       for (const command of [`mkdir -p ${T}/new/ivk && printf 'version: 1\\n' > ${T}/new/${CONFIG}`, `cd ${T} && echo x | tee ${file}`, `sed -i -e 's/codex/pi/g' ${file}`]) {
         passes(inside, command);
+      }
+    });
+  });
+
+  test('harnesses: a redirect to or from /dev/null beside a fixture write passes', () => {
+    const outer = folder('ivk-outer-');
+    const inner = join(outer, 'sys');
+    mkdirSync(inner);
+    inTemp(inner, () => {
+      const root = chosen();
+      const fx = fixture();
+      const file = join(fx, CONFIG);
+      const other = join(fixture(), CONFIG);
+      for (const command of [
+        `echo x > ${file} 2>/dev/null`,
+        `echo x 2> /dev/null > ${file}`,
+        `rm -f ${file} 2>/dev/null`,
+        `rm -f ${file} >/dev/null 2>&1`,
+        `rm -f ${file} > /dev/null 2>&1`,
+        `rm -f ${file} &>/dev/null`,
+        `rm -f ${file} &>> /dev/null`,
+        `rm ${file} 2>&1 >/dev/null`,
+        `echo x | tee ${file} > /dev/null`,
+        `echo x | tee -a ${file} >/dev/null 2>&1`,
+        `sed -i -e 's/codex/pi/' ${file} </dev/null`,
+        `sed -i -e 's/codex/pi/' ${file} 0< /dev/null`,
+        `truncate -s 0 ${file} < /dev/null 2>/dev/null`,
+        `echo x > ${file} 2>&1`,
+        `rm -f ${file} &>${join(fx, 'log')}`,
+        `bash -c "rm -f ${file} 2>/dev/null"`,
+      ]) {
+        passes(root, command);
+      }
+      for (const command of [
+        // As a word of the command, /dev/null is a place outside the temporary folder.
+        `cp /dev/null ${file}`,
+        `echo x | tee ${file} /dev/null`,
+        `rm -f ${file} /dev/null`,
+        `echo x | tee ${file} '<' /dev/null`,
+        `echo x | tee ${file} "2>/dev/null"`,
+        // Another spelling, or another device file.
+        `rm -f ${file} 2>/dev//null`,
+        `rm -f ${file} 2>/dev/./null`,
+        `rm -f ${file} 2>/dev/null/`,
+        `rm -f ${file} 2>/dev/zero`,
+        `rm -f ${file} 2>/dev/stdout`,
+        `rm -f ${file} 2>/dev/fd/1`,
+        `rm -f ${file} >/dev/tty`,
+        // Both outputs sent outside the temporary folder.
+        `rm -f ${file} &>${join(outer, 'log')}`,
+        `rm -f ${file} >&${join(outer, 'log')}`,
+        // Input from another file.
+        `sed -i -e 's/codex/pi/' ${file} < ${other}`,
+        `sed -i -e 's/codex/pi/' ${file} </etc/hosts`,
+      ]) {
+        refused(root, command);
       }
     });
   });
