@@ -11,7 +11,8 @@ const BEFORE = [
   "gate --json",
   "status --json",
   "instructions --json",
-  "show --json",
+  // owner-prompts-json adds --prompt to show (its approved intent asks for it).
+  "show --json --prompt",
   "approve --all --no-pr",
   "verify --json --list --red --replay --results --since",
   "accept --no-pr",

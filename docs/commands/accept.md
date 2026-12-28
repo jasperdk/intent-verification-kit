@@ -145,3 +145,9 @@ commands that publish it are printed instead.
 A project can set another route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps).
 
 A recorded acceptance fires the event `accepted`, after it is recorded and its pull request opened. A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).
+
+## Reading the prompt without a terminal
+
+What `accept` shows and offers can be read without a terminal, and without recording anything,
+with [`ivk show <change> --prompt accept --json`](show.md#an-owners-prompt---prompt). `accept` itself
+still needs a person at an interactive terminal.

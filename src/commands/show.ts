@@ -29,11 +29,45 @@ import { canonicalEntries } from '../change/capabilities.js';
 import { canonicalIds, mergedIds, withIds } from '../items/change.js';
 import { bodyOf, fileItems, type ItemEntry, parseId } from '../items/entries.js';
 import { hintIssue } from '../issue-hints.js';
+import { Refusal } from '../change/approvals.js';
+import { failure } from '../hints.js';
+import { type OwnerPrompt, PROMPT_STEPS, promptText } from '../owner-prompts.js';
+import { MAX_WIDTH } from '../wrap.js';
+import { readApprovalPrompt } from './approve.js';
+import { readAcceptancePrompt } from './accept.js';
+import { readVerdictPrompt } from './verdict.js';
 
 export interface ShowOptions {
   cwd: string;
   name: string;
   json?: boolean;
+  /** The step whose owner prompt to show for the change: approve, accept or verdict (owner-prompts-json). */
+  prompt?: string;
+}
+
+/**
+ * `show <change> --prompt <step>`: what the owner step would show and offer for the change,
+ * read without a terminal. Where the step would refuse because of the change, its reason
+ * and exit 1. What the step asks of the computer (a terminal, a way to publish) is not
+ * asked. Reads only: it records nothing and gives no way to answer.
+ */
+function showPrompt(root: string, name: string, step: string, json: boolean): CommandResult {
+  if (!(PROMPT_STEPS as readonly string[]).includes(step)) {
+    throw new UsageError(`"${step}" is not a step with a prompt: use approve, accept or verdict`, agentNext(`ivk show ${name} --prompt approve, accept or verdict`));
+  }
+  let value: OwnerPrompt;
+  try {
+    value =
+      step === 'approve'
+        ? readApprovalPrompt(root, name, MAX_WIDTH)
+        : step === 'accept'
+          ? readAcceptancePrompt(root, name, MAX_WIDTH)
+          : readVerdictPrompt(root, name, MAX_WIDTH);
+  } catch (cause) {
+    if (cause instanceof Refusal) return failure(1, cause);
+    throw cause;
+  }
+  return { exitCode: 0, stdout: json ? JSON.stringify(value, null, 2) : promptText(value), stderr: '' };
 }
 
 /** A canonical capability in the old format. */
@@ -247,6 +281,7 @@ export function runShow(opts: ShowOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
     const name = opts.name;
+    if (opts.prompt !== undefined) return showPrompt(root, name, opts.prompt, opts.json === true);
     // One item by its id (`item-states`): <capability>#<id>.
     if (name.includes('#')) {
       const item = itemByIdLines(root, name);

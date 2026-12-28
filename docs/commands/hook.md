@@ -182,7 +182,13 @@ The tool-call hook refuses:
   `git rm`, `git checkout` of the path, and others), also in other capitals,
   `git push --no-verify` (also shortened, as git allows, to `--no-veri`), and setting
   `core.hooksPath` (with `git config`, `-c`, `--config-env`, the `GIT_CONFIG_*` variables or
-  `GIT_CONFIG_PARAMETERS`).
+  `GIT_CONFIG_PARAMETERS`);
+- a git command that edits the local view of the default branch, which `gate` reads the risk
+  policy from: `git remote set-head origin` with a branch or `-d`, `git symbolic-ref` or
+  `git update-ref` that writes or deletes a ref under `refs/remotes/origin/` (and
+  `git update-ref --stdin`), `git branch -r -d origin/…`, and a local branch or tag named
+  `origin/…` that git would read before the remote-tracking ref. `git fetch origin` brings the
+  view up to date and is not refused.
 
 That is all it reads. It does not follow scripts, aliases, variables, functions or settings
 that change how a program starts, a command piped into a shell, or another harness: the

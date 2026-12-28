@@ -17,6 +17,40 @@ ships the checks, and one command puts them in a project:
 | `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
 
+### The owner's commands
+
+The tool-call hook of every harness refuses an agent's shell command that runs `ivk approve`,
+`ivk accept`, `ivk verdict` or `ivk override`: they record the owner's decision.
+The help of an owner command (`ivk <command> --help`, also `-h` and `ivk help <command>`, for `approve`, `accept`, `verdict` and `override`) may be run and records nothing; every other call of one is the owner's.
+An agent that prepares an owner step reads the command's options there and names the exact
+command for the owner. A refusal of an owner command names its help call.
+
+The help passes only when it is the whole call:
+
+- the words the CLI gets are the command and `--help` or `-h`, or `help` and the command, and
+  nothing more: no change, step, other option, value or `--`;
+- the CLI is started by its name or path (`ivk`, `./node_modules/.bin/ivk`), by `node` with no
+  option and the CLI's path (`node bin/ivk.js`), or by a package runner with no option and the
+  CLI's name (`npx ivk`; `npm exec` reads `--help` and `-h` itself and prints its own usage,
+  so there the spelling is `npm exec ivk help <command>`), with no assignment (`FOO=1`), wrapper (`sudo`, `env`,
+  `timeout`) or keyword before it;
+- it is written as plain words on one line, with no quote, escape or line continuation, which
+  the shells a harness runs may read differently, and no redirect: pipe it instead
+  (`ivk override --help | head -40`);
+- it stands on the line itself, between the line's ends, a newline, `;`, `|`, `&&` or `||`, not
+  in a text another program has a shell run (`bash -c`, `eval`, `$(…)`), and not after a
+  character one shell reads as joining it to the command before: a backtick anywhere before it,
+  a `^` straight before the separator, or `--%` on its line.
+
+Anything else gets the answer every other call of the command gets, with the same reason, so
+the rule never judges what the rest of a call, or the program that starts the CLI, would do.
+Every other command on the same line is judged on its own. The two commands only
+[older versions](earlier-workflow.md#commands-that-are-gone) have stay refused whatever their
+words. A rule that refuses every call refuses the help too: before a build, where
+`ivk` is missing, and while [a hook file reads weaker](#a-weakened-hook-file).
+
+### Install the hooks
+
 First [install the CLI in the project](#install-the-cli-in-a-project), so that the hooks and CI find it. Then:
 
 ```sh
@@ -36,6 +70,8 @@ teammate's fresh clone before `npm ci`, it refuses every command and edit of the
 to install, instead of letting the agent work unchecked; only `npm ci` passes. The pre-push hook
 looks `ivk` up the same way and stops the push without it.
 
+## Branch protection and the Actions policy
+
 Commit `.claude/settings.json`, `.claude/ivk-hook.mjs` and the workflow. Then, in the hosting service's branch
 protection for the default branch:
 
@@ -45,6 +81,36 @@ protection for the default branch:
   what the guard judged;
 - and make `.github/workflows/**` a zone under `force_high`: another workflow can name a
   job `guard` too, and only a zone makes adding one a finding.
+
+**A public repository on GitHub also needs an Actions policy.** GitHub restricts
+`pull_request_target` on public repositories by default: without a policy that allows it, every
+run of the guard workflow ends in `startup_failure` after 0 seconds, the required `guard` check
+never reports, and no pull request can be merged. A private repository needs none. Create the
+policy in the repository's Settings, Actions, Policies: it targets actions, is active, includes
+only the workflow path `.github/workflows/ivk-guard.yml`, and restricts events to
+`pull_request_target`. `ivk hooks install` and `ivk hooks status` print a note about it wherever
+the guard workflow is there; they cannot tell whether a repository is public or already has the
+policy, since only GitHub knows.
+
+The same policy through the API, `POST /repos/{owner}/{repo}/actions/policies`, with the body of
+the policy this repository uses:
+
+```json
+{
+  "name": "Guard may use pull_request_target",
+  "target": "actions",
+  "enforcement": "active",
+  "conditions": { "workflow_path": { "include": [".github/workflows/ivk-guard.yml"], "exclude": [] } },
+  "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } }]
+}
+```
+
+GitHub's REST reference names `target` only in the response; the body with it is the one known to
+work. The policy includes only the guard workflow and allows only `pull_request_target`, the one
+event it runs on: a rule that restricts events is an allow list for the workflows it targets, so a
+wider path would block other workflows' events.
+
+## The guard workflow
 
 The workflow runs on `pull_request_target` for `opened`, `edited`, `synchronize`,
 `reopened`, `labeled` and `unlabeled`. GitHub reports a pull request pointed at another
@@ -151,7 +217,9 @@ commit has is held whatever it holds, as the guard reads it, and removing it (or
 `ivk hooks install`) restores.
 
 The shell rules still refuse what they refused before: a plain command that removes or
-writes a hook file is refused before it runs. The check is for every other way, one call later.
+writes a hook file is refused before it runs, in any folder but for one case,
+[a scratch copy in the temporary folder](#a-scratch-copy-in-the-temporary-folder). The check
+is for every other way, one call later.
 Honest changes of hook files pass: `ivk hooks install` bringing them up to date, a setting
 added beside the installed entries, a hook file as another branch has it, and the guard
 workflow moved from its earlier name, read as a rename as the guard reads it. A project folder
@@ -211,6 +279,28 @@ workflow and the pre-push hook are the same whatever the choice.
   what it leaves cannot be told. A fixture repository's `config.yaml` is not judged: see
   [A test's fixture repository](#a-tests-fixture-repository). The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
+- **An agent gives no approving review.** Where `approve_by_review` is on, an owner's approving
+  review that names a change records its intent approval
+  ([the review-approval job](ci.md#the-review-approval-job)). The tool-call hook refuses a shell
+  command that gives a pull request an approving review and one that starts
+  `scripts/review-approval.mjs`, under Rule 1. A review that only comments, such as a review
+  verdict, passes. It reads the options as `gh` does, as it reads the label `owner-step`:
+  `gh pr review` with `--approve` in any spelling (`--approve=true`, `-a`, `-a` among other short
+  options), and `gh api` with the field `event=APPROVE` on any path, `event=APPROVE` in a path's
+  query, a review body or field read from a file or stdin, or a GraphQL mutation that adds or
+  submits a review, unless its query gives a comment or a change request as the event and no
+  field says `APPROVE`. One review read from stdin passes, since a review with inline comments
+  can only be posted as JSON: `--input -` fed by one here-document with a quoted delimiter
+  (`<<'JSON'`), with nothing else redirected to stdin and no field read from a file, whose text
+  is a JSON object that says `"event"` once, as `COMMENT` or `REQUEST_CHANGES`. On a project where agents act through an owner's account this is
+  the only check against an agent that approves in the owner's name; an approval whose text was
+  edited names nothing, so editing one in that account gains nothing. It also refuses defining or
+  importing a `gh` alias (`gh alias set`, `gh alias import`), which could otherwise give an
+  approving review or add the label under another name; listing and deleting aliases passes.
+  Not covered ([#761](https://github.com/jasperdk/intent-verification-kit/issues/761)): an
+  approving review given other than through `gh`, and arguments that reach `gh` from standard
+  input. Starting the recording script in other ways than `node <path>` is not refused either;
+  the guard fails any approval it would write in a pull request.
 - **The risk policy is never lowered by an agent.** The tool-call hook also refuses an edit
   of `config.yaml` that makes the [risk policy](workflow.md#person-steps-and-a-lights-off-project)
   weaker: a section no longer required, an acceptance asked less often, or `intent: policy`
@@ -383,6 +473,73 @@ command run on the project, and no gate, reads it.
   moves, removes or checks out a whole folder that holds it, or a file edit of another
   checkout's or clone's `config.yaml`, which is not this project's file. The guard reports
   each once it is committed.
+
+## A scratch copy in the temporary folder
+
+The shell rule knows a hook file by the end of its path: a harness's project settings and the
+other files its adapter owns, a pre-push hook, the CI guard workflow, the archive job's files,
+and the folders that hold them (`.claude`, `.github`, `.github/workflows`, `.git/hooks` and the
+like). It refuses a shell command that writes, removes, moves or checks out one in any folder,
+because it cannot tell from a path's end whose file it is. A reviewer who puts a clone back to
+the code from before a fix, or a builder who tries a weakened workflow in a throwaway clone,
+writes such files without touching the project. One case passes for that.
+
+- **The one shell case.** A shell command that writes a hook file or a hook folder passes when
+  every place it names that is a hook file, a hook folder or any other folder is a literal
+  absolute path inside the system temporary folder, and no place it names is or holds one of
+  the project's own hook files. The places are each one the command writes, edits, removes or
+  checks out, a copy's or move's source and a link's original; a folder destination also counts
+  as that folder joined with each source's file name. A plain file beside them (a template a
+  `cp` reads) may lie anywhere, by an absolute path. The writers are the ones the
+  [fixture case](#a-tests-fixture-repository) reads: a redirect, `tee`, `sed -i`, `truncate`,
+  `dd`, `cp`, `mv`, `ln`, `install`, `rsync`, `rm`, `rmdir`, `unlink`, `shred`, `chmod`, and
+  `git rm`, `mv`, `checkout` (with `--`) and `restore`. It is the same in every harness and
+  shell tool.
+- **The project's hook files.** For this case the project's hook files are those in the project
+  folder (each harness's, the guard workflow under either of its names, the archive job's, and
+  the ones an adapter owns in any folder of the project), the pre-push hook git runs for the
+  project wherever its git data sits, which another worktree of the same repository shares, and
+  the settings a harness reads for the project from outside it, where its adapter finds them
+  from the hook's own environment: Claude Code's user and managed settings, and so the
+  [machine's entry](#hooks-from-the-machine). Sameness is judged by where a path really lands
+  and by identity: a path through a symlinked folder (also to a hook file that is not there yet)
+  and a folder above one are the project's, and so is a place whose identity cannot be told,
+  which includes a file with a second name (a hard link) and any folder inside the project
+  folder.
+- **git.** git passes only where it finds its repository from the folder it starts in, also
+  by `-C <folder>`, and every path is absolute: `git -C <clone> checkout <commit> -- <clone>/scripts/archive-job.mjs`,
+  or the same after `cd <clone> &&`. An option or a variable that names its work tree or its
+  git data (`--git-dir`, `--work-tree`, `-c`, any `GIT_…=` on the line) leaves the command
+  refused.
+- **A line the hook can read whole.** As for a fixture, the case holds only on a command line
+  that makes no link, move or copy beside another command (a `cd` before the one writer is
+  fine here), runs no program the hook cannot read, and does not set `PATH`. The temporary
+  folder is the one the hook's own process reports, real path resolved; a command cannot name
+  another. A relative path, `~`, `$HOME`, a variable, a pattern, a `.` or `..` segment, a
+  wrapper such as `xargs`, an option the hook does not place, a hook file copied in from
+  outside the temporary folder, and a clone outside the temporary folder leave the command
+  refused as before. So does a place with any character but letters, digits and
+  `. _ / - @ + : % =` (a comma, a bracket, `#`, `!`, a letter outside ASCII), and a `<` or `>`
+  anywhere on the command but in a redirect the hook reads: glued to a path or an option, the
+  shell or PowerShell could read it as a second place the hook never sees.
+- **The refusal says what passes.** Every refusal of a shell write to a hook file names this
+  case and the temporary folder. For a relative path it also names the absolute path that
+  passes (`Written that way, .claude/settings.json is /tmp/…/clone/.claude/settings.json.`),
+  resolved against the folder the harness says the call starts in, or a `cd` on the line. Only
+  the wording uses that folder: the decision is the same wherever a call starts. It names no
+  path that is one of the project's hook files, or whose identity it cannot tell.
+- **Nothing else is loosened.** The owner commands, the label `owner-step`,
+  `git push --no-verify` and setting `core.hooksPath` are refused wherever a call runs, a
+  clone in the temporary folder included, and so is every write to the project's own hook
+  files, ledger, canonical files, archive, loop records and approved files. A file edit is
+  judged as before, and a weakened hook file of the project still
+  [stops the next call](#a-weakened-hook-file). Work in a scratch copy reaches the project only
+  through a push or a pull request the guard judges.
+- **What the hook does not see.** It reads a command's words, not what runs. It does not see a
+  program that writes a hook file (a script or a test the command starts), a link made or
+  swapped by a program or between calls, a known writer that copies, syncs or checks out a
+  whole folder or work tree into the project, or a file edit outside the project, which is not
+  this project's file. The guard reports each once it is committed.
 
 ## Codex
 
@@ -562,11 +719,24 @@ keeps the old file keeps both.
 
 ## Limits of the hooks
 
-- **Two policy edits only the guard judges.** The hook refuses an edit of `config.yaml` that
-  weakens the risk policy, but not a raise of `default_risk` to a class whose rules are looser,
-  and it does not refuse an edit of the git refs that name the default branch (`origin/HEAD`,
-  `git remote set-head`), which `gate` reads as the checkout's git has it. The guard reports
-  the first and reads the base branch for the second: it is the check that binds.
+- **A policy edit only the guard judges.** The hook refuses an edit of `config.yaml` that
+  weakens the risk policy, but not a raise of `default_risk` to a class whose rules are looser.
+  The guard reports it: it is the check that binds.
+- **The local view of the default branch is guarded only against the plain edits.** `gate`
+  reads the risk policy from the default branch as the checkout's git has it (`origin/HEAD`
+  and the branch it names). The hook refuses an agent's git command that edits the local view
+  of the default branch: `git remote set-head origin` with a branch, `-d` or `--delete`;
+  `git symbolic-ref` or `git update-ref` that writes or deletes a ref under
+  `refs/remotes/origin/`, and `git update-ref --stdin`, whose refs it does not read;
+  `git branch -r -d origin/…`; and creating, moving or renaming a local branch or tag named
+  `origin/…` or `remotes/origin/…` (`git branch`, `git tag`, `git checkout -b`, `git switch -c`,
+  `git worktree add -b`), which git reads before the remote-tracking ref of that name. `git fetch origin`
+  brings the view up to date; it, `git pull`, `git remote set-head origin --auto`
+  and the commands that only read the view pass. The hook does not see a fetch or push whose
+  refspec writes under `refs/remotes/origin/` from another source, a change of the
+  `origin` remote itself (`git remote set-url`, `rename`, `remove` or `add`), a write of a file under
+  `.git/` (`refs/remotes/`, `packed-refs`), or a program the agent runs that edits a ref. The
+  guard, which reads the base branch, is the check that binds.
 - **A hook sees an agent's tool calls, not every file a program writes.** A script the
   agent runs (`node -e`, `python`) can write a protected file without a tool call the
   hook can see. The pre-push hook and the guard in CI catch such writes afterwards;

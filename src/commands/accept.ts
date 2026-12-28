@@ -11,10 +11,11 @@ import {
 import { changeHashes } from '../change/hashes.js';
 import { type Answer, type Change, loadChange, readIfExists } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askChoice, askName, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { choicesOf, type OwnerPrompt, type PromptAnswer, reasonsOf } from '../owner-prompts.js';
 import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { sinceAcceptance } from '../since.js';
-import { assumptions, changedItems, uncheckedRows } from '../summary.js';
+import { type Assumption, assumptions, changedItems, type UncheckedRow, uncheckedRows } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
@@ -66,22 +67,39 @@ function nextLine(id: string, answer: Answer): string {
   }
 }
 
+/** The acceptance prompt of a change (owner-prompts-json): what `accept <change>` shows and offers. */
+export interface AcceptancePrompt extends OwnerPrompt<Answer> {
+  prompt: 'accept';
+  run: { n: number; at: string; passed: number; checks: number };
+  /** Whether the files are those the run was made on, and the line that says so. */
+  files: { state: 'verified' | 'changed' | 'unknown' | 'unrecorded'; line: string };
+  counts: { outcomes: number; criteria: number; checks: number; unchecked: number; assumptions: number; baselines: number };
+  unchecked: UncheckedRow[];
+  assumptions: Assumption[];
+  /** The failures section of fidelity.md, as written; null when there are none. */
+  failures: string | null;
+}
+
 /**
- * What a person is shown before they are asked to accept, all of it, wrapped to `width`.
- * A person who is asked again reads last what changed since their answer. The change has
- * a verify run.
+ * The one source of the acceptance prompt: what a person is shown before they are asked to
+ * accept, all of it, wrapped to `width`, the facts it is stated from and the answers with the
+ * reasons each offers. A person who is asked again reads last what changed since their
+ * answer. The change has a verify run.
  */
-export function acceptPrompt(change: Change, width: number): string {
+export function acceptancePrompt(change: Change, width: number): AcceptancePrompt {
   const run = latestRun(readRuns(change.dir))!;
   const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
   // Rows and counts are recomputed from the merged files the run was made on.
   const counts = countChanged(mergedCapabilities(change));
   const unchecked = uncheckedRows(change);
   const assumed = assumptions(change);
+  const changed = changedItems(change);
   const failures = failuresSection(fidelity);
+  const state = acceptedStateNow(change)?.state ?? null;
+  const files = { state: run.state === undefined ? ('unrecorded' as const) : runFiles(state, run), line: filesLine(run, state) };
   const lines = [
     `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
-    filesLine(run, acceptedStateNow(change)?.state ?? null),
+    files.line,
     `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
       `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s), ${counts.baselines} baseline(s)`,
     '',
@@ -94,10 +112,67 @@ export function acceptPrompt(change: Change, width: number): string {
   // bound by hashes, the run and fidelity.md, never by the shown text or its width.
   const shownLines = [
     ...wrapLines(lines, width),
-    ...(failures === 'None.' ? [] : ['Failures:', failures]),
+    ...(failures === 'None.' ? [] : ['Failures:', ...failures.split(/\r?\n/)]),
     ...wrapLines([`Every row: ivk/changes/${change.id}/fidelity.md`, ...sinceAcceptance(change)], width),
   ];
-  return `${shownLines.join('\n')}\n`;
+  // Always three answers: the accepting one is `accept` only when no row is unchecked.
+  // Offered reasons are stated here from the intent and the spec; no file supplies their wording.
+  const accepting: PromptAnswer<Answer> =
+    unchecked.length === 0
+      ? { value: 'accept', label: 'accept', leads_to: 'the result is right: it may be archived', reasons: null }
+      : {
+          value: 'accept-with-gaps',
+          label: 'accept-with-gaps',
+          leads_to: 'the result may be archived, with the unchecked rows on record as accepted without a check',
+          reasons: reasonsOf(unchecked.map((row) => `Accepted without a check: ${row.kind} "${row.item}" (${row.reason})`)),
+        };
+  return {
+    prompt: 'accept',
+    change: change.id,
+    run: { n: run.n, at: run.at, passed: run.passed, checks: run.checks },
+    files,
+    counts: { ...counts },
+    unchecked,
+    assumptions: assumed,
+    failures: failures === 'None.' ? null : failures,
+    lines: shownLines,
+    name: true,
+    answers: [
+      accepting,
+      {
+        value: 'fix',
+        label: 'fix',
+        leads_to: 'the work is wrong although its checks pass: it goes back to be fixed and verified again',
+        reasons: reasonsOf([
+          ...unchecked.map((row) => `Needs a check: ${row.kind} "${row.item}"`),
+          ...assumed.map((a) => `Wrong assumption: "${a.name}"`),
+          ...changed.filter((item) => item.kind === 'outcome').map((item) => `Not met although its checks pass: outcome "${item.name}"`),
+        ]),
+      },
+      {
+        value: 'revise-intent',
+        label: 'revise-intent',
+        leads_to: 'the intent was wrong: it is revised and approved again before more work',
+        reasons: reasonsOf(changed.map((item) => `Wrong or incomplete: ${item.kind} "${item.name}"`)),
+      },
+    ],
+  };
+}
+
+/** What a person is shown before they are asked to accept, as printed. */
+export function acceptPrompt(change: Change, width: number): string {
+  return `${acceptancePrompt(change, width).lines.join('\n')}\n`;
+}
+
+/**
+ * The acceptance prompt `accept <change>` would show, read without a terminal; a Refusal
+ * where `accept` refuses because of the change. Reads only.
+ */
+export function readAcceptancePrompt(root: string, id: string, width: number): AcceptancePrompt {
+  const change = loadChange(root, id);
+  const blocker = reviewBlocker(change, changeHashes(change), readRuns(change.dir));
+  if (blocker) throw new Refusal(blocker.reason, blocker.hint);
+  return acceptancePrompt(change, width);
 }
 
 /**
@@ -125,43 +200,18 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const shown = shownNow(change);
-    const unchecked = uncheckedRows(change);
-    const assumed = assumptions(change);
-    const changed = changedItems(change);
-    terminal.write(acceptPrompt(change, terminal.width()));
+    const shownPrompt = acceptancePrompt(change, terminal.width());
+    terminal.write(`${shownPrompt.lines.join('\n')}\n`);
 
     const abandoned = refuse('No acceptance recorded: the answers were incomplete', ownerNext(`${again}, answering every question`));
     const by = await askName(terminal, opts.defaultName?.() ?? null);
     if (by === null) return abandoned;
-    // Always three choices: the accepting one is `accept` only when no row is unchecked.
-    const accepting: Choice<Answer> =
-      unchecked.length === 0
-        ? { value: 'accept', label: 'accept', detail: 'the result is right: it may be archived' }
-        : {
-            value: 'accept-with-gaps',
-            label: 'accept-with-gaps',
-            detail: 'the result may be archived, with the unchecked rows on record as accepted without a check',
-          };
-    const decision = await askChoice<Answer>(terminal, [
-      accepting,
-      { value: 'fix', label: 'fix', detail: 'the work is wrong although its checks pass: it goes back to be fixed and verified again' },
-      { value: 'revise-intent', label: 'revise-intent', detail: 'the intent was wrong: it is revised and approved again before more work' },
-    ]);
+    const decision = await askChoice<Answer>(terminal, choicesOf(shownPrompt.answers));
     if (decision === null) return abandoned;
     let reason: string | undefined;
-    if (decision !== 'accept') {
-      // Offered reasons are stated here from the intent and the spec; no file supplies their wording.
-      const offered =
-        decision === 'accept-with-gaps'
-          ? unchecked.map((row) => `Accepted without a check: ${row.kind} "${row.item}" (${row.reason})`)
-          : decision === 'fix'
-            ? [
-                ...unchecked.map((row) => `Needs a check: ${row.kind} "${row.item}"`),
-                ...assumed.map((a) => `Wrong assumption: "${a.name}"`),
-                ...changed.filter((item) => item.kind === 'outcome').map((item) => `Not met although its checks pass: outcome "${item.name}"`),
-              ]
-            : changed.map((item) => `Wrong or incomplete: ${item.kind} "${item.name}"`);
-      const answer = await askReasons(terminal, offered);
+    const offered = shownPrompt.answers.find((a) => a.value === decision)?.reasons ?? null;
+    if (offered !== null) {
+      const answer = await askReasons(terminal, offered.offered);
       if (answer === null) return abandoned;
       reason = answer;
     }
