@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show-prompt-accept.schema.json",
+  "title": "ivk show <change> --prompt accept --json",
+  "description": "What ivk accept <change> shows and offers before it records an acceptance. Reading it records nothing.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt",
+        "change",
+        "lines",
+        "name",
+        "answers",
+        "run",
+        "files",
+        "counts",
+        "unchecked",
+        "assumptions",
+        "failures"
+      ],
+      "properties": {
+        "prompt": {
+          "const": "accept"
+        },
+        "change": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every line the step prints before its first question, in order, wrapped as for 80 columns."
+        },
+        "name": {
+          "const": true,
+          "description": "Whether the step asks for the person's name."
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/answer"
+          },
+          "description": "The answers in the order the terminal numbers them."
+        },
+        "run": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "n",
+            "at",
+            "passed",
+            "checks"
+          ],
+          "properties": {
+            "n": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "at": {
+              "type": "string"
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "checks": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "line"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "verified",
+                "changed",
+                "unknown",
+                "unrecorded"
+              ]
+            },
+            "line": {
+              "type": "string"
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcomes",
+            "criteria",
+            "checks",
+            "unchecked",
+            "assumptions",
+            "baselines"
+          ],
+          "properties": {
+            "outcomes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "criteria": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "checks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unchecked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "assumptions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "baselines": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "unchecked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capability",
+              "kind",
+              "item",
+              "reason"
+            ],
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capability",
+              "name",
+              "statement"
+            ],
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "failures": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label",
+        "leads_to",
+        "reasons"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "accept",
+            "accept-with-gaps",
+            "fix",
+            "revise-intent"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "leads_to": {
+          "type": "string",
+          "description": "What picking this answer leads to."
+        },
+        "reasons": {
+          "oneOf": [
+            {
+              "type": "null",
+              "description": "No reason is asked."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offered",
+                "own"
+              ],
+              "properties": {
+                "offered": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Reasons offered to pick one or more of; empty: the person writes one."
+                },
+                "own": {
+                  "const": true,
+                  "description": "\"Write my own\" is offered last."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A refusal or a usage error that prints nothing else on stdout (src/cli.ts): where the step would refuse because of the change, exit 1.",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exitCode",
+            "message",
+            "hint"
+          ],
+          "properties": {
+            "exitCode": {
+              "enum": [
+                1,
+                2
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
