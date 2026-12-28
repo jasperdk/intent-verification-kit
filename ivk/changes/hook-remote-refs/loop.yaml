@@ -7,3 +7,9 @@ events:
       - 'npx vitest run tests/hooks/hook-shell-spellings.test.ts -t
         "hook-shell-spellings: every call within the budget"'
     spec: a3ce2d0e155753cb8528f67636e1171962915440101eacd14b08f9a6f78786ce
+  - n: 2
+    at: 2026-12-28T10:43:06.060Z
+    type: round
+    run: 3
+    failing: []
+    spec: 822a9d57657e6f2097bf5f14c7433c3ac2112f2a888fafed42f08d3d33965eb7

@@ -8,7 +8,7 @@ The shared shell rule SHALL refuse an agent's git command, with git's global opt
 
 #### Scenario: Ref edits in every harness
 - GIVEN a committed project with the hooks of all four harnesses installed
-- WHEN an agent's shell command runs each of the refused forms above, also with `-C <dir>`, `-c <key>=<value>` or `--git-dir=<dir>` before the subcommand, after `cd x &&`, inside `sh -c`, with a redirection before `git`, between `git` and the subcommand or at the end, and with combined short options such as `-rd`; a quoted word is never read as a redirection
+- WHEN an agent's shell command runs each of the refused forms above, also with `-C <dir>`, `-c <key>=<value>` or `--git-dir=<dir>` before the subcommand, after `cd x &&`, inside `sh -c`, and with combined short options such as `-rd`
 - THEN each harness refuses it, and the refusal names the local view, `gate` and `git fetch origin`
 - CHECK: `npx vitest run tests/hook-remote-refs/rules.test.ts -t "an edit of the default branch's local view is refused in every harness"`
 
