@@ -96,3 +96,100 @@ runs:
         class: baseline
         hash: 8e04d6b5d194f4fa816b7f6f4617beb62ca3026757dfb9a91e7af07ae7c4b3c1
         red: true
+  - n: 2
+    kind: red
+    commit: 870a3e0db2dece62854e7f5b36c632bec2327f6e
+    clean: true
+    at: 2026-12-28T14:42:30.514Z
+    by: verify
+    intent: 21d3f74673f97583e93d15666a5d38fbe80807f26e61a1315952c12afdadef58
+    spec: 1080a510285748e7eee6f588cdba438d4b3c90df76d896192e1b03c7929214fb
+    checks: 6
+    passed: 2
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/hooks/redirect-forms.test.ts -t
+          "hook-redirect-ampersand: each form into a protected file of the
+          project is refused"'
+        status: failed
+        exit_code: 1
+        duration_ms: 7486
+        tests: 1
+      - command: "npx vitest run tests/hooks/redirect-forms.test.ts -t
+          \"hook-redirect-ampersand: each form into the machine's settings or
+          the project's ivk is refused\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3771
+        tests: 1
+      - command: 'npx vitest run tests/hooks/redirect-forms.test.ts -t
+          "hook-redirect-ampersand: descriptors and unprotected files pass as
+          before"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4652
+        tests: 1
+      - command: 'npx vitest run tests/hooks/redirect-forms.test.ts -t
+          "hook-redirect-ampersand: the temporary-folder cases do not take these
+          forms"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3912
+        tests: 1
+      - command: 'npx vitest run tests/hooks/redirect-forms.test.ts -t
+          "hook-redirect-ampersand: the corpus holds every redirect form"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3144
+        tests: 1
+      - command: 'npx vitest run tests/hooks/redirect-forms.test.ts -t
+          "hook-redirect-ampersand: the everyday set duplicates descriptors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3061
+        tests: 1
+    items:
+      - capability: process-hooks
+        kind: scenario
+        criterion: Every output redirect form names its file
+        name: Each form into a project's protected file is refused
+        class: new
+        hash: 0ede183e7ab620d15542879a887e956fce1302b7b452aa5f417d1b3f48932a39
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Every output redirect form names its file
+        name: Each form into the machine's settings or the project's ivk is refused
+        class: new
+        hash: ef97761089aaeeba862b2aba5b71d60a2bdfc4917f1d687b3c81366306f80df3
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Every output redirect form names its file
+        name: Descriptors and other files pass as before
+        class: baseline
+        hash: 09bead5cf616ef5fcbbb9d09a7f0f112c9db0d4d5f7f8439256ed4b2162fe340
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: Every output redirect form names its file
+        name: The temporary-folder cases do not take these forms
+        class: new
+        hash: 6e8b18edfa642f188918ebe500ee05824b1a1e3fe3725531608924cd4adbd26a
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The corpus holds every redirect form
+        name: The corpus has the forms
+        class: new
+        hash: ea59a8b787da0c7a1f9a97440cbdb8c3f2008196e7cf37f9177bad251641c605
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The corpus holds every redirect form
+        name: The everyday set duplicates descriptors
+        class: baseline
+        hash: 8e04d6b5d194f4fa816b7f6f4617beb62ca3026757dfb9a91e7af07ae7c4b3c1
+        red: true
