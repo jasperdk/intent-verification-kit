@@ -12,3 +12,9 @@ events:
       (before: median 682 s). Runs of one commit differ by three minutes, more
       than the changes save. Choosing which tests stay in a pull request run is
       ci-narrowed-runs'. The owner decides."
+  - n: 3
+    at: 2026-12-28T07:12:12.413Z
+    type: round
+    run: 6
+    failing: []
+    spec: a1f8dd3f5d93a761e3a84e17ba5529ec03ac8c3495e5f6f64ec99349862b559c
