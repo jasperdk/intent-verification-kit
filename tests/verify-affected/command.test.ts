@@ -225,6 +225,10 @@ test('affected cannot be given with', () => {
     expect(r.stderr).toMatch(/--affected/);
   }
   expect(calls).toEqual([]);
+  // --results is not among them: it answers the selected checks from the reports (ci-narrowed-runs).
+  const reports = join(root, '..', `${root.split('/').pop()}-empty-reports`);
+  writeReport(root, join('..', `${root.split('/').pop()}-empty-reports`, 'suite.json'), {});
+  expect(verify(root, runner, { results: reports }).exitCode).toBe(0);
 });
 
 test('an affected run answers its selected checks from the test reports', () => {

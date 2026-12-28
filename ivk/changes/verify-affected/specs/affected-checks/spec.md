@@ -156,7 +156,7 @@ An affected run SHALL write no file and fire no event, so no later step can see 
 #### Scenario: The options it cannot be given with
 - GIVEN a project
 - WHEN `--affected` is given with a change, `--red`, `--replay` or `--list`
-- THEN each is exit 2 with a usage message, and no check runs
+- THEN each is exit 2 with a usage message, and no check runs; `--results` is not among them
 - CHECK: `npx vitest run tests/verify-affected/command.test.ts -t "affected cannot be given with"`
 
 #### Scenario: Answered from the test reports
