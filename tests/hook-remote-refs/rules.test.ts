@@ -122,6 +122,11 @@ const SPELLINGS = [
   (c: string) => `git --git-dir=.git --no-pager ${c}`,
   (c: string) => `cd src && git ${c}`,
   (c: string) => `sh -c "git ${c}"`,
+  // Redirections the shell takes out before git runs, wherever they stand.
+  (c: string) => `git 2>/dev/null ${c}`,
+  (c: string) => `2>/dev/null git ${c}`,
+  (c: string) => `git ${c} >/dev/null 2>&1`,
+  (c: string) => `git 2> /dev/null ${c}`,
 ];
 
 test("an edit of the default branch's local view is refused in every harness", () => {
@@ -185,6 +190,9 @@ const ALLOWED = [
   'git tag v1.0',
   'git tag -d origin/main',
   'git tag -a -m origin/main v1',
+  // A quoted word is never a redirection: the tag is v1, origin/main the commit it names.
+  'git tag -m ">note" v1 origin/main',
+  'git tag -m \'2>x\' v1 origin/main',
   'git checkout -b x origin/main',
   'git checkout -b feature/x',
   'git checkout origin/main',

@@ -4,7 +4,7 @@
 // branch or tag named `origin/…` (or `remotes/origin/…`). Fetching from origin is how the view is
 // brought up to date and is never refused; neither is reading it.
 import { basename } from 'node:path';
-import { commandWords } from './shell.js';
+import { commandWords, type Words } from './shell.js';
 
 /** A ref name, full or short, that is or shadows a ref of the default branch's local view. */
 const VIEW = /^(?:refs\/)?(?:(?:heads|tags)\/)?(?:remotes\/)?origin\//i;
@@ -12,9 +12,27 @@ const VIEW = /^(?:refs\/)?(?:(?:heads|tags)\/)?(?:remotes\/)?origin\//i;
 /** git's global options that take the next word as their value. */
 const GIT_VALUED = ['-c', '-C', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source', '--super-prefix'];
 
+/** An unquoted word the shell reads as a redirection: its operator, and its target when attached. */
+const REDIRECT = /^(?:\d+|&)?(?:>>?|<<?<?|>&|<&|<>|>\|)(.*)$/;
+
+/**
+ * The words the program gets: the shell takes every redirection out (`2>/dev/null`, `2> x`,
+ * `>&2`), wherever it stands, before the command runs. A quoted or escaped word is never one.
+ */
+function withoutRedirections(words: Words): string[] {
+  const quoted = new Set(words.quoted ?? []);
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const m = quoted.has(i) ? null : REDIRECT.exec(words[i]);
+    if (m === null) out.push(words[i]);
+    else if (m[1] === '') i++;
+  }
+  return out;
+}
+
 /** The subcommand of a git command line and the words after it, or null when it is not git. */
-function gitCall(words: string[]): { sub: string; args: string[] } | null {
-  const w = commandWords(words);
+function gitCall(words: Words): { sub: string; args: string[] } | null {
+  const w = commandWords(withoutRedirections(words));
   if (basename(w[0] ?? '').replace(/\.exe$/i, '') !== 'git') return null;
   for (let i = 1; i < w.length; i++) {
     const a = w[i];
@@ -77,7 +95,7 @@ function parse(args: string[], valued: string[]): Parsed {
 const has = (p: Parsed, ...names: string[]) => names.some((n) => p.flags.has(n));
 
 /** What a simple command does to the default branch's local view, or null when it leaves it alone. */
-export function refEdit(words: string[]): string | null {
+export function refEdit(words: Words): string | null {
   const call = gitCall(words);
   if (call === null) return null;
   const { sub, args } = call;
