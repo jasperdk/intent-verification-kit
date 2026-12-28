@@ -162,7 +162,7 @@ test('the acceptance prompt as JSON', () => {
 
 test('the acceptance prompt after the files changed', () => {
   const root = toAccept();
-  write(root, { 'ivk/changes/c1/specs/cap/spec.md': SPEC.replace('read by one person', 'read by two people') });
+  write(root, { 'src/note.ts': 'export const note = 1;\n' });
   const p = read(root, 'accept');
   expect(p.files).toMatchObject({ state: 'changed' });
   expect((p.files as { line: string }).line).toContain('changed since verify run 1');
@@ -260,10 +260,13 @@ function reasonText(answer: Answer): string {
 
 test('the terminal shows and offers what the JSON holds', async () => {
   for (const step of ['approve', 'accept', 'verdict'] as const) {
-    const p = read(FIXTURE[step](), step);
-    for (const [i, answer] of p.answers.entries()) {
-      // A fresh project for each answer; the input ends at the reason, so a reason is offered and nothing more asked.
+    const answers = read(FIXTURE[step](), step).answers;
+    for (const [i, answer] of answers.entries()) {
+      // A fresh project for each answer, read before it is answered; the input ends at the
+      // reason, so a reason is offered and nothing more asked.
       const root = FIXTURE[step]();
+      const p = read(root, step);
+      expect(p.answers[i]).toEqual(answer);
       const terminal = fakeTerminal([...(p.name ? ['Ada'] : []), String(i + 1)]);
       if (step === 'approve') await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => null });
       else if (step === 'accept') await runAccept({ cwd: root, change: 'c1', terminal, defaultName: () => null });

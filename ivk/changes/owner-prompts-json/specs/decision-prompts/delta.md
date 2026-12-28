@@ -33,7 +33,7 @@ the change, it SHALL print that reason and exit `1`.
 - CHECK: `npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance prompt as JSON"`
 
 #### Scenario: The acceptance prompt after the files changed
-- GIVEN a verified change whose spec was edited after its verify run
+- GIVEN a verified change, and a file of the project written after its verify run
 - WHEN its acceptance prompt is read as JSON
 - THEN the files are said to have changed since the run
 - CHECK: `npx vitest run tests/commands/show-prompt.test.ts -t "the acceptance prompt after the files changed"`
