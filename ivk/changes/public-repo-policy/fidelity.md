@@ -1,6 +1,6 @@
 # Fidelity: public-repo-policy
 
-Verified: run 3 at 2026-12-25T23:36:34.849Z, 40 of 41 checks passed
+Verified: run 4 at 2026-12-28T11:03:29.056Z, 41 of 41 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -53,7 +53,7 @@ Removed: none
 | first-run | criterion | The hooks page lists the policy beside branch protection | The pages | passed | yes |  |  |
 | first-run | scenario | The pages | `npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks page lists the actions policy"` | passed | yes | new | run 2 |
 | first-run | constraint | No local hook goes online for the tool | `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed |  | regression | regression |
-| first-run | constraint | Nothing gets weaker | `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | timed out |  | regression | regression |
+| first-run | constraint | Nothing gets weaker | `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed |  | regression | regression |
 | first-run | constraint | The README stays an overview | `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed |  | regression | regression |
 | first-run | assumption | Missing means neither in the project nor on the path |  |  |  |  |  |
 | first-run | assumption | A hook that runs a removed name is out of date |  |  |  |  |  |
@@ -86,47 +86,47 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 3025 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 2713 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 2684 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 5032 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 2326 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 2627 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 2546 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 2855 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 3598 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 3504 ms | 1 |
-| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 2686 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 4199 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 3781 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 3883 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 3114 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 3143 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 3120 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 2841 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 3007 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 2785 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 2515 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 3174 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 2951 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 3412 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 2653 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name the actions policy a public repository needs"` | passed | 0 | 2818 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "no guard workflow, no policy note"` | passed | 0 | 2579 ms | 1 |
-| `npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks page lists the actions policy"` | passed | 0 | 2605 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 2516 ms | 1 |
-| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | timed out | - | 600114 ms | - |
-| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 3763 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 4966 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 4516 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 3495 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 3587 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 6483 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 3751 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 4277 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 3463 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 4771 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 3010 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 2537 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 2926 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 2326 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 4041 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 2363 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 2705 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 2847 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 2507 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 3365 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 3571 ms | 1 |
+| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 2958 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 3955 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 3874 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 3837 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 3220 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 2775 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 2914 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 2751 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 2902 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 2680 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 2517 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 2772 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 2811 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 3057 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 2863 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name the actions policy a public repository needs"` | passed | 0 | 2673 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "no guard workflow, no policy note"` | passed | 0 | 2572 ms | 1 |
+| `npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks page lists the actions policy"` | passed | 0 | 2462 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 2532 ms | 1 |
+| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed | 0 | 270437 ms | 442 |
+| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 2400 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 4118 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 4210 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 3044 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 3572 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 6606 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 3182 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 3667 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 3595 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 5568 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 3038 ms | 1 |
 
 ## Dropped checks
 
@@ -134,27 +134,4 @@ None.
 
 ## Failures
 
-### `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts`: timed out
-
-```
-   ✓ cannot read: an Edit with no file is refused through the adapter, the binary and the script 1066ms
-   ✓ cannot read: tool input that is not an object is refused through the adapter, the binary and the script 1647ms
-   ✓ cannot read: a readable call the rules allow still passes 1779ms
-   ✓ fails while deciding: the adapter, runHook and the binary refuse, saying the hook failed 789ms
-   ✓ hook-stale-build: the build passes through Bash and PowerShell 2842ms
-   ✓ hook-stale-build: everything else is refused 3237ms
-   ✓ hook-stale-build: a dist that throws on load lets only the build through 521ms
-   ✓ hook-stale-build: unreadable input is refused 1172ms
-   ✓ hook-stale-build: nothing widens the build commands 365ms
-   ✓ hook-stale-build: the message names the fix 355ms
-   ✓ hook-stale-build: stop lets the agent stop and prints the fix 418ms
-   ✓ hook-recovery: a deciding failure lets the recovery through 1730ms
-   ✓ hook-recovery: the deciding message names the route 514ms
-   ✓ hook-recovery: conflict markers are undone through the recovery commands 2459ms
-   ✓ hook-recovery: plain paths pass 1652ms
-   ✓ hook-recovery: nothing hides behind a recovery command 3776ms
-   ✓ hook-recovery: protected paths are refused 5863ms
-   ✓ hook-recovery: the rest stays refused 3359ms
-stdout | tests/hooks/hook-shell-spellings.test.ts > the shell rules > hook-shell-spellings: the base's refusals hold
-hook-shell-spellings corpus: 19026 commands, 12 harness-folder pairs, 228312 judgements; refused by the base 107679, by the present rules 110103; refused by the base and allowed now: 0
-```
+None.
