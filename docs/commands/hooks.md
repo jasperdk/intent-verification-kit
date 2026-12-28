@@ -103,6 +103,15 @@ a note that `ivk` is only on this machine: a teammate's agent is refused until `
 installed, and the CI guard cannot run. The note links to
 [Install the CLI in a project](../hooks.md#install-the-cli-in-a-project); the exit code stays.
 
+Wherever the guard workflow (`.github/workflows/ivk-guard.yml`) is there after the command
+(with `--dry-run`, where it would be added), it also ends with a note on the Actions policy: a
+public repository on GitHub needs one that allows `pull_request_target` for the guard workflow,
+or the workflow never starts and the required `guard` check never reports; a private repository
+needs none. The note says to create it in Settings, Actions, Policies and links
+[Branch protection and the Actions policy](../hooks.md#branch-protection-and-the-actions-policy).
+It is printed for every project, public or not, since the tool does not ask GitHub, and the exit
+code stays.
+
 ```text
 .claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Monitor|Edit|Write|MultiEdit|NotebookEdit",...})
 .claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"node \"$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs\" hook claude-code stop"}]})
@@ -125,8 +134,9 @@ that leaves hooks on (a line under the list says so, and that a plain form can b
 `.codex/hooks.json` or `.codex/ivk-hook.mjs` below the project folder counts as turning them off too; an `extensions` entry in `.pi/settings.json` that excludes
 `extensions/ivk.js`, such as `"!ivk.js"` or `"-extensions/ivk.js"`, turns both Pi hooks off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
 one of the first three is not current, or the pre-push hook is there and not current;
-otherwise `0`. It ends with the same note as `install` when `ivk` is only on this
-machine, without changing the exit code. `--json` prints
+otherwise `0`. It ends with the same notes as `install`: on the Actions policy where the guard
+workflow is there, and when `ivk` is only on this machine, without changing the exit code; the
+Actions policy note has no field in `--json`. `--json` prints
 `{ "hooks": [{ "id", "file", "state", "note"? }], "localOnly": true|false }`, where `note` says what a
 state does not, such as a settings file the reader cannot read.
 
