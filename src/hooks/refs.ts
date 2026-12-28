@@ -157,3 +157,14 @@ export function refEdit(words: Words): string | null {
       return null;
   }
 }
+
+/**
+ * A piece the reader split at the `&` of `&>` (`git &>/dev/null branch origin/x`), joined to the
+ * command before it as bash reads it: there `&>` redirects both outputs, where sh ends the command
+ * at the `&`. The reader joins it only where both shells agree; a ref edit is judged both ways.
+ */
+export function bashJoin(last: Words, piece: Words): Words {
+  return Object.assign([...last, `&${piece[0]}`, ...piece.slice(1)], {
+    quoted: [...(last.quoted ?? []), ...(piece.quoted ?? []).filter((k) => k > 0).map((k) => last.length + k)],
+  });
+}

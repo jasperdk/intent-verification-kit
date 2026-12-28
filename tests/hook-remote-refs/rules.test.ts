@@ -127,6 +127,10 @@ const SPELLINGS = [
   (c: string) => `2>/dev/null git ${c}`,
   (c: string) => `git ${c} >/dev/null 2>&1`,
   (c: string) => `git 2> /dev/null ${c}`,
+  // A duplicated descriptor or `&>`: the `&` belongs to the redirection, not a separator.
+  (c: string) => `git 2>&1 ${c}`,
+  (c: string) => `git >&2 ${c}`,
+  (c: string) => `git &>/dev/null ${c}`,
 ];
 
 test("an edit of the default branch's local view is refused in every harness", () => {
@@ -155,6 +159,9 @@ const ALLOWED = [
   'git pull origin main',
   'git pull --rebase origin main',
   'git fetch origin && git merge origin/main',
+  'git fetch origin 2>&1',
+  'git 2>&1 fetch origin',
+  'git status >&2 && git branch -r',
   'git remote set-head origin --auto',
   'git remote set-head origin -a',
   'git remote prune origin',

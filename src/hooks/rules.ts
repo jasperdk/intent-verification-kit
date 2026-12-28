@@ -10,7 +10,7 @@ import { joinRedirects, lineRole, placeWord, SETS_PATH, tempFolder, writesFixtur
 import { GIT_ENV, newCall, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
-import { refEdit } from './refs.js';
+import { bashJoin, refEdit } from './refs.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
@@ -428,8 +428,11 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
   const commands = simpleCommands(command);
   // The fixture case reads each command with the redirects the reader split at their `&`; every other rule reads it as split.
   const joined = joinRedirects(commands);
+  let previous: Words | null = null;
   for (const words of commands) {
     spend('rules');
+    const before = previous;
+    previous = words;
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     // A `cd` moves where the commands after it start: only a refusal's wording follows it.
@@ -487,7 +490,11 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words, opts, joined.get(words) ?? words);
     if (hooks) return hooks;
-    const ref = refEdit(words);
+    // As the shell runs it: rejoined where the reader split at the `&` of a redirection (`git 2>&1 update-ref …`), as
+    // split, and, for `&>`, as bash joins it.
+    const readings = [joined.get(words) ?? words, words];
+    if (words.joins === 'all' && before !== null) readings.push(bashJoin(joined.get(before) ?? before, words));
+    const ref = readings.map(refEdit).find((r) => r !== null) ?? null;
     if (ref) return REF_REFUSAL(ref);
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);
