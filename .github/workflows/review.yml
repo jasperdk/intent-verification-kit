@@ -5,8 +5,10 @@ name: Review
 # "Verdict: changes requested" as the first line, from an account with write access or from a
 # named reviewer that did not write the pull request) names the head commit and says approved.
 # The named reviewers are the repository variable IVK_REVIEWERS; a named reviewer may also post
-# its verdict as a comment on a commit of the pull request (change reviewer-verdict). An owner
-# step's pull request (label owner-step on a branch owner-step/...) passes without one.
+# its verdict as a comment on a commit of the pull request (change reviewer-verdict). GitHub has no
+# workflow event for such a comment, so it is read at the pull request's next event; the reviewer
+# causes one by adding a label (change review-trigger). An owner step's pull request (label
+# owner-step on a branch owner-step/...) passes without one.
 #
 # Every event here takes this workflow from the base branch, and the job checks out only the
 # base branch's script: no code of the pull request runs, and it is never checked out. A review
@@ -23,9 +25,6 @@ on:
   workflow_run:
     workflows: [Review event]
     types: [completed]
-  # A named reviewer's verdict on a commit, as on a locked conversation. GitHub has no other type.
-  commit_comment:
-    types: [created]
 
 permissions:
   contents: read
@@ -34,7 +33,7 @@ permissions:
 
 # One run per pull request at a time, never cancelled: the last event's run writes last.
 concurrency:
-  group: review-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.comment.commit_id || github.run_id }}
+  group: review-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
