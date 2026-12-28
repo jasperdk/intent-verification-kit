@@ -184,6 +184,14 @@ describe('a shell write to a hook file in a scratch copy', () => {
         // Another folder named as the temporary folder.
         `TMPDIR=${checkout} rm ${join(checkout, SETTINGS)}`,
         `export TMPDIR=${checkout}; rm ${join(checkout, SETTINGS)}`,
+        // A redirect whose target is partly quoted: the shell still redirects.
+        `echo {} >".c"laude/settings.json`,
+        `echo {} >'.github/workflows/ivk-guard.yml'`,
+        `echo {} >.g''ithub/workflows/archive.yml`,
+        `echo {} >.g\\ithub/workflows/ivk-guard.yml`,
+        `echo {} >".github/workflows"`,
+        `echo {} >".c"laude/settings.json ${join(fx, SETTINGS)}`,
+        `echo {} >"${join(fx, SETTINGS)}"`,
         // A wrapper, an option the rule does not place, a program it cannot read.
         `xargs rm ${join(fx, SETTINGS)}`,
         `cp -t ${join(fx, '.claude')} ${join(fx, 'README.md')}`,

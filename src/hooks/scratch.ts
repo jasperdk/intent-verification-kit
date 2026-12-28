@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isOrHolds, literal, placeOf, placeWord, type Protected, protectedOf, readPlaces, REDIRECT, tempFolder } from './fixture.js';
 import { adapters } from './harness.js';
+import type { Words } from './shell.js';
 import { hookConfigFiles, ownedHookFile, prePushPath, treeHookFiles } from './installed.js';
 
 /**
@@ -134,10 +135,13 @@ function fits(word: string, scratch: Scratch, names: (word: string) => boolean):
  * Whether a simple command that writes a hook file is the one case that passes (see the top of
  * this file). `names` is the rule's own predicate: whether a word names a hook file or folder.
  */
-export function writesScratchHookFile(words: string[], root: string, names: (word: string) => boolean): boolean {
+export function writesScratchHookFile(words: Words, root: string, names: (word: string) => boolean): boolean {
   // The command's own words first, reading nothing on disk: most commands leave the case here.
   const read = readPlaces(words);
   if (read === null || read.before.some((word) => GIT_ENV.test(word)) || strayRedirect(words)) return false;
+  // A quoted word with a redirect sign: the shell may still redirect (`>".c"laude/settings.json`), so the reading
+  // cannot place it. And a write of a hook file with no place the reading found is one it cannot judge.
+  if ((words.quoted ?? []).some((i) => /[<>]/.test(words[i] ?? '')) || read.places.length === 0) return false;
   // Every word the rule names is one of those places: no option value or script hides another.
   const judged = new Set(read.places);
   const hidden = words.some((_, i) => {
