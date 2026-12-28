@@ -45,6 +45,7 @@ The corpus the hook tests generate SHALL hold each form above for each hook file
 - WHEN it is read for the redirect forms
 - THEN each form is there for every hook file and hook folder, and the recording names the commit this change starts from and this corpus
 - CHECK: `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the corpus holds every redirect form"`
+- REPLAY: none (its test reads only the test side: the corpus and its recording are under tests/, so on the code at red the present files already hold the forms)
 
 #### Scenario: The everyday set duplicates descriptors
 - GIVEN the everyday set of the hook tests
