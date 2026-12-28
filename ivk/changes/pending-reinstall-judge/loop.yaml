@@ -7,3 +7,9 @@ events:
       - 'npx vitest run tests/hooks/coverage.test.ts -t
         "pending-reinstall-judge: base"'
     spec: 29a7750d143eac9aeed8a29cf6ca3bce9bf207702521de5cac7faebd628fc53a
+  - n: 2
+    at: 2026-12-28T07:32:24.891Z
+    type: round
+    run: 3
+    failing: []
+    spec: 29a7750d143eac9aeed8a29cf6ca3bce9bf207702521de5cac7faebd628fc53a
