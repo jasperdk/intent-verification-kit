@@ -56,6 +56,15 @@ export interface Approval {
    * with no id (an item the change adds) is left out. Absent only on approvals recorded before it was kept.
    */
   bound_ids?: Record<string, string>;
+  /**
+   * An approval recorded by the review-approval job from an owner's approving pull request
+   * review (approve-by-review): `review`, with the review's id, its link and the commit it was
+   * given at. `by` is then the owner's GitHub login. Absent on an approval given at a terminal.
+   */
+  via?: 'review';
+  review_id?: number;
+  review_url?: string;
+  reviewed_commit?: string;
 }
 
 /** An acceptance: an entry of `reviews:`. */
