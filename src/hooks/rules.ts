@@ -267,10 +267,11 @@ function afterCd(program: string[], from: string | undefined): string | undefine
 }
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[], opts: RuleOptions = {}): string | null {
+function checkHookCommand(words: string[], opts: RuleOptions = {}, whole: Words = words): string | null {
   const written = writesTo(words, namesConfig);
   // One case passes: every place it names lies in a scratch copy inside the temporary folder (scratch-copies).
-  const scratch = written !== null && opts.root !== undefined && opts.scratchCase !== false && writesScratchHookFile(words, opts.root, namesConfig);
+  // It is judged on the command as the shell runs it: a piece split off at a duplicated descriptor is not one.
+  const scratch = written !== null && opts.root !== undefined && opts.scratchCase !== false && writesScratchHookFile(whole, opts.root, namesConfig);
   if (written && !scratch) return HOOKS_REFUSAL(written, scratchLine(words, opts));
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
@@ -450,7 +451,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (refusal) return refusal;
       continue;
     }
-    const hooks = checkHookCommand(words, opts);
+    const hooks = checkHookCommand(words, opts, joined.get(words) ?? words);
     if (hooks) return hooks;
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);

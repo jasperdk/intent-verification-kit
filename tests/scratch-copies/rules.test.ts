@@ -248,6 +248,11 @@ describe('a shell write to a hook file in a scratch copy', () => {
           // A hook file outside the temporary folder spelt with a doubled slash, beside one inside it.
           `rm ${into} ${join(away, '.claude')}//settings.json`,
           `rm ${into} ${away}//.claude/settings.json`,
+          // A writer's operands after a duplicated descriptor: the shell runs one command.
+          `dd 2>&1 of=${root}/.claude//settings.json > ${into}`,
+          `dd &> ${into} of=${root}/.claude//settings.json`,
+          `dd 2>&1 of=${own} > ${into}`,
+          `rm 2>&1 -rf ${away} > ${into}`,
           // A hook file copied in from outside the temporary folder.
           `cp ${join(away, SETTINGS)} ${into}`,
           `mv ${join(away, SETTINGS)} ${into}`,
