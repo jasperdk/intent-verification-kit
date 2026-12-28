@@ -1,5 +1,5 @@
 id: "hook-redirect-ampersand"
-risk: "standard"
+risk: "high"
 flow: 2
 loop:
   max_rounds: 3
