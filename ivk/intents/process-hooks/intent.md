@@ -192,6 +192,9 @@ The line a refusal of a hook-file write adds names an absolute path inside the t
 ### Outcome: The documentation says where scratch work may write
 `docs/hooks.md` and the README, where they list what the hook refuses, say the one shell case that passes for hook files and hook folders, which files are the project's, that scratch work reaches the project only through a push or a pull request the guard judges, and what the hook does not see: a program that writes a hook file, a link made or swapped by a program or between calls, a known writer that copies, syncs or checks out a whole folder or work tree into the project, and a file edit outside the project. The guard reports each once it is committed.
 
+### Outcome: An agent's approving review is refused
+The tool-call hook refuses a shell command that gives a pull request an approving review or starts the script that records approvals by review, as it refuses adding the label `owner-step`, naming the rule. A review that only comments, such as a review verdict, passes.
+
 ## Constraints
 
 ### Constraint: No new runtime dependency

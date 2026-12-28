@@ -229,7 +229,9 @@ work, at every risk. This capability removes no question from before the work.
 ### Constraint: A person's act still needs a terminal
 `approve`, `accept` and `verdict` refuse to run without an interactive terminal and
 write nothing when they refuse or when the person stops before the end, exactly as
-now.
+now. The one other way a decision is recorded is an owner's approving review that
+names a change, as the capability `owner-identities` describes; it records an intent
+approval and nothing else.
 
 ### Constraint: Nothing is chosen for the person
 No choice is preselected. An empty answer, or an answer that is not one of the
@@ -261,9 +263,10 @@ number and pressing Enter; no library for menus or cursor keys is added.
 `approve --all` and the combined close need an interactive terminal like every other
 decision prompt. The Claude Code hook and the CI guard refuse them as they refuse
 `approve` and `fidelity --review`. No new option records a decision without a person
-answering at a terminal. Publishing happens only at the end of a run that recorded a
-person's decision; no command or option commits, pushes or opens a pull request on
-its own, so an agent cannot use the tool to publish anything.
+answering at a terminal, except the approval by review of the capability
+`owner-identities`, which only its workflow records. Publishing happens only at the end
+of a run that recorded a person's decision; no command or option commits, pushes or
+opens a pull request on its own, so an agent cannot use the tool to publish anything.
 
 ### Constraint: Only what the step wrote is committed
 The commit holds only what the step recorded and, for a change that is not yet on
