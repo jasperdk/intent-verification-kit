@@ -1,0 +1,30 @@
+id: "reviewer-verdict"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-25"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-26T00:36:18.879Z
+    digest: 94008e277c34574bf1b218114187faa75e944e5a03593380bf862fcdc613aefd
+    base: 96ddc7e3bf5241226bacd808c6511dcde8122cdd1b6147508c1e12eb425215b0
+    bound:
+      "review-check: Outcome \"A named reviewer's verdict counts\"": null
+      'review-check: Outcome "Only the owner names a reviewer"': null
+      'review-check: Outcome "A named reviewer may post on the head commit"': null
+      'review-check: Outcome "A reviewer never approves its own work"': null
+      'review-check: Outcome "The check says whose verdict it counted"': null
+      'review-check: Outcome "The documentation says what the factory provides"': null
+      'review-check: Outcome "The documentation says what the check proves"': null
+      'review-check: Outcome "Only someone with write access gives a verdict"': 223f33ce23d1bace847ba87ae77378004490d890cceb9bc7f2fc2fa67b0ff3e3
+      'review-check: Constraint "Nothing else changes"': 4125bcd92d1d3b23bcc197ca5fd80dae9652a58c10b31f7fc0f8f913b2f2dfb8
+      'review-check: Constraint "The owner patches the check"': 49e42756e035bd6f681989dbb46f159729254f7e4256974642a2d0ae1da7d315
+    bound_ids:
+      'review-check: Outcome "Only someone with write access gives a verdict"': O4
+      'review-check: Constraint "Nothing else changes"': C5
+      'review-check: Constraint "The owner patches the check"': C8

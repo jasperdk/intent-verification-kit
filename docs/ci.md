@@ -17,11 +17,13 @@ nothing changes: `npm test` runs every test and `verify` runs every check. A pul
 changes no code, an owner record or a draft, runs fewer of these steps: see
 [The class of a run](#the-class-of-a-run).
 
-The suite step also sets `VITEST_MAX_WORKERS: 2`. The runner has two cores, and
-Vitest's default of one worker fewer than the cores would run the test files one after
-another; with two workers the same tests run on both cores. On `main` at `d23f75b8` the
-step took 9 min 52 s with one worker
+The suite step also sets `VITEST_MAX_WORKERS: 2`. On `main` at `d23f75b8` the step took
+9 min 52 s with one worker
 ([run 49245344470](https://github.com/jasperdk/intent-verification-kit/actions/runs/49245344470)).
+The runner has four cores, which every run's summary names, but most tests start processes
+of their own (`git`, the CLI) that use the other two: a run with four workers saved nothing
+([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088),
+25 December 2026).
 
 What this saved, measured on GitHub's runners (the whole `verify` job). The two runs are from the
 repository before it moved and exist only there:
@@ -163,6 +165,83 @@ leaves out are short ones; the slow ones (the eval tests, the archive job's and 
 tests) can read `ivk/` or cannot be bounded and still run, and the runners' spread is larger
 than what the 18 files take.
 
+## What the suite costs
+
+Jobs that run the whole suite are where CI's minutes go: over 1000 workflow runs of 21 to 23
+December 2026 they were 2762 of 3680 job minutes (each job counted in whole minutes, as GitHub
+counts them), and in a code run of `verify` the test step is nearly all of the job. Installing
+and building take seconds, so a cache would save nothing. The change `ci-cost` made the tests
+that take longest take less, by not doing the same work twice: the commands, cases and
+assertions of every changed test are those of before. It also made the CLI start faster, which
+the suite starts as a process thousands of times: a start loads the code of the command it
+runs and no other, so `ivk --version` went from about 0.7 s to 0.2 s on a busy machine.
+
+Every run of the suite in CI names the ten test files that took longest in the step's summary,
+with their seconds, the number of test files the run held, the cores of the machine and the
+workers the run was allowed (`tests/helpers/longest-files.ts`, a global setup of
+`vitest.config.ts`). A file whose time grows is then seen in the run that shows it. The run
+of the invariant tests inside the verify step writes its own list. A local run names no
+summary file and writes nothing.
+
+| | Before | After |
+|---|---|---|
+| Job minutes of a code run, median | 13 | 13 |
+| Test step, median | 682 s | 653 s |
+
+Before: the last twenty code runs on `main` before the pull request's commit, the `verify` job of each: [run 51766891660](https://github.com/jasperdk/intent-verification-kit/actions/runs/51766891660), [run 51751773184](https://github.com/jasperdk/intent-verification-kit/actions/runs/51751773184), [run 51747996976](https://github.com/jasperdk/intent-verification-kit/actions/runs/51747996976), [run 51715489941](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715489941), [run 51711973400](https://github.com/jasperdk/intent-verification-kit/actions/runs/51711973400), [run 51487004219](https://github.com/jasperdk/intent-verification-kit/actions/runs/51487004219), [run 51483017163](https://github.com/jasperdk/intent-verification-kit/actions/runs/51483017163), [run 51467867138](https://github.com/jasperdk/intent-verification-kit/actions/runs/51467867138), [run 51462082952](https://github.com/jasperdk/intent-verification-kit/actions/runs/51462082952), [run 51026585523](https://github.com/jasperdk/intent-verification-kit/actions/runs/51026585523), [run 51017778906](https://github.com/jasperdk/intent-verification-kit/actions/runs/51017778906), [run 51013636931](https://github.com/jasperdk/intent-verification-kit/actions/runs/51013636931), [run 51010878062](https://github.com/jasperdk/intent-verification-kit/actions/runs/51010878062), [run 51006296938](https://github.com/jasperdk/intent-verification-kit/actions/runs/51006296938), [run 50996981577](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996981577), [run 50996897426](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996897426), [run 50971433259](https://github.com/jasperdk/intent-verification-kit/actions/runs/50971433259), [run 50967115921](https://github.com/jasperdk/intent-verification-kit/actions/runs/50967115921), [run 50966506075](https://github.com/jasperdk/intent-verification-kit/actions/runs/50966506075), [run 50962989087](https://github.com/jasperdk/intent-verification-kit/actions/runs/50962989087).
+
+The ten test files that took longest, before:
+
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 143 |
+| `tests/archive-after-merge/follow.test.ts` | 90 |
+| `tests/archive/job.test.ts` | 71 |
+| `tests/evals/narrow.test.ts` | 55 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/run.test.ts` | 46 |
+| `tests/no-temp-leftovers.test.ts` | 40 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 32 |
+
+The ten test files that took longest, after:
+
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 91 |
+| `tests/archive-after-merge/follow.test.ts` | 82 |
+| `tests/archive/job.test.ts` | 62 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/narrow.test.ts` | 49 |
+| `tests/no-temp-leftovers.test.ts` | 45 |
+| `tests/evals/run.test.ts` | 44 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 33 |
+
+These are of the run at `e076a33b` ([run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892)), the first with every change
+of `ci-cost`.
+
+After: the pull request runs with the changed tests and two workers; each is a code run, and its time
+runs from its start to the end of its last job:
+
+| | Time | Run |
+|---|---|---|
+| Pull request run | 12 min 3 s | [run 51772438397](https://github.com/jasperdk/intent-verification-kit/actions/runs/51772438397) |
+| Pull request run | 10 min 6 s | [run 51773986042](https://github.com/jasperdk/intent-verification-kit/actions/runs/51773986042) |
+| Pull request run | 13 min 49 s | [run 51853431261](https://github.com/jasperdk/intent-verification-kit/actions/runs/51853431261) |
+| Pull request run | 12 min 26 s | [run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892) |
+| Pull request run | 12 min 9 s | [run 51864737284](https://github.com/jasperdk/intent-verification-kit/actions/runs/51864737284) |
+
+Their `verify` jobs took 12, 10, 14, 13 and 13 job minutes, and their test steps 640, 542, 753, 666
+and 653 s. Runs of one commit differ by about three minutes, more than the change saved: the
+hook's shell rules' test went from 143 s to about 90 s, and the CLI starts faster, but the median
+job minutes stayed at 13. A run under ten minutes is not claimed here; it is the change
+`ci-narrowed-runs`', which runs fewer tests in a pull request run.
+
+**Workflow patch.** One patch was handed to the owner on [issue 776](https://github.com/jasperdk/intent-verification-kit/issues/776): `VITEST_MAX_WORKERS: 4` instead of `2`, because the runner has four cores. Its effect on job minutes, measured: none, as the one run with it took 12 job minutes ([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088)), within the spread of the runs with two; on wall time likewise (11 min 14 s). Its risk: the tests start processes of their own (`git`, the CLI) that compete for the same cores, and `archive.yml` must set the same number, which `tests/archive/workflow.test.ts` checks. The owner applied it to this pull request's branch and set it back to `2`; the pull request holds no workflow edit.
+
 ## A pending hook reinstall
 
 This repository's own `.claude/settings.json` names every tool the Claude Code adapter
@@ -182,8 +261,8 @@ which is empty except between an adapter change and its reinstall.
   entry whose date has passed it prints a `::warning::` annotation naming the tool and the
   date, and exits `0`; an entry whose `until` is not a date counts as overdue. `ivk hooks status`
   meanwhile reports the tool-call hook as out of date.
-- **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`.
-  It exits `1` when the base's list has an entry whose date has passed and the pull request
+- **The overdue rule.** On a pull request the step runs with `--base "origin/$BASE_REF"`
+  (see [The judge](#the-judge-of-a-pending-reinstall) below). It exits `1` when the base's list has an entry whose date has passed and the pull request
   changes a hook file, `adapters/claude-code/index.mjs` or the list, without leaving the list
   empty. A hook file is one the guard protects as a hook: the files `ivk hooks install`
   writes for each harness, the guard workflow (`.github/workflows/ivk-guard.yml`) and the
@@ -191,15 +270,40 @@ which is empty except between an adapter change and its reinstall.
   reinstall: `ivk hooks install` and an empty list. Changed paths come from
   `git diff --name-only <base>...HEAD`; exit `2` when the list cannot be read or git fails.
 - **The renewal rule.** The same step exits `1` when the pull request's list gives a tool
-  the base's list names a later date than the base's, or an `until` that is not a date. The
-  base's date binds whatever else the pull request changes, and there is no exception: a
-  reinstall that needs longer stays overdue, which stops only hook work. Keeping the date,
-  moving it earlier, emptying the list with the reinstall and listing a new tool pass. So a
-  pending reinstall is overdue at most 14 days after the tool was first listed.
+  the base's list names with a date a later date than the base's. An `until` that is not a
+  date counts as later. The base's earliest date for a tool binds whatever else the pull
+  request changes, and there is no exception: a reinstall that needs longer stays overdue,
+  which stops only hook work. Keeping the date, moving it earlier, emptying the list with
+  the reinstall and listing a new tool within 14 days pass.
+- **The listed rule.** The step exits `1` when the pull request's list drops a tool the
+  base's list names while the pull request's `.claude/settings.json` does not name it in the
+  tool-call hook entry (a `PreToolUse` entry whose command ends in
+  ` hook claude-code pre-tool-use`; settings that cannot be read name no tool). A pending
+  tool stays listed until the reinstall, also when the pull request makes the adapter stop
+  checking it (the list test then fails on the entry): taking it off and listing it again
+  later with a fresh date is closed.
+- **The new-entry rule.** The step exits `1` when the pull request lists a tool the base's
+  list gives no date with an `until` that is not a date or that is more than 14 days after
+  the day of the run. With the renewal and listed rules, a pending reinstall is overdue at
+  most 14 days after the tool was first listed.
 
-The step runs the pull request's own copy of the script and of `ci.yml`, so a pull request
-could weaken it; that shows in its diff, and the guard, which runs from the base branch, is
-unchanged. Other projects see no change: nothing of this is in `src/`.
+### The judge of a pending reinstall
+
+On a pull request the step runs the base branch's copy of `scripts/pending-reinstall.mjs`,
+not the pull request's: the class step ([The class of a run](#the-class-of-a-run)) extracts
+the base branch into `$RUNNER_TEMP/ivk-judge` and builds it, and the step runs
+`node "$JUDGE/scripts/pending-reinstall.mjs" --base "origin/$BASE_REF"` with the pull
+request's checkout as its working folder. The list, the settings and the changed paths come
+from the pull request; the code that judges them is the base's. A pull request that edits
+the script is judged as if it had not. When the judge's copy is missing (the class step could
+not extract it), the step fails with an error annotation; it never falls back to the pull
+request's own copy. On a push to `main` there is no base: the step only warns, with the
+checkout's own copy.
+
+What the judge does not cover: the step itself is in the pull request's own `ci.yml`, so a
+pull request that edits that step could still weaken it. That shows in its diff, and only
+the owner edits workflows. The guard, which runs from the base branch, is unchanged. Other
+projects see no change: nothing of this is in `src/`.
 
 ## Replay in your own CI
 
@@ -295,7 +399,7 @@ requested` is always a request for changes, and a request for changes after a co
 stays one when the rest of its line mentions changes requested without a space (as GitHub's
 term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
-or admin permission. A review names the commit GitHub records for it. If the first full commit
+or admin permission, or from a named reviewer (see **A named reviewer** below). A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit
 hash in its text. A short hash names no commit and contradicts none. Start the first line with
 the verdict, as in this review posted at `34e2e32dc7f622aca48be340668381e13693c126`, an
@@ -321,6 +425,47 @@ commit. It fails in these cases, and its description names the head and the late
 
 A pull request labelled `owner-step` on a branch whose name starts with `owner-step/`, as an
 owner step opens it, passes without a verdict.
+
+**A named reviewer.** The owner may name reviewers in the repository variable `IVK_REVIEWERS`
+(Settings, Secrets and variables, Actions, Variables), set by an administrator: GitHub logins
+separated by commas or white space, such as `proofworks-reviewer[bot]`, compared without case
+(change reviewer-verdict). A value with any part that is no login names nobody, and the log says
+which part. No file, label, comment or pull request names a reviewer, and with no reviewer named
+the check decides every pull request as it did before.
+
+A named reviewer's verdict counts in every rule of this section as one from an account with write
+access does, also when GitHub gives it no write access, as for an app. It counts for nothing where
+that reviewer opened the pull request, is the author or committer of one of its commits as GitHub
+links them to a login, or where the pull request's commits cannot all be read (a failed call, or
+more than the 250 GitHub lists). A named reviewer that also has write access is judged the same
+way on its own work. An account with write access that is not named counts as before, whoever
+wrote the code.
+
+A named reviewer may also post its verdict as a comment on a commit of the pull request. It is
+read as a review is: its commit is the one GitHub records the comment on, and none when the first
+full hash in its text names another. The check reads the comments on every commit GitHub lists
+for the pull request, so such a verdict carries as a review does. A comment on a commit by anyone
+else, also by an account with write access, counts for nothing. Posting one decides the check
+again. GitHub starts no run when a comment on a commit is edited or deleted, so such a change is
+read at the next event of the pull request. A run that a comment on a commit starts is grouped by
+that commit, not by the pull request, so it can overlap another run of the same pull request: when
+two events come seconds apart, the run that read the older state can write last, and its status
+stands until the pull request's next event.
+
+When a named reviewer's text decides the check, the description ends `by reviewer <login>`, as
+in `approved at 1c67f66f by reviewer proofworks-reviewer[bot]`. The log gives the named reviewers
+and, for each login whose text was read, whether it counted by write access, as a named reviewer,
+or not, and why.
+
+**What the factory provides.** For a reviewer's verdict to reach the check without the owner
+posting it, three things must hold, and nothing in this repository provides them:
+
+- the reviewer acts under a GitHub identity of its own, separate from the workers', whose
+  credential no worker holds;
+- the owner names that identity in the repository variable `IVK_REVIEWERS`;
+- where the factory locks a pull request's conversation, the reviewer posts its verdict as a
+  comment on the head commit: GitHub refuses a review on a locked conversation from an account
+  without write access, and a comment on a commit is not part of that conversation.
 
 **When a verdict carries.** A verdict carries over a clean merge of `main` and nothing else
 (change verdict-carries-merge). When the latest verdict names a commit R that is not the head,
@@ -361,8 +506,11 @@ the log names every full hash. A verdict that does not carry gets the usual fail
 changes, not those changes together with `main`'s new code: CI, not a reviewer, judged the code
 with `main`, since every other check runs again at the new head and none reads the carry.
 
-**When it is decided.** It is decided again on a push, a new target, a label change and a
-posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided
+**When it is decided.** It is decided again on a push, a new target, a label change, a
+posted, edited or deleted comment (`pull_request_target`, `issue_comment`), and a posted comment
+on a commit (`commit_comment`), for the open pull requests GitHub gives for the commit and any open
+pull request whose head it is. A fork's pull request is found only when the commit is its head;
+its next event decides it otherwise. It is also decided
 after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
 request's own copy of a workflow, so a review only starts
 `.github/workflows/review-event.yml`. That workflow holds no right and only prints a line. Its
@@ -372,20 +520,28 @@ on the head commit the pull request has when it is read.
 
 **What runs.** Every event takes `review.yml` from the base branch. Its one job checks out only
 the base branch's script, keeps no credential, installs nothing and runs
-`node scripts/review-check.mjs` with the job's token. The script reads the pull request,
-its reviews, its comments and its authors' permissions through GitHub's API. It never reads a
+`node scripts/review-check.mjs` with the job's token and the variable `IVK_REVIEWERS`. The
+script reads the pull request, its reviews, its comments and its authors' permissions through
+GitHub's API, and, when a reviewer is named, the pull request's commits and their comments. It never reads a
 file of the pull request. The job's rights are `contents: read`, `pull-requests: read` and
 `statuses: write`, and it stops after two minutes. The script is a zone in `ivk/config.yaml`,
 and so are the workflows.
 
-**The limit.** Every verdict here is posted from the owner's own account, also by Orchestrator's
-reviewer, and agents work with that account's token. Anyone with the token can post
-`Verdict: approved` or set the status. So `review` stops an accidental merge, not a deliberate
-one. A green `review` shows that an approval text exists at the head, not that anyone read the code.
+**The limit.** The check reads who posted a text, never who held the credential. Anyone holding
+a token of an account with write access, or a named reviewer's, can post `Verdict: approved`, and
+a token that may write statuses can set the status. A green `review` shows that an approval text
+exists at the head by an account with write access or by a named reviewer that did not write the
+pull request, not that anyone read the code. It is a proof of review only as far as the factory
+keeps those credentials from the workers, which this repository cannot check; where an agent
+holds such a token, `review` stops an accidental merge, not a deliberate one. A reviewer's verdict
+decides `review` and nothing else: merging, the `owner-step` label and every owner step stay the
+owner's.
 
 **The owner's step, once:** add `review` as a required status check in the `Main` ruleset
 (Settings, Rules, Rulesets, `Main`, "Require status checks to pass", add `review`). Until then
-the status is shown on every pull request but does not hold back a merge.
+the status is shown on every pull request but does not hold back a merge. For a reviewer's
+verdict to count without write access, the owner also sets the repository variable
+`IVK_REVIEWERS` (see **A named reviewer** above).
 
 ## The archive job
 

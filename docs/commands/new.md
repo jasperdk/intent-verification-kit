@@ -9,7 +9,8 @@ After the files, when another open change touches one of the change's capabiliti
 the [changes in flight](status.md#changes-in-flight), the list `ivk status <id>` gives: read it
 before writing the intent. It prints nothing more when there are none.
 
-- `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
+- `change.yaml` with `id`, `risk` (default: `default_risk` on the default branch; see
+  [The default class](#the-default-class)), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
   in `config.yaml`, otherwise `3`), `red: required` (the change is bound to
   [red before green](../intents-and-specs.md#red-before-green); no option turns it off),
@@ -46,6 +47,27 @@ before writing the intent. It prints nothing more when there are none.
   `"<change>" is not an archived change` and writes nothing. Such a change has to show
   the fault before it is corrected: see
   [A correction reproduces the fault first](../intents-and-specs.md#a-correction-reproduces-the-fault-first).
+
+## The default class
+
+Without `--risk`, `new` writes the class from `default_risk` on the default branch
+(`origin/HEAD`), as the checkout's git has it: nothing is fetched, so a copy that is behind
+gives the class it still names. The checkout's own `ivk/config.yaml` sets the class only
+where there is no default branch (no git repository, no remote, or no `origin/HEAD`). So a
+branch that edits `default_risk` does not change the class of the changes it creates, as it
+does not move [the gates](../workflow.md#the-risk-policy).
+
+- The class is still written as `risk:` in `change.yaml`: the owner reads it when approving
+  the intent, and a later change of `default_risk` does not move it.
+- A default branch whose config leaves `default_risk` out, or that holds no
+  `ivk/config.yaml`, reads `standard`.
+- A `default_risk` on the default branch that is no class, or an `ivk/config.yaml` there that
+  is no YAML or no mapping, exits `2` and writes nothing:
+  `default_risk in ivk/config.yaml on the default branch cannot be read`. Give the class
+  with `--risk`.
+- `--risk <class>` is written as typed, whatever the default.
+- The project sections the intent template gets are still read from the checkout's risk
+  policy, at the class written.
 
 ## Project templates
 
