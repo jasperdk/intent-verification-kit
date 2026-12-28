@@ -11,7 +11,8 @@ import { capabilitiesUnder, capabilityFilesIn, type Change, EarlierChangeError, 
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { sinceApproval } from '../since.js';
-import { intentBrief, intentSummary } from '../summary.js';
+import { changedIntents, intentBrief, type IntentItem, intentItems, intentSummary } from '../summary.js';
+import { choicesOf, type OwnerPrompt } from '../owner-prompts.js';
 import { wrapLines } from '../wrap.js';
 import { acceptanceRule } from '../risk-policy.js';
 import { gatePolicy } from '../change/policy.js';
@@ -164,8 +165,64 @@ function keptLines(change: Change): string[] {
  * A person who is asked again reads last what differs from what they approved before.
  */
 export function intentPrompt(change: Change, regrant: boolean, width: number): string {
+  return approvalPrompt(change, regrant, width).lines.map((line) => `${line}\n`).join('');
+}
+
+/** An outcome or constraint the approval prompt names; `text` is null where it shows only what differs. */
+export interface ApprovalItem {
+  kind: IntentItem['kind'];
+  name: string;
+  mark: IntentItem['mark'];
+  text: string | null;
+}
+
+/** The approval prompt of a change (owner-prompts-json): what `approve <change>` shows and offers. */
+export interface ApprovalPrompt extends OwnerPrompt<'approve' | 'no'> {
+  prompt: 'approve';
+  risk: string;
+  effective_risk: string;
+  /** The digest the approval records: the hash of the files it covers. */
+  digest: string;
+  capabilities: Array<{ capability: string; state: 'new' | 'changes'; items: ApprovalItem[] }>;
+}
+
+const APPROVE_ANSWERS: ApprovalPrompt['answers'] = [
+  { value: 'approve', label: 'Approve', leads_to: 'the agent may derive the spec and build it', reasons: null },
+  { value: 'no', label: 'Do not approve', leads_to: 'nothing is recorded', reasons: null },
+];
+
+/**
+ * The capabilities the prompt shows, with the outcomes and constraints it names: of a new
+ * capability every one whole; of an existing one those the change adds, whole, and those
+ * it alters, by name (the prompt shows what differs).
+ */
+function approvalCapabilities(change: Change): ApprovalPrompt['capabilities'] {
+  return changedIntents(change).map((m) => {
+    const changes = m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null;
+    const items = m.intent.text === null ? [] : intentItems(m);
+    return {
+      capability: m.capability,
+      state: changes ? 'changes' : 'new',
+      items: items
+        .filter((item) => !changes || item.mark !== '')
+        .map((item) => ({
+          kind: item.kind,
+          name: item.name,
+          mark: item.mark,
+          text: !changes || item.mark === 'new' ? item.statement : null,
+        })),
+    };
+  });
+}
+
+/**
+ * The one source of the approval prompt: the lines `approve` prints and compares before
+ * recording, the facts they are stated from, and the answers it offers.
+ */
+export function approvalPrompt(change: Change, regrant: boolean, width: number): ApprovalPrompt {
   const effective = effectiveRisk(change);
   const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
+  const digest = changeHashes(change).approval;
   const lines = [
     `Approving the intent of "${change.id}" (${risk}).`,
     '',
@@ -173,11 +230,36 @@ export function intentPrompt(change: Change, regrant: boolean, width: number): s
     ...storedRiskLines(change),
     'This approval covers:',
     ...coveredIntent(change).map((item) => `  - ${item}`),
+    `Digest: ${digest}`,
     ...loopLines(change, regrant),
     askedNext(change),
     ...(regrant ? keptLines(change) : sinceApproval(change)),
   ];
-  return wrapLines(lines, width).map((line) => `${line}\n`).join('');
+  return {
+    prompt: 'approve',
+    change: change.id,
+    risk: change.risk,
+    effective_risk: effective,
+    digest,
+    capabilities: approvalCapabilities(change),
+    lines: wrapLines(lines, width),
+    name: true,
+    answers: APPROVE_ANSWERS,
+  };
+}
+
+/**
+ * The approval prompt `approve <change>` would show, read without a terminal; a Refusal
+ * where `approve` refuses because of the change, or has nothing to approve. Reads only.
+ */
+export function readApprovalPrompt(root: string, id: string, width: number): ApprovalPrompt {
+  const change = loadChange(root, id);
+  const regrant = flowGates(change, changeHashes(change), []).intent.open;
+  if (regrant && !loopStopped(change)) {
+    throw new Refusal([`${change.id}: nothing to approve`, ...keptLines(change)].join('\n'), agentNext(`ivk status ${change.id}`));
+  }
+  if (isEmptyChange(change)) throw new Refusal(`${emptyReason(change.id)} Nothing is approved.`, emptyNext(change.id));
+  return approvalPrompt(change, regrant, width);
 }
 
 /** What `approve --all` shows about the change at place `n` of `total` before its choice. */
@@ -226,7 +308,8 @@ async function approveIntent(
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
   const width = terminal.width();
-  const prompt = intentPrompt(change, regrant, width);
+  const shownPrompt = approvalPrompt(change, regrant, width);
+  const prompt = shownPrompt.lines.map((line) => `${line}\n`).join('');
   terminal.write(prompt);
   // What follows the approval on this project's route, before anything is asked (first-run).
   terminal.write(`${wrapLines([step.afterApproval], width).join('\n')}\n`);
@@ -234,10 +317,7 @@ async function approveIntent(
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   const again = ownerNext(`ivk approve ${change.id} again, when the intent should be approved`);
   if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
-  const choice = await askChoice(terminal, [
-    { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
-    { value: 'no', label: 'Do not approve', detail: 'nothing is recorded' },
-  ]);
+  const choice = await askChoice(terminal, choicesOf(shownPrompt.answers));
   if (choice === null) return refuse('No approval recorded: no choice was made', again);
   if (choice !== 'approve') return refuse('No approval recorded: not approved', again);
 

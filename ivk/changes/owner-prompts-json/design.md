@@ -2,12 +2,17 @@
 
 ## Approach
 
-Each of the three owner prompts becomes a value built once, by one function per step, in a
-new module `src/owner-prompts.ts`:
+Each of the three owner prompts becomes a value built once, by one function per step,
+beside the step's command, with what they share in a new module `src/owner-prompts.ts`
+(the answer type, the choices the terminal offers, the text form):
 
-- `approvalPrompt(change, regrant, width)` for `ivk approve <change>`,
-- `acceptancePrompt(change, width)` for `ivk accept <change>`,
-- `verdictPrompt(root, row, width)` for `ivk verdict <change>` with the verdict picked.
+- `approvalPrompt(change, regrant, width)` in `src/commands/approve.ts`,
+- `acceptancePrompt(change, width)` in `src/commands/accept.ts`,
+- `verdictPrompt(root, row, width)` in `src/commands/verdict.ts`, the verdict picked.
+
+Each command file also has a `read…Prompt(root, id, width)` that loads the change and
+refuses as the step does; `show` calls those. `src/owner-prompts.ts` imports no command,
+so there is no import cycle.
 
 The value holds `lines` (every line the terminal prints before the first question, in
 order and as printed), the facts those lines are stated from (structured, for a page),
@@ -71,10 +76,10 @@ one or more of `offered`, or writes their own; with `offered` empty they write o
 
 ## Modules and files
 
-- `src/owner-prompts.ts` (new): the three builders, the text rendering, the choices.
-- `src/commands/approve.ts`, `accept.ts`, `verdict.ts`: take lines and choices from it;
-  `intentPrompt` and `acceptPrompt` stay exported as thin wrappers (tests and `status`
-  use them).
+- `src/owner-prompts.ts` (new): the shared types, `choicesOf` and `promptText`.
+- `src/commands/approve.ts`, `accept.ts`, `verdict.ts`: the builders; the commands print
+  their lines and ask with their answers. `intentPrompt` and `acceptPrompt` stay exported
+  as thin wrappers (tests use them). `src/summary.ts` exports `changedIntents`.
 - `src/commands/show.ts`, `src/cli.ts`: `--prompt`.
 - `schemas/json/`, `README.md`, `docs/commands/show.md`, `docs/library.md`,
   `docs/commands/approve.md`, `accept.md`, `verdict.md`, `docs/hooks.md`.
@@ -90,7 +95,7 @@ one or more of `offered`, or writes their own; with `offered` empty they write o
 
 ### Decision: Owner prompts are built once
 Applies to: project
-Chosen: what `approve`, `accept` and `verdict` print and offer is one value built by `src/owner-prompts.ts`; the commands write its lines and ask with its answers, and `show --prompt` prints the same value.
+Chosen: what `approve`, `accept` and `verdict` print and offer is one value per step, built beside the step's command with the shared parts in `src/owner-prompts.ts`; the commands write its lines and ask with its answers, and `show --prompt` prints the same value.
 Reason: a second copy of a prompt for pages would drift from the terminal, and a person would decide on text they were not shown.
 Rejected: rebuilding the prompt for JSON from the same helpers beside the terminal code; parsing the terminal text into JSON.
 - CHECK: `npx vitest run tests/commands/show-prompt.test.ts -t "the terminal shows and offers what the JSON holds"`

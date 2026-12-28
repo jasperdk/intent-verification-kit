@@ -6,7 +6,9 @@ exactly those two words, names the step. Any other second word is read as a seco
 ([several changes in one run](#ivk-approve-change-change---no-pr)), and exits `2` when no
 change has that name.
 
-The prompt is a summary you can decide on without opening a file. For each capability
+The prompt is a summary you can decide on without opening a file. A page or another tool
+reads the same prompt, without a terminal and without recording anything, with
+[`ivk show <change> --prompt approve --json`](show.md#an-owners-prompt---prompt). For each capability
 whose intent the change holds it shows whether the capability is new or changes the
 canonical intent. For a new one it shows, under the headings `Purpose`, `Outcomes` and
 `Constraints`, the purpose (the first paragraph of the Intent element) and every outcome
@@ -77,6 +79,7 @@ This approval covers:
   - ivk/changes/shift-handover/change.yaml (id "shift-handover", risk
     "standard")
   - ivk/changes/shift-handover/intents/handover/intent.md
+Digest: 8eeb66ac776727abf9822d400953c64fa9788813ac7d9e90e3628ce58702bf22
 You will not be asked again: the change is archived when its checks pass.
 After you approve, a pull request opens. Merge it and pull: then the agent can
 start.
@@ -150,7 +153,8 @@ Stored risk:
 
 After the summary it lists what the approval covers, `change.yaml` (ID, risk, the
 effective risk when a touched capability is stored higher, `corrects`,
-`capabilities` and the capabilities of its risk statements) and each file under `intents/`, then says what you will be asked next:
+`capabilities` and the capabilities of its risk statements) and each file under `intents/`, then
+`Digest: <digest>`, the hash of those files that the approval records as its `digest`, then says what you will be asked next:
 
 - where the effective risk's acceptance rule in the [risk policy](../workflow.md#the-risk-policy) is `never` (by default
   `low` and `standard`): *You will not be asked again: the change is archived when its

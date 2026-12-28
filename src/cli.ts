@@ -223,8 +223,9 @@ export function buildProgram(): Command {
     .description('Outline a change (marking what it adds, modifies and removes) or a capability')
     .argument('<name>', 'a change ID or a capability path; a change wins over a capability')
     .option('--json', 'print the outline as JSON')
-    .action((name: string, options: { json?: boolean }) => {
-      finish(runShow({ cwd: process.cwd(), name, json: options.json }));
+    .option('--prompt <step>', "with a change: print what approve, accept or verdict would show and offer the owner, and record nothing")
+    .action((name: string, options: { json?: boolean; prompt?: string }) => {
+      finish(runShow({ cwd: process.cwd(), name, json: options.json, prompt: options.prompt }));
     });
 
   program
