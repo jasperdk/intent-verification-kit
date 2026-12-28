@@ -145,6 +145,8 @@ export interface PullRequest {
   labels?: string[];
   title?: string;
   body?: string;
+  /** The login GitHub gives as the pull request's author (change reviewer-verdict). */
+  user?: string;
 }
 
 export interface Options {
@@ -156,6 +158,12 @@ export interface Options {
   tooLarge?: boolean;
   /** The default branch's name. */
   defaultBranch?: string;
+  /** The GitHub logins linked to a commit's author and committer (change reviewer-verdict). */
+  logins?: Record<string, { author?: string; committer?: string }>;
+  /** The comments on a commit, as GitHub's API gives them. */
+  commitComments?: Record<string, unknown[]>;
+  /** How many of the pull request's commits GitHub lists, when fewer than it has. */
+  listed?: number;
 }
 
 export class HttpError extends Error {}
@@ -182,8 +190,22 @@ export function github(graph: Graph, pr: PullRequest, reviews: unknown[] = [], c
       committer: { name: c.meta.author ?? 'someone', email: 'x@example.test', date: c.meta.date ?? '2026-12-20T10:00:00Z' },
     };
   };
+  /** The pull request's commits as GitHub lists them: reachable from the head, not from the base branch, oldest first. */
+  const ownCommits = () => {
+    const baseTip = graph.branches.get(pr.base ?? defaultBranch);
+    const onBase = baseTip ? graph.ancestors(baseTip) : new Set<string>();
+    return [...graph.ancestors(pr.head)].filter((c) => !onBase.has(c)).reverse();
+  };
+  const user = (login: string | undefined) => (login === undefined ? null : { login, type: login.endsWith('[bot]') ? 'Bot' : 'User' });
+  const listedCommit = (sha: string) => {
+    const c = commitBody(sha);
+    return { sha, author: user(options.logins?.[sha]?.author), committer: user(options.logins?.[sha]?.committer), parents: c.parents, commit: { message: c.message, author: c.author, committer: c.committer } };
+  };
   const pull = () => ({
     number: 7,
+    state: 'open',
+    user: { login: pr.user ?? 'author' },
+    commits: ownCommits().length,
     title: pr.title ?? 'A pull request',
     body: pr.body ?? '',
     head: { sha: pr.head, ref: pr.ref ?? 'feature/x', repo: { full_name: REPO } },
@@ -206,6 +228,9 @@ export function github(graph: Graph, pr: PullRequest, reviews: unknown[] = [], c
     if (rest === '') return { full_name: REPO, default_branch: defaultBranch };
     if (rest === '/pulls/7') return pull();
     if (rest.startsWith('/pulls/7/reviews?')) return page(rest, reviews);
+    if (rest.startsWith('/pulls/7/commits?')) return page(rest, ownCommits().slice(0, options.listed).map(listedCommit));
+    if ((m = rest.match(/^\/commits\/([0-9a-f]{40})\/comments\?/))) return page(rest, options.commitComments?.[known(m[1], method, path)] ?? []);
+    if ((m = rest.match(/^\/commits\/([0-9a-f]{40})\/pulls$/))) return ownCommits().includes(known(m[1], method, path)) ? [pull()] : [];
     if (rest.startsWith('/issues/7/comments?')) return page(rest, comments);
     if (rest.startsWith('/pulls?')) return page(rest, [pull()]);
     if ((m = rest.match(/^\/collaborators\/([^/]+)\/permission$/))) return { permission: m[1] === 'owner' ? 'admin' : 'read' };
