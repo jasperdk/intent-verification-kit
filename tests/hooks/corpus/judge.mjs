@@ -1,7 +1,10 @@
 // hook-shell-spellings: judge a list of shell commands by each harness's hook, as the
 // adapters of one build read them (the present one or a build of the recorded commit).
 //
-//   node tests/hooks/corpus/judge.mjs <adapters folder> <project folder> <commands.json> <answers.json>
+//   node tests/hooks/corpus/judge.mjs <adapters folder> <project folder> <commands.json> <answers.json> [<harness>,...]
+//
+// Without the last argument every harness is judged; with it only those named, so that the
+// harnesses can be judged side by side (judging.ts puts their answers together).
 //
 // Each command goes to each adapter's `check` as its shell tool's call, from the project
 // folder, from a subfolder (`src`) and with no working folder named. A refusal, or a check
@@ -22,14 +25,21 @@ const CALLS = {
   pi: (command, cwd) => ({ toolName: 'bash', input: { command }, ...(cwd ? { cwd } : {}) }),
 };
 
-const [dir, root, commandsFile, out] = process.argv.slice(2);
+const [dir, root, commandsFile, out, only] = process.argv.slice(2);
+const names = only === undefined ? HARNESSES : only.split(',');
+for (const name of names) {
+  if (!HARNESSES.includes(name)) {
+    console.error(`judge: "${name}" is not a harness the judge knows (${HARNESSES.join(', ')})`);
+    process.exit(2);
+  }
+}
 const list = JSON.parse(readFileSync(commandsFile, 'utf8'));
 process.env.IVK_PROJECT_DIR = root;
 process.env.CLAUDE_PROJECT_DIR = root;
 const refused = {};
 const counts = {};
 let slowest = 0;
-for (const name of HARNESSES) {
+for (const name of names) {
   const { check } = await import(pathToFileURL(join(dir, name, 'index.mjs')).href);
   for (const folder of FOLDERS) {
     const cwd = folder === 'project' ? root : folder === 'subfolder' ? join(root, 'src') : undefined;

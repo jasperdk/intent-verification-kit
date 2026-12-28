@@ -17,11 +17,13 @@ nothing changes: `npm test` runs every test and `verify` runs every check. A pul
 changes no code, an owner record or a draft, runs fewer of these steps: see
 [The class of a run](#the-class-of-a-run).
 
-The suite step also sets `VITEST_MAX_WORKERS: 2`. The runner has two cores, and
-Vitest's default of one worker fewer than the cores would run the test files one after
-another; with two workers the same tests run on both cores. On `main` at `d23f75b8` the
-step took 9 min 52 s with one worker
+The suite step also sets `VITEST_MAX_WORKERS: 2`. On `main` at `d23f75b8` the step took
+9 min 52 s with one worker
 ([run 49245344470](https://github.com/jasperdk/intent-verification-kit/actions/runs/49245344470)).
+The runner has four cores, which every run's summary names, but most tests start processes
+of their own (`git`, the CLI) that use the other two: a run with four workers saved nothing
+([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088),
+25 December 2026).
 
 What this saved, measured on GitHub's runners (the whole `verify` job). The two runs are from the
 repository before it moved and exist only there:
@@ -162,6 +164,83 @@ Each ran 141 test files instead of 159, 18 fewer, but neither was faster: the ow
 leaves out are short ones; the slow ones (the eval tests, the archive job's and the replay
 tests) can read `ivk/` or cannot be bounded and still run, and the runners' spread is larger
 than what the 18 files take.
+
+## What the suite costs
+
+Jobs that run the whole suite are where CI's minutes go: over 1000 workflow runs of 21 to 23
+December 2026 they were 2762 of 3680 job minutes (each job counted in whole minutes, as GitHub
+counts them), and in a code run of `verify` the test step is nearly all of the job. Installing
+and building take seconds, so a cache would save nothing. The change `ci-cost` made the tests
+that take longest take less, by not doing the same work twice: the commands, cases and
+assertions of every changed test are those of before. It also made the CLI start faster, which
+the suite starts as a process thousands of times: a start loads the code of the command it
+runs and no other, so `ivk --version` went from about 0.7 s to 0.2 s on a busy machine.
+
+Every run of the suite in CI names the ten test files that took longest in the step's summary,
+with their seconds, the number of test files the run held, the cores of the machine and the
+workers the run was allowed (`tests/helpers/longest-files.ts`, a global setup of
+`vitest.config.ts`). A file whose time grows is then seen in the run that shows it. The run
+of the invariant tests inside the verify step writes its own list. A local run names no
+summary file and writes nothing.
+
+| | Before | After |
+|---|---|---|
+| Job minutes of a code run, median | 13 | 13 |
+| Test step, median | 682 s | 653 s |
+
+Before: the last twenty code runs on `main` before the pull request's commit, the `verify` job of each: [run 51766891660](https://github.com/jasperdk/intent-verification-kit/actions/runs/51766891660), [run 51751773184](https://github.com/jasperdk/intent-verification-kit/actions/runs/51751773184), [run 51747996976](https://github.com/jasperdk/intent-verification-kit/actions/runs/51747996976), [run 51715489941](https://github.com/jasperdk/intent-verification-kit/actions/runs/51715489941), [run 51711973400](https://github.com/jasperdk/intent-verification-kit/actions/runs/51711973400), [run 51487004219](https://github.com/jasperdk/intent-verification-kit/actions/runs/51487004219), [run 51483017163](https://github.com/jasperdk/intent-verification-kit/actions/runs/51483017163), [run 51467867138](https://github.com/jasperdk/intent-verification-kit/actions/runs/51467867138), [run 51462082952](https://github.com/jasperdk/intent-verification-kit/actions/runs/51462082952), [run 51026585523](https://github.com/jasperdk/intent-verification-kit/actions/runs/51026585523), [run 51017778906](https://github.com/jasperdk/intent-verification-kit/actions/runs/51017778906), [run 51013636931](https://github.com/jasperdk/intent-verification-kit/actions/runs/51013636931), [run 51010878062](https://github.com/jasperdk/intent-verification-kit/actions/runs/51010878062), [run 51006296938](https://github.com/jasperdk/intent-verification-kit/actions/runs/51006296938), [run 50996981577](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996981577), [run 50996897426](https://github.com/jasperdk/intent-verification-kit/actions/runs/50996897426), [run 50971433259](https://github.com/jasperdk/intent-verification-kit/actions/runs/50971433259), [run 50967115921](https://github.com/jasperdk/intent-verification-kit/actions/runs/50967115921), [run 50966506075](https://github.com/jasperdk/intent-verification-kit/actions/runs/50966506075), [run 50962989087](https://github.com/jasperdk/intent-verification-kit/actions/runs/50962989087).
+
+The ten test files that took longest, before:
+
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 143 |
+| `tests/archive-after-merge/follow.test.ts` | 90 |
+| `tests/archive/job.test.ts` | 71 |
+| `tests/evals/narrow.test.ts` | 55 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/run.test.ts` | 46 |
+| `tests/no-temp-leftovers.test.ts` | 40 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 32 |
+
+The ten test files that took longest, after:
+
+| Test file | Seconds |
+|---|---|
+| `tests/hooks/hook-shell-spellings.test.ts` | 91 |
+| `tests/archive-after-merge/follow.test.ts` | 82 |
+| `tests/archive/job.test.ts` | 62 |
+| `tests/verify/replay.test.ts` | 50 |
+| `tests/evals/narrow.test.ts` | 49 |
+| `tests/no-temp-leftovers.test.ts` | 45 |
+| `tests/evals/run.test.ts` | 44 |
+| `tests/public-interfaces.test.ts` | 35 |
+| `tests/evals/posthoc.test.ts` | 34 |
+| `tests/build-identity.test.ts` | 33 |
+
+These are of the run at `e076a33b` ([run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892)), the first with every change
+of `ci-cost`.
+
+After: the pull request runs with the changed tests and two workers; each is a code run, and its time
+runs from its start to the end of its last job:
+
+| | Time | Run |
+|---|---|---|
+| Pull request run | 12 min 3 s | [run 51772438397](https://github.com/jasperdk/intent-verification-kit/actions/runs/51772438397) |
+| Pull request run | 10 min 6 s | [run 51773986042](https://github.com/jasperdk/intent-verification-kit/actions/runs/51773986042) |
+| Pull request run | 13 min 49 s | [run 51853431261](https://github.com/jasperdk/intent-verification-kit/actions/runs/51853431261) |
+| Pull request run | 12 min 26 s | [run 51862768892](https://github.com/jasperdk/intent-verification-kit/actions/runs/51862768892) |
+| Pull request run | 12 min 9 s | [run 51864737284](https://github.com/jasperdk/intent-verification-kit/actions/runs/51864737284) |
+
+Their `verify` jobs took 12, 10, 14, 13 and 13 job minutes, and their test steps 640, 542, 753, 666
+and 653 s. Runs of one commit differ by about three minutes, more than the change saved: the
+hook's shell rules' test went from 143 s to about 90 s, and the CLI starts faster, but the median
+job minutes stayed at 13. A run under ten minutes is not claimed here; it is the change
+`ci-narrowed-runs`', which runs fewer tests in a pull request run.
+
+**Workflow patch.** One patch was handed to the owner on [issue 776](https://github.com/jasperdk/intent-verification-kit/issues/776): `VITEST_MAX_WORKERS: 4` instead of `2`, because the runner has four cores. Its effect on job minutes, measured: none, as the one run with it took 12 job minutes ([run 51850721088](https://github.com/jasperdk/intent-verification-kit/actions/runs/51850721088)), within the spread of the runs with two; on wall time likewise (11 min 14 s). Its risk: the tests start processes of their own (`git`, the CLI) that compete for the same cores, and `archive.yml` must set the same number, which `tests/archive/workflow.test.ts` checks. The owner applied it to this pull request's branch and set it back to `2`; the pull request holds no workflow edit.
 
 ## A pending hook reinstall
 

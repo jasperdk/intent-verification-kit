@@ -31,9 +31,10 @@ import { agentNext, ownerNext } from '../hints.js';
 import { movedStatements } from './risk-statements.js';
 import { gatePolicy, type PolicyRecord, policyIntent, policyNote } from './policy.js';
 
-/** The gated steps of a `flow: 2` change. */
-export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
-export type Step2 = (typeof FLOW2_STEPS)[number];
+import { FLOW2_STEPS, isStep2, type Step2 } from './steps.js';
+
+/** The gated steps of a `flow: 2` change: in `steps.ts`, which the CLI reads without the gates. */
+export { FLOW2_STEPS, isStep2, type Step2 };
 export type Gate2 =
   | {
       open: true;
@@ -46,10 +47,6 @@ export type Gate2 =
       policy?: PolicyRecord;
     }
   | { open: false; reason: string };
-
-export function isStep2(value: string): value is Step2 {
-  return (FLOW2_STEPS as readonly string[]).includes(value);
-}
 
 export type { VerifyRun };
 
