@@ -258,3 +258,18 @@ test('the log says how each login counted', async () => {
   const none = await decide({ g, head, reviewers: '', reviews: [] });
   expect(none.log.join('\n')).not.toContain('named reviewers');
 });
+
+// The change review-trigger (#813): GitHub has no workflow event for a comment on a commit, so the
+// reviewer causes an event the workflow has, a label change.
+test("a label change picks up a named reviewer's commit comment", async () => {
+  const { g, r } = scene();
+  const labelled = async (commitComments: Options['commitComments']) => {
+    const fake = github(g, { head: r, labels: ['review-posted'] }, [], [], { commitComments });
+    await present.run({ eventName: 'pull_request_target', event: { action: 'labeled', label: { name: 'review-posted' }, pull_request: { number: 7 } }, repo: REPO, api: fake.api, reviewers: REVIEWER });
+    expect(fake.statuses.map((s) => s.sha)).toEqual([r]);
+    return fake.statuses[0].body;
+  };
+  expect((await labelled({ [r]: [onCommit(REVIEWER, APPROVED, r)] })).state).toBe('success');
+  // The label itself counts for nothing.
+  expect((await labelled({})).state).toBe('failure');
+});

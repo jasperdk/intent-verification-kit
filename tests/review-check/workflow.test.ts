@@ -40,10 +40,9 @@ const onlyJob = (w: Workflow) => {
 
 test('the review check runs on pushes, reviews, comments and labels', () => {
   const on = workflow().on;
-  expect(Object.keys(on).sort()).toEqual(['commit_comment', 'issue_comment', 'pull_request_target', 'workflow_run']);
-  // A comment on a commit, the way a reviewer posts on a locked conversation (change reviewer-verdict).
-  // GitHub has no other type of this event.
-  expect(on.commit_comment!.types).toEqual(['created']);
+  // GitHub Actions has no event for a comment on a commit (change review-trigger, #813): a named
+  // reviewer's verdict there is read at the pull request's next event, a label change included.
+  expect(Object.keys(on).sort()).toEqual(['issue_comment', 'pull_request_target', 'workflow_run']);
   expect(on.pull_request_target!.types).toEqual(expect.arrayContaining(['opened', 'reopened', 'synchronize', 'edited', 'labeled', 'unlabeled']));
   expect(on.issue_comment!.types).toEqual(expect.arrayContaining(['created', 'edited', 'deleted']));
   // A review starts the review event workflow; its end starts the check from the base branch.
@@ -56,7 +55,7 @@ test('the review check runs on pushes, reviews, comments and labels', () => {
   expect(workflow().concurrency?.['cancel-in-progress']).toBe(false);
   expect(workflow().concurrency?.group).toContain('github.event.pull_request.number');
   expect(workflow().concurrency?.group).toContain('github.event.issue.number');
-  expect(workflow().concurrency?.group).toContain('github.event.comment.commit_id');
+  expect(workflow().concurrency?.group).not.toContain('commit_id');
 });
 
 test('the review check runs only base branch code with one write right', () => {
@@ -268,6 +267,7 @@ test('the documentation names what the factory provides for a reviewer', () => {
     'a comment on the head commit',
     'locked',
     'nothing in this repository provides',
+    'adds the marker label',
     'opened the pull request',
     'author or committer',
   ]) {
@@ -298,4 +298,23 @@ test('the documentation says what a passing review check proves', () => {
     expect(flat, phrase).toContain(phrase);
   }
   for (const path of ['README.md', 'CLAUDE.md']) expect(pages[path], path).toContain('named reviewer');
+});
+
+// The change review-trigger (#813).
+test('the documentation says when a verdict on a commit counts', () => {
+  const flat = reviewSection();
+  for (const phrase of [
+    'GitHub has no workflow event for a comment on a commit',
+    "the pull request's next push, label change, comment or review",
+    'a marker label',
+    'never `owner-step`',
+    'the label grants nothing',
+  ]) {
+    expect(flat, phrase).toContain(phrase);
+  }
+  for (const [path, page] of Object.entries({ 'docs/ci.md': flat, 'CLAUDE.md': text('CLAUDE.md'), 'README.md': text('README.md') })) {
+    expect(page, path).not.toContain('commit_comment');
+  }
+  const rules = text('CLAUDE.md').replace(/\s+/g, ' ');
+  expect(rules).toContain('adds a marker label to the pull request');
 });
