@@ -70,6 +70,34 @@ export function ownerNameFindings(base: string, head: string): string[] {
   ];
 }
 
+/** `approve_by_review` of a project as comparable text: `true`, `false` (also when missing) or the value as written. */
+function routeKey(root: string): string {
+  let config: unknown;
+  try {
+    config = parse(readFileSync(join(root, CONFIG_PATH), 'utf8'));
+  } catch {
+    return configAbsent(root) ? 'false' : 'a config.yaml that does not read';
+  }
+  const value = config !== null && typeof config === 'object' ? (config as Record<string, unknown>).approve_by_review : undefined;
+  if (value === undefined || value === null) return 'false';
+  return typeof value === 'boolean' ? String(value) : JSON.stringify(value);
+}
+
+/**
+ * The finding when a pull request changes `approve_by_review` (approve-by-review): the route lets
+ * an owner's review record an approval, so only the owner's label covers turning it on or off.
+ */
+export function reviewRouteFindings(base: string, head: string): string[] {
+  const [before, after] = [routeKey(base), routeKey(head)];
+  if (before === after) return [];
+  return [
+    `${CONFIG}: approve_by_review changed (${before} -> ${after}). With it on, an owner's approving review that names a change ` +
+      'records its intent approval after the merge, so only the owner turns it on or off, with the label "owner-step". ' +
+      `${agentNext(`take the change to ${CONFIG} out of the pull request (git checkout <base> -- ${CONFIG}): the owner sets approve_by_review`)} ` +
+      ownerNext('when this pull request holds the owner\'s own change of the setting, the owner adds the label owner-step'),
+  ];
+}
+
 /** The names of one side. */
 function namesOf(root: string): Names {
   const owners = ownersIn(root);
