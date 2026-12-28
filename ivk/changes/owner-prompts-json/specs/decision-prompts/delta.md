@@ -128,6 +128,7 @@ the output gives a tool that answers for a person nothing to answer with.
 - WHEN an agent runs `ivk show <change> --prompt approve --json`, and the same for accept and verdict
 - THEN the hook lets each call through, and still refuses `ivk approve <change>`
 - CHECK: `npx vitest run tests/commands/show-prompt.test.ts -t "the hook lets an agent read a prompt"`
+- BASELINE: the hook refuses only the owner commands by name and lets `ivk show` through, as it does `ivk status`; this change keeps that and adds `--prompt`
 
 #### Scenario: The pages warn a tool that shows less
 - GIVEN the page of `show` and the library page
