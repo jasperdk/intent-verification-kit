@@ -626,3 +626,269 @@ runs:
         exit_code: 0
         duration_ms: 3038
         tests: 1
+  - n: 5
+    at: 2026-12-28T14:39:45.638Z
+    by: archive
+    intent: b9ef4ed90d7c41c187f8166c9bab742a4b5616732a2e267295952a78ce697363
+    spec: 8a9d97c2602a9c0f76bca1e85fc36c0d3542f866772a78bb7a3de8f62a310aec
+    state: b79cf8de097134fe72c368fe2dda9cdb57b7e59b5818b87897f8f49d51501a98
+    decisions: 5b4f8b7d20670876c69d95a54465c2dfc4aa8473450225d62119f52ef50186c9
+    checks: 42
+    passed: 42
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "a missing tool
+          refuses an edit and a command"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes
+          while the tool is missing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets
+          the agent stop when the tool is missing"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "an installed tool
+          answers through the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "the earlier command
+          is out of date and its replacement is no finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool
+          that is only on this machine"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "a project that
+          brings the tool gets no note"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs
+          a removed command is out of date"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/approve-next.test.ts -t "approve says
+          what comes next on github"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/approve-next.test.ts -t "approve says
+          what comes next on the other routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/docs.test.ts -t "the readme says what
+          follows an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "a missing label is
+          created by the owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "a label that cannot be
+          created is printed"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "an existing label is
+          left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "the hook refuses an
+          agent that creates the label"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/local-route.test.ts -t "without a remote
+          the decision counts in the folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/local-route.test.ts -t "the local commit
+          holds only the named files"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/rules-file.test.ts -t "init points
+          claude code to agents.md without a claude.md"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a
+          rules file that exists"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/start.test.ts -t "the instructions say
+          how to start a change"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/start.test.ts -t "the readme has one
+          prompt to paste"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "an empty change is
+          reported, not offered for approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "approve all skips an
+          empty change"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "a change of only a
+          spec or a named capability is not empty"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "init suggests a change
+          with a capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "hooks name
+          the actions policy a public repository needs"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "no guard
+          workflow, no policy note"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/actions-policy.test.ts -t "the hooks
+          page lists the actions policy"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks
+          a registry"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/hooks tests/claude-hook.test.ts
+          tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 446
+      - command: npx vitest run tests/docs.test.ts -t "the README is no longer than 250
+          lines"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 0
+        tests: 1
+published: 5
