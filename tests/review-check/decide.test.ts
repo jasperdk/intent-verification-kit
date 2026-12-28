@@ -243,6 +243,61 @@ test('every form of changes requested the check names fails', () => {
   expect(run([review('**Verdict: approved.**'), review('Requesting   changes before merge.')]).state).toBe('failure');
 });
 
+// The change changes-requested-hyphen (#690): the two words joined by hyphens or dashes read as
+// the words joined by spaces do. A dash is any Unicode dash punctuation character.
+const JOINS = ['-', '--', '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2e3a', '\ufe63', '\uff0d', ' - ', ' \u2013\u00a0\u2014 ', '-\t-'];
+
+test('changes requested joined by hyphens or dashes fails', () => {
+  for (const j of JOINS) {
+    // A verdict phrase in the joined form is a request for changes, at the start or after the commit.
+    for (const line of [`Verdict: changes${j}requested`, `**Verdict: changes${j}requested.** See below.`, `Re-review at 1c67f66f. **Verdict: changes${j}requested.**`, `Re-review at 1c67f66f. Verdict: CHANGES${j}REQUESTED`]) {
+      expect(verdictOf(line), JSON.stringify(line)).toBe('changes requested');
+      const latest = run([review('**Verdict: approved.**'), review(line)]);
+      expect(latest.state, JSON.stringify(line)).toBe('failure');
+      expect(latest.description, JSON.stringify(line)).toContain('latest verdict is changes requested');
+      expect(run([review('**Verdict: approved.**'), comment(line)]).state, JSON.stringify(line)).toBe('failure');
+      expect(run([review('**Verdict: approved.**'), comment(`${line} ${HEAD}`)]).state, JSON.stringify(line)).toBe('failure');
+    }
+    // The words without a verdict phrase, posted after the approval: at the head or naming no commit.
+    for (const line of [`Changes${j}requested: fix the tests.`, `Requesting${j}changes before merge.`, `Change${j}requested in the docs.`]) {
+      expect(verdictOf(line), JSON.stringify(line)).toBeNull();
+      for (const after of [review(line), comment(line), comment(`${line} ${HEAD}`)]) {
+        const result = run([review('**Verdict: approved.**'), after]);
+        expect(result.state, JSON.stringify(line)).toBe('failure');
+        expect(result.description, JSON.stringify(line)).toContain('changes requested after the approval');
+      }
+    }
+  }
+});
+
+test('an approval beside changes requested joined by hyphens or dashes is no approval', () => {
+  for (const j of JOINS) {
+    for (const line of [
+      `**Verdict: approved.** The changes${j}requested in round 1 are fixed.`,
+      `Re-review at 1c67f66f. **Verdict: approved.** No changes${j}requested.`,
+      `Verdict: approved, but requesting${j}changes below`,
+      `Review of 1c67f66f (round 1 was change${j}requested). Verdict: approved.`,
+      `**Verdict: approved.** Verdict: changes${j}requested`,
+    ]) {
+      expect(verdictOf(line), JSON.stringify(line)).toBeNull();
+      expect(run([review(line)]).description, JSON.stringify(line)).toBe(`no review verdict yet for ${HEAD.slice(0, 8)}`);
+      expect(run([review(line, OLD), review(line)]).state, JSON.stringify(line)).toBe('failure');
+    }
+  }
+});
+
+test('words joined by other marks, or other words joined by a hyphen, leave an approval', () => {
+  for (const line of [
+    '**Verdict: approved.** The change-request template is updated.',
+    '**Verdict: approved.** Changes, requested by the owner, are in.',
+    '**Verdict: approved.** Changes/requested fields are renamed.',
+    'Re-review at 1c67f66f. **Verdict: approved.** Re-requested review from the owner.',
+  ]) {
+    expect(verdictOf(line), line).toBe('approved');
+    expect(run([review(line)]).state, line).toBe('success');
+  }
+});
+
 test('a verdict only on a later line is none', () => {
   const result = run([review('Review of 1c67f66f (base 88faefb8).\n**Verdict: approved.**')]);
   expect(result.state).toBe('failure');
