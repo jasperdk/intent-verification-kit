@@ -131,7 +131,8 @@ const TESTS_UNNAMED = 'tests no check names';
 
 /**
  * An affected run (verify-affected): the canonical checks the changed files can affect, and
- * the Vitest test files no check names. Writes nothing and fires no event.
+ * the Vitest test files no check names. With `results`, the selected checks are answered from
+ * the test reports as in a full run. Writes nothing and fires no event.
  */
 function affectedResult(root: string, opts: VerifyOptions): CommandResult {
   const owners = projectCommands(root);
@@ -154,7 +155,7 @@ function affectedResult(root: string, opts: VerifyOptions): CommandResult {
   const notFound = nothing || others.length === 0 ? null : `Not found: test files of ${others.join(', ')} that no check names; only the names of Vitest test files are known`;
   const v = nothing
     ? null
-    : verifyProject(root, opts.runner ?? shellRunner, undefined, { only: new Set(selection.by.keys()), extra });
+    : verifyProject(root, opts.runner ?? shellRunner, opts.results, { only: new Set(selection.by.keys()), extra });
   const selected = nothing ? [] : [...by.keys()];
   const failedCommands = new Set((v?.failures ?? []).map((f) => f.command));
   const passed = selected.filter((c) => !failedCommands.has(c)).length;
@@ -177,6 +178,7 @@ function affectedResult(root: string, opts: VerifyOptions): CommandResult {
       capabilities: v?.capabilities ?? [],
       ...(v?.decisions === undefined ? {} : { decisions: v.decisions }),
       failures: v?.failures ?? [],
+      ...(v?.results === undefined ? {} : { results: v.results }),
       ...(exitCode === 0 ? {} : { hint }),
     };
     return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
@@ -193,7 +195,9 @@ function affectedResult(root: string, opts: VerifyOptions): CommandResult {
   lines.push(`Ran ${plural(selected.length, 'check')}:`, ...selected.map((c) => `  ${label(c)}: \`${c}\` (${reasonOf(c)})`));
   if (selection.left.length > 0) lines.push(`Not run, ${plural(selection.left.length, 'check')}:`, ...selection.left.map((c) => `  ${label(c)}: \`${c}\``));
   lines.push(...stateLines(v!));
-  lines.push(`${passed} of ${selected.length} selected checks passed; ${selection.left.length} not run`);
+  // With --results (ci-narrowed-runs): the selected checks are answered from the test reports, as in a full run.
+  const answered = v!.results === undefined ? '' : `, ${v!.results.answered} answered from the test results, ${v!.results.run} run`;
+  lines.push(`${passed} of ${selected.length} selected checks passed; ${selection.left.length} not run${answered}`);
   const stderr = [failureText(v!.failures), ...(exitCode === 0 ? [] : [hint])].filter((l) => l !== '');
   return { exitCode, stdout: lines.join('\n'), stderr: stderr.join('\n') };
 }
@@ -203,7 +207,7 @@ function checkAffectedUsage(opts: VerifyOptions): void {
   if (!opts.affected) return;
   const use = agentNext('run ivk verify --affected, optionally with --since <ref>, without a change or another mode');
   if (opts.change !== undefined) throw new UsageError('--affected works only without a change: run ivk verify <change> for a change', use);
-  const other = opts.red ? '--red' : opts.replay ? '--replay' : opts.list ? '--list' : opts.results !== undefined ? '--results' : undefined;
+  const other = opts.red ? '--red' : opts.replay ? '--replay' : opts.list ? '--list' : undefined;
   if (other !== undefined) throw new UsageError(`--affected and ${other} cannot be given together`, use);
 }
 
