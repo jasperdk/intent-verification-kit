@@ -10,6 +10,7 @@ import { joinRedirects, lineRole, placeWord, SETS_PATH, tempFolder, writesFixtur
 import { GIT_ENV, newCall, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
+import { bashJoin, refEdit } from './refs.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
@@ -250,6 +251,13 @@ function namesProjectConfig(word: string): boolean {
   return [MOVE.from, MOVE.to].some((folder) => w === `${folder}/config.yaml` || w.endsWith(`/${folder}/config.yaml`));
 }
 
+/** The refusal of a git command that edits the local view of the default branch (hook-remote-refs). */
+const REF_REFUSAL = (what: string) =>
+  `Refused: ${what}. That edits the local view of the default branch (origin/HEAD, the refs under refs/remotes/origin/, ` +
+  'and a local branch or tag named origin/…, which git reads before them), and "ivk gate" reads the risk policy from that view. ' +
+  `Agents never edit it by hand; "git fetch origin" brings it up to date from the remote. ${STOP} ` +
+  agentNext('run git fetch origin to bring the local view of the default branch up to date');
+
 /**
  * The one shell case that passes, named in each refusal of a shell write to a hook file
  * (scratch-copies), with the absolute path a relative one stands for where that path would pass.
@@ -429,8 +437,11 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
   const commands = simpleCommands(command);
   // The fixture case reads each command with the redirects the reader split at their `&`; every other rule reads it as split.
   const joined = joinRedirects(commands);
+  let previous: Words | null = null;
   for (const words of commands) {
     spend('rules');
+    const before = previous;
+    previous = words;
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     // A `cd` moves where the commands after it start: only a refusal's wording follows it.
@@ -491,6 +502,12 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const hooks = checkHookCommand(words, opts, joined.get(words) ?? words);
     if (hooks) return hooks;
+    // As the shell runs it: rejoined where the reader split at the `&` of a redirection (`git 2>&1 update-ref …`), as
+    // split, and, for `&>`, as bash joins it.
+    const readings = [joined.get(words) ?? words, words];
+    if (words.joins === 'all' && before !== null) readings.push(bashJoin(joined.get(before) ?? before, words));
+    const ref = readings.map(refEdit).find((r) => r !== null) ?? null;
+    if (ref) return REF_REFUSAL(ref);
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));
