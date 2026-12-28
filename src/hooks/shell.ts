@@ -24,20 +24,7 @@ import { spend } from './budget.js';
  * `heredocQuoted` says, for each body in `heredocs` and in the same order, whether its delimiter
  * was quoted, so that the shell expands nothing in the body (approve-by-review).
  */
-/**
- * `targets` (hook-redirect-ampersand): the files an output redirect of the command writes where the
- * reader splits the line inside the redirect, at an ampersand after the sign (`>&<file>`, also zsh's
- * `>&|`, `>&!` and appending spellings), a bar (`>|`, `>>|`, `&>|`) or both. The pieces stay as split,
- * each judged as a command of its own; the rules that read redirects read these files too.
- */
-export type Words = string[] & {
-  heredocs?: string[];
-  heredocQuoted?: boolean[];
-  substitutions?: string[];
-  quoted?: number[];
-  joins?: 'dup' | 'all';
-  targets?: string[];
-};
+export type Words = string[] & { heredocs?: string[]; heredocQuoted?: boolean[]; substitutions?: string[]; quoted?: number[]; joins?: 'dup' | 'all' };
 
 /** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
@@ -96,16 +83,8 @@ export function simpleCommands(command: string): Words[] {
   let quoted = false;
   /** Here-documents opened on the current line, read when the line ends. */
   let pending: Array<{ delimiter: string; strip: boolean; literal: boolean; owner: Words }> = [];
-  /** An output redirect the reader split inside, whose file is the next word: its command, its sign so far, where it ends. */
-  // Set inside the closures below too, so it is typed without narrowing to its first value.
-  let split = null as { owner: Words; op: string; at: number } | null;
   const endWord = () => {
     if (word !== null) {
-      if (split !== null) {
-        // After `>&` or `>>&` a descriptor number or `-` duplicates or closes a descriptor: no file.
-        if (!(split.op.endsWith('&') && /^(\d+|-)$/.test(word))) (split.owner.targets ??= []).push(word);
-        split = null;
-      }
       words.push(word);
       if (quoted) (words.quoted ??= []).push(words.length - 1);
     }
@@ -116,20 +95,6 @@ export function simpleCommands(command: string): Words[] {
     endWord();
     if (words.length > 0) out.push(words);
     words = [];
-  };
-  /**
-   * The output redirect an `&` or `|` at `i` continues, where the shell reads it as part of the sign:
-   * after an unquoted `>` or `>>`, with or without a descriptor (`>&`, `>|`, `>>|`); after the `>` of
-   * an `&>` (`&>|`, `&>>|`); or right after `>&` (`>&|`, `>>&|`). Null for any other separator.
-   */
-  const splitRedirect = (c: string, i: number): { owner: Words; op: string } | null => {
-    if (c !== '&' && c !== '|') return null;
-    if (word !== null && !quoted && /^\d*>>?$/.test(word)) {
-      if (words.length === 0 && words.joins === 'all' && c === '|' && /^>>?$/.test(word) && out.length > 0) return { owner: out[out.length - 1], op: `&${word}|` };
-      return { owner: words, op: `${word}${c}` };
-    }
-    if (c === '|' && word === null && words.length === 0 && split !== null && split.at === i - 1 && split.op.endsWith('&')) return { owner: split.owner, op: `${split.op}|` };
-    return null;
   };
   for (let i = 0; i < command.length; i++) {
     // The work grows with the input: it counts against the call's budget (hook-shell-spellings).
@@ -214,14 +179,8 @@ export function simpleCommands(command: string): Words[] {
       // Only where the shell reads the `&` as part of a redirect: after an unquoted `<` or `>`, or `&>` after words of the command.
       const joins =
         c !== '&' ? undefined : word !== null && !quoted && /^\d*[<>]$/.test(word) ? 'dup' : word === null && words.length > 0 && command[i + 1] === '>' ? 'all' : undefined;
-      const redirect = splitRedirect(c, i);
-      if (redirect !== null) split = null;
       endCommand();
       if (joins) words.joins = joins;
-      split = redirect === null ? null : { ...redirect, at: i };
-    } else if (c === '!' && word === null && split !== null && split.at === i - 1 && split.op.endsWith('&')) {
-      // zsh's `>&!` and `>>&!`: the mark belongs to the sign, not to the file.
-      split = { ...split, op: `${split.op}!`, at: i };
     } else {
       word = (word ?? '') + c;
     }
