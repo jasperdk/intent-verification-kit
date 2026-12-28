@@ -36,6 +36,14 @@ teammate's fresh clone before `npm ci`, it refuses every command and edit of the
 to install, instead of letting the agent work unchecked; only `npm ci` passes. The pre-push hook
 looks `ivk` up the same way and stops the push without it.
 
+A shell command writes a file through an output redirect in more forms than the plain one, and
+the hook reads each of them as a write to the file it names: the plain and appending redirects,
+the redirects of both outputs (with the ampersand before the sign or after it, also with a
+leading descriptor, and in zsh's appending and clobbering spellings), and the clobber redirects
+(with a bar or, in zsh, an exclamation mark, also appending). A rule that refuses the plain
+redirect into a file refuses each of these into it, with the same reason, in every harness and
+shell tool. A redirect that duplicates or closes a descriptor names no file.
+
 ## Branch protection and the Actions policy
 
 Commit `.claude/settings.json`, `.claude/ivk-hook.mjs` and the workflow. Then, in the hosting service's branch
@@ -431,7 +439,8 @@ command run on the project, and no gate, reads it.
   duplicates or closes a descriptor (`2>&1`, `>&2`, `2>&-`) names no place; `&>` and `&>>`
   send both outputs to their target, which is a place, and may stand only after the
   command's words with nothing but the target after them. A quoted or escaped word is never
-  read as a redirect. A fixture outside the
+  read as a redirect. A redirect of both outputs whose ampersand follows the sign and names a
+  file, and a clobber redirect in any spelling, leave the command refused. A fixture outside the
   temporary folder, also a committed one, is written by file edit.
 - **What the hook does not see.** It reads a command's words, not what runs. It does not see
   a program that writes the project's `config.yaml` (a script or a test the command starts),
@@ -487,7 +496,9 @@ writes such files without touching the project. One case passes for that.
   refused as before. So does a place with any character but letters, digits and
   `. _ / - @ + : % =` (a comma, a bracket, `#`, `!`, a letter outside ASCII), and a `<` or `>`
   anywhere on the command but in a redirect the hook reads: glued to a path or an option, the
-  shell or PowerShell could read it as a second place the hook never sees.
+  shell or PowerShell could read it as a second place the hook never sees. As in the fixture
+  case, a redirect of both outputs whose ampersand follows the sign and names a file, and a
+  clobber redirect in any spelling, leave the command refused.
 - **The refusal says what passes.** Every refusal of a shell write to a hook file names this
   case and the temporary folder. For a relative path it also names the absolute path that
   passes (`Written that way, .claude/settings.json is /tmp/…/clone/.claude/settings.json.`),

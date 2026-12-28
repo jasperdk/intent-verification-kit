@@ -149,17 +149,24 @@ function namesConfig(word: string): boolean {
   return configFiles().some(match) || hookConfigDirs().some(match) || ownedHookFile(w);
 }
 
-/** The files a simple command redirects its output into. */
-function redirectTargets(words: string[]): string[] {
+/**
+ * The files a simple command redirects its output into: also in a clobber spelling (`>|`, `>!`,
+ * `>>|`, `>>!`, `&>|`, `&>!`), and where the reader split the line inside the redirect (`targets`,
+ * hook-redirect-ampersand).
+ */
+function redirectTargets(words: Words): string[] {
   const out: string[] = [];
   for (let i = 0; i < words.length; i++) {
-    const m = /^\d*(?:>>?|>\||&>>?)(.*)$/.exec(words[i]);
+    const m = /^\d*(?:>>?[|!]?|&>>?[|!]?)(.*)$/.exec(words[i]);
     if (!m) continue;
     const target = m[1] !== '' ? m[1] : (words[i + 1] ?? '');
     if (!target.startsWith('&')) out.push(target);
   }
-  return out;
+  return [...out, ...(words.targets ?? [])];
 }
+
+/** Whether the reader split a redirect of the command inside: the temporary-folder cases never take it. */
+const splitRedirect = (words: Words) => (words.targets?.length ?? 0) > 0;
 
 const WIDENS_REFUSAL = (shown: string, added: string[]) =>
   `Refused: this edit of ${shown} adds ${added.join('; ')}, which can change a call after Intent Verification Kit's hook judged it. ` +
@@ -176,7 +183,7 @@ const HOOKS_REFUSAL = (what: string, added = '') =>
  * redirect, remove, change, overwrite or edit it in place, or have git remove or restore
  * it; null when it does none of these.
  */
-function writesTo(words: string[], names: (word: string) => boolean): string | null {
+function writesTo(words: Words, names: (word: string) => boolean): string | null {
   for (const target of redirectTargets(words)) {
     if (names(target)) return `this command writes to ${target}`;
   }
@@ -270,11 +277,11 @@ function afterCd(program: string[], from: string | undefined): string | undefine
 }
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
-function checkHookCommand(words: string[], opts: RuleOptions = {}, whole: Words = words): string | null {
+function checkHookCommand(words: Words, opts: RuleOptions = {}, whole: Words = words): string | null {
   const written = writesTo(words, namesConfig);
   // One case passes: every place it names lies in a scratch copy inside the temporary folder (scratch-copies).
   // It is judged on the command as the shell runs it: a piece split off at a duplicated descriptor is not one.
-  const scratch = written !== null && opts.root !== undefined && opts.scratchCase !== false && writesScratchHookFile(whole, opts.root, namesConfig);
+  const scratch = written !== null && opts.root !== undefined && opts.scratchCase !== false && !splitRedirect(words) && writesScratchHookFile(whole, opts.root, namesConfig);
   if (written && !scratch) return HOOKS_REFUSAL(written, scratchLine(words, opts));
   const w = commandWords(words);
   const program = basename(w[0] ?? '');
@@ -497,7 +504,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       if (modules) return PROJECT_IVK_REFUSAL(modules);
     }
     const config = writesTo(words, namesProjectConfig);
-    if (config && opts.root !== undefined && opts.fixtureCase !== false && writesFixtureConfig(joined.get(words) ?? words, opts.root)) continue;
+    if (config && opts.root !== undefined && opts.fixtureCase !== false && !splitRedirect(words) && writesFixtureConfig(joined.get(words) ?? words, opts.root)) continue;
     if (config) return CHOICE_REFUSAL(`${config}, and it cannot be told whether that drops a harness from the choice`, true);
   }
   return null;
