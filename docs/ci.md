@@ -343,7 +343,10 @@ full hash in its text names another. The check reads the comments on every commi
 for the pull request, so such a verdict carries as a review does. A comment on a commit by anyone
 else, also by an account with write access, counts for nothing. Posting one decides the check
 again. GitHub starts no run when a comment on a commit is edited or deleted, so such a change is
-read at the next event of the pull request.
+read at the next event of the pull request. A run that a comment on a commit starts is grouped by
+that commit, not by the pull request, so it can overlap another run of the same pull request: when
+two events come seconds apart, the run that read the older state can write last, and its status
+stands until the pull request's next event.
 
 When a named reviewer's text decides the check, the description ends `by reviewer <login>`, as
 in `approved at 1c67f66f by reviewer proofworks-reviewer[bot]`. The log gives the named reviewers
@@ -401,7 +404,9 @@ with `main`, since every other check runs again at the new head and none reads t
 
 **When it is decided.** It is decided again on a push, a new target, a label change, a
 posted, edited or deleted comment (`pull_request_target`, `issue_comment`), and a posted comment
-on a commit (`commit_comment`), for the open pull requests that hold the commit. It is also decided
+on a commit (`commit_comment`), for the open pull requests GitHub gives for the commit and any open
+pull request whose head it is. A fork's pull request is found only when the commit is its head;
+its next event decides it otherwise. It is also decided
 after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
 request's own copy of a workflow, so a review only starts
 `.github/workflows/review-event.yml`. That workflow holds no right and only prints a line. Its
