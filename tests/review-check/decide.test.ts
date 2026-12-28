@@ -261,8 +261,9 @@ test('changes requested joined by hyphens or dashes fails', () => {
     // The words without a verdict phrase, posted after the approval: at the head or naming no commit.
     for (const line of [`Changes${j}requested: fix the tests.`, `Requesting${j}changes before merge.`, `Change${j}requested in the docs.`]) {
       expect(verdictOf(line), JSON.stringify(line)).toBeNull();
-      for (const after of [review(line), comment(line), comment(`${line} ${HEAD}`)]) {
-        const result = run([review('**Verdict: approved.**'), after]);
+      for (const after of [() => review(line), () => comment(line), () => comment(`${line} ${HEAD}`)]) {
+        const approval = review('**Verdict: approved.**');
+        const result = run([approval, after()]);
         expect(result.state, JSON.stringify(line)).toBe('failure');
         expect(result.description, JSON.stringify(line)).toContain('changes requested after the approval');
       }
@@ -366,11 +367,13 @@ test('the new form changes no other rule', () => {
 });
 
 // First lines reviewers wrote on this repository's pull requests (quoted as written, from
-// the reviews of the pull request named), and how the check reads each.
+// the reviews of the pull request named), and how the check reads each. #602's approval mentions
+// an earlier round's request for changes joined by a hyphen, so it is no verdict since the change
+// changes-requested-hyphen: a missed approval, never a pass.
 const written: [number, string, 'approved' | 'changes requested' | null][] = [
   [645, '**Verdict: approved.** Reviewed commit 52db5e85eb5b59d9fcfabb24276604613bc4024c against base 000cd053.', 'approved'],
   [644, '**Verdict: changes requested.** Reviewed commit f7ff92a04b36ed0b4a853cbc22db47d16d559759 against base 000cd053.', 'changes requested'],
-  [602, '**Verdict: approved.** Reviewed commit 4e62a1bcdd97058d15f99caac7b95fd2634e63fc against base a0075561 (delta since 172fcbea, my changes-requested round).', 'approved'],
+  [602, '**Verdict: approved.** Reviewed commit 4e62a1bcdd97058d15f99caac7b95fd2634e63fc against base a0075561 (delta since 172fcbea, my changes-requested round).', null],
   [594, 'Review of 8bf1b1a3633ce0454e98292514e61b1cd835a69a (base befaaa79). **Verdict: approved.** No required changes.', 'approved'],
   [594, 'Re-review at f372ff86e64fbec0fafcfb7f843403735df14b75. **Verdict: approved.** No required changes.', 'approved'],
   [577, 'Re-review at 1c67f66f8e8ba5716cae0115874c0a19be68210f (base 88faefb8). **Verdict: approved.** No findings.', 'approved'],
