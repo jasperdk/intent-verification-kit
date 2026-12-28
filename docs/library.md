@@ -119,6 +119,9 @@ The formats themselves are described in [file-formats.md](file-formats.md).
 | `schemas/json/status.schema.json` | [`status --json`](commands/status.md), with and without a change |
 | `schemas/json/instructions.schema.json` | [`instructions --json`](commands/instructions.md) |
 | `schemas/json/show.schema.json` | [`show --json`](commands/show.md) |
+| `schemas/json/show-prompt-approve.schema.json` | [`show <change> --prompt approve --json`](commands/show.md#an-owners-prompt---prompt): what `approve` shows and offers |
+| `schemas/json/show-prompt-accept.schema.json` | [`show <change> --prompt accept --json`](commands/show.md#an-owners-prompt---prompt): what `accept` shows and offers |
+| `schemas/json/show-prompt-verdict.schema.json` | [`show <change> --prompt verdict --json`](commands/show.md#an-owners-prompt---prompt): what `verdict` shows and offers |
 | `schemas/json/verify.schema.json` | [`verify --json`](commands/verify.md): the project, `--list`, a change, `--red` and `--replay` |
 | `schemas/json/loop.schema.json` | [`loop --json`](commands/loop.md) |
 | `schemas/json/decisions.schema.json` | [`decisions --json`](commands/decisions.md) |
@@ -130,3 +133,13 @@ Each describes the output of a run that passes and of one that refuses, includin
 `{ "error": { "exitCode", "message", "hint" } }`, which a refusal or usage error that
 prints nothing else prints with `--json` (see [commands.md](commands.md)). `guard`
 has no `--json`.
+
+### An owner's prompt
+
+The three `show-prompt-*` schemas describe what an owner is shown and offered before an
+approval, an acceptance or a verdict, for a page or an app that lets a person without a
+terminal read it. `lines` holds every line the terminal prints, and every other fact of the
+prompt is in those lines too. A tool that shows a person less than this output, or other
+words, lets them decide on what they did not see. The output records nothing and gives a
+tool that answers for a person nothing to answer with: the decision is still recorded only
+by `ivk approve`, `ivk accept` or `ivk verdict` at an interactive terminal.

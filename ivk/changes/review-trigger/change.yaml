@@ -6,4 +6,25 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-28"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-28T21:58:07.109Z
+    digest: c5aab556a768c7cfb2c4a298874f1737dd579cccf3e73a4fafbacf89ea610d50
+    base: c131c6e98e582d1be483622a3687101e2f0ab2b5d184939c420845dbd6fc8234
+    bound:
+      'review-check: Outcome "The review workflow is valid"': null
+      "review-check: Outcome \"A commit comment's verdict counts at the next event\"": null
+      'review-check: Outcome "The documentation says when a commit comment counts"': null
+      'review-check: Outcome "A trigger GitHub does not offer fails a test"': null
+      'review-check: Outcome "A named reviewer may post on the head commit"': 3f1912961de8a4dd5a5b9d8333b5286d4b66212ec58dae6d9342ecfb655cbc2b
+      'review-check: Outcome "The documentation says what the factory provides"': f1a9dd42104301b2172651c85c5935cd3b1eaf90e6a3a2a042654335f3d14d2d
+      'review-check: Constraint "Nothing else changes"': 606dd3ce08847f3e4f0db764ae8902f4538d7e4086071d1188e62cc026b08fea
+      'review-check: Constraint "The owner patches the check"': fe601e66c6328f5e4cebc542a00709c662ae3b8697da471164af8b9172c73aca
+      'review-check: Constraint "Main stays green"': null
+    bound_ids:
+      'review-check: Outcome "A named reviewer may post on the head commit"': O20
+      'review-check: Outcome "The documentation says what the factory provides"': O23
+      'review-check: Constraint "Nothing else changes"': C5
+      'review-check: Constraint "The owner patches the check"': C8

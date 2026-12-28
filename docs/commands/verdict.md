@@ -87,3 +87,9 @@ entry shown that changed while you were asked, record nothing for any change (ex
 `1`). An open owner-step pull request that changes the ledger stops the sitting before
 it asks, as it stops one verdict. Nothing waits for a verdict: no gate, exit code or
 other command reads the list.
+
+## Reading the prompt without a terminal
+
+What `verdict` shows and offers can be read without a terminal, and without recording anything,
+with [`ivk show <change> --prompt verdict --json`](show.md#an-owners-prompt---prompt). `verdict` itself
+still needs a person at an interactive terminal.

@@ -1,0 +1,4 @@
+queued_at: "6c80e1c8c0db27dfc6c68a04ae87d38024d1d9c6"
+reason: "waits for ai-approver: its archive would make ai-approver report ivk/changes/ai-approver/specs/decision-prompts/delta.md:5 delta-item-exists Constraint \"Agents still never record a decision\" already exists in \"## Constraint Checks\": use MODIFIED to change it.. The owner of ai-approver corrects it so that it validates before and after the archive; the first run after that is on the default branch archives approve-by-review without its being queued again"
+waits_for: "ai-approver"
+error: "ivk/changes/ai-approver/specs/decision-prompts/delta.md:5 delta-item-exists Constraint \"Agents still never record a decision\" already exists in \"## Constraint Checks\": use MODIFIED to change it."
