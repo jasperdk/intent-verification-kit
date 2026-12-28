@@ -15,7 +15,7 @@ The shared shell rule SHALL let a writer it knows through when it has at least o
 #### Scenario: Writes outside it keep today's refusal
 - GIVEN a project, a clone outside the temporary folder, and a clone inside it
 - WHEN an agent's shell command writes a hook file of the first by its absolute path, of the second by a relative path, or through `~`, `$HOME`, a variable or a pattern, or names another folder as its temporary folder
-- THEN each is refused with today's reason and the added line
+- THEN each is refused with today's reason
 - CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write outside the temporary folder keeps today's refusal"`
 - BASELINE: the default branch refuses every one of these; this scenario keeps the exception to absolute paths inside the hook's own temporary folder
 
@@ -55,8 +55,8 @@ The added line SHALL name an absolute path inside the temporary folder as the wa
 
 #### Scenario: Refusals near the temporary folder
 - GIVEN a clone in the system temporary folder
-- WHEN an agent's shell command writes a hook file of the clone by a relative path, once from the clone and once from the project, and one by a relative path that resolves into the project
-- THEN both first refusals name the clone's absolute path, the decision is the same from either folder, and the third names no path
+- WHEN an agent's shell command writes a hook file of the clone by a relative path, once from the clone and once from the project, one by a relative path that resolves into the project, and one of a clone outside the temporary folder by its absolute path
+- THEN every refusal carries the added line, both first refusals name the clone's absolute path, the decision is the same from either folder, and the third and fourth name no path
 - CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names the way that passes"`
 
 ### Criterion: The documentation says where scratch work may write

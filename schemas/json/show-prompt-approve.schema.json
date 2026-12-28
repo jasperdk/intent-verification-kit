@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show-prompt-approve.schema.json",
+  "title": "ivk show <change> --prompt approve --json",
+  "description": "What ivk approve <change> shows and offers before it records an approval of the intent. Reading it records nothing.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt",
+        "change",
+        "lines",
+        "name",
+        "answers",
+        "risk",
+        "effective_risk",
+        "digest",
+        "capabilities"
+      ],
+      "properties": {
+        "prompt": {
+          "const": "approve"
+        },
+        "change": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every line the step prints before its first question, in order, wrapped as for 80 columns."
+        },
+        "name": {
+          "const": true,
+          "description": "Whether the step asks for the person's name."
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/answer"
+          },
+          "description": "The answers in the order the terminal numbers them."
+        },
+        "risk": {
+          "type": "string"
+        },
+        "effective_risk": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The digest the approval records."
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capability",
+              "state",
+              "items"
+            ],
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "new",
+                  "changes"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "name",
+                    "mark",
+                    "text"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "outcome",
+                        "constraint"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "mark": {
+                      "enum": [
+                        "new",
+                        "changed",
+                        ""
+                      ]
+                    },
+                    "text": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The statement where the prompt shows it whole; null where it shows only what differs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label",
+        "leads_to",
+        "reasons"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "approve",
+            "no"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "leads_to": {
+          "type": "string",
+          "description": "What picking this answer leads to."
+        },
+        "reasons": {
+          "oneOf": [
+            {
+              "type": "null",
+              "description": "No reason is asked."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offered",
+                "own"
+              ],
+              "properties": {
+                "offered": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Reasons offered to pick one or more of; empty: the person writes one."
+                },
+                "own": {
+                  "const": true,
+                  "description": "\"Write my own\" is offered last."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A refusal or a usage error that prints nothing else on stdout (src/cli.ts): where the step would refuse because of the change, exit 1.",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exitCode",
+            "message",
+            "hint"
+          ],
+          "properties": {
+            "exitCode": {
+              "enum": [
+                1,
+                2
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

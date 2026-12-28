@@ -58,7 +58,7 @@ export function intentItems(m: MergedCapability): IntentItem[] {
 }
 
 /** The capabilities whose intent a change holds, merged. */
-function changedIntents(change: Change): MergedCapability[] {
+export function changedIntents(change: Change): MergedCapability[] {
   const own = new Set(capabilitiesUnder(join(change.dir, 'intents')));
   return mergedCapabilities(change).filter((m) => own.has(m.capability));
 }

@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chosenAdapters, chosenNames, machineAdapters } from '../hooks/harness.js';
-import { hookStates, installHooks, type InstallOptions } from '../hooks/installed.js';
+import { hookStates, installHooks, type InstallOptions, WORKFLOW } from '../hooks/installed.js';
 import { type CommandResult, readConfig, requireProjectRoot, usageGuard } from '../project.js';
 
 export interface HooksInstallOptions extends InstallOptions {
@@ -34,12 +34,24 @@ const LOCAL_ONLY_NOTE =
   "note: ivk is only on this machine: the project does not bring it, so a teammate's agent is refused until ivk is " +
   'installed, and the CI guard cannot run. See docs/hooks.md#install-the-cli-in-a-project';
 
+/**
+ * What `hooks install` and `hooks status` say wherever the guard workflow is there (public-repo-policy):
+ * GitHub starts `pull_request_target` in a public repository only where an Actions policy allows it.
+ * The tool does not ask GitHub whether the repository is public, so every project is told.
+ */
+export const ACTIONS_POLICY_NOTE =
+  `note: a public repository on GitHub needs an Actions policy that allows pull_request_target for ${WORKFLOW}, ` +
+  'or the guard workflow never starts and the required guard check never reports; a private repository needs none. ' +
+  'Create it in the repository\'s Settings, Actions, Policies. See docs/hooks.md#branch-protection-and-the-actions-policy';
+
 /** `ivk hooks install`: write the hooks; exit `2` when a file was left untouched. */
 export function runHooksInstall(opts: HooksInstallOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
     const { lines, refused } = installHooks(root, opts);
-    const note = localOnly(root) ? [LOCAL_ONLY_NOTE] : [];
+    // The guard workflow is there after the command: written, kept, or (dry run) about to be.
+    const guard = existsSync(join(root, WORKFLOW)) || (opts.dryRun === true && lines.some((l) => l.startsWith(`${WORKFLOW}: would add`)));
+    const note = [...(guard ? [ACTIONS_POLICY_NOTE] : []), ...(localOnly(root) ? [LOCAL_ONLY_NOTE] : [])];
     return { exitCode: refused.length > 0 ? 2 : 0, stdout: [...lines, ...note].join('\n'), stderr: refused.join('\n') };
   });
 }
@@ -96,6 +108,7 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
     if (failing.some((h) => h.place !== 'machine')) lines.push('Run "ivk hooks install" to add or update them.');
     // What each chosen harness's hooks cannot show, such as whether the harness trusts them.
     lines.push(...chosen.flatMap((a) => a.statusNotes ?? []));
+    if (existsSync(join(root, WORKFLOW))) lines.push(ACTIONS_POLICY_NOTE);
     if (local) lines.push(LOCAL_ONLY_NOTE);
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });

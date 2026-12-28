@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
-import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
+import { ARCHIVE_JOB_FILES, hookConfigFiles, REVIEW_APPROVAL_FILES, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
 import type { Risk } from '../intent/types.js';
 import { requestOf } from '../change/request.js';
@@ -15,7 +15,7 @@ import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { coverageFindings } from './intent-coverage.js';
-import { ownerNameFindings } from './owners.js';
+import { ownerNameFindings, reviewRouteFindings } from './owners.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
@@ -892,6 +892,16 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         putBack(path, 'the archive job is changed only by the owner'),
     );
   }
+  // E1, the review-approval job (approve-by-review): it records approvals with the same credential.
+  for (const path of REVIEW_APPROVAL_FILES) {
+    const was = fingerprint(base, path);
+    if (was === null || was === fingerprint(head, path)) continue;
+    found.push(
+      `${path}: the review-approval job was ${existsSync(join(head, path)) ? 'changed' : 'removed'}. It records intent approvals ` +
+        'with a credential that may push to the default branch, so a pull request does not change it; the owner does, outside the guard. ' +
+        putBack(path, 'the review-approval job is changed only by the owner'),
+    );
+  }
 
   // E2. A harness is taken out of the choice (`harnesses` in config.yaml) only by the owner. No
   // choice counts as the adapters' default. Against the tip too, but only when the pull request
@@ -968,6 +978,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
 
   // R. The owners' names (owner-identities) change only by the owner: the label counts by them.
   for (const finding of ownerNameFindings(base, head)) byOwner(finding);
+  // R2. The review route (approve-by-review) is turned on or off only by the owner.
+  for (const finding of reviewRouteFindings(base, head)) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
