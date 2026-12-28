@@ -3,12 +3,16 @@
 // .github/workflows/review.yml runs this script from the base branch on a push, a label, a
 // comment and (through the workflow "Review event") a review. It reads the pull request
 // through GitHub's API, never a file of it, and sets the commit status "review" on the head:
-// success only when the latest review verdict from an account with write access says approved
-// and names the head commit, or a commit the head carries (change verdict-carries-merge): the
-// head differs from it only by clean merges of the default branch. It needs Node and nothing else.
+// success only when the latest review verdict from an account with write access, or from a named
+// reviewer that did not write the pull request (change reviewer-verdict), says approved and names
+// the head commit, or a commit the head carries (change verdict-carries-merge): the head differs
+// from it only by clean merges of the default branch. The named reviewers are the repository
+// variable IVK_REVIEWERS; a named reviewer may also post its verdict as a comment on a commit of
+// the pull request. It needs Node and nothing else.
 //
-// The limit: verdicts are posted from the owner's own account, whose token agents also use.
-// The status stops an accidental merge, not a deliberate one.
+// The limit: the check reads who posted a text, never who held the credential. A passing status
+// is a proof of review only as far as the factory keeps the reviewer's credential, and any token
+// with write access, from the workers. Merging and every owner step stay the owner's.
 
 import { pathToFileURL } from 'node:url';
 
@@ -17,6 +21,22 @@ const WRITE = new Set(['admin', 'maintain', 'write']);
 const FULL_HASH = /\b[0-9a-f]{40}\b/;
 const OWNER_STEP_LABEL = 'owner-step';
 const OWNER_STEP_BRANCH = 'owner-step/';
+
+/** A GitHub login: letters, digits and single hyphens, not at either end; an app's ends in `[bot]`. */
+const LOGIN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9]))*(?:\[bot\])?$/i;
+const lower = (login) => String(login ?? '').toLowerCase();
+
+/**
+ * The named reviewers of the repository variable IVK_REVIEWERS (change reviewer-verdict): GitHub
+ * logins separated by commas or white space, in lower case. A value with any part that is no
+ * login names nobody: { names: [], problem }.
+ */
+export function reviewersOf(text) {
+  const parts = String(text ?? '').split(/[\s,]+/).filter((part) => part !== '');
+  const bad = parts.find((part) => !LOGIN.test(part));
+  if (bad !== undefined) return { names: [], problem: `${JSON.stringify(bad)} does not read as a login` };
+  return { names: [...new Set(parts.map(lower))], problem: null };
+}
 
 /** The first non-empty line of a text, as written. */
 const rawFirstLine = (body) =>
@@ -105,12 +125,12 @@ export function verdictOf(body) {
 const asksForChanges = (body) => saysChangesRequested(firstLine(body));
 
 /**
- * The commit an item names: the first full hash of its text; for a review, the commit GitHub
- * recorded, and none when the text names another one.
+ * The commit an item names: the first full hash of its text; for a review or a comment on a
+ * commit, the commit GitHub recorded, and none when the text names another one.
  */
 function commitOf(item) {
   const named = String(item.body ?? '').match(FULL_HASH)?.[0] ?? null;
-  if (item.kind === 'review') return named === null || named === item.commit_id ? item.commit_id ?? null : null;
+  if (item.kind === 'review' || item.kind === 'commit') return named === null || named === item.commit_id ? item.commit_id ?? null : null;
   return named;
 }
 
@@ -128,15 +148,29 @@ const fit = (text) => {
 };
 
 /**
+ * How an item counts (change reviewer-verdict): 'reviewer' for a named reviewer counted for the
+ * pull request, 'writer' for an account with write access that is not named, or null. A comment
+ * on a commit counts only from a named reviewer; a named reviewer excluded from the pull request
+ * counts for nothing, write access or not.
+ */
+function roleOf(item, { writers, reviewers, excluded }) {
+  const login = lower(item.login);
+  if (reviewers.has(login)) return 'reviewer';
+  if (excluded.has(login) || item.kind === 'commit') return null;
+  return writers.has(item.login) ? 'writer' : null;
+}
+
+/**
  * The review items that count, oldest first, or null for an owner step's pull request, which
  * needs no verdict.
  */
-function countedOf({ pr, items, writers }) {
+function countedOf({ pr, items, writers, reviewers = new Set(), excluded = new Set() }) {
   const labels = (pr.labels ?? []).map((l) => l.name);
   if (labels.includes(OWNER_STEP_LABEL) && String(pr.head.ref ?? '').startsWith(OWNER_STEP_BRANCH)) return null;
   return items
     .filter((i) => !(i.kind === 'review' && (i.state === 'DISMISSED' || i.state === 'PENDING')))
-    .filter((i) => writers.has(i.login))
+    .map((i) => ({ ...i, by: roleOf(i, { writers, reviewers, excluded }) }))
+    .filter((i) => i.by !== null)
     .map((i) => ({ ...i, verdict: verdictOf(i.body), commit: commitOf(i) }))
     .sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
@@ -145,8 +179,8 @@ function countedOf({ pr, items, writers }) {
  * The commit a carry is asked for (change verdict-carries-merge): the latest verdict's, when
  * it names a commit other than the head. Null otherwise: the check then decides as before.
  */
-export function carryAsked({ pr, items, writers }) {
-  const counted = countedOf({ pr, items, writers });
+export function carryAsked({ pr, items, writers, reviewers, excluded }) {
+  const counted = countedOf({ pr, items, writers, reviewers, excluded });
   const latest = counted?.filter((i) => i.verdict !== null).at(-1);
   return latest?.commit && latest.commit !== pr.head.sha ? latest.commit : null;
 }
@@ -156,11 +190,13 @@ export function carryAsked({ pr, items, writers }) {
  * pr: { head: { sha, ref }, labels: [{ name }] }
  * items: [{ kind: 'review' | 'comment', login, at, body, commit_id?, state?, url? }]
  * writers: the logins with write access.
+ * reviewers, excluded: the named reviewers counted for this pull request, and those it excludes,
+ * in lower case (change reviewer-verdict); none when left out.
  * carry: what carryOf() answered for the commit carryAsked() names, if it named one.
  */
-export function decide({ pr, items, writers, carry }) {
+export function decide({ pr, items, writers, reviewers, excluded, carry }) {
   const head = pr.head.sha;
-  const counted = countedOf({ pr, items, writers });
+  const counted = countedOf({ pr, items, writers, reviewers, excluded });
   if (counted === null) return { state: 'success', description: 'owner step: no review verdict needed' };
   const verdicts = counted.filter((i) => i.verdict !== null);
   const latest = verdicts.at(-1);
@@ -172,13 +208,13 @@ export function decide({ pr, items, writers, carry }) {
     let description = `no approval at ${short(head)}: latest verdict is ${latest.verdict} at ${short(latest.commit)}`;
     if (carried) description += `, carried to ${short(head)}`;
     else if (carry && carry.from === latest.commit) description += `; not carried: ${carry.reason}`;
-    return { state: 'failure', description: fit(description), target_url: latest.url };
+    return { state: 'failure', description: fit(description + byReviewer(latest)), target_url: latest.url };
   }
   const objection = counted.find((i) => i.at > latest.at && asksForChanges(i.body) && (atHead.has(i.commit) || i.commit === null));
   if (objection) {
     return {
       state: 'failure',
-      description: `no approval at ${short(head)}: changes requested after the approval`,
+      description: fit(`no approval at ${short(head)}: changes requested after the approval${byReviewer(objection)}`),
       target_url: objection.url,
     };
   }
@@ -186,12 +222,15 @@ export function decide({ pr, items, writers, carry }) {
     const n = carry.merges.length;
     return {
       state: 'success',
-      description: fit(`approved at ${short(latest.commit)}, carried to ${short(head)} over ${n} merge${n === 1 ? '' : 's'} of ${carry.branch}`),
+      description: fit(`approved at ${short(latest.commit)}, carried to ${short(head)} over ${n} merge${n === 1 ? '' : 's'} of ${carry.branch}${byReviewer(latest)}`),
       target_url: latest.url,
     };
   }
-  return { state: 'success', description: `approved at ${short(head)}`, target_url: latest.url };
+  return { state: 'success', description: fit(`approved at ${short(head)}${byReviewer(latest)}`), target_url: latest.url };
 }
+
+/** The end of a description when a named reviewer's text decided it (change reviewer-verdict). */
+const byReviewer = (item) => (item.by === 'reviewer' ? ` by reviewer ${item.login}` : '');
 
 // The carry (change verdict-carries-merge). A verdict at R counts at the head when the head
 // differs from R only by clean merges of the default branch. Only commits, their parents and
@@ -432,6 +471,15 @@ async function all(api, path) {
 async function numbers(eventName, event, repo, api) {
   if (eventName === 'pull_request_target') return [event.pull_request.number];
   if (eventName === 'issue_comment') return event.issue?.pull_request ? [event.issue.number] : [];
+  if (eventName === 'commit_comment') {
+    // The open pull requests GitHub gives for the commit, and any open one whose head it is (a fork's).
+    const sha = event.comment?.commit_id;
+    if (typeof sha !== 'string' || !SHA.test(sha)) return [];
+    const holding = await api('GET', `/repos/${repo}/commits/${sha}/pulls`);
+    const open = await all(api, `/repos/${repo}/pulls?state=open`);
+    const listed = (Array.isArray(holding) ? holding : []).filter((p) => p.state === 'open').map((p) => p.number);
+    return [...new Set([...listed, ...open.filter((p) => p.head?.sha === sha).map((p) => p.number)])];
+  }
   if (eventName === 'workflow_run') {
     const listed = (event.workflow_run?.pull_requests ?? []).map((p) => p.number);
     if (listed.length > 0) return listed;
@@ -444,7 +492,7 @@ async function numbers(eventName, event, repo, api) {
 }
 
 /** Decides one pull request and sets its status. An error sets "error" and is thrown on. */
-async function decideOne(number, repo, api, log) {
+async function decideOne(number, repo, api, log, named) {
   const pr = await api('GET', `/repos/${repo}/pulls/${number}`);
   const status = (body) => api('POST', `/repos/${repo}/statuses/${pr.head.sha}`, { context: CONTEXT, ...body });
   try {
@@ -463,14 +511,15 @@ async function decideOne(number, repo, api, log) {
         // Not counted: a permission that cannot be read is no write access.
       }
     }
-    const asked = carryAsked({ pr, items, writers });
+    const { reviewers, excluded } = await reviewersFor({ number, repo, api, pr, items, writers, named, log });
+    const asked = carryAsked({ pr, items, writers, reviewers, excluded });
     const carry = asked === null ? undefined : await carryOf({ repo, api, pr, from: asked });
     if (carry?.carried) {
       log(`#${number}: verdict at ${carry.from} carried to ${carry.to} over ${carry.merges.map((m) => `${m.merge} (merge of ${carry.branch} at ${m.main})`).join(', ')}`);
     } else if (carry) {
       log(`#${number}: verdict at ${carry.from} not carried to ${pr.head.sha}: ${carry.reason}`);
     }
-    const result = decide({ pr, items, writers, carry });
+    const result = decide({ pr, items, writers, reviewers, excluded, carry });
     log(`#${number} at ${pr.head.sha}: ${result.state}: ${result.description}`);
     await status(result);
     return result;
@@ -481,10 +530,65 @@ async function decideOne(number, repo, api, log) {
   }
 }
 
-/** Decides every pull request an event names. */
-export async function run({ eventName, event, repo, api, log = () => {} }) {
+/**
+ * The named reviewers for one pull request (change reviewer-verdict), and the comments they posted
+ * on its commits, added to `items`. A named reviewer is excluded when GitHub gives it as the pull
+ * request's author or as the author or committer of one of its commits, or when its commits cannot
+ * all be read. With no reviewer named nothing is read and nothing is logged.
+ */
+async function reviewersFor({ number, repo, api, pr, items, writers, named, log }) {
+  const reviewers = new Set();
+  const excluded = new Set();
+  if (named.problem !== null) log(`#${number}: named reviewers: none (${escapeControls(named.problem)})`);
+  if (named.names.length === 0) return { reviewers, excluded };
+  log(`#${number}: named reviewers: ${named.names.join(', ')}`);
+  const why = new Map();
+  let commits = null;
+  try {
+    const listed = await all(api, `/repos/${repo}/pulls/${number}/commits`);
+    if (typeof pr.commits === 'number' && listed.length === pr.commits) commits = listed;
+  } catch {
+    // Not read: every named reviewer is excluded below.
+  }
+  for (const name of named.names) {
+    if (lower(pr.user?.login) === name) why.set(name, 'named reviewer that opened the pull request');
+    else if (commits === null) why.set(name, 'named reviewer; the commits of the pull request could not all be read');
+    else {
+      const own = commits.find((c) => lower(c?.author?.login) === name || lower(c?.committer?.login) === name);
+      if (own) why.set(name, `named reviewer that wrote commit ${short(own.sha)}`);
+    }
+    (why.has(name) ? excluded : reviewers).add(name);
+  }
+  if (reviewers.size > 0) {
+    for (const c of commits) {
+      const sha = fullSha(c?.sha, 'a commit of the pull request');
+      for (const cc of await all(api, `/repos/${repo}/commits/${sha}/comments`)) {
+        if (reviewers.has(lower(cc.user?.login))) items.push({ kind: 'commit', login: cc.user?.login, at: cc.created_at, body: cc.body, commit_id: cc.commit_id, url: cc.html_url });
+      }
+    }
+  }
+  for (const login of new Set(items.map((i) => i.login).filter(Boolean))) {
+    const name = lower(login);
+    const how = reviewers.has(name)
+      ? 'counted: named reviewer'
+      : why.has(name)
+        ? `not counted: ${why.get(name)}`
+        : writers.has(login)
+          ? 'counted: write access'
+          : 'not counted: no write access and not a named reviewer';
+    log(`#${number}: ${login}: ${how}`);
+  }
+  return { reviewers, excluded };
+}
+
+/**
+ * Decides every pull request an event names. `reviewers` is the text of the repository variable
+ * IVK_REVIEWERS (change reviewer-verdict).
+ */
+export async function run({ eventName, event, repo, api, log = () => {}, reviewers = '' }) {
+  const named = reviewersOf(reviewers);
   const results = [];
-  for (const number of await numbers(eventName, event, repo, api)) results.push(await decideOne(number, repo, api, log));
+  for (const number of await numbers(eventName, event, repo, api)) results.push(await decideOne(number, repo, api, log, named));
   return results;
 }
 
@@ -520,6 +624,7 @@ async function main() {
     repo: GITHUB_REPOSITORY,
     api: githubApi(GITHUB_TOKEN, GITHUB_API_URL),
     log: (line) => console.log(line),
+    reviewers: process.env.IVK_REVIEWERS ?? '',
   });
   if (results.length === 0) console.log('review-check: no pull request to decide for this event');
 }
