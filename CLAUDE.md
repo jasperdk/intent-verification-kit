@@ -328,7 +328,8 @@ not done.
 - **Writing a review verdict** (whoever reviews a pull request here, Orchestrator's
   reviewer included). Post it as a review on the pull request at the commit you
   reviewed; where the conversation is locked, a named reviewer posts it as a comment on
-  that commit instead. Start the first line with the verdict, with nothing before it:
+  that commit instead and then adds a marker label to the pull request (never
+  `owner-step`), since GitHub starts no run for a comment on a commit. Start the first line with the verdict, with nothing before it:
   `**Verdict: approved.**` or `**Verdict: changes requested.**` (case, bold and the
   full stop do not matter). Name the reviewed commit, the one the review is posted at,
   by its full 40-character hash, and no other commit in full: give the base or an
