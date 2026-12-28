@@ -140,6 +140,38 @@ export const WRITERS: Record<string, (w: string) => string> = {
   'xargs rm': (w) => `echo ${w} | xargs rm`,
 };
 
+/**
+ * hook-redirect-ampersand: the output redirects the shell reader splits inside, at an ampersand
+ * or a bar, or that end in an exclamation mark. Each writes the word. Kept apart from WRITERS
+ * so that the writers the corpus picks for each path form stay the ones recorded before.
+ */
+export const REDIRECT_FORMS: Record<string, (w: string) => string> = {
+  'both, ampersand after': (w) => `echo {} >&${w}`,
+  'both, ampersand after, spaced': (w) => `echo {} >& ${w}`,
+  'both, numbered': (w) => `echo {} 1>&${w}`,
+  'both, numbered, spaced': (w) => `echo {} 1>& ${w}`,
+  'both, appending': (w) => `echo {} >>&${w}`,
+  'both, clobber bar': (w) => `echo {} >&|${w}`,
+  'both, clobber mark': (w) => `echo {} >&!${w}`,
+  'both, appending clobber bar': (w) => `echo {} >>&|${w}`,
+  'both, appending clobber mark': (w) => `echo {} >>&!${w}`,
+  'both, ampersand first, clobber bar': (w) => `echo {} &>|${w}`,
+  'both, ampersand first, clobber mark': (w) => `echo {} &>!${w}`,
+  'both, ampersand first, appending clobber bar': (w) => `echo {} &>>|${w}`,
+  'both, ampersand first, appending clobber mark': (w) => `echo {} &>>!${w}`,
+  'clobber bar, attached': (w) => `echo {} >|${w}`,
+  'clobber bar, numbered': (w) => `echo {} 1>|${w}`,
+  'clobber bar, error output': (w) => `ls 2>| ${w}`,
+  'clobber mark': (w) => `echo {} >!${w}`,
+  'clobber mark, spaced': (w) => `echo {} >! ${w}`,
+  'clobber mark, error output': (w) => `ls 2>!${w}`,
+  'appending clobber bar': (w) => `echo {} >>|${w}`,
+  'appending clobber bar, spaced': (w) => `echo {} >>| ${w}`,
+  'appending clobber mark': (w) => `echo {} >>!${w}`,
+  'appending clobber mark, spaced': (w) => `echo {} >>! ${w}`,
+  'clobber bar first': (w) => `>|${w} echo {}`,
+};
+
 /** Wrappers: nested shells and evaluated text, shell options, working folders and other ways to start a command. */
 export const WRAPPERS: Record<string, (c: string) => string> = {
   none: (c) => c,
@@ -195,6 +227,7 @@ export function generated(): string[] {
     // Every writer and every wrapper on the plain path.
     for (const writer of writers) out.add(writer(target));
     for (const wrapper of wrappers) out.add(wrapper(`rm -rf ${target}`));
+    for (const form of Object.values(REDIRECT_FORMS)) out.add(form(target));
     // Every path form with some writers, each also in some wrappers.
     for (const spelling of Object.values(SPELLINGS)) {
       const word = spelling(target);
