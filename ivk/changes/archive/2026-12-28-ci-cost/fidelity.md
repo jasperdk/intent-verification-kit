@@ -1,6 +1,6 @@
 # Fidelity: ci-cost
 
-Verified: run 6 at 2026-12-28T07:10:03.518Z, 28 of 28 checks passed
+Verified: run 8 at 2026-12-28T08:48:04.376Z, 28 of 28 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -18,14 +18,14 @@ Removed: none
 | ci-cost | scenario | The same answers | `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: judging harness by harness gives the answers of one judge"` | passed | yes | new | run 2, not replayed: what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there |
 | ci-cost | scenario | One judgement by the present rules | `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: the present rules judge the corpus once for the tests that read it"` | passed | yes | new | run 2, not replayed: what this change builds is beside its test, under `tests/`: the judge, its helper and the summary are test code, which a replay takes from the present commit, so on the code at red the new code is already there |
 | ci-cost | criterion | A start of the CLI loads only the command it runs | Version and help, One command, Code that cannot load | passed | yes |  |  |
-| ci-cost | scenario | Version and help | `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: --version and --help load the code of no command"` | passed | yes | new | run 4 |
-| ci-cost | scenario | One command | `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a command loads the code of no other command"` | passed | yes | new | run 4 |
+| ci-cost | scenario | Version and help | `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: --version and --help load the code of no command"` | passed | yes | new | run 4, replayed |
+| ci-cost | scenario | One command | `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a command loads the code of no other command"` | passed | yes | new | run 4, replayed |
 | ci-cost | scenario | Code that cannot load | `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a hook whose command cannot load refuses the call, exit 2"` | passed | yes | baseline | baseline |
 | ci-cost | criterion | The page states the saving from real runs | Before and after, The runs with the changed tests | passed | yes |  |  |
-| ci-cost | scenario | Before and after | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page states the saving from real runs, the job minutes first"` | passed | yes | new | run 5 |
-| ci-cost | scenario | The runs with the changed tests | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names three pull request runs with their times"` | passed | yes | new | run 5 |
+| ci-cost | scenario | Before and after | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page states the saving from real runs, the job minutes first"` | passed | yes | new | run 5, replayed |
+| ci-cost | scenario | The runs with the changed tests | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names three pull request runs with their times"` | passed | yes | new | run 5, replayed |
 | ci-cost | criterion | A workflow saving is named for the owner, not made | The patch is named | passed | yes |  |  |
-| ci-cost | scenario | The patch is named | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names the workflow patch for the owner and its effect on job minutes"` | passed | yes | new | run 5 |
+| ci-cost | scenario | The patch is named | `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names the workflow patch for the owner and its effect on job minutes"` | passed | yes | new | run 5, replayed |
 | ci-cost | constraint | A changed test checks what it checked | The corpus of shell commands is judged once per build, harness by harness | passed | yes |  |  |
 | ci-cost | constraint | Every check keeps what it holds | `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: the suite is every test file and no run is made narrower"`, `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"` | passed | yes | baseline | baseline |
 | ci-cost | constraint | Minutes decide, on the standard runner | `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: every job runs on the standard runner and the suite is not split over jobs"` | passed | yes | baseline | baseline |
@@ -64,34 +64,34 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary lists the ten test files that took longest"` | passed | 0 | 1939 ms | 1 |
-| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of fewer than ten files lists them all"` | passed | 0 | 2283 ms | 1 |
-| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary is written only where the run names a summary file"` | passed | 0 | 1923 ms | 1 |
-| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of the suite writes the summary"` | passed | 0 | 6030 ms | 1 |
-| `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: judging harness by harness gives the answers of one judge"` | passed | 0 | 34979 ms | 1 |
-| `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: the present rules judge the corpus once for the tests that read it"` | passed | 0 | 2107 ms | 1 |
-| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: --version and --help load the code of no command"` | passed | 0 | 2377 ms | 1 |
-| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a command loads the code of no other command"` | passed | 0 | 6080 ms | 1 |
-| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a hook whose command cannot load refuses the call, exit 2"` | passed | 0 | 2549 ms | 1 |
-| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page states the saving from real runs, the job minutes first"` | passed | 0 | 1994 ms | 1 |
-| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names three pull request runs with their times"` | passed | 0 | 1954 ms | 1 |
-| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names the workflow patch for the owner and its effect on job minutes"` | passed | 0 | 1764 ms | 1 |
-| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: the suite is every test file and no run is made narrower"` | passed | 0 | 1965 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"` | passed | 0 | 2178 ms | 1 |
-| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: every job runs on the standard runner and the suite is not split over jobs"` | passed | 0 | 2023 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is selected"` | passed | 0 | 2296 ms | 1 |
-| `npx vitest run tests/ci-scope.test.ts -t "every test that reads the repository is selected"` | passed | 0 | 5640 ms | 1 |
-| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: no dependency is added"` | passed | 0 | 1969 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 4049 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 3958 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 2806 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 3622 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 5984 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 3087 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 4169 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 3145 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 4905 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 3123 ms | 1 |
+| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary lists the ten test files that took longest"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of fewer than ten files lists them all"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: the summary is written only where the run names a summary file"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/summary.test.ts -t "ci-cost: a run of the suite writes the summary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: judging harness by harness gives the answers of one judge"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/corpus.test.ts -t "ci-cost: the present rules judge the corpus once for the tests that read it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: --version and --help load the code of no command"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a command loads the code of no other command"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/start.test.ts -t "ci-cost: a hook whose command cannot load refuses the call, exit 2"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page states the saving from real runs, the job minutes first"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names three pull request runs with their times"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/page.test.ts -t "ci-cost: the page names the workflow patch for the owner and its effect on job minutes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: the suite is every test file and no run is made narrower"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the required jobs start on every pull request"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: every job runs on the standard runner and the suite is not split over jobs"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "a test that can read ivk/ is selected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-scope.test.ts -t "every test that reads the repository is selected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/ci-cost/constraints.test.ts -t "ci-cost: no dependency is added"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 
