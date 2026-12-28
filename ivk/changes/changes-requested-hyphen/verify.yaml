@@ -1,0 +1,114 @@
+runs:
+  - n: 1
+    kind: red
+    commit: a814ddf2b4aa7326e7206f6c0acb094cecbf2beb
+    clean: true
+    at: 2026-12-28T08:20:53.287Z
+    by: verify
+    intent: bdfdfabfafb95b91772bfe9121e83c700302d33857348f5689dbf3eabb94850b
+    spec: 0d7a43f678acc8ca2818805b8453b51508201cac820a0fbc9b0b7c37afb824c6
+    checks: 8
+    passed: 5
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/decide.test.ts -t "changes requested
+          joined by hyphens or dashes fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 2027
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "an approval beside
+          changes requested joined by hyphens or dashes is no approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 1920
+        tests: 1
+      - command: npx vitest run tests/review-check/decide.test.ts -t "words joined by
+          other marks, or other words joined by a hyphen, leave an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1895
+        tests: 1
+      - command: npx vitest run tests/review-check/differential.test.ts -t "no first
+          line that the check read as a request for changes, or as no approval,
+          reads as one less now"
+        status: passed
+        exit_code: 0
+        duration_ms: 6063
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation reads changes requested joined by hyphens or dashes"
+        status: failed
+        exit_code: 1
+        duration_ms: 2120
+        tests: 1
+      - command: npx vitest run tests/review-check/carry.test.ts -t "without a merge of
+          main since the latest verdict every decision is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2272
+        tests: 1
+      - command: npx vitest run tests/review-check/differential.test.ts -t "a first line
+          without changes requested joined by hyphens or dashes reads as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 4030
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review
+          check's files are a zone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1990
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Changes requested joined by hyphens or dashes
+        class: new
+        hash: 730af7f0620cedc8179f7648a75472d359b07a0bb48e15552724ab819a5c3548
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: An approval beside changes requested joined by hyphens or dashes
+        class: new
+        hash: d4bafe80a319612b7ed0fca07d75776c0b4f6832be35ed73742633612be1d700
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: Other marks and other words leave an approval
+        class: baseline
+        hash: 1e6e4d81c60b2725f657e9c192f6cf5068c17815c79db6e80d468247bbd44083
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Changes requested never passes
+        name: No first line reads as less than the check read it
+        class: baseline
+        hash: e03b48eb8e619da45d4c2ea4a3de372e9cdc5c22771009a755739a15655b08fd
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation says where the verdict is read
+        name: The documentation names the joined form
+        class: new
+        hash: 89b0748898250105153b7edf454e54a1062d130650a5bb6b3d3cf2a2ed6b4232
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: Nothing else changes
+        class: baseline
+        hash: b1005027e395003095120e11f32a382849861c3f0984926f7a3ac7d405e5c852
+        red: true
+      - capability: review-check
+        kind: constraint
+        criterion: null
+        name: The owner applies the reading
+        class: baseline
+        hash: 00aa3ceb8a5a72cba3bb5b02115e2b5fc5cdbb644843a1ee99175303942e6319
+        red: true
