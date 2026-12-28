@@ -130,12 +130,16 @@ lets exactly the recovery commands through and refuses every other call: `git st
 `npm ci && npm run build`. Look, go back, rebuild. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
 `ivk approve`, `ivk accept`, `ivk verdict`, `ivk override` (and two commands only
-[older versions](docs/earlier-workflow.md#commands-that-are-gone) have), and edits or writes to the ledger, canonical intents,
+[older versions](docs/earlier-workflow.md#commands-that-are-gone) have; the help of one of the four, as the whole call, such as
+`ivk override --help`, passes and records nothing: [details](docs/hooks.md#the-owners-commands)), and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and `refused.yaml` and the approved files (rule 2) of a change that
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
 themselves (`.claude/settings*.json`, `.github/workflows/ivk-guard.yml`, the
-pre-push hook), `git push --no-verify`, setting `core.hooksPath`, and taking a harness out of
+pre-push hook), `git push --no-verify`, setting `core.hooksPath`, a git command that edits the
+local view of the default branch, which `gate` reads the risk policy from (`git remote set-head`,
+`git update-ref` or `git symbolic-ref` on `refs/remotes/origin/`, a branch or tag named `origin/…`;
+`git fetch origin` brings it up to date), and taking a harness out of
 `harnesses` in `ivk/config.yaml` (a shell command that writes that file is refused too; edit
 it as a file). `ivk loop`,
 `ivk block` and `ivk hooks install` are yours to run. A

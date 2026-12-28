@@ -10,10 +10,11 @@ import { joinRedirects, lineRole, placeWord, SETS_PATH, tempFolder, writesFixtur
 import { GIT_ENV, newCall, scratchPath, writesScratchHookFile } from './scratch.js';
 import { checkIntentRule } from './intent-rule.js';
 import { checkPolicy } from './policy.js';
+import { bashJoin, refEdit } from './refs.js';
 import { listsIvk, packageOf } from './package.js';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, readMachineFiles, WORKFLOW, weakened, weakenedIn } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, createsOwnerStepLabel, definesGhAlias, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, createsOwnerStepLabel, definesGhAlias, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, ownerHelp, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -35,6 +36,7 @@ import { README_PATH } from '../readme/render.js';
  *     review passes;
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
+ *     the help of one of the four passes when it is the whole call (`ownerHelp`);
  *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/`, a decision record under `ivk/decisions/`, the project README or the archive (rule 4), of a change's
  *     `loop.yaml` or `refused.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
@@ -104,11 +106,18 @@ const STOP = 'Stop and report: say which step needs the owner, or what looks wro
 
 type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
 
+/**
+ * The help call a refusal of an owner command names (owner-command-help). The usage itself is
+ * not printed here: the CLI's help is the one source, and a copy would drift from it.
+ */
+const HELP_LINE = (cmd: string) => `To read its options, run "ivk ${cmd} --help": the help records nothing. `;
+
 function ownerOnly(command: string, args: string[], rules: string): string | null {
   const called = ['ivk', command, ...args].join(' ');
   const refuse = (what: string, cmd: string) =>
     `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${cmd}" belongs to the ` +
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
+    HELP_LINE(cmd) +
     ownerNext(called);
   if (command === 'approve') return refuse('an approval', 'approve');
   // Gone from this version, but an older one may still be installed and run them.
@@ -127,6 +136,7 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
       `Refused by Rule 1 in ${rules}: never apply an owner override. "ivk override" lets an edit through ` +
       `that the owner has decided on, and needs the owner at an interactive terminal. ${STOP} ` +
       'Write the proposed file outside the change and name the command the owner needs to run. ' +
+      HELP_LINE('override') +
       `${agentNext('write the proposed file outside the change, then stop')} ${ownerNext(called)}`
     );
   }
@@ -247,6 +257,13 @@ function namesProjectConfig(word: string): boolean {
   const w = word.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
   return [MOVE.from, MOVE.to].some((folder) => w === `${folder}/config.yaml` || w.endsWith(`/${folder}/config.yaml`));
 }
+
+/** The refusal of a git command that edits the local view of the default branch (hook-remote-refs). */
+const REF_REFUSAL = (what: string) =>
+  `Refused: ${what}. That edits the local view of the default branch (origin/HEAD, the refs under refs/remotes/origin/, ` +
+  'and a local branch or tag named origin/…, which git reads before them), and "ivk gate" reads the risk policy from that view. ' +
+  `Agents never edit it by hand; "git fetch origin" brings it up to date from the remote. ${STOP} ` +
+  agentNext('run git fetch origin to bring the local view of the default branch up to date');
 
 /**
  * The one shell case that passes, named in each refusal of a shell write to a hook file
@@ -427,8 +444,11 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
   const commands = simpleCommands(command);
   // The fixture case reads each command with the redirects the reader split at their `&`; every other rule reads it as split.
   const joined = joinRedirects(commands);
+  let previous: Words | null = null;
   for (const words of commands) {
     spend('rules');
+    const before = previous;
+    previous = words;
     // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
     // A `cd` moves where the commands after it start: only a refusal's wording follows it.
@@ -480,12 +500,21 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
     }
     const call = cliCall(words);
     if (call) {
+      // The help of an owner command, as the whole call, records nothing (owner-command-help).
+      // Only on the line itself: a text another program has a shell run gets the answer below.
+      if (depth === 0 && ownerHelp(command, words)) continue;
       const refusal = ownerOnly(call.command, call.args, rulesOf(opts));
       if (refusal) return refusal;
       continue;
     }
     const hooks = checkHookCommand(words, opts, joined.get(words) ?? words);
     if (hooks) return hooks;
+    // As the shell runs it: rejoined where the reader split at the `&` of a redirection (`git 2>&1 update-ref …`), as
+    // split, and, for `&>`, as bash joins it.
+    const readings = [joined.get(words) ?? words, words];
+    if (words.joins === 'all' && before !== null) readings.push(bashJoin(joined.get(before) ?? before, words));
+    const ref = readings.map(refEdit).find((r) => r !== null) ?? null;
+    if (ref) return REF_REFUSAL(ref);
     if (opts.root !== undefined) {
       const files = machineFilesOf(opts.root);
       const machine = files.length === 0 ? null : writesTo(words, (word) => namesMachineFile(word, files));

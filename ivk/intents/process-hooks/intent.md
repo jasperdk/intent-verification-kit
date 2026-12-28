@@ -180,6 +180,18 @@ For a harness on the list, the tool-call hook refuses an agent's edit or write o
 ### Outcome: The documentation says what is given up
 The hooks page, the pages of `hooks` and `guard`, the file-format page and the README describe `machine_hooks`, who switches it on, the entry to install, and plainly what is given up: the guard cannot see a machine, so nothing in the repository shows that an agent's machine had the hook, had it current or had it on, and an agent on a machine without it works unchecked until the guard judges its pull request. They name what stands in: the guard in CI, which judges every pull request whatever ran on the machine; `hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step to switch the setting on.
 
+### Outcome: A shell write to a hook file inside the temporary folder passes
+The shell rule of every harness that shares the rules lets one case through that it refuses today: a writer it knows whose every place that is a hook file (a harness's project settings or other files its adapter owns, a pre-push hook, the CI guard workflow, the archive job's files) or a hook folder (a folder an adapter keeps hook files in, `.github`, `.github/workflows`, `.git/hooks`, or any folder that holds one) is given by an absolute path inside the system temporary folder and neither is nor holds one of the project's hook files or the folder of one. The places are each one it writes, edits, removes or checks out, a move's source and a link's original, a folder destination counting as that folder joined with each source's file name. Every place the default branch's rule names, file or folder, is judged, and the case applies only to a command that has at least one. The temporary folder is the one the hook's own process reports, real path resolved, never one the command names. Sameness is judged by the file's identity (or that of its nearest existing folder), and a place whose identity cannot be told counts as the same. Every other write stays refused as today, and the refusal adds a line naming this case. *My call:* an allow-list, so the rule never has to know where a call runs or which folders are the project; for files it reads as `fixture-config`'s rule, and the folder clause keeps what the default branch refuses.
+
+### Outcome: The project's hook files are named
+For this rule, the project's hook files are its hook files in the project folder, under either name of the folder; the pre-push hook git runs for the project, wherever its git data sits; and every settings file a harness reads for the project from outside it (user and managed settings, and the `machine-hooks` entry), where its adapter finds it from the hook's own environment. git counts as a writer it knows only when no option or environment variable names its work tree or its git data; finding its repository from the folder it starts in, also by `-C`, is fine, as every place is given by an absolute path and judged by identity.
+
+### Outcome: A refusal says what to do
+The line a refusal of a hook-file write adds names an absolute path inside the temporary folder as the way that passes. To word it, the message may resolve a relative path against the folder the harness says the call starts in; the allow decision never uses that folder, and the message never suggests a path that is one of the project's hook files or whose identity it cannot tell.
+
+### Outcome: The documentation says where scratch work may write
+`docs/hooks.md` and the README, where they list what the hook refuses, say the one shell case that passes for hook files and hook folders, which files are the project's, that scratch work reaches the project only through a push or a pull request the guard judges, and what the hook does not see: a program that writes a hook file, a link made or swapped by a program or between calls, a known writer that copies, syncs or checks out a whole folder or work tree into the project, and a file edit outside the project. The guard reports each once it is committed.
+
 ## Constraints
 
 ### Constraint: No new runtime dependency
@@ -213,6 +225,12 @@ why.
 
 ### Constraint: The installed hooks stay as they are
 `hooks install` writes no new hook entry, event or file, so no project reinstalls, and `hooks status` reads an installed project as before.
+
+### Constraint: Nothing else that main refuses passes
+Every shell write the default branch refuses is still refused, in every harness and shell tool, with the same reason apart from the added line, unless it is the case above: a project hook file or hook folder by either folder name, in any case, by a relative path, through a symlink or hard link, as a move's source, removed or moved with a folder that holds it, and from a call that runs inside the temporary folder. A command whose places include one of the project's hook files, or a folder of one, is refused.
+
+### Constraint: No other rule is loosened
+Wherever a call runs, `ivk approve`, `accept`, `verdict` and `override` (apart from their help, `owner-command-help`), the `owner-step` label, `git push --no-verify` and setting `core.hooksPath` stay refused, and so does a write to the ledger, a canonical file, the archive, a `loop.yaml` or an approved file of the project. File edits, the guard, the pre-push hook and `hooks install` are unchanged; a weakened hook file of the project still stops the next call (`hook-shell-spellings`). Out of scope: a key that marks a folder as scratch, shell writes outside the temporary folder or by a relative path, reads refused today, and refusing a push from the temporary folder, which the guard judges.
 
 ## Out of Scope
 

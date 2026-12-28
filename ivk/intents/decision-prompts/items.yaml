@@ -105,6 +105,21 @@
   name: The documentation shows the run
   state: active
   since: approve-several
+- id: O26
+  kind: outcome
+  name: An owner prompt can be read as JSON
+  state: active
+  since: owner-prompts-json
+- id: O27
+  kind: outcome
+  name: The JSON and the terminal say the same
+  state: active
+  since: owner-prompts-json
+- id: O28
+  kind: outcome
+  name: The prompt shapes have schemas and a page
+  state: active
+  since: owner-prompts-json
 - id: C1
   kind: constraint
   name: Failed checks are never a person's choice
@@ -209,6 +224,11 @@
   name: It fits the open changes
   state: active
   since: approve-several
+- id: C26
+  kind: constraint
+  name: Reading a prompt records nothing
+  state: active
+  since: owner-prompts-json
 - id: R1
   kind: criterion
   name: Each prompt shows a summary of what is decided
@@ -398,3 +418,23 @@
   name: The documentation shows the form with several changes
   state: active
   since: approve-several
+- id: R40
+  kind: criterion
+  name: An owner prompt is printed on request
+  state: active
+  since: owner-prompts-json
+- id: R41
+  kind: criterion
+  name: The terminal and the JSON come from one source
+  state: active
+  since: owner-prompts-json
+- id: R42
+  kind: criterion
+  name: The prompt shapes have schemas and a page
+  state: active
+  since: owner-prompts-json
+- id: R43
+  kind: criterion
+  name: Reading a prompt records nothing
+  state: active
+  since: owner-prompts-json
