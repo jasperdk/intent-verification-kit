@@ -19,15 +19,17 @@
     "adapters",
     "bin",
     "dist",
+    "!dist/build.json",
     "schemas"
   ],
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build-identity.mjs",
     "build:evals": "tsc -p tsconfig.evals.json",
     "eval": "npm run build && npm run build:evals && node evals/.build/evals/src/cli.js",
+    "pack": "node scripts/pack.mjs",
     "prepublishOnly": "node scripts/prepublish.mjs",
     "test": "vitest run"
   },

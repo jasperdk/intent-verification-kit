@@ -79,6 +79,12 @@ export const ISSUE_FIXES: Record<string, string> = {
   'mislevelled-heading':
     'put the heading at its level and place (`###` for an item, `####` for a scenario), or remove text that no operation or item holds',
   'scenario-in-intent': 'move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md`',
+  'security-list-missing':
+    'write the list the message names as missing, one thing per list line, or delete the other list when the intent makes no security promise',
+  'security-list-empty': 'name at least one thing in the list, one per list line, or delete both lists when the intent makes no security promise',
+  'security-list-not-a-list': 'write the line as a list item (`- <one asset, file, path or limit>`), or remove it',
+  'security-list-open':
+    'end the item without "etc.", "and so on" or "…": name each thing on a list line of its own, and put what the promise leaves out under `## What Is Not Protected`',
   'no-outcome': 'add an `### Outcome:` under `## Outcomes`',
   'no-outcome-or-constraint': 'add an `### Outcome:` or a `### Constraint:`',
   'criterion-without-serves': 'add a `Serves: <outcome>` line under the criterion, naming the outcome it serves',
@@ -105,6 +111,16 @@ export const ISSUE_FIXES: Record<string, string> = {
   'intent-too-long':
     'say each thing once, move how the change is built to `design.md`, or split the change; keep every decision ' +
     'the owner is making in the purpose, the outcomes and the constraints, and ask before cutting words the owner wrote',
+  'outcome-not-observable':
+    'say what a person or a test would see happen (a command, an output, a number), or answer the finding in the pull request; ' +
+    'never quiet it by taking information out of the draft',
+  'vague-word':
+    'say what someone would measure or see and how much is enough, or answer the finding in the pull request; ' +
+    'never quiet it by taking information out of the draft',
+  'outcome-after-merge':
+    'name a result a check or a person can see hold in the closing pull request, and leave what shows later to the verdict or a later change',
+  'zone-path-not-high':
+    'set `risk: high` in the `change.yaml` of the draft, or say in the pull request why the change leaves the files of the zone alone',
   'spec-without-intent':
     'remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner',
   'delta-item-exists': 'use MODIFIED for an item the canonical file has, or give the new item another name',
@@ -147,7 +163,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'decision-unknown-rule': 'name a rule of a rule set the change adds or alters, or of a canonical rule set, or take the Rule: line out',
   'change-empty': 'write its intent: ivk instructions intent says how, under intents/<capability>/intent.md of the change',
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
-  'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
+  'force-high-no-match': 'go on with the work, and name the zone in your report or pull request, so that the owner corrects the pattern if it is a typo; change nothing in `force_high`, and create no file only to make the zone match (a file the task needs there is created as usual). A zone this pull request emptied is a guard finding for the owner',
   'owners-no-value': 'list the owners\' GitHub logins under `owners`, or remove the key (an empty list `[]` names no one on purpose); the owner changes it, with the label owner-step',
   'owners-invalid': 'write `owners` as a list of GitHub logins (letters, digits and single hyphens, at most 39 characters); the owner changes it, with the label owner-step',
   'require-intent-invalid': 'write `require_intent` as true or false, and `intent_exempt` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
@@ -160,6 +176,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'guidance-unknown-file': 'rename the file to an artefact the folder accepts, or remove it',
   'template-unreadable': 'rename or move the heading the message names so the parser can place it, or remove it',
   'request-invalid': 'give request: the number of an issue of the project\'s repository, or take the key out',
+  'change-folder-link': 'put the folder itself there: remove the link and move the change\'s folder to that place',
   'request-twice': 'name another request, or take request: out and say in the issue that the change waits for a person',
   'policy-record-invalid': 'run ivk verify on the change again; never write policy: by hand',
   'red-unknown': 'set `red:` to `required`, or leave the key out',
@@ -173,6 +190,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'readme-stale': 'run `ivk init` and commit the project README; move a README of your own elsewhere first',
   'readme-format-old': 'run `ivk init` and commit the project README',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
+  'machine-hooks-no-package': "add ivk to the project's packages (devDependencies), so the machine's ivk hands each call to the project's version",
 };
 
 /** The edit that resolves an issue code. */

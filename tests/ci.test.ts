@@ -355,3 +355,26 @@ test('the page states the time an owner record saves', () => {
     else expect(page, `${kind}, after`).toMatch(new RegExp(`^- ${kind}, after: ${duration}\\b.* ${run}$`, 'm'));
   }
 });
+
+// ci-main-full-run: the narrow run's test files and time, before and after.
+test('the page states the test files and time of a narrow run', () => {
+  const run = String.raw`\[run \d+\]\(https://github\.com/jasperdk/intent-verification-kit/actions/runs/\d+\)`;
+  const duration = String.raw`\d+ min \d+ s`;
+  const page = read('docs/ci.md');
+  const at = page.indexOf('\n### The narrow run, before and after\n');
+  expect(at, 'the heading').toBeGreaterThan(-1);
+  const section = page.slice(at + 1).split(/\n#{2,3} /)[0];
+  // The "after" figures need real runs with the rule on main, so they come with task 2 of the
+  // change's tasks.md: until progress.md lists it, they are stated as still to be measured. Once
+  // the change is archived (its open folder gone) they are always required.
+  const progress = join(REPO, 'ivk/changes/ci-main-full-run/progress.md');
+  const folder = join(REPO, 'ivk/changes/ci-main-full-run');
+  const pending = existsSync(folder) && !(existsSync(progress) && /^- 2\. /m.test(readFileSync(progress, 'utf8')));
+  for (const kind of ['Owner record', 'Draft']) {
+    expect(section, `${kind}, before`).toMatch(new RegExp(`^\\| ${kind}, before \\| \\d+ \\| ${duration} \\| ${run} \\|$`, 'm'));
+    const after = pending
+      ? `^\\| ${kind}, after \\| measured once the rule is on \`main\` \\| \\| \\|$`
+      : `^\\| ${kind}, after \\| \\d+ \\| ${duration} \\| ${run} \\|$`;
+    expect(section, `${kind}, after`).toMatch(new RegExp(after, 'm'));
+  }
+});

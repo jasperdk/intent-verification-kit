@@ -69,7 +69,7 @@
     "approvals": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/approval" }, { "$ref": "#/$defs/bootstrapApproval" }] } },
     "reviews": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/acceptance" }, { "$ref": "#/$defs/review" }] } },
     "policy": {
-      "description": "Flow 2, written by verify: each gate the risk policy opened instead of a person, with the setting and the default branch's commit it was read from (configurable-gates).",
+      "description": "Flow 2, written by verify: each gate the risk policy opened instead of a person, with the setting and the default branch's commit it was read from (configurable-gates); at most one record per step (policy-gate-gaps), which validate and the guard check.",
       "type": ["array", "null"],
       "items": {
         "type": "object",
@@ -93,7 +93,7 @@
       "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$" }
     },
     "approval": {
-      "description": "An approval recorded by ivk approve.",
+      "description": "An approval recorded by ivk approve, or by the review-approval job from an owner's approving pull request review (via).",
       "type": "object",
       "additionalProperties": false,
       "required": ["seq", "step", "by", "at", "digest"],
@@ -113,6 +113,22 @@
           "description": "Recorded with every bound: the id each bound outcome or constraint had when the approval was given, by its key in bound; {} when none had one. Absent on approvals recorded before it was kept.",
           "type": "object",
           "additionalProperties": { "type": "string" }
+        },
+        "via": {
+          "description": "On an approval the review-approval job recorded from an owner's approving pull request review; by is then the owner's GitHub login. Absent on an approval given at a terminal.",
+          "const": "review"
+        },
+        "review_id": {
+          "description": "With via: the id of the review.",
+          "type": "integer"
+        },
+        "review_url": {
+          "description": "With via: the link to the review.",
+          "type": "string"
+        },
+        "reviewed_commit": {
+          "description": "With via: the commit the review was given at.",
+          "type": "string"
         }
       }
     },

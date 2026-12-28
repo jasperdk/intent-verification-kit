@@ -45,19 +45,19 @@ The guard reports a finding when a pull request makes the risk policy weaker, in
 The README and `docs/` list every person step, the setting that hands it to the policy, and the steps no setting hands over.
 
 ### Outcome: The intent approval is a setting per class
-`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk`, the stored risk of every capability it touches and any zone raise. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
+`risk.<class>.intent` is `person` or `policy`, read at the change's governing class: the highest of its own risk, `default_risk` and the stored risk of every capability it touches. At `policy` the `intent` gate opens once the change validates, and `status`, `gate`, `loop` and `archive` follow it. A zone raise is the guard's: `gate` cannot know which paths a change will touch, so a pull request that touches a `force_high` zone needs a covering change of risk `high`, and the guard reports one without it. *My call:* where the policy opens the gate of a change whose own `risk` is below `high` in a project with zones, whatever its governing class, `gate` says that a zone path needs a change of risk `high`. *My call:* no named presets; the documentation shows the lights-off map as an example, and `high` is handed over only by naming it.
 
 ### Outcome: Lights off is possible
 In a lights-off project a change goes from `ivk new` to `ivk archive` with no command answered by a person.
 
 ### Outcome: The record says a policy opened it
-A policy-opened gate is recorded in `change.yaml` and in the archive's ledger line as opened by the policy, with the key, its value and the commit of the default branch it was read from. *My call:* `verify` writes it under its own key, never under `approvals:` or `reviews:`, so no entry there lacks a person.
+A policy-opened gate is recorded in `change.yaml` and in the archive's ledger line as opened by the policy, with the key, its value and the commit of the default branch it was read from. *My call:* `verify` writes it under its own key, never under `approvals:` or `reviews:`, so no entry there lacks a person. *My call:* a step has at most one record; `validate` and the guard report a record that repeats a step.
 
 ### Outcome: The setting counts from the default branch
-Gates follow the risk policy on the default branch, and the guard judges a policy record against the base branch's policy, so a pull request's own config edit opens none of its gates.
+Gates follow the risk policy and `default_risk` on the default branch, and the guard judges a policy record against the base branch's policy, so a pull request's own config edit opens none of its gates. *My call:* the documentation's limits say that the gate reads the default branch as the checkout's git has it, so where that copy is out of date or was changed locally a local gate can open by a policy the default branch does not hold, and that the guard, which reads the base branch, is the check that binds. `ivk new` without `--risk` writes the class from `default_risk` on the default branch, not from the checkout's own config, and still writes it as `risk:` in `change.yaml`, so the owner sees the class when approving the intent; `docs/commands/new.md` says which `default_risk` that is. *My call:* as the gates do, it reads the default branch as the checkout's git has it, and the checkout's `default_risk` only where there is no default branch. The required intent sections of the template `ivk new` writes still follow the checkout's risk policy; that is outside this change.
 
 ### Outcome: Open changes follow a new setting
-After a setting merges, a stronger rule closes the policy-opened gates of open changes, which then wait for a person; a weaker one opens gates still waiting. A person's records stay valid either way.
+After a setting merges, a stronger rule closes the policy-opened gates of open changes, which then wait for a person; a weaker one opens gates still waiting. A person's records stay valid either way. *My call:* while changes the policy opened are open, the owner's pull request that makes the setting stronger, `default_risk` included, is no finding, and one that makes it weaker passes with the owner's label.
 
 ### Outcome: What passed without a person stays visible
 `status` names open changes whose gates a policy opened. `ledger` marks such archives and counts them, and `ledger --evidence` gives their verdict figures apart, so they can be audited or given a verdict later.
@@ -122,7 +122,7 @@ No setting skips `validate`, the red run, `verify`, the replay or the guard, or 
 Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class. *My call:* how `gate` sees that a change weakens the policy or the zones is left to the design.
 
 ### Constraint: The default is today
-Without an intent rule every command, record and guard result is as before; the one exception is the hook refusing an edit that weakens the policy. This repository keeps `person` at every class.
+Without an intent rule every command, record and guard result is as before, with two exceptions: the hook refuses an edit that weakens the policy, and *My call:* the acceptance rule is read from the default branch, so a checkout whose `acceptance` differs from it gets the default branch's answer. This repository keeps `person` at every class.
 
 ### Constraint: A policy is never a person
 No record names a person, `human` or a name for a policy-opened gate.

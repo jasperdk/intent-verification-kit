@@ -75,6 +75,18 @@ test('refuse: loop.yaml, a path outside the change, and a smuggled approval', as
   expect(readFileSync(join(root, DIR, 'change.yaml'), 'utf8')).toBe(before);
 });
 
+test('refuse: refused.yaml is the archive job\'s record, not a file to edit directly', async () => {
+  const { root } = setUp();
+  for (const file of ['refused.yaml', 'Refused.YAML']) {
+    const r = await override(root, ['1'], file);
+    expect(r.exitCode, file).toBe(1);
+    expect(r.stderr, file).toMatch(/only the archive job writes it/);
+    expect(r.stderr, file).not.toMatch(/edit it directly|no hook refuses/);
+    expect(r.stderr, file).toContain(`ivk archive ${ID} --queue`);
+  }
+  expect(existsSync(join(root, DIR, 'refused.yaml'))).toBe(false);
+});
+
 test('refuse: an unknown change or a missing proposal', async () => {
   const { root } = setUp();
   const terminal = fakeTerminal(['1']);

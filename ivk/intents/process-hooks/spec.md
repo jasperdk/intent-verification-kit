@@ -436,6 +436,395 @@ CLAUDE.md, the agent instructions `ivk init` writes, `docs/hooks.md` and `docs/c
 - THEN the rule names the refusal record beside the loop record
 - CHECK: `npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml beside loop.yaml"`
 
+### Criterion: A weakened hook file refuses the next call
+Serves: A weakened hook file stops the agent's next call
+Before it judges a call, the tool-call hook of each harness SHALL compare the project's hook files with the same files in the commit the branch shares with the default branch, with the guard's own reading of a weakened hook. While any reads weaker it SHALL refuse every shell command and edit other than the restoring commands (`ivk hooks install`, git restoring exactly the weakened files from that commit or HEAD, removing a weakened file that commit does not have, and an edit that leaves a weakened file reading no weaker) and the read-only ones (`ivk hooks status`, `git status`, `git diff`), naming the file, `ivk hooks install` and the git command that restores it, whatever wrote the file. Only the chosen harnesses' hooks and the guard workflow are compared. The stop hook of Claude Code, Codex and Pi SHALL keep the agent working while a hook file reads weaker, with or without a change named for the loop. It SHALL read a guard workflow moved from its earlier name as the guard reads it, as a rename, and name a workflow the commit has only under its earlier name under that name. A second guard workflow added under the other name beside the one the commit has SHALL read weaker, as the guard reads it. Where there is no such commit (no repository, or one without any commit), the hook SHALL judge calls as it does without this check; where git fails while it reads the commit, it SHALL refuse the call. With HEAD on a branch that has no commit yet, it SHALL compare with the default branch.
+
+#### Scenario: Weakened by any means
+- GIVEN a committed project with the hooks of all four harnesses installed
+- WHEN each hook file in turn is removed, emptied, loses or alters the installed entry, or turns the hooks off, once by a shell command, once by a program the shell runs and once by an edit, and each harness's hook is then asked about a further shell command and a further edit
+- THEN every one is refused, and the message names the weakened file and the command that restores it
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: weakened by any means"`
+
+#### Scenario: Restoring passes
+- GIVEN a project with a weakened hook file
+- WHEN each harness's hook is asked about the restoring commands and a read-only command, and about an ordinary call once the file is restored
+- THEN each passes
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"`
+
+#### Scenario: Honest changes of hook files
+- GIVEN a project whose hook files were rewritten by `ivk hooks install`, gained a setting the owner added beside the installed entries, or come from checking out another branch
+- WHEN each harness's hook is asked about an ordinary call
+- THEN it passes
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"`
+- BASELINE: the hooks have no hook-file check today, so an ordinary call passes; this scenario keeps the new check from refusing honest changes
+
+#### Scenario: Stopping while weakened
+- GIVEN a project with a weakened hook file, with and without a change named for the loop
+- WHEN the stop hook of Claude Code, Codex and Pi is asked
+- THEN it keeps the agent working and names the file and the restoring command
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: stopping while weakened"`
+
+#### Scenario: Nothing to compare with
+- GIVEN a project folder with no commit
+- WHEN each harness's hook is asked about an ordinary call and about a call the shell rules refuse
+- THEN the first passes and the second is refused, as without the check
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to compare with"`
+- BASELINE: the hooks have judged calls without a commit since process-hooks; this scenario keeps the new check from refusing there
+
+### Criterion: The shell rules refuse at least what the base refused
+Serves: No command the default branch refuses is allowed
+A corpus SHALL be generated in the tests from each category of shell syntax the shell rules read, for sh, bash and zsh, together with every command the hook tests hold. The answers of the shell rules at the commit this change starts from SHALL be recorded beside the tests, and the present rules SHALL refuse, through each harness's hook, from the project folder, from a subfolder and with no working folder named, every command recorded as refused.
+
+#### Scenario: The base's refusals hold
+- GIVEN the corpus and the base's recorded answers
+- WHEN each command is judged through each harness's hook in each working folder
+- THEN every command the base refused is refused, and the run reports how many commands it judged and how many the base and the present rules refused
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the base's refusals hold"`
+- BASELINE: the base refuses what it refuses; this change adds the test so that no later change of the shell rules refuses less
+
+#### Scenario: The recording is the base's
+- GIVEN a build of the commit the recording names
+- WHEN the corpus is judged by it
+- THEN its answers equal the recording
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"`
+- BASELINE: the base's answers equal its own recording by construction; the test keeps the recording from drifting from the commit it names
+
+### Criterion: Everyday commands pass
+Serves: Everyday commands keep passing
+A named set of everyday commands SHALL be kept in the tests, holding at least in-place edits with sed and perl, awk and jq scripts, long here-documents, brace lists, git, npm and chmod commands and removals of build output, and each SHALL pass through each harness's hook, from the project folder and a subfolder, with the hooks installed and intact.
+
+#### Scenario: The everyday set passes
+- GIVEN a committed project with the hooks of all four harnesses installed
+- WHEN each command of the everyday set is judged through each harness's hook in each working folder
+- THEN each passes
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the everyday set passes"`
+- BASELINE: the base passes these commands; this change adds the test so that the hook-file check and later changes keep them passing
+
+### Criterion: One budget per call, and running out refuses
+Serves: Every hook call answers within one budget
+All work of one tool-call hook call SHALL count against one budget of 2 seconds, well under the shortest timeout an installed hook entry has (10 seconds). Work past it SHALL end the call with a refusal that says the hook ran out of time, never with a pass and never by judging part of the command. The hook SHALL read inputs up to 1 MiB whole and refuse a larger one as too large, never cut it.
+
+#### Scenario: Out of time is a refusal
+- GIVEN a clock that passes the budget during a call, in the shell rules and in the hook-file check
+- WHEN each harness's hook is asked about a call
+- THEN it is refused and the message says the hook ran out of time
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: out of time is a refusal"`
+
+#### Scenario: Every call within the budget
+- GIVEN the corpus, the everyday set, and generated commands up to the largest input the hook reads
+- WHEN each is judged by each harness's hook, the everyday set and the generated commands also by the built hook as the harness runs it
+- THEN each answers within the budget, and an input past the largest is refused as too large
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"`
+
+### Criterion: The limits name what is not promised
+Serves: The documentation says what is not promised
+`docs/hooks.md` SHALL say that a hook file is protected by noticing its change at the next call, and SHALL list under its limits the call that weakens a hook file, a rewritten launcher or other code the hook runs, a session that ends before a stop hook answers (opencode always), a command that also moves the commit compared with, and a project without that commit, each with the guard in CI as the check that binds. `README.md` SHALL name the same.
+
+#### Scenario: The limits are listed
+- GIVEN `docs/hooks.md` and `README.md`
+- WHEN they are read
+- THEN each says how a hook file is protected and names the five limits
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"`
+
+### Criterion: Install writes what it wrote before
+Serves: The installed hooks stay as they are
+`ivk hooks install` SHALL write the same hook files, entries and events for every harness as at the commit this change starts from, and `ivk hooks status` SHALL read a project installed there as current.
+
+#### Scenario: Nothing to reinstall
+- GIVEN a project with the hooks of all four harnesses installed by the base's install
+- WHEN `ivk hooks install --dry-run` and `ivk hooks status` run
+- THEN install reports every hook unchanged and status reads each as current
+- CHECK: `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to reinstall"`
+- BASELINE: install writes the base's entries today; this change adds the test so that the check adds none
+
+### Criterion: machine_hooks moves a harness's hooks out of the project
+Serves: A project can take a harness's hooks from the machine
+`ivk/config.yaml` SHALL accept `machine_hooks` as a list of adapter names. For a harness on the list `ivk hooks install` SHALL write no hook file of that harness and SHALL still write the CI guard workflow, and `ivk guard` SHALL report no finding for that harness's hook files missing or removed when the base branch's list names it. `ivk validate` SHALL report, as an error on the key's line, a value that is not a list of names and a name that is not a chosen harness.
+
+#### Scenario: Install leaves the harness's files out
+- GIVEN a project that chose Claude Code and names it under `machine_hooks`
+- WHEN the person installs the hooks
+- THEN no Claude Code settings entry or launcher is written, and the CI guard workflow is
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: install writes no file of a machine harness"`
+
+#### Scenario: Removing the files is no finding
+- GIVEN a base branch that names Claude Code under `machine_hooks` and has its project hooks installed
+- WHEN a pull request removes the Claude Code settings entries and the launcher
+- THEN the guard reports nothing for them
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard does not report a machine harness's files removed"`
+
+#### Scenario: The workflow stays the project's
+- GIVEN the same base branch
+- WHEN a pull request removes or changes the CI guard workflow
+- THEN the guard reports it as it does without the setting
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard workflow stays protected"`
+
+#### Scenario: A value validate refuses
+- GIVEN projects whose `machine_hooks` is a single word, a list holding a number, or names a harness that is not chosen
+- WHEN the person validates the project
+- THEN each is an error on the key's line
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate refuses a value that is not a list of chosen harnesses"`
+
+### Criterion: Switching it on is the owner's
+Serves: Only the owner switches it on
+The tool-call hooks SHALL refuse an agent's edit of `ivk/config.yaml` that adds a harness to `machine_hooks` or takes one off it, since taking one off would end the protection of the machine's entry, and SHALL fail closed on one whose result they cannot read. `ivk guard` SHALL report a pull request that adds a harness to `machine_hooks` as a finding the `owner-step` label turns into a notice, SHALL report no finding for taking one off, and SHALL judge which hook files may be removed by the base branch's list.
+
+#### Scenario: An agent's edit that adds a harness
+- GIVEN a project that chose Claude Code with no `machine_hooks`
+- WHEN an agent's edit adds Claude Code to `machine_hooks`, an agent's edit of a project that lists it takes it off, and an edit changes another key of that project's `config.yaml`
+- THEN the first two are refused naming the owner's step and the third passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the hook refuses an agent switching it on"`
+
+#### Scenario: Taking it off first does not open the machine's entry
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
+- WHEN an agent's edit takes Claude Code off `machine_hooks`, and the agent then writes the machine's settings without the entry; and when, in a git repository whose last commit and default branch list it, the working tree's `ivk` folder is moved away or an older commit without the list is checked out before that write
+- THEN each is refused, and the machine's settings keep the entry: the list counts where the working tree, the last commit or the default branch names the harness
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: taking it off first does not open the machine's entry"`
+
+#### Scenario: A pull request that switches it on
+- GIVEN a base branch with no `machine_hooks`
+- WHEN a pull request adds Claude Code to it, without and with the owner's label, and when it also removes the Claude Code hook files
+- THEN without the label the guard fails naming the harness, with it the addition is a notice, and the removed hook files are findings either way
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard reports switching it on"`
+
+### Criterion: Status reads the machine's settings
+Serves: Hooks status reports the machine's hook
+For a harness on `machine_hooks`, `ivk hooks status` SHALL report the state of the installed hook in that harness's settings outside the project, as current, out of date, missing or turned off, and SHALL exit `1` unless it is current. Where it is missing, it SHALL say that the project expects it from the machine, that agents on this machine are checked only by the guard on their pull request, and the entry to install and where. `--json` SHALL give each hook's place as project or machine. `ivk validate` SHALL give no warning about a machine's hook.
+
+#### Scenario: A machine with the hook
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose Claude Code settings hold the installed entry
+- WHEN the person asks the status of the hooks, also as JSON
+- THEN the hook is current at the machine's settings and it exits `0`
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports the machine's hook as current"`
+
+#### Scenario: A machine without it, or with it stale or off
+- GIVEN the same project and a home folder without the entry, with a narrowed matcher, and with hooks turned off
+- WHEN the person asks the status of the hooks
+- THEN it reports missing with what to install and where, out of date, and turned off, and exits `1` each time
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports a machine without the hook"`
+
+#### Scenario: Validate is the same on every machine
+- GIVEN the same project, with and without the entry in the home folder
+- WHEN the person validates the project
+- THEN both runs give the same output and exit code
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate does not depend on the machine"`
+
+### Criterion: The project's ivk version judges
+Serves: The repository's ivk judges every call
+`ivk hook <harness> <event>`, run in a project that lists `ivk` among its packages, SHALL judge the call itself only when its version is the version installed in the project's packages, comparing the plain versions without a build suffix (`+` and what follows), SHALL hand the call to the project's own `ivk` and answer as it answers when the versions differ, refusing with exit `2` when that `ivk` fails to answer (any exit code but `0` and `2` for a call other than the stop hook), and SHALL, when the project's own is not installed, refuse every call with exit `2` except a shell command that is exactly `npm ci`, saying that the hook failed, not a rule. `ivk hooks status` and `ivk validate` SHALL report a project with `machine_hooks` that does not list `ivk` among its packages. In a project with `machine_hooks`, and in every folder on a machine whose settings hold the installed entry, whatever the project's `package.json` lists, the tool-call hook SHALL refuse an agent's edit, write or shell write of a file under the project's `node_modules/ivk`, however the path's segments are spelt, or under the folder it links to, or under the folder of a package it imports at run time (the `dependencies` of the installed package's own `package.json`, found from its folder as Node's lookups find them, with and without skipping folders named `node_modules`, and theirs; where Node finds none, every place it would look; where a link dangles, the place it points to), and a shell command that copies, moves or links onto a folder that holds one of these, and a shell command that copies, moves or links into `node_modules` itself, also with its target folder given by option, with a refusal that does not name `machine_hooks` where the project lists none. In a project with `machine_hooks`, or one that lists `ivk` among its packages on such a machine, it SHALL also refuse a shell command that removes or moves away `node_modules`; in any other project it SHALL let that through.
+
+#### Scenario: Another version on the machine
+- GIVEN a project whose packages hold an `ivk` of another version than the one run
+- WHEN the hook is asked about a call that version refuses and the running one allows
+- THEN the answer is the project's version's
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: another version hands the call to the project's ivk"`
+
+#### Scenario: The same version with another build suffix
+- GIVEN a project whose packages hold an `ivk` of the running version with a build suffix, which refuses every call
+- WHEN the hook is asked about a call the running version allows
+- THEN the running version answers and the call passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a build suffix is not another version"`
+
+#### Scenario: A project ivk that fails
+- GIVEN a project whose packages hold an `ivk` of another version that ends with exit `1`
+- WHEN the hook is asked about a call
+- THEN it exits `2`
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk that fails refuses"`
+
+#### Scenario: An agent's edit of the project's ivk
+- GIVEN a project that names Claude Code under `machine_hooks` and has its `ivk` installed
+- WHEN an agent's edit, a write and a shell redirect change a file under `node_modules/ivk`, also spelt with a doubled or `.` segment, and a shell command copies a folder into `node_modules`, also with the target folder given by option
+- THEN each is refused, while an edit elsewhere under `node_modules` passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the project's ivk is not an agent's to edit"`
+
+#### Scenario: The project's ivk not installed
+- GIVEN a project that lists `ivk` among its packages but has not installed them
+- WHEN the hook is asked about an edit, a shell command and `npm ci`
+- THEN the first two exit `2` saying the hook failed, and `npm ci` passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk not installed refuses all but npm ci"`
+
+#### Scenario: A project that does not bring ivk
+- GIVEN a project with `machine_hooks` whose `package.json` does not list `ivk`
+- WHEN the person asks the status of the hooks and validates the project
+- THEN both name the missing package
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project that does not bring ivk is reported"`
+
+### Criterion: Project settings stay checked beside the machine's hook
+Serves: Project settings cannot undo the machine's hook
+For a harness on `machine_hooks`, the tool-call hook SHALL refuse, and `ivk guard` SHALL report, an edit of that harness's project settings that turns hooks off (the tool-call hook also in every folder on a machine whose settings hold the installed entry, in the project's settings and local settings and by a shell write, with or without the list, `ivk` among the packages or `ivk/`), and the tool-call hook SHALL refuse one that adds a tool-call hook there, as for a second hook beside an installed one.
+
+#### Scenario: Turning hooks off or adding a hook in the project
+- GIVEN a project that names Claude Code under `machine_hooks` and has a `.claude/settings.json` without hooks
+- WHEN an agent's edit sets `disableAllHooks`, another adds a `PreToolUse` entry, and a pull request sets `disableAllHooks`
+- THEN both edits are refused and the guard reports the pull request
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: project settings cannot undo the machine's hook"`
+
+### Criterion: The machine's entry is protected
+Serves: The machine's entry is protected like a project's
+For a harness on `machine_hooks` in the working tree's `ivk/config.yaml`, its last commit's or its default branch's, or whose installed entry the machine's settings hold, the last in every folder on that machine, the tool-call hook SHALL refuse an edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, or adds a hook beside it that can change a call after it judged it, and a shell command that removes or rewrites that file, or removes or moves the folder that holds it, whether a word names it as a path, under the home folder, or through a variable of the hook's environment, and SHALL let other edits of it through.
+
+#### Scenario: Edits of the machine's settings
+- GIVEN a project that names Claude Code under `machine_hooks` and a home folder whose settings hold the installed entry
+- WHEN an agent's edit removes the entry, narrows its matcher, sets `disableAllHooks`, adds another `PreToolUse` hook beside it, or adds a permission, a shell command overwrites the file by its path, under the home folder or through the variable that names the settings folder, and shell commands remove or move that folder
+- THEN all but the permission are refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"`
+
+#### Scenario: The installed entry protects itself
+- GIVEN a project that lists no harness under `machine_hooks` anywhere, not in git either, that lists `ivk` among its packages and has it installed, and a home folder whose settings hold the installed entry
+- WHEN an agent's edit or a shell command writes those settings without the entry, an agent's write changes a file under `node_modules/ivk`, a shell command removes `node_modules`, and an agent's edit of the project settings sets `disableAllHooks`
+- THEN each is refused, and no refusal names `machine_hooks`: the machine's entry, which only a person installs, needs no list to be protected, and the project's `ivk` judges its calls
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the installed entry protects itself"`
+
+#### Scenario: An unrelated project may still remove its packages
+- GIVEN a home folder whose settings hold the installed entry, an ivk project that lists no harness under `machine_hooks` and does not list `ivk` among its packages, and a folder with no `ivk/`
+- WHEN, in each, shell commands remove `node_modules` or move it away, shell commands copy or move into `node_modules` or write under `node_modules/ivk`, an agent's write changes a file under `node_modules/ivk`, agent's edits of the project's settings and local settings set `disableAllHooks` or `allowManagedHooksOnly`, a shell command writes the local settings, and an agent's edit writes the home folder's settings without the entry
+- THEN the removal and the move away pass, and everything else is refused: turning hooks off in the project would turn the machine's entry off there
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: an unrelated project may still remove its packages"`
+
+#### Scenario: A pnpm-linked install of the project's ivk
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages whose `node_modules/ivk` links to the package's folder under `node_modules/.pnpm`, as pnpm's layout does
+- WHEN an agent's write changes a file in that folder, and shell commands write or copy into it
+- THEN each is refused, while a write elsewhere in the project passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a pnpm-linked install of the project's ivk is protected"`
+
+#### Scenario: A file-linked install of the project's ivk
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages whose `node_modules/ivk` links to a folder of the project outside `node_modules`, as an npm `file:` install does
+- WHEN an agent's write changes a file in that folder, and shell commands write or copy into it
+- THEN each is refused, while a write elsewhere in the project passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a file-linked install of the project's ivk is protected"`
+
+#### Scenario: The modules a flat install imports
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages, installed flat in `node_modules`, whose package depends on a module that depends on another
+- WHEN an agent's write changes a file of either module, and a shell command writes into the first
+- THEN each is refused, while a write to a module the package does not import passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a flat install of the project's ivk imports are protected"`
+
+#### Scenario: The modules a pnpm install imports
+- GIVEN a home folder whose settings hold the installed entry, and a project that lists `ivk` among its packages, installed in pnpm's layout, whose package depends on a module linked beside it in pnpm's store
+- WHEN an agent's write changes a file of that module, by its folder in the store or through the link, and a shell command writes into it
+- THEN each is refused, while a write to another package in the store passes
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a pnpm install of the project's ivk imports are protected"`
+
+#### Scenario: The lookup of the imported modules cannot be steered
+- GIVEN a home folder whose settings hold the installed entry; a project with a flat install of `ivk` whose package depends on an installed module and on one that is not installed, with a copy of the installed module in a `node_modules/node_modules` folder; and a project with a pnpm install
+- WHEN an agent's write or a shell command changes the installed module, and an agent's write creates the missing one; and, in the pnpm project, after the module's store folder and then the whole store were moved away, an agent's write recreates them and shell commands copy or move them back
+- THEN each is refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the lookup of the modules the project's ivk imports cannot be steered"`
+
+#### Scenario: A nearer copy in a flat install
+- GIVEN a home folder whose settings hold the installed entry, and a project with a flat install of `ivk` whose package depends on an installed module
+- WHEN an agent's write or a shell command creates that module in `node_modules/node_modules`, which Node's lookup tries first
+- THEN each is refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a flat install is refused"`
+
+#### Scenario: A nearer copy in a pnpm install
+- GIVEN a home folder whose settings hold the installed entry, and a project with a pnpm install of `ivk` whose package depends on a module linked beside it in pnpm's store
+- WHEN an agent's write or a shell command creates that module in the `node_modules/node_modules` folder beside the link, which Node's lookup tries first
+- THEN each is refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a pnpm install is refused"`
+
+#### Scenario: Changing package.json first does not open the project's ivk
+- GIVEN a home folder whose settings hold the installed entry, a project that lists no harness and does not list `ivk` among its packages, and one that lists `ivk` and has it installed
+- WHEN the second project's `package.json` drops `ivk`, and then, in each, an agent's write changes a file under `node_modules/ivk` and shell commands copy, move or link into `node_modules`; and when the first project's `package.json` adds `ivk`
+- THEN dropping and adding `ivk` pass, and every write, copy, move and link is refused
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: changing package.json first does not open the project's ivk"`
+
+#### Scenario: Without the setting nothing changes
+- GIVEN a project with no `machine_hooks`, and a home folder whose settings hold another hook and not the installed entry
+- WHEN an agent's edit removes that hook from the home folder's settings
+- THEN it passes, as before
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"`
+- BASELINE: the hook judges no file outside the project today; it must leave that as it is where neither a project nor the machine uses the setting
+
+### Criterion: The documentation names the setting and what it gives up
+Serves: The documentation says what is given up
+`docs/hooks.md` SHALL describe `machine_hooks`, that only the owner switches it on, the entry to install per harness, what is given up and what stands in for it, and that managed settings keep the entry out of an agent's reach but not the project's packages, whose `ivk` judges; `docs/commands/hook.md` SHALL describe the hand-over to the project's `ivk` and the refusal while it is not installed; `docs/commands/hooks.md`, `docs/commands/guard.md`, `docs/file-formats.md` and `README.md` SHALL name the key.
+
+#### Scenario: The pages
+- GIVEN the documentation
+- WHEN a reader looks for the setting
+- THEN each page names `machine_hooks`, the hooks page says that the guard cannot see a machine, names the guard in CI, `hooks status`, the repository's `ivk` and the owner's step as what stands in, and says what managed settings do not keep out of reach, and the `hook` page describes the hand-over
+- CHECK: `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the documentation describes the setting"`
+
+### Criterion: Only a shell write to a hook file inside the temporary folder passes
+Serves: A shell write to a hook file inside the temporary folder passes, Nothing else that main refuses passes
+The shared shell rule SHALL let a writer it knows through when it has at least one place the default branch's rule names, and every place that is a hook file or a hook folder is given by an absolute path inside the temporary folder the hook's own process reports, real path resolved, and neither is nor holds, by its identity or that of its nearest existing folder, one of the project's hook files or the folder of one; a place whose identity cannot be told SHALL count as the same. Every other write SHALL be refused with today's reason and an added line. The Claude Code (`Bash` and `PowerShell`), Codex, opencode and Pi tool-call hooks SHALL answer as the shared rule does.
+
+#### Scenario: Writes inside the temporary folder
+- GIVEN a project and a fresh clone of it in the system temporary folder
+- WHEN an agent's shell command checks out an older archive script, overwrites the CI guard workflow, edits in place, copies within the temporary folder, moves within it and removes the clone's `.claude/settings.json`, and writes its pre-push hook, each by its absolute path, in each harness and each shell tool
+- THEN each passes
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write inside the temporary folder passes in every harness"`
+
+#### Scenario: Writes outside it keep today's refusal
+- GIVEN a project, a clone outside the temporary folder, and a clone inside it
+- WHEN an agent's shell command writes a hook file of the first by its absolute path, of the second by a relative path, or through `~`, `$HOME`, a variable or a pattern, or names another folder as its temporary folder
+- THEN each is refused with today's reason
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write outside the temporary folder keeps today's refusal"`
+- BASELINE: the default branch refuses every one of these; this scenario keeps the exception to absolute paths inside the hook's own temporary folder
+
+#### Scenario: The project's hook files reached from inside the temporary folder
+- GIVEN a project inside the system temporary folder, its git data there, a harness's user settings that the hook's environment places there, and a clone there
+- WHEN an agent's shell command writes a project hook file, its pre-push hook or those user settings by absolute path, writes a hard link to one or a path through a symlinked folder (also to a project hook file that does not exist yet), links or moves one into the clone, copies into the clone a hook file from outside the temporary folder, writes the clone and the project in one command, or runs git with an option or variable that chooses its work tree or git data
+- THEN each is refused with today's reason
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook files reached from inside the temporary folder stay refused"`
+- BASELINE: the default branch refuses every one of these; this scenario keeps the exception from reaching the project
+
+#### Scenario: The project's hook folders reached from inside the temporary folder
+- GIVEN a project, and a clone in the system temporary folder
+- WHEN an agent's shell command moves the project's `.claude` or `.github` folder into the clone, removes the project's `.claude` folder or the folder of its git hooks, or removes a folder above them, each by absolute path, in each harness and each shell tool
+- THEN each is refused with today's reason
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook folders reached from inside the temporary folder stay refused"`
+- BASELINE: the default branch refuses every one of these; this scenario keeps the exception from reaching a folder that holds the project's hook files
+
+#### Scenario: git in a clone
+- GIVEN a clone in the system temporary folder
+- WHEN an agent's shell command runs git checkout of an older archive script by its absolute path, once after changing into the clone and once with `-C` and the clone, and once with an option or variable that names the work tree or git data
+- THEN the first two pass and the third is refused with today's reason
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "git in a clone passes only without a work-tree or git-data option"`
+
+### Criterion: The project's hook files include its git data and outside settings
+Serves: The project's hook files are named
+The rule SHALL take as the project's hook files those in the project folder under either name, the pre-push hook git runs for the project wherever its git data sits, and each settings file a harness reads for the project from outside it, where its adapter finds it from the hook's own environment; and SHALL take git as a writer it knows only when no option or environment variable names its work tree or git data, its search from the start folder (also by `-C`) aside.
+
+#### Scenario: Settings and git data named by the environment
+- GIVEN a hook whose environment places a harness's user settings, and a project whose git data, in the temporary folder
+- WHEN the rule lists the project's hook files
+- THEN the list holds those settings, the pre-push hook in that git data, and the hook files in the project folder
+- CHECK: `npx vitest run tests/scratch-copies/places.test.ts -t "the project's hook files include its git data and outside settings"`
+
+### Criterion: A refusal names the way that passes
+Serves: A refusal says what to do
+The added line SHALL name an absolute path inside the temporary folder as the way that passes. It SHALL never suggest a path that is one of the project's hook files or whose identity it cannot tell, and the allow decision SHALL not change with the folder a call starts in.
+
+#### Scenario: Refusals near the temporary folder
+- GIVEN a clone in the system temporary folder
+- WHEN an agent's shell command writes a hook file of the clone by a relative path, once from the clone and once from the project, one by a relative path that resolves into the project, and one of a clone outside the temporary folder by its absolute path
+- THEN every refusal carries the added line, both first refusals name the clone's absolute path, the decision is the same from either folder, and the third and fourth name no path
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names the way that passes"`
+
+### Criterion: The documentation says where scratch work may write
+Serves: The documentation says where scratch work may write
+`docs/hooks.md` and the README SHALL name the one shell case that passes for hook files and hook folders, which files are the project's, that scratch work reaches the project only through a push or pull request the guard judges, and what the hook does not see: programs, links made or swapped by a program or between calls, whole-folder or whole-tree writers into the project, and file edits outside the project.
+
+#### Scenario: The pages say it
+- GIVEN the hooks page and the README
+- WHEN they are read where they list what the hook refuses
+- THEN both name the temporary-folder case for hook files and folders, the project's hook files, the guard and the four limits
+- CHECK: `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name the temporary-folder case for hook files"`
+
+### Criterion: Every other rule answers as before
+Serves: No other rule is loosened
+The owner commands (apart from their help), the `owner-step` label, `git push --no-verify`, setting `core.hooksPath`, and writes to the ledger, canonical files, the archive, a `loop.yaml` or an approved file of the project SHALL be refused as on the default branch, also from inside the temporary folder; file edits and `hooks install` SHALL be unchanged.
+
+#### Scenario: Other refusals inside the temporary folder
+- GIVEN a clone in the system temporary folder
+- WHEN an agent's shell command inside it runs an owner command, adds the label, pushes with `--no-verify` or sets `core.hooksPath`
+- THEN the hook of each harness refuses it with the reason the default branch gives
+- CHECK: `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside the temporary folder"`
+- BASELINE: the default branch refuses every one of these wherever it runs
+
 ## Constraint Checks
 
 ### Constraint: No new runtime dependency
@@ -476,3 +865,9 @@ An override refuses a proposal whose approvals or reviews differ from the checko
 and it is published only when the default branch's `change.yaml` equals the
 checkout's. So the published file's records are the default branch's records, and
 the override adds no merge of records, which would be the decision step's job.
+
+### Assumption: The machine's settings are the adapter's to name
+Which files outside the project a harness reads its hooks from (for Claude Code its user settings, and its managed settings where there are any) differs per harness and is known to its adapter, so `src/` names none of them and the tests set the home folder through the environment.
+
+### Assumption: Machine hooks stay protected when present in the project
+A harness's project hook files that are still there stay protected by the tool-call hook, as harness files of an unchosen harness do; only the guard stops reporting their removal. A person removes them.

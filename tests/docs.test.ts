@@ -10,6 +10,7 @@ import { cli } from './helpers/cli.js';
 import { buildProgram } from '../src/cli.js';
 import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
 import { openSpecs, specsWith } from './helpers/specs.js';
+import { ISSUE_FIXES } from '../src/hints.js';
 
 const README = repoFile('README.md');
 const LIMIT = 250;
@@ -207,7 +208,8 @@ describe('the rule and the canonical intents name the documentation', () => {
           const name = /^### (?:Outcome|Constraint): (.+)$/m.exec(item)?.[1].trim() ?? '';
           const body = item.slice(item.indexOf('\n') + 1);
           if (!namesTheReadme(body)) continue;
-          if (/docs\/|documentation/.test(body)) continue; // re-pointed (after the archive)
+          // Says "documentation" or `docs/` itself, in its name or its text (the scenario).
+          if (/docs\/|documentation/.test(item)) continue; // re-pointed (after the archive)
           if (modified.has(`${capability}|${name.toLowerCase()}`)) continue; // re-pointed by this change's delta
           if (!delta.has(capability) && lastArchive(capability) >= created) continue;
           unmet.push(`${capability}: ${name}`);
@@ -402,4 +404,125 @@ describe('the refusal record (refused-record-bound)', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+test("zone-no-match: a zone that matches no file is documented as the agent's step to go on", () => {
+  // The issue-code table of validate shows the agent's step for force-high-no-match.
+  const row = repoFile('docs/commands/validate.md')
+    .split('\n')
+    .find((line) => line.startsWith('| `force-high-no-match` |'));
+  expect(row).toBeDefined();
+  const hint = row!.split(' | ').at(-1)!;
+  expect(hint).toMatch(/^go on with the work/);
+  expect(hint).toContain('name the zone in your report or pull request');
+  expect(hint).not.toMatch(/take it out of `force_high`/);
+  // The zones section of the workflow page: a zone may protect a path before it exists.
+  const zones = section(repoFile('docs/workflow.md'), '## Zones: the Autonomy Boundary');
+  expect(zones).not.toBe('');
+  expect(zones).toContain('a path that does not exist yet');
+  expect(zones).toMatch(/the agent goes on[^.]*names the zone/);
+  // The guard page: the emptied-zone finding, the owner's label and its limits.
+  const guardPage = repoFile('docs/commands/guard.md');
+  const item = guardPage.split('\n- **').find((entry) => entry.startsWith('G2.**'));
+  expect(item, 'a G2 finding on the guard page').toBeDefined();
+  for (const text of ['matched at least one file on the base and matches none on the head', 'owner-step', 'partly emptied', 'content moves', 'something else is left in their place', 'one new file added after every file it had was removed or moved']) {
+    expect(item!.replace(/\s+/g, ' '), text).toContain(text);
+  }
+});
+
+describe("a fixture's settings are its own", () => {
+  test("docs: the hooks page and the README say what a test may write in a fixture's config.yaml", () => {
+    const flat = (text: string) => text.replace(/\s+/g, ' ');
+    const page = flat(section(repoFile('docs/hooks.md'), "## A test's fixture repository"));
+    const readme = flat(repoFile('README.md'));
+    expect(readme).toMatch(/\(docs\/hooks\.md#a-tests-fixture-repository\)/);
+    for (const [name, text] of [['docs/hooks.md', page], ['README.md', readme]] as const) {
+      // How a test builds a fixture with other settings: at run time in the temporary folder, or committed and prepared by file edit.
+      expect(text, name).toMatch(/fixture[^.]*at run time in the system temporary folder/i);
+      expect(text, name).toMatch(/committed[^.]*file edit/i);
+      // The one shell case that passes.
+      expect(text, name).toMatch(/shell[^.]*absolute path inside the system temporary folder[^.]*not the project's (own )?`?config\.yaml/i);
+      // The four limits the hook does not see.
+      expect(text, name).toMatch(/a program that writes the project's `?config\.yaml/i);
+      expect(text, name).toMatch(/link made or swapped by a program or between calls/i);
+      expect(text, name).toMatch(/whole folder that holds it/i);
+      expect(text, name).toMatch(/file edit of another checkout's or clone's `?config\.yaml/i);
+    }
+    // fixture-dev-null: the null device may stand beside the write as a redirect, no other device file.
+    expect(page).toMatch(/redirect to or from `\/dev\/null`[^.]*beside/i);
+    expect(page).toMatch(/no other device file/i);
+  });
+});
+
+// approve-several: the form with several changes is on the approve page, in the README's
+// commands table and in docs/commands.md.
+test('approve with several changes is documented', () => {
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const FORM = 'ivk approve <change> <change>...';
+  const page = repoFile('docs/commands/approve.md');
+  const part = flat(section(page, `## \`${FORM} [--no-pr]\``));
+  // The prompt per change and the one name.
+  expect(part).toMatch(/each named change[^.]*in the order named[^.]*whole prompt `ivk approve <change>` shows/);
+  expect(part).toMatch(/asks your name once/);
+  expect(part).toContain('2. Do not approve: nothing is recorded for this change');
+  // When it stops before it asks.
+  expect(part).toMatch(/Before it asks anything[^.]*checks every named change/);
+  for (const reason of ['would be refused', 'nothing to approve', 'not on the default branch']) expect(part, reason).toContain(reason);
+  expect(part).toMatch(/name of no change[^.]*exit(s)? `2`/);
+  // Every chosen approval or none.
+  expect(part).toMatch(/nothing is recorded for any change/);
+  // The one pull request.
+  expect(part).toMatch(/publishe[sd] in one (commit and one )?pull request labelled `owner-step`/);
+  expect(part).toMatch(/only the `change\.yaml` (file )?of each/);
+  expect(part).toContain('`ivk approve <change> intent`');
+
+  // The README's commands table and docs/commands.md give the form and say when to use it.
+  for (const [name, text] of [['README.md', README], ['docs/commands.md', repoFile('docs/commands.md')]] as const) {
+    const row = text.split('\n').find((line) => line.startsWith('| [`approve`]'));
+    expect(row, name).toBeDefined();
+    expect(row!, name).toContain('<change> <change>...');
+    expect(row!, name).toMatch(/#ivk-approve-change-change---no-pr\)/);
+    expect(flat(row!), name).toMatch(/several drafts ready at once, each read in full/);
+  }
+});
+
+test('security-promise-lists: the pages describe the lists', () => {
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const page = flat(section(repoFile('docs/intents-and-specs.md'), '### A security promise'));
+  const readme = flat(README);
+  expect(page).not.toBe('');
+  expect(readme).toMatch(/\(docs\/intents-and-specs\.md#a-security-promise\)/);
+  for (const [name, text] of [['docs/intents-and-specs.md', page], ['README.md', readme]] as const) {
+    // The two elements, and what writing one means.
+    expect(text, name).toContain('`## What Is Protected`');
+    expect(text, name).toContain('`## What Is Not Protected`');
+    expect(text, name).toMatch(/security promise/);
+    // The rule: at high both or neither, list lines only, at least one, none ending open.
+    expect(text, name).toMatch(/at (risk )?`high`[^.]*both/i);
+    expect(text, name).toMatch(/list lines only, at least one, none ending open/);
+    // The issues.
+    for (const code of ['security-list-missing', 'security-list-empty', 'security-list-not-a-list', 'security-list-open']) expect(text, `${name} ${code}`).toContain(`\`${code}\``);
+    // The questions `new` asks.
+    expect(text, name).toMatch(/`new`[^.]*asks/);
+    // Both costs.
+    expect(text, name).toMatch(/high-risk intents get longer for the owner to read/);
+    expect(text, name).toMatch(/a list of what is protected reads as complete/);
+    expect(text, name).toMatch(/which is why the list of what is not protected goes with it/);
+    // What validate does not check.
+    expect(text, name).toMatch(/checks the lists' form, not that each line names a real asset/);
+  }
+  // The page says more: an error in a change and a warning when canonical, below high unchecked, the open endings, the delta.
+  expect(page).toMatch(/error in an open change[^.]*warning in a canonical intent/);
+  expect(page).toMatch(/below `high`[^.]*accepted and not checked/i);
+  expect(page).toContain('"etc.", "and so on" or "…"');
+  expect(page).toContain('`## REPLACED What Is Protected`');
+  // The four codes are in the table of issue codes on the page of validate, each once, as an error with the fix `validate` prints.
+  for (const code of ['security-list-missing', 'security-list-empty', 'security-list-not-a-list', 'security-list-open']) {
+    const rows = repoFile('docs/commands/validate.md').split('\n').filter((line) => line.startsWith(`| \`${code}\` | error | `));
+    expect(rows, code).toHaveLength(1);
+    expect(rows[0], code).toMatch(/warning in a canonical intent/);
+    expect(rows[0].split(' | ').at(-1), code).toBe(`${ISSUE_FIXES[code]} |`);
+  }
+  // The page of new says what it writes and asks at high.
+  expect(flat(repoFile('docs/commands/new.md'))).toMatch(/`## What Is Protected`[^.]*`## What Is Not Protected`/);
 });

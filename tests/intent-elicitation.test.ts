@@ -161,6 +161,8 @@ describe('probing', () => {
         ...start,
         ...outcome, 'Never on a holiday.', '', 'Sending to customers.', '', '',
         ...constraint, 'Never in a test.', '', 'Logging names.', '', '',
+        // At high the dialogue asks what the change promises to protect (security-promise-lists); an empty answer declines it.
+        '',
         ...scope, '',
       ],
     } as const;
@@ -197,7 +199,9 @@ describe('cutting it short and the length', () => {
     const template = intentTemplate('reports');
     expect(text).toContain('## Intent\n\nReports take a day by hand.\n');
     expect(text.slice(text.indexOf('## Domain Context'))).toBe(template.slice(template.indexOf('## Domain Context')));
-    expect(terminal.output()).not.toContain(guide.GUIDE[1].question);
+    const second = guide.GUIDE[1];
+    expect(second.element).toBe('Domain Context');
+    expect(terminal.output()).not.toContain(second.kind === 'text' ? second.question : second.element);
     expect(text).not.toContain('never read');
   });
 
@@ -207,7 +211,8 @@ describe('cutting it short and the length', () => {
     const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], risk: 'low', now: NOW, terminal });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(intentOf(root, 'x', 'reports')).toMatch(/## Out of Scope\n\ndone\n/);
-    expect(terminal.output()).toContain(guide.GUIDE[5].question);
+    const ethical = guide.GUIDE.find((step) => step.element === 'Ethical Considerations')!;
+    expect(terminal.output()).toContain(ethical.kind === 'text' ? ethical.question : '(no question)');
   });
 
   test('intent-elicitation: the word limit is named', async () => {

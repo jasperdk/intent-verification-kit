@@ -5,23 +5,24 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { resolvedNames } from '../hooks/harness.js';
-import { ARCHIVE_JOB_FILES, hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
+import { ARCHIVE_JOB_FILES, hookConfigFiles, REVIEW_APPROVAL_FILES, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
+import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import type { Risk } from '../intent/types.js';
 import { requestOf } from '../change/request.js';
 import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { coverageFindings } from './intent-coverage.js';
-import { ownerNameFindings } from './owners.js';
+import { ownerNameFindings, reviewRouteFindings } from './owners.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { queuedBreakNotices } from './queued-validate.js';
 import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
-import { loadChange } from '../change/load.js';
+import { loadChange, openChangeIds } from '../change/load.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { closedByArchive } from './moved.js';
 import { doubles, pathsIn } from './doubles.js';
@@ -52,7 +53,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `ivk loop` and `ivk block` do, and passes; or
- *   T. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
+ *   U. adds, alters or removes a change's `refused.yaml`, which only the archive job writes,
  *      in any case or Unicode form of its name; an archive moves it unchanged (see `refused.ts`); or
  *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
@@ -63,6 +64,8 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   G2. empties a zone: a zone that matches at least one file on the base and none on the
+ *      head, whatever covering change the pull request has (zone-no-match); or
  *   P. with the coverage rule on (`require_intent`), changes a file outside `ivk/` and the
  *      exempt paths without a change with an open intent gate behind it; Q. switches that
  *      rule off or widens its exemptions (see `intent-coverage.ts`); or
@@ -90,7 +93,7 @@ import { BY_HAND, README_PATH, renderReadme } from '../readme/render.js';
  *      label does not waive it, and no finding the label waives turns it off.
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H, I, J, P, Q and R, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, G2, H, I, J, P, Q and R, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -134,8 +137,18 @@ function read(root: string, path: string): string {
   return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
-/** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
-function openChanges(root: string): string[] {
+/** The open changes of a project: the one list every command reads, which leaves out a folder that is a link (linked-change-folders). */
+export function openChanges(root: string): string[] {
+  return openChangeIds(root);
+}
+
+/**
+ * The folders under `ivk/changes/` whose files the rules judge: the open changes, and a folder that is a
+ * link with a `change.yaml` behind it. Such a folder is no change (the link itself is a finding where the
+ * pull request made it), but its files are still judged by their paths, read through the link, so that an
+ * edit behind it stays the finding it was (linked-change-folders, "Findings behind a link stay").
+ */
+function judgedFolders(root: string): string[] {
   const dir = join(root, CHANGES);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -160,6 +173,7 @@ function gate(
     change: id,
     step,
     json: true,
+    throughLink: true,
     policyFrom,
     ...(archives === undefined ? {} : { archives }),
     ...(checkoutConfigFrom === undefined ? {} : { checkoutConfigFrom }),
@@ -328,8 +342,8 @@ function overrideAlone(base: string, head: string, id: string, reason: string, p
       rmSync(join(copy, dir, name), { recursive: true, force: true });
       if (existsSync(join(base, dir, name))) cpSync(join(base, dir, name), join(copy, dir, name), { recursive: true });
     }
-    const without = loadChange(copy, id);
-    const withThem = loadChange(head, id);
+    const without = loadChange(copy, id, { throughLink: true });
+    const withThem = loadChange(head, id, { throughLink: true });
     if (JSON.stringify(touchedCapabilities(without)) !== JSON.stringify(touchedCapabilities(withThem))) return false;
     if (effectiveRisk(without) !== effectiveRisk(withThem)) return false;
     const closed = gate(copy, id, 'intent', base, policyFrom);
@@ -371,12 +385,15 @@ function ledgerLine(line: string): { id: string; verdict: boolean } {
   }
 }
 
-/** The declared risk of a change: `risk:` in its change.yaml, else the project's `default_risk`. */
-function riskOf(root: string, id: string): string {
+/**
+ * The declared risk of a change: `risk:` in its change.yaml, else `default_risk` of `configRoot`:
+ * for a head, the base branch's, so a pull request's own config raises no change (policy-gate-gaps).
+ */
+function riskOf(root: string, id: string, configRoot = root): string {
   try {
     const risk = parse(read(root, `${CHANGES}/${id}/change.yaml`))?.risk;
     if (risk !== undefined) return String(risk);
-    return String(parse(read(root, CONFIG))?.default_risk ?? 'standard');
+    return String(parse(read(configRoot, CONFIG))?.default_risk ?? 'standard');
   } catch {
     return '';
   }
@@ -384,7 +401,8 @@ function riskOf(root: string, id: string): string {
 
 /** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
 function isCovering(root: string, id: string, policyFrom: string[]): boolean {
-  return riskOf(root, id) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
+  // The class comes from the base branch, as the gate's policy does: `policyFrom` names it first.
+  return riskOf(root, id, policyFrom[0] ?? root) === 'high' && gate(root, id, 'intent', undefined, policyFrom).open;
 }
 
 export interface GuardOptions {
@@ -427,6 +445,16 @@ function choiceIn(root: string): string[] | null {
   }
 }
 
+/** The harnesses a project lists under machine_hooks (machine-hooks); none when config.yaml does not parse. */
+function machineIn(root: string): string[] {
+  try {
+    const config = parse(read(root, CONFIG)) ?? {};
+    return typeof config === 'object' && !Array.isArray(config) ? machineNames(config as Record<string, unknown>) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The defaults a weaker value of lets more through: the default risk, and whether replays are required. */
 function defaultsOf(root: string): { risk: string; replays: boolean } | null {
   try {
@@ -463,8 +491,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     found.push(finding);
     owner.add(finding);
   };
-  const baseOpen = openChanges(base);
-  const headOpen = openChanges(head);
+  const baseOpen = judgedFolders(base);
+  const headOpen = judgedFolders(head);
+  /** The head's open changes: only a plain folder is a change, so only one covers work (linked-change-folders). */
+  const plainOpen = openChanges(head);
   /** Where the gates read the risk policy: the base branch, and its tip where it differs; the stricter wins (configurable-gates). */
   const policyFrom = tip === undefined ? [base] : [base, tip];
 
@@ -715,7 +745,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     // Only an approval the tip got after the branch started: an edit of a change approved at the start
     // is rule A's, which the label covers for an owner step such as an override.
     const approvedSince = (c: string) => (list(tip, c, 'approvals') ?? []).length > (list(base, c, 'approvals') ?? []).length;
-    for (const id of openChanges(tip).filter(approvedSince)) {
+    for (const id of judgedFolders(tip).filter(approvedSince)) {
       const approvedFiles = (root: string) =>
         JSON.stringify([...files(root, `${CHANGES}/${id}/intents`), ...files(root, `${CHANGES}/${id}/contexts`)].sort(), null) + rest(root, id);
       const [start, now, there] = [approvedFiles(base), approvedFiles(head), approvedFiles(tip)];
@@ -759,7 +789,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     );
   }
 
-  // T. The archive job's refusal record (refused-record-bound): no owner step writes it.
+  // U. The archive job's refusal record (refused-record-bound): no owner step writes it.
   found.push(...refusalFindings({ base, head, archived }));
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
@@ -828,7 +858,21 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
     ...(tip === undefined ? [] : weakened(readHookFiles(tip, false), readHookFiles(head, false)).filter((hook) => touchedKind(hook.file))),
   ].filter((hook, i, all) => all.findIndex((h) => h.id === hook.id && h.file === hook.file) === i);
-  for (const { id, file, note } of weakenedHooks) {
+  // A harness the base branch takes from the machine has no hook in the project to weaken, but the
+  // project's files still must not turn the machine's off (machine-hooks). The base's list decides.
+  const fromMachine = adapters().filter((a) => machineIn(base).includes(a.name));
+  const ownedBy = (file: string) => fromMachine.some((a) => a.files.includes(file) || a.owns?.(file) === true);
+  for (const harness of fromMachine) {
+    const [was, now] = [readHookFiles(base, false).files, readHookFiles(head, false).files];
+    if (harness.turnsOff === undefined || harness.turnsOff(was) || !harness.turnsOff(now)) continue;
+    const file = harness.files.find((f) => fingerprint(base, f) !== fingerprint(head, f)) ?? harness.files[0];
+    found.push(
+      `${file}: turns off the ${harness.name} hooks the machine provides (${MACHINE_HOOKS_KEY}). ` +
+        'Agents never weaken the hooks. ' +
+        putBack(file, 'the owner changes the hooks'),
+    );
+  }
+  for (const { id, file, note } of weakenedHooks.filter((hook) => !ownedBy(hook.file))) {
     found.push(
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         (note === undefined ? '' : `${note} `) +
@@ -848,6 +892,16 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         putBack(path, 'the archive job is changed only by the owner'),
     );
   }
+  // E1, the review-approval job (approve-by-review): it records approvals with the same credential.
+  for (const path of REVIEW_APPROVAL_FILES) {
+    const was = fingerprint(base, path);
+    if (was === null || was === fingerprint(head, path)) continue;
+    found.push(
+      `${path}: the review-approval job was ${existsSync(join(head, path)) ? 'changed' : 'removed'}. It records intent approvals ` +
+        'with a credential that may push to the default branch, so a pull request does not change it; the owner does, outside the guard. ' +
+        putBack(path, 'the review-approval job is changed only by the owner'),
+    );
+  }
 
   // E2. A harness is taken out of the choice (`harnesses` in config.yaml) only by the owner. No
   // choice counts as the adapters' default. Against the tip too, but only when the pull request
@@ -865,6 +919,17 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       `${CONFIG}: the harness "${name}" was dropped from harnesses${headChoice === null ? ' (the file does not parse)' : ''}. ` +
         'An agent of a harness that is not chosen is checked only by the pre-push hook and the CI guard, so only the owner ' +
         `takes one out of the choice, with the label "owner-step". ${putBack(CONFIG, 'the owner changes the harnesses chosen')} ${OWNER_LABEL}`,
+    );
+  }
+
+  // E3. A harness is added to machine_hooks only by the owner (machine-hooks): the guard then stops
+  // reporting its hook files as removed, and cannot see whether a machine has the hooks.
+  const baseMachine = machineIn(base);
+  for (const name of machineIn(head).filter((n) => !baseMachine.includes(n))) {
+    byOwner(
+      `${CONFIG}: the harness "${name}" was added to ${MACHINE_HOOKS_KEY}. The project would then take its hooks from the machine, ` +
+        'which the guard cannot see, so only the owner switches it on, with the label "owner-step". ' +
+        `${putBack(CONFIG, 'the owner adds a harness to machine_hooks')} ${OWNER_LABEL}`,
     );
   }
 
@@ -889,7 +954,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   if (zonePaths.length > 0) {
     const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
     const covered =
-      headOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
+      plainOpen.some((id) => worksOn(id) && isCovering(head, id, policyFrom)) ||
       [...archived.keys()].some((id) => isCovering(base, id, policyFrom));
     if (!covered) {
       for (const path of zonePaths) {
@@ -907,12 +972,14 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   // P and Q. The coverage rule (intent-coverage): a covering change at any risk, judged as for the zones.
   const worksOnChange = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
   const coveredAtAnyRisk = () =>
-    headOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
+    plainOpen.some((id) => worksOnChange(id) && gate(head, id, 'intent', undefined, policyFrom).open) ||
     [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
   for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
   // R. The owners' names (owner-identities) change only by the owner: the label counts by them.
   for (const finding of ownerNameFindings(base, head)) byOwner(finding);
+  // R2. The review route (approve-by-review) is turned on or off only by the owner.
+  for (const finding of reviewRouteFindings(base, head)) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
@@ -934,6 +1001,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
           'Zones under force_high are shrunk only by the owner, with the label "owner-step". ' +
           `${putBack(CONFIG, 'the owner shrinks zones')} ${OWNER_LABEL}`,
+      );
+    }
+  }
+
+  // G2. A zone the pull request's own work emptied (zone-no-match): it matched files on the
+  // base and matches none on the head. Decided by paths only; a covering change does not waive it.
+  for (const zone of [...new Set([...baseZones, ...headZones])]) {
+    if (matchingFiles(base, zone).length > 0 && matchingFiles(head, zone).length === 0) {
+      byOwner(
+        `${CONFIG}: the zone "${zone}" matched files on the base and matches none on the head: this pull request ` +
+          'removed or moved every file it protects. A covering change does not waive it; only the owner\'s label "owner-step" does. ' +
+          ownerNext('correct the zone in force_high so that it protects the files where they are now, or, when the zone is meant to stay as it is, add the label owner-step'),
       );
     }
   }
@@ -964,6 +1043,23 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
         byOwner(
           `${CONFIG}: a default is weaker: default_risk ${stricter.risk} -> ${headDefaults.risk}. ${defaultsOnly} ` +
             `${putBack(CONFIG, 'the owner lowers a default')} ${OWNER_LABEL}`,
+        );
+      }
+    }
+    // A higher default risk is stronger only where the rules of the new class are no looser
+    // for a step than those of the old one: the policy need not rise with the class (policy-gate-gaps).
+    const [was, now] = [startDefaults.risk, headDefaults.risk] as [Risk, Risk];
+    if ((RANK[now] ?? 1) > (RANK[was] ?? 1) && RANK[now] !== undefined && RANK[was] !== undefined) {
+      const [before, after] = [riskPolicy(base), headPolicy];
+      const looser = [
+        ...(intentGateRule(after, now) === 'policy' && intentGateRule(before, was) === 'person' ? ['the intent approval'] : []),
+        ...(ACCEPTANCE_RULES.indexOf(acceptanceRule(after, now)) < ACCEPTANCE_RULES.indexOf(acceptanceRule(before, was)) ? ['the acceptance'] : []),
+      ];
+      if (looser.length > 0) {
+        byOwner(
+          `${CONFIG}: a default is weaker: default_risk ${was} -> ${now} hands ${looser.join(' and ')} to the risk policy, ` +
+            `as its rules at ${now} are looser than at ${was}. ${defaultsOnly} ` +
+            `${putBack(CONFIG, 'the owner raises a default to a looser class')} ${OWNER_LABEL}`,
         );
       }
     }
@@ -1090,6 +1186,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
       }
     };
     const changes: JudgedChange[] = [];
+    // Every judged folder, a linked one too: its request is judged as before (linked-change-folders,
+    // "Findings behind a link stay"), even though such a folder is no change and covers nothing.
     for (const id of headOpen) {
       const dir = `${CHANGES}/${id}`;
       if (changed(files(base, dir), files(head, dir)).length === 0) continue;

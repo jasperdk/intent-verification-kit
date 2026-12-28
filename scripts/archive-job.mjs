@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The archive job (archive-after-merge, archive-keeps-main-green): run by
+// The archive job (archive-after-merge, archive-keeps-main-green, archive-follows-main): run by
 // .github/workflows/archive.yml on the default branch after a merge. It archives every queued
 // change, one commit each, in the order their queuing merges entered the branch, tests each
 // archive commit as the default branch's CI would, and pushes only the sound ones.
@@ -11,7 +11,11 @@
 // Protected like the guard workflow: a pull request that changes or removes this file fails the
 // guard.
 //
-// Three subcommands, one per job of the workflow:
+// One subcommand per job of the workflow, and `report` for its last job. A run holds its first
+// attempt and up to MAX_FOLLOWS follows (archive-follows-main): each attempt starts on the
+// default branch's tip at that moment, and runs retest, prepare, retest of each archive commit and
+// push there. An attempt whose push finds the branch moved pushes nothing, and the next attempt
+// archives the changes still queued on the new tip and tests everything again:
 //
 //   node scripts/archive-job.mjs retest --commit <sha> --out <dir> [--plan <dir>] [--test <command>]
 //     Without the credential. Checks out <sha> (from <plan>/archive.bundle when given), runs the
@@ -38,6 +42,14 @@
 //     the archive commits up to the first one that is not sound, then the refusal records. Starts no
 //     test and no command a check names. The changes after a left-out archive stay queued: the push
 //     starts the next run, which archives them again on what was pushed and tests them again.
+//     --attempt <n> is the attempt's number (default 1) and --tested <sha,...> the tips the earlier
+//     attempts tested; it sets the job outputs moved (true when it found the branch moved) and
+//     tested (those tips and its own).
+//
+//   node scripts/archive-job.mjs report --needs <json>
+//     The workflow's last job, run whatever happened before: <json> is toJSON(needs). Names each
+//     job that failed (a timeout is a failure to GitHub) or was cancelled, and each job skipped
+//     because a job it needs did not succeed. A job skipped by its own condition is not named.
 //
 // What the job's own environment does is no refusal (archive-job-environment). A pinned tool that
 // does not build, a check that could not start or was stopped by a signal, and a check that stops
@@ -52,15 +64,22 @@
 //
 // --tools  a folder outside the checkout: each pinned tool is built in <tools>/<commit>
 // --build  how a tool is built in its folder (default: npm ci && npm run build)
-// --push   push to origin. When the branch has moved past the checked-out commit, nothing is
-//          pushed and the changes stay queued for the run of the newer push
+// --push   push to origin, a fast-forward, never forced. When the branch has moved past the
+//          checked-out commit before the push, or the push is rejected and the branch has moved,
+//          nothing is pushed (no archive commit, no refusal record) and the job output moved is
+//          true: the next attempt follows. In the attempt after the last follow it gives up.
 //
-// Exit 0: nothing refused (a change that only waits for the owner's acceptance stays queued).
+// Exit 0: nothing refused (a change that only waits for the owner's acceptance stays queued), or
+// the branch moved and the next attempt follows it.
 // Exit 1: a change was refused or waits for another change, a change stays queued for the job's
-// own environment, or a canonical check fails on the default branch before any archive; each is
-// named, and a refusal is recorded in its refused.yaml when the job knows its queuing commit.
-// Exit 2: wrong usage, a checkout the job cannot work in, or a plan or commit that is not what
-// prepare made. Ended by a signal: the signal's exit.
+// own environment, a canonical check fails on the default branch before any archive, the run gave
+// up on a moving default branch, or (report) a job did not succeed; each is named, and a refusal
+// is recorded in its refused.yaml when the job knows its queuing commit.
+// Exit 2: wrong usage, a checkout the job cannot work in, a plan or commit that is not what
+// prepare made, or an error of the script itself. Ended by a signal: the signal's exit.
+//
+// Every exit other than 0 that the script makes prints its cause and appends it to the step
+// summary ($GITHUB_STEP_SUMMARY) when that is set.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -74,16 +93,42 @@ const REFUSAL_FILE = 'refused.yaml';
 const PLAN_FILE = 'plan.json';
 const BUNDLE_FILE = 'archive.bundle';
 const VERDICT_FILE = 'verdict.json';
+/** How many times a run follows a moving default branch after its first attempt. */
+const MAX_FOLLOWS = 3;
+
+/** Append lines to the step summary, when the job has one. Never throws. */
+function summary(lines) {
+  if (!process.env.GITHUB_STEP_SUMMARY) return;
+  try {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`);
+  } catch {
+    // the output above still names the cause
+  }
+}
+
+/** End with `code`, the cause printed and written to the step summary. */
+function fail(code, lines) {
+  const text = lines.filter((line) => line.trim() !== '');
+  if (text.length === 0) text.push('archive job: stopped without a cause it could name; this is a fault of the job script');
+  process.stderr.write(`${text.join('\n')}\n`);
+  summary(['### Archive job', '', ...text.map((line) => (line.startsWith('- ') ? line : `${line}  `))]);
+  process.exit(code);
+}
 
 function usage(message) {
-  process.stderr.write(`archive job: ${message}\n`);
-  process.exit(2);
+  fail(2, [`archive job: ${message}`]);
 }
+
+// An error of the script itself is a cause too: named, with the step summary, exit 2.
+process.on('uncaughtException', (error) => {
+  fail(2, [`archive job: the job script stopped on an error of its own: ${error?.stack ?? error}`]);
+});
 
 const SUBCOMMANDS = {
   retest: { values: ['commit', 'out', 'plan', 'test'], flags: [], required: ['commit', 'out'] },
   prepare: { values: ['results', 'tools', 'out', 'build'], flags: [], required: ['results', 'tools', 'out'] },
-  push: { values: ['plan', 'plan-sha256', 'tip', 'verdicts', 'tools', 'build', 'branch'], flags: ['push'], required: ['plan', 'plan-sha256', 'verdicts', 'tools'] },
+  push: { values: ['plan', 'plan-sha256', 'tip', 'verdicts', 'tools', 'build', 'branch', 'attempt', 'tested'], flags: ['push'], required: ['plan', 'plan-sha256', 'verdicts', 'tools'] },
+  report: { values: ['needs'], flags: [], required: ['needs'] },
 };
 
 function options(argv) {
@@ -102,6 +147,12 @@ function options(argv) {
   }
   for (const name of spec.required) if (opts[name] === undefined) usage(`${command}: --${name} is required`);
   for (const name of ['results', 'tools', 'out', 'plan', 'verdicts']) if (opts[name] !== undefined) opts[name] = resolve(opts[name]);
+  if (command === 'push') {
+    const attempt = Number(opts.attempt ?? '1');
+    if (!Number.isInteger(attempt) || attempt < 1 || attempt > MAX_FOLLOWS + 1) usage(`--attempt is a number from 1 to ${MAX_FOLLOWS + 1}, not ${opts.attempt}`);
+    opts.attempt = attempt;
+    opts.tested = (opts.tested ?? '').split(',').filter(Boolean);
+  }
   return opts;
 }
 
@@ -300,7 +351,8 @@ function retest() {
     }
   })();
   mkdirSync(opts.out, { recursive: true });
-  const verdict = { commit: must('rev-parse', 'HEAD'), tests: tests.status, validate: validated, verify: verified };
+  // The job whose output holds the reason, for a verdict that names no failure.
+  const verdict = { commit: must('rev-parse', 'HEAD'), job: process.env.GITHUB_JOB ?? null, tests: tests.status, validate: validated, verify: verified };
   writeWhole(join(opts.out, VERDICT_FILE), `${JSON.stringify(verdict, null, 2)}\n`, 'verdict');
   process.stdout.write(
     `archive job: ${verdict.commit.slice(0, 12)}: validate ${validated.errors === 0 ? 'has no error' : `reports ${validated.errors ?? 'an unreadable result'} error(s)`}; ` +
@@ -308,19 +360,30 @@ function retest() {
   );
 }
 
-/** Whether a verdict says the commit is sound, and if not, why, as lines. */
-function judged(verdict) {
-  if (verdict === null) return { sound: false, reasons: ['its verdict is missing or does not read'], checks: [] };
+/**
+ * Whether a verdict says the commit `commit` is sound, and if not, why, as lines. A verdict of
+ * another commit is never used. A verdict that marks the commit not sound and names no failing
+ * check and no validate error says so, with the commit and the step that holds the reason.
+ */
+function judged(verdict, commit) {
+  const step = (job) => `read the output of the step "node scripts/archive-job.mjs retest" in the job ${job ?? 'that tested it'}`;
+  if (verdict === null) return { sound: false, reasons: [`the verdict of ${commit.slice(0, 12)} names no failure: it is missing or does not read (no test report, or one the job cannot read); ${step(null)}`], checks: [] };
+  if (verdict.commit !== commit) {
+    return { sound: false, reasons: [`the verdict handed on is of ${String(verdict.commit).slice(0, 12)}, not of ${commit.slice(0, 12)}, the commit tested here; no verdict of another commit is used`], checks: [] };
+  }
+  const noFailure = (what) => `the verdict of ${commit.slice(0, 12)} names no failure: ${what}; ${step(verdict.job)}`;
   const reasons = [];
   if (verdict.validate?.errors !== 0) {
     reasons.push(
       ...(verdict.validate?.issues ?? []).map((i) => `ivk validate: ${i.line === undefined ? i.path : `${i.path}:${i.line}`} ${i.code} ${i.message}`),
     );
-    if (reasons.length === 0) reasons.push(`ivk validate does not pass${verdict.validate?.unread ? `: ${verdict.validate.unread}` : ''}`);
+    if (reasons.length === 0) reasons.push(noFailure(`ivk validate does not pass and names no error${verdict.validate?.unread ? ` (it said: ${verdict.validate.unread})` : ''}`));
   }
   const checks = (verdict.verify?.failures ?? []).map((f) => f.command);
   for (const command of checks) reasons.push(`the canonical check \`${command}\` fails`);
-  if (verdict.verify?.ok !== true && checks.length === 0) reasons.push(`ivk verify does not pass${verdict.verify?.unread ? `: ${verdict.verify.unread}` : ''}`);
+  if (verdict.verify?.ok !== true && checks.length === 0) {
+    reasons.push(noFailure(`ivk verify does not pass and names no failing check${verdict.verify?.unread ? ` (it said: ${verdict.verify.unread})` : ''}`));
+  }
   return { sound: reasons.length === 0, reasons, checks };
 }
 
@@ -336,10 +399,27 @@ function queuedChanges() {
     .sort();
 }
 
-/** The newest commit on HEAD's first-parent chain that added or changed the change's queue record, or null. */
-function queuingCommit(id) {
-  const r = git('log', '--first-parent', '--diff-filter=AM', '-1', '--format=%H', '--', `${CHANGES}/${id}/${QUEUE_FILE}`);
+/** The newest commit on the first-parent chain of `ref` that added or changed the change's queue record, or null. */
+function queuingCommit(id, ref = 'HEAD') {
+  const r = git('log', ref, '--first-parent', '--diff-filter=AM', '-1', '--format=%H', '--', `${CHANGES}/${id}/${QUEUE_FILE}`);
   return r.ok && r.out !== '' ? r.out : null;
+}
+
+/** The changes queued at `ref`, read with plain git, in archive order: oldest queuing merge first, with its date. */
+function queueAt(ref) {
+  const listed = git('ls-tree', '-r', '--name-only', ref, '--', CHANGES);
+  const ids = (listed.ok ? listed.out.split('\n') : [])
+    .map((path) => new RegExp(`^${CHANGES}/([^/]+)/${QUEUE_FILE}$`).exec(path)?.[1])
+    .filter((id) => id !== undefined && id !== 'archive');
+  const chain = git('rev-list', '--first-parent', ref).out.split('\n');
+  const position = new Map(chain.map((commit, i) => [commit, i]));
+  return ids
+    .map((id) => {
+      const queuedBy = queuingCommit(id, ref);
+      const at = queuedBy === null ? null : git('log', '-1', '--format=%cI', queuedBy).out;
+      return { id, queuedBy, at };
+    })
+    .sort((a, b) => (position.get(b.queuedBy) ?? Infinity) - (position.get(a.queuedBy) ?? Infinity));
 }
 
 /** Build ivk from a commit into a folder of its own, outside the checkout, once per commit. */
@@ -526,7 +606,7 @@ function prepare() {
   };
 
   // A canonical check that already fails on the default branch refuses no change: nothing is archived.
-  const base = judged(readJson(join(opts.results, VERDICT_FILE)));
+  const base = judged(readJson(join(opts.results, VERDICT_FILE)), start);
   if (!base.sound) {
     plan.base_red = base.reasons;
     return finish();
@@ -631,12 +711,13 @@ function push() {
   const lines = [...plan.lines.filter((line) => !line.includes(', to be tested'))];
 
   if (plan.base_red !== null) {
-    process.stderr.write(
-      `archive job: on ${start.slice(0, 12)}, before any archive, the default branch is not sound; no change is archived and none is refused:\n` +
-        `${plan.base_red.map((reason) => `- ${reason} on main before any archive`).join('\n')}\n` +
-        'Correct the default branch first (it fails on main before any archive); the queued changes stay queued and the next run archives them.\n',
-    );
-    process.exit(1);
+    const reasons = plan.base_red.length > 0 ? plan.base_red : [`the verdict of ${start.slice(0, 12)} names no failure: the plan gives no reason; read the output of the job that ran "node scripts/archive-job.mjs prepare"`];
+    // A red tip is not followed further: this attempt fails naming it.
+    fail(1, [
+      `archive job: on ${start.slice(0, 12)}, before any archive, the default branch is not sound; no change is archived and none is refused:`,
+      ...reasons.map((reason) => `- ${reason} on main before any archive`),
+      'Correct the default branch first (it fails on main before any archive); the queued changes stay queued and the next run archives them.',
+    ]);
   }
 
   // The commits are the ones prepare made: the bundle's tip is the job output tip, and each commit's parent is the plan's.
@@ -672,7 +753,7 @@ function push() {
         break;
       }
       const verdict = readJson(join(opts.verdicts, entry.commit, VERDICT_FILE));
-      const { sound: ok, reasons, checks } = judged(verdict);
+      const { sound: ok, reasons, checks } = judged(verdict, entry.commit);
       if (verdict === null || verdict.commit !== entry.commit) {
         sound = i;
         left = { entry, reason: null, kept: `no test verdict of the archive commit ${entry.commit.slice(0, 12)}; it stays queued for the next run` };
@@ -715,30 +796,120 @@ function push() {
   }
   // Every commit is made: from here the checkout stays as it is, pushed or not.
   closed('head', start);
+  const tested = [...opts.tested, start];
+  output('tested', tested.join(','));
 
   if (opts.push && must('rev-parse', 'HEAD') !== start) {
+    // The branch as it is now: past the tested commit, nothing is pushed and the next attempt follows.
+    const tipNow = () => {
+      must('fetch', '-q', 'origin', branch);
+      return must('rev-parse', `origin/${branch}`);
+    };
+    const before = tipNow();
+    if (before !== start) moved(branch, start, before, tested);
     const pushed = git('push', '-q', 'origin', `HEAD:${branch}`);
     if (!pushed.ok) {
-      // Pushed onto a branch that moved: the tests were of the commit checked out, not of its
-      // new tip, so nothing is archived there. The newer push starts a run of its own.
-      must('fetch', '-q', 'origin', branch);
-      const tip = must('rev-parse', `origin/${branch}`);
+      // Rejected as not a fast-forward: a merge came after the last look. Followed as any move.
+      const tip = tipNow();
       if (tip === start) usage(`push to origin/${branch} failed: ${pushed.err}`);
-      process.stdout.write(
-        `archive job: ${branch} moved past ${start.slice(0, 12)} (now ${tip.slice(0, 12)}); nothing pushed. ` +
-          'The queued changes stay queued for the run of the newer push, which tests that commit.\n',
-      );
-      process.exit(0);
+      moved(branch, start, tip, tested);
     }
   }
+  output('moved', 'false');
 
   if (lines.length === 0 && failures.length === 0) process.stdout.write('archive job: nothing queued\n');
   for (const line of lines) process.stdout.write(`${line}\n`);
-  if (failures.length > 0) {
-    process.stderr.write(`archive job: ${failures.length} queued change(s) not archived:\n`);
-    for (const failure of failures) process.stderr.write(`- ${failure}\n`);
-    process.exit(1);
+  if (failures.length > 0) fail(1, [`archive job: ${failures.length} queued change(s) not archived:`, ...failures.map((failure) => `- ${failure}`)]);
+}
+
+/**
+ * The branch moved past the tested commit `start` to `tip`: nothing is pushed, no refusal is
+ * recorded. Before the last attempt the next attempt follows (exit 0, moved=true); in the last
+ * the run gives up (exit 1) naming each tip it tested, the tip the branch moved to and the queue
+ * there in archive order.
+ */
+function moved(branch, start, tip, tested) {
+  if (opts.attempt <= MAX_FOLLOWS) {
+    output('moved', 'true');
+    process.stdout.write(
+      `archive job: ${branch} moved past ${start.slice(0, 12)} (now ${tip.slice(0, 12)}); nothing pushed. ` +
+        `Following it: attempt ${opts.attempt + 1} of ${MAX_FOLLOWS + 1} archives the changes still queued on ${tip.slice(0, 12)} again, in queuing order, and tests them there.\n`,
+    );
+    process.exit(0);
   }
+  output('moved', 'false');
+  const queue = queueAt(`origin/${branch}`);
+  fail(1, [
+    `archive job: gave up on a moving default branch after ${MAX_FOLLOWS} follows: ${branch} moved again, past ${start.slice(0, 12)} to ${tip.slice(0, 12)}, after the last follow; nothing pushed and no refusal recorded.`,
+    `Tips tested: ${tested.map((sha) => sha.slice(0, 12)).join(', ')}. The branch moved to ${tip.slice(0, 12)}.`,
+    `Still queued on ${tip.slice(0, 12)}, in archive order (the next run starts with the first):`,
+    ...(queue.length === 0 ? ['- none'] : queue.map((q) => `- ${q.id}, queued by ${q.queuedBy === null ? 'no queuing commit' : `${q.queuedBy.slice(0, 12)} on ${q.at}`}`)),
+  ]);
+}
+
+// ---- report: the workflow's last job ----
+
+const STAGES = ['queued', 'results', 'prepare', 'retest', 'archive'];
+
+/** The jobs a job of the workflow needs, from its name: <stage> for the first attempt, <stage>_<n> for a follow. */
+function needsOfJob(name) {
+  const m = /^(queued|results|prepare|retest|archive)(?:_(\d+))?$/.exec(name);
+  if (m === null) return [];
+  const n = Number(m[2] ?? '1');
+  const s = n === 1 ? '' : `_${n}`;
+  const previous = n === 2 ? '' : `_${n - 1}`;
+  switch (m[1]) {
+    case 'queued':
+      return n === 1 ? [] : [`archive${previous}`];
+    case 'results':
+      return [`queued${s}`];
+    case 'prepare':
+      return [`queued${s}`, `results${s}`];
+    case 'retest':
+      return [`queued${s}`, `prepare${s}`];
+    default:
+      return [`queued${s}`, `results${s}`, `prepare${s}`, `retest${s}`, ...(n === 1 ? [] : [`archive${previous}`])];
+  }
+}
+
+function report() {
+  let needs;
+  try {
+    needs = JSON.parse(opts.needs);
+  } catch {
+    usage('report: --needs is not JSON (toJSON(needs) of the job)');
+  }
+  const result = (name) => needs[name]?.result ?? 'success';
+  const order = (name) => {
+    const m = /^(\w+?)(?:_(\d+))?$/.exec(name);
+    return Number(m?.[2] ?? '1') * 10 + Math.max(0, STAGES.indexOf(m?.[1] ?? ''));
+  };
+  const names = Object.keys(needs).sort((a, b) => order(a) - order(b));
+  // The first job that did not succeed, for each job skipped because of it.
+  const cause = new Map();
+  const failed = [];
+  for (const name of names) {
+    const r = result(name);
+    if (r === 'failure' || r === 'cancelled') {
+      failed.push(name);
+      cause.set(name, name);
+    } else if (r === 'skipped') {
+      const by = needsOfJob(name).find((need) => cause.has(need));
+      if (by !== undefined) cause.set(name, cause.get(by));
+    }
+  }
+  if (failed.length === 0) {
+    process.stdout.write('archive job: every job succeeded or was skipped by its own condition\n');
+    return;
+  }
+  const what = (r) => (r === 'failure' ? 'failure (it failed or timed out)' : 'cancelled');
+  fail(1, [
+    `archive job: ${failed.length} job(s) did not succeed:`,
+    ...failed.map((name) => {
+      const skipped = names.filter((n) => n !== name && cause.get(n) === name);
+      return `- ${name}: ${what(result(name))}${skipped.length === 0 ? '' : `; skipped because of it: ${skipped.join(', ')}`}`;
+    }),
+  ]);
 }
 
 if (watching) watch(process.argv[3], Number(process.argv[4]));
@@ -746,5 +917,6 @@ else {
   startJournal(root);
   if (opts.command === 'retest') retest();
   else if (opts.command === 'prepare') prepare();
+  else if (opts.command === 'report') report();
   else push();
 }

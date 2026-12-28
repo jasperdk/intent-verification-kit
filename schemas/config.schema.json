@@ -77,8 +77,17 @@
       "type": ["array", "null"],
       "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" }
     },
+    "approve_by_review": {
+      "description": "Whether an owner's approving pull request review whose first line is \"Approve intent: <change-id>\" records that change's intent approval after the merge (approve-by-review). Read by the review-approval job from the default branch before the merge. false when omitted.",
+      "type": ["boolean", "null"]
+    },
     "harnesses": {
       "description": "The harnesses the project's agents run, by adapter name. hooks install, hooks status, skills install, skills status, init's notes and validate's hook warnings cover these only. None named: the adapters' default.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "machine_hooks": {
+      "description": "The chosen harnesses whose hooks the machine provides, in the harness's settings outside the project: hooks install writes no hook file of theirs, hooks status reads the machine's settings, and the guard does not report their project hook files as removed. Only the owner adds one. None when omitted.",
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
     },

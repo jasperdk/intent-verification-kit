@@ -19,6 +19,26 @@ line. Success is also that such an approval passes, while a line that only menti
 verdict, such as a quote or a note that one is still missing, gives none, and a request
 for changes, in any form, still never passes.
 
+Every push after a verdict still needs a new one, also a merge of `main` that git made
+on its own and that leaves the pull request's own changes as they were reviewed. #688
+needed five verdicts, and #650, #667, #686 and #687 three each. Measured on the last 80
+merged pull requests, 1 of 60 re-reviews at a new head (#601) differed from the reviewed
+head only by such a merge; in 32 more a merge of `main` came together with a fix, which
+still needs a review. Success is that the merge-only re-review is not asked again, while
+what must never weaken holds: a verdict carries over only when the new head differs from
+the reviewed head by merges of the default branch, with no hand-resolved conflict and no
+other commit. Anything else needs a fresh review.
+
+Since the agents got a GitHub identity of their own (#31), the reviewer's verdict no
+longer reaches the check. Orchestrator's reviewer and the workers act as one app, which
+has no write access as GitHub's collaborator permission reads it, so its verdict counts
+for nothing; and the factory locks each worker pull request's conversation, so the review
+is refused before that (#770 to #775, #777, #779, #782). The owner copies the reviewer's
+first line by hand and posts it, once per head commit. The owner, on 25 December 2026:
+"This is way to manual. Find another way to do this" (#783). Success is that a pull
+request the reviewer approved at its head gets a passing `review` without the owner
+posting anything, and that the code's author can still not be the one who approves it.
+
 ## Domain Context
 
 - **Review verdict:** a review or comment on a pull request whose first line holds
@@ -43,14 +63,16 @@ for changes, in any form, still never passes.
 ## Outcomes
 
 ### Outcome: The check passes only on an approval at the head
-`review` passes when the latest review verdict on the pull request names its head
-commit and says approved, and fails otherwise, naming the head and the latest verdict.
-A review's commit is the one GitHub records for it; a comment names a full commit hash.
+`review` passes when the latest review verdict on the pull request says approved and
+names its head commit, or a commit the head carries. It fails otherwise, naming the head
+and the latest verdict. A review's commit is the one GitHub records for it; a comment
+names a full commit hash.
 
 ### Outcome: The check follows the pull request
 `review` is decided again when commits are pushed, when a review or comment is posted
 or edited, and when a label changes. The result is always set on the current head, so
-a push after an approval leaves `review` failing until a new verdict.
+a push after a verdict leaves `review` failing until a new verdict, unless the new head
+carries the commit that verdict names.
 
 ### Outcome: Doubt fails
 A verdict whose text names another commit than the one GitHub records counts for
@@ -58,8 +80,8 @@ neither. A review or comment at the head that says "changes requested" in its fi
 line, in any form, posted after the approval, makes `review` fail.
 
 ### Outcome: Only someone with write access gives a verdict
-A review verdict counts only from an account that may push to the repository. Anyone
-else's text is ignored.
+A review verdict counts only from an account that may push to the repository, or from a
+named reviewer. Anyone else's text is ignored.
 
 ### Outcome: An owner step's pull request passes
 An owner-step pull request, labelled `owner-step` on a branch named `owner-step/…`,
@@ -96,6 +118,101 @@ The CI documentation and the agents' rules say that the check reads a verdict ph
 the start of the first line or straight after a commit reference, show a first line with
 the commit before the verdict as an approval, and still advise putting the verdict first.
 
+### Outcome: A verdict carries over a clean merge of main
+A head carries the reviewed commit R only when the base branch is the default branch,
+R is in the head's history, and every commit reachable from the head but not from R or the default branch is a clean
+merge of main: two parents, R or the merge before it and a commit of the default branch;
+no file changed on both sides since their merge base, even where git merges it cleanly;
+each file with the pull request side's content where that side changed it, and the
+default branch's elsewhere. A rename changes both paths; content includes the mode. A
+rebase, a squash or any other commit carries nothing. A carried verdict counts at the
+head in every rule of this check.
+
+### Outcome: A zone both sides touch carries nothing
+A merge of main carries nothing when the pull request's changes since the merge base and
+main's merged changes each touch a file of the same zone, even different files. The zones
+are the `force_high` patterns of `ivk/config.yaml` on the default branch when the check
+runs, never the pull request's. Main's changes to a zone the pull request does not touch,
+or to the check itself, still carry. A zone list that cannot be read or parsed carries
+nothing. The failure names the zone.
+
+### Outcome: A request for changes carries too
+"Changes requested" at R, as a verdict or a later first line, carries exactly as an
+approval does. Merging main never turns a request for changes into a pass.
+
+### Outcome: Nothing written makes a change look like a merge
+Only commits, their parents and their files as GitHub returns them decide the carry,
+never a commit message, author, date, branch name, pull request text, label, or review
+text beyond the verdict and its commit. A "Merge branch 'main'" commit that differs from
+the clean merge, a merge of another branch, or one with three parents carries nothing.
+
+### Outcome: CI still judges the merged code
+A carried verdict decides only `review`. Every other check runs at the new head, and
+nothing reads the carry or skips because of it, so a merge of main that changes how the
+reviewed code behaves, breaks a test, or closes a gate is caught there.
+
+### Outcome: The check says what it carried
+On a carried approval the description names the reviewed commit, the head and the
+merges, as in `approved at 1c67f66f, carried to 9d0f0b8e over 2 merges of main`; the log
+names every full hash. A verdict that does not carry gets today's failure plus the first
+reason from a fixed list, naming the commit or file. A carried request for changes says so.
+
+### Outcome: The documentation says when a verdict carries
+`docs/ci.md`, the README and `CLAUDE.md` give the rule, say a rebase or a merge pushed
+with a fix needs a new verdict, and say CI, not a reviewer, judged the code with main's.
+
+### Outcome: A named reviewer's verdict counts
+A named reviewer is a GitHub login the owner names as one, a person's or an app's. Its
+verdict counts in every rule of this check as one from an account with write access does:
+how its first line is read, which commit it names, the carry, a later request for changes.
+So a pull request whose latest verdict is a named reviewer's approval at the head passes
+`review`, and the owner posts nothing.
+
+### Outcome: Only the owner names a reviewer
+The names are a repository variable, set in GitHub's settings by an administrator (the
+owner's decision, 26 December 2026); no pull request, file, label or comment changes them. With no reviewer
+named the check decides every pull request as it does today. A value the check cannot
+read for sure names nobody.
+
+### Outcome: A named reviewer may post on the head commit
+A named reviewer's comment on a commit of the pull request is read as a review is, so a
+verdict arrives while the factory keeps the pull request's conversation locked (the
+owner's decision, 26 December 2026). Only the comment's author as GitHub records it shows
+it is the reviewer's, and only the commit GitHub records it on gives its commit; a full
+hash in its text naming another commit makes it name none. Such comments are read on
+every commit GitHub lists for the pull request, and posting one decides `review` again.
+Anyone else's commit comment is ignored.
+
+### Outcome: A reviewer never approves its own work
+A named reviewer's text, a commit comment too, counts for nothing on a pull request it opened, or one where
+GitHub gives it as the author or committer of a commit; the same when the commits cannot
+all be read. The reviewer acts under a GitHub identity of its own, separate from the
+workers' (the owner's decision on #31, 26 December 2026), so only the reviewer's own
+identity is compared, and the workers' is never named. An account with write
+access is judged as today, whoever wrote the code.
+
+### Outcome: The check says whose verdict it counted
+When the verdict that decides `review` is a named reviewer's, the status description says
+so and gives the login, as in `approved at 1c67f66f by reviewer <login>`. The log names,
+for each login whose text it read, whether it counted by write access, as a named
+reviewer, or not at all and why.
+
+### Outcome: The documentation says what the factory provides
+`docs/ci.md` names what must hold outside this repository for a reviewer's verdict to
+arrive, and that nothing here provides it: the reviewer acts under a GitHub identity of
+its own, whose credential no worker holds; the owner names that identity; and, where the
+pull request's conversation is locked, the reviewer posts its verdict as a comment on the
+head commit, because GitHub refuses a review there from an account without write access.
+
+### Outcome: The documentation says what the check proves
+`docs/ci.md`, the README, `CLAUDE.md` and the comments in the script and the workflow no
+longer say that verdicts come from the owner's account. They say that a passing `review`
+shows an approval at the head by an account with write access or by a named reviewer
+that did not write the pull request, and give the limit under Out of Scope. They say
+that a reviewer's verdict decides `review` and nothing else: merging, the `owner-step`
+label and every owner step stay the owner's. The rule that nobody posts a verdict on a
+pull request they worked on stays.
+
 ## Constraints
 
 ### Constraint: No pull request code runs
@@ -115,17 +232,34 @@ The check's script is added to `force_high` in `ivk/config.yaml`, like the workf
 No `ivk` command, output or exit code changes, and no runtime dependency is added.
 
 ### Constraint: Nothing else changes
-Who may give a verdict, how an owner-step pull request passes, which events decide the
-check, that a lookup which fails counts for nothing, and what code the check runs all
-stay as they are. Only how a first line is read changes.
+How a first line is read, how an owner-step pull request passes, which events decide the
+check (one is added: a comment on a commit), that a lookup which fails counts for nothing, and what code the check runs all stay
+as they are. Who may give a verdict changes only by the named reviewers. A pull request
+with no merge of main since its latest verdict is decided as before.
+
+### Constraint: Doubt carries nothing
+A failed or truncated API answer, an unreadable file, or more than 20 commits since R
+make no carry: the verdict counts only at its own commit, the description says so, and
+nothing becomes an error. 20 is above the longest range in the sample (13).
+
+### Constraint: The carry is bounded and quick
+Decided by the same base-branch script through GitHub's API, within constraints "Fast
+enough not to race the merge" and "No pull request code runs", with no new right or
+dependency.
+
+### Constraint: The owner patches the check
+`scripts/review-check.mjs` is a `force_high` zone deciding a required check, hence
+`high` risk. The owner applies the build's changes to it and to the workflow; the agent
+writes the tests, the documentation and the patch. The workflow changes only to hand the
+reviewers' names to the script and to run on a comment on a commit, and gets no new right. The owner sets the names.
 
 ## Out of Scope
 
-The limit, said plainly: every verdict here is posted from the owner's own account,
-also by Orchestrator's reviewer, and agents work with that account's token. So
-`review` stops an accidental merge, not a deliberate one: anyone holding the token can
-post `Verdict: approved` or set the status. It is a reminder that binds, not a proof
-of review.
+The limit, said plainly: `review` reads who posted a text, never who held the credential.
+Anyone holding a token of an account with write access, or a named reviewer's, can post
+`Verdict: approved`, and a token that may write statuses can set the status. So `review`
+is a proof of review only as far as the factory keeps those credentials from the workers;
+this repository cannot check that.
 
 Shipping the check to other projects through `ivk hooks install`; the verdict form is
 this repository's convention. Judging what a review says beyond its first line.
@@ -136,10 +270,28 @@ words ("approved, but please fix the tests first", "not approved"), or a remark 
 parentheses of a commit reference that takes the verdict back, is not recognised. Such
 a line still never turns a request for changes the check reads into a pass.
 
+Carrying a verdict over anything but a merge of main: a rebase, a conflict resolution,
+a merge of another branch, or a commit that only touches files the reviewer would not
+care about. Judging whether main's new code changes how the pull request behaves: that
+is CI's job at the new head. Carrying a verdict on a pull request whose base is not the
+default branch. Running git, or checking out any commit, to decide a carry. Changing
+the Main ruleset, for instance to require an up-to-date branch.
+
+Creating the reviewer's identity, giving it a credential, and the factory's lock on a
+pull request's conversation (#31, #783): the documentation names them and nothing here
+changes them. Reading a verdict from anywhere but a review or comment on the pull request,
+or a named reviewer's comment on one of its commits; a commit comment by an account with
+write access stays ignored.
+Naming reviewers in `ivk/config.yaml` or shipping that to other projects. GitHub's own
+required approving review.
+
 ## Ethical Considerations
 
 The owner and the agents are affected. The harm to avoid is false comfort: a green
 `review` read as proof that someone read the code. Its description says it shows only
-that an approval text exists at the head. The opposite harm is blocking honest work, so
-every failure names the head and what is missing, and an owner step's pull request is
-not held up.
+that an approval text exists at the head. A carried approval says less: someone read the
+pull request's own changes, and nobody read them together with main's new code. So the
+description says it was carried, and from which commit, and the documentation says that
+CI, not a reviewer, judged the merged code. The opposite harm is blocking honest work, so
+every failure names the head and what is missing, a failed carry names why, and an owner
+step's pull request is not held up.

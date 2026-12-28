@@ -22,7 +22,7 @@ project exits `2`. The findings:
 - **D.** an event in the `loop.yaml` of an open change was removed or altered, or the loop
   record in the archive of a change the pull request archives does not start with every
   event the base has for it, unaltered (also when the record is gone);
-- **T.** a change's [`refused.yaml`](../file-formats.md#queuedyaml-and-refusedyaml) was
+- **U.** a change's [`refused.yaml`](../file-formats.md#queuedyaml-and-refusedyaml) was
   added, altered or removed. Only the [archive job](../ci.md#the-archive-job) writes that
   refusal record, on the default branch, so the guard fails the pull request with or without
   the label `owner-step`. The name counts in any letter case or Unicode form, also where the
@@ -38,10 +38,27 @@ project exits `2`. The findings:
   reported too, and fails with or without the label `owner-step`: the owner merges
   that pull request past the check. The [archive job](../ci.md#the-archive-job)'s
   `.github/workflows/archive.yml` and `scripts/archive-job.mjs`, once on the base, may not be
-  changed or removed at all: the job runs them with a credential that may push;
+  changed or removed at all: the job runs them with a credential that may push. The same holds for the
+  [review-approval job](../ci.md#the-review-approval-job)'s `.github/workflows/review-approval.yml` and
+  `scripts/review-approval.mjs` (`… the review-approval job was changed. …`).
+  For a harness the base branch lists under `machine_hooks`
+  ([Hooks from the machine](../hooks.md#hooks-from-the-machine)), its hook files in the project
+  are not reported as removed or changed; a project settings file that turns hooks off is;
+- **E3.** a harness was added to `machine_hooks` in `config.yaml`: only the owner's label
+  `owner-step` turns this into a notice. Taking one off passes;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
+- **G2.** a zone was emptied: it matched at least one file on the base and matches none on the head,
+  because the pull request removed or moved every file it matched
+  (`ivk/config.yaml: the zone "docs/x.md" matched files on the base and matches none on the head: …`).
+  A covering change at `high` risk does not waive it; only the owner's label `owner-step` does. The
+  owner resolves it by correcting the zone in `force_high` so that it protects the files where they
+  are now, or by adding the label when the zone is meant to stay as it is. It is decided by paths
+  only, so it has limits: a zone only partly emptied (one file of it left, or one new file added after
+  every file it had was removed or moved) is no finding, nor is a
+  zone whose files stay while their content moves elsewhere (also when something else is left
+  in their place at the zone's path), and a zone that matched no file on the base is none either ([a zone may name a path that does not exist yet](../workflow.md#zones-the-autonomy-boundary));
 - **P.** with the [coverage rule](../workflow.md#coverage-no-work-without-an-intent) on
   (`require_intent: true` on the base, its tip or the head), a file outside `ivk/` and the
   exempt paths was added, changed or removed without a covering change: one with an open
@@ -54,6 +71,9 @@ project exits `2`. The findings:
   a changed value does not read; the same logins in another order or case are no change
   (`ivk/config.yaml: the names of the owners changed (owners: none -> owner). …`). See
   [Owners](#owners-who-may-make-an-owner-step);
+- **R2.** `approve_by_review` in `config.yaml`, which lets an owner's review record an intent
+  approval ([the review-approval job](../ci.md#the-review-approval-job)), was changed; a missing
+  key counts as `false` (`ivk/config.yaml: approve_by_review changed (false -> true). …`);
 - **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
   longer requires a section it required, asks for an acceptance less often, or has
   `intent: policy` where it had `person`, or no longer has `request: required`
@@ -135,6 +155,14 @@ anything else is judged:
   links too: nothing is followed on the disk, where in CI a target that leaves the project
   could land in the folder the pull request is checked out into;
 - the guard workflow, or a folder above it, as a link of any kind;
+- a link of any kind, new on the pull request, at the project folder or anything in it, also one
+  that stays inside the project and leads to the same contents
+  (`ivk/changes/c1: is a link (to ../../elsewhere/c1), and nothing in the project folder is a link: …`):
+  put the folder or file itself there. This one does not end the judging: the guard reads through
+  the link, so what the other rules find behind it is reported beside it. A link the base already
+  holds is not reported; [`ivk validate`](validate.md) reports a change folder that is a link
+  (`change-folder-link`). Outside the project folder, a link that stays within the project stays
+  allowed;
 - a submodule in the project folder, or the project folder as a submodule;
 - a project folder or guard workflow under more than one name (`ivk/` and the folder under
   the product's earlier name of [an old project](../old-project.md), in any capitals), and two
@@ -155,7 +183,10 @@ the stricter of the two policies.
 
 **Weaker defaults.** Lowering `default_risk` (absent counts as `standard`), or ending the
 replay requirement (`verify.replay_required` true with `verify.test_paths`), is a finding the
-label covers: `ivk/config.yaml: a default is weaker: default_risk high -> standard. …`.
+label covers: `ivk/config.yaml: a default is weaker: default_risk high -> standard. …`. So is
+raising `default_risk` to a class whose [risk policy](../workflow.md#the-risk-policy) is looser
+for the intent approval or the acceptance than the old class's (`default_risk standard -> high
+hands the intent approval to the risk policy, …`): the policy need not rise with the class.
 
 ## The records of an archived change
 
@@ -174,7 +205,12 @@ fails with or without it. A change the base does not have open, because it was o
 renamed in the same pull request, cannot be archived there: that is finding **C**, which
 the label does not cover.
 
-A change folder that is a symbolic link is judged like any other.
+A change folder is a plain folder: an entry under `ivk/changes/` that is a link is no open change,
+for the guard as for every command, so it covers no work in a zone (**F**) and none under the
+coverage rule (**P**, **Q**). A pull request that makes one is a finding (above). The files behind
+such a link are still judged by their paths under `ivk/changes/<id>/`: an edit of an approved file,
+of `loop.yaml` or of `refused.yaml` behind it is the finding it is in a plain folder, and so is a
+[request](#requests-what-an-owner-asked-for) its `change.yaml` names that does not count (**T**).
 
 ## What is archived is what was approved
 
@@ -366,9 +402,9 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   to the owner (a branch, say), and the owner pushes it to the override's branch. An agent's
   push there ends the owner's step as for any owner step
   ([Owners](#owners-who-may-make-an-owner-step));
-- the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
+- the zone findings **F**, **G** and **G2**, the policy finding **H**, a weaker default, the
   owner-event finding **I**, the publish finding **J**, the coverage findings **P** and
-  **Q** and the owners finding **R**, which only the owner's label waives.
+  **Q**, the owners finding **R** and the review-route finding **R2**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it

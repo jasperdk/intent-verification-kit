@@ -1,0 +1,9 @@
+id: "owner-prompts-json"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 3
+red: required
+implementer: "agent:claude"
+created: "2026-12-23"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-28T06:25:14.711Z, digest: 33ea697fe8b46e89e203f7d872f11e638681f7081946a8c8ed42b52277f8996e, base: 1922dae04b3e1d09734de239539bb4a0d05993d7ef7ffff537ca3597a0d84232, bound: { 'decision-prompts: Outcome "An owner prompt can be read as JSON"': null, 'decision-prompts: Outcome "The JSON and the terminal say the same"': null, 'decision-prompts: Outcome "The prompt shapes have schemas and a page"': null, 'decision-prompts: Constraint "Reading a prompt records nothing"': null }, bound_ids: {} } ]

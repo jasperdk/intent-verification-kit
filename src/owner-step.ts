@@ -126,6 +126,13 @@ export interface FinishInput {
    * its `change.yaml` and the intent files the approval hashes, as they were shown.
    */
   opens?: string[];
+  /**
+   * Publish what the default branch holds or record nothing (approve-several): when its
+   * tip does not hold what the decision was made on, or cannot take the record, the
+   * record is taken back, as for a git failure before the push, instead of being left
+   * in the checkout unpublished.
+   */
+  currentOrNothing?: boolean;
 }
 
 /** What an approval of a change that is new to the default branch adds to the publishing. */
@@ -284,6 +291,16 @@ export class OwnerStep {
       if (file !== undefined) return { number: pr.number, url: pr.url, file };
     }
     return null;
+  }
+
+  /**
+   * Whether the default branch, as this checkout knows it without fetching, holds no file
+   * of a project folder (approve-several). Never outside a git repository: there is no
+   * default branch a folder could be absent from.
+   */
+  absentFromDefaultBranch(folder: string): boolean {
+    if (this.mode.kind === 'none' || (this.mode.kind === 'command' && !this.mode.git)) return false;
+    return this.tipFiles(this.knownTip(this.defaultBranch()), folder).length === 0;
   }
 
   /** Why a step waits for an open owner-step pull request on the same files; null when it need not. */
@@ -505,6 +522,9 @@ export class OwnerStep {
     }
     if (conflicts.length > 0) {
       const unique = [...new Set(conflicts)];
+      if (input.currentOrNothing) {
+        return fallback(`${unique.join('; ')}. An approval of files that are not on origin/${base} would not be current there`);
+      }
       return [
         ...leftLine(opening),
         `Not published: ${unique.join('; ')}. An approval or review of files that are not on origin/${base} would not be current there.`,

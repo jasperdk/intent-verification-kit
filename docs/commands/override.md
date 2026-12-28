@@ -2,7 +2,9 @@
 
 The owner's way through an edit a hook refuses, such as a correction to an approved
 intent file. `<file>` is relative to the change folder and must be an approved file of
-that change (`change.yaml` or a file under `intents/`). `--from` names a file holding the new text: the agent
+that change (`change.yaml` or a file under `intents/`). Any other file is refused (exit `1`):
+`loop.yaml` is written only by `ivk loop` and `ivk block`, `refused.yaml` only by the
+[archive job](../ci.md#the-archive-job), and a file that is not approved is edited directly. `--from` names a file holding the new text: the agent
 writes its proposal there, outside the change, and the owner runs:
 
 ```sh

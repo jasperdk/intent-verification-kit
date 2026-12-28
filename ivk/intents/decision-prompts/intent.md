@@ -195,6 +195,27 @@ When a git command fails after the owner answered and before the branch is pushe
 ### Outcome: A sole code owner merges their own step
 The documentation says that a repository requiring a code owner's review, where the owner is the only code owner, cannot have the owner approve their own `owner-step` pull request; that this is expected; and how to merge it as an administrator or allow the owner past the rule.
 
+### Outcome: One approve run asks about several named changes
+`ivk approve <change> <change>...` asks about each named change in turn, in the order named, each with the whole prompt `ivk approve <change>` shows for it alone. The name is asked once. Each change gets the two numbered choices of `ivk approve`, nothing preselected. The approvals are recorded together after the last answer, for the changes answered approve; when none is, nothing is recorded and it exits `1`, as `ivk approve <change>` does. `--all` beside a name is a usage error (exit `2`), as today. *My call:* the owner names the changes, so the owner decides which drafts go together; `approve --all`, `verdict --all`, `accept` and `override` stay as they are. *Open question, recommended:* `ivk approve <change> intent`, exactly two words, keeps today's meaning, the step.
+
+### Outcome: The run publishes one pull request
+Every approval of the run is published in one commit and one pull request labelled `owner-step`, listing the changes; the tool commits only each approved change's `change.yaml`. With `--no-pr` it prints the commands for that one commit. A run that records nothing publishes nothing, and no run adds to an `owner-step` pull request already open. *My call:* two or more approvals take the branch, subject and body of `approve --all`; one takes those of `ivk approve <change>`.
+
+### Outcome: A named change that cannot be asked stops the run before it asks
+Before asking anything, the run checks every named change as `ivk approve <change>` would alone. A name of no change is a usage error (exit `2`), naming it. When any would be refused, has nothing to approve, or its folder is not on the default branch, the run asks and records nothing, names each such change with its reason and command, and exits `1`. A change whose loop stopped is asked about, as `ivk approve <change>` asks. A name given twice is asked once. *Open question, recommended:* nothing to approve stops the run rather than being passed over, since a list that does not match the owner's is corrected, not guessed. *Open question, recommended:* a change not yet on the default branch is approved alone, as today, so a run publishes `change.yaml` files and nothing else.
+
+### Outcome: The documentation shows the run
+`docs/commands/approve.md` describes the form: the prompt per change, the one name, when the run stops before it asks, and the one pull request. The README's commands table and `docs/commands.md` give it, and say when to use it: several drafts ready at once, each read in full.
+
+### Outcome: An owner prompt can be read as JSON
+The owner's words, 23 December 2026: the owner's steps are "still too technical", and non-technicians should have "a better chance of taking part". A page or an app can only show a person what they decide on if it can read it. So a read-only call prints as JSON everything `ivk approve`, `ivk accept` or `ivk verdict` would show or offer for a change, from its first line to its last question: for an approval the outcomes and constraints with their text, what the approval changes and the digest; for an acceptance the verify run, whether the files are the verified ones, the counts, every row no check shows with its reason and the assumptions; for a verdict the ledger row, the current verdict and the outcomes; for each, the answers and the reasons on offer with what each leads to. It needs no terminal and asks nothing. Where the command would refuse because of the change, it prints that reason and exits `1`; what the command asks of the computer (a terminal, a way to publish) is not asked here. *My call:* the call is `ivk show <change> --prompt approve|accept|verdict --json`; without `--json` it prints the same as text.
+
+### Outcome: The JSON and the terminal say the same
+What the JSON holds and what the terminal prompt prints come from one source: a test fails when a prompt shows or offers something the JSON lacks, or the other way round.
+
+### Outcome: The prompt shapes have schemas and a page
+Each of the three shapes has a JSON Schema in the package, and the command's page and the library page name them.
+
 ## Constraints
 
 ### Constraint: Failed checks are never a person's choice
@@ -360,6 +381,21 @@ still lists names and the path, as today.
 The approval is still bound to the whole of `change.yaml` and every file under
 `intents/`, and `approve <change>` still lists them. What is asked, what is recorded,
 what closes the gate and what a person who is asked again sees last are unchanged.
+
+### Constraint: Each approval is bound to its own change
+Each approval of the run is the entry `ivk approve <change>` would record for that change alone at that moment: the same digest, `base`, bound items, numbering and keys. No entry depends on another change of the run. Every reader treats it as an approval recorded alone, and an edit to one change's approved files closes that change's gate only.
+
+### Constraint: A run records every chosen approval or none
+Answering do not approve for one change is a choice: the others answered approve are recorded. Otherwise nothing is recorded for any change, and the run names the change and why, when three invalid answers are given to any change, input ends, a change shown is edited or its loop moves before recording, the default branch's tip does not hold what was shown, or git fails before the push. No `change.yaml` keeps an approval that is not in the pushed commit.
+
+### Constraint: The guard lets nothing new through
+The CI guard is unchanged and judges the pull request change by change, as it judges one of `approve --all`: with the owner's `owner-step` label each added approval is a notice and every other finding fails; without it each added approval fails. So it passes exactly when the same approvals one by one would. The guard does not check which files an `owner-step` pull request holds, as today for `ivk approve <change>` and `--all`: only the tool keeps the commit to `change.yaml` files. The run needs an interactive terminal, the hooks refuse `ivk approve` to an agent whatever it names, and no option, file or label is added: an agent gains nothing.
+
+### Constraint: It fits the open changes
+The run records intent approvals only, at a terminal. Approval by review (open change `approve-by-review`) is unchanged; whether one review may name several changes is that change's to decide, and a change approved by review has nothing to approve. The pull request only adds approval entries to `change.yaml` files, so `ci-skips-unchanged-code` classes it as an owner record. The run never records an override: an override keeps its own pull request with the companion files `override-with-spec-edits` allows, and a change whose gate an override closed is approved again like any other.
+
+### Constraint: Reading a prompt records nothing
+The call writes no file, commits, pushes and opens nothing, and gives no way to answer: every route that records a decision stays as it is. `approve`, `accept` and `verdict` behave as before and still need a terminal. The tool-call hook lets an agent run the call, as it lets `ivk status` through. The pages say that a tool which shows a person less than this output, or other words, lets them decide on what they did not see. A tool that answers for a person can read this output too; it gives that tool nothing to answer with.
 
 ## Out of Scope
 

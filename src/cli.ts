@@ -1,36 +1,45 @@
 import { readFileSync } from 'node:fs';
 import { Command, type CommanderError } from 'commander';
 import type { Risk } from './intent/types.js';
-import { runApprove, runApproveAll } from './commands/approve.js';
-import { runBlock } from './commands/block.js';
-import { runArchive } from './commands/archive.js';
-import { FLOW2_STEPS } from './change/gates.js';
-import { runGate } from './commands/gate.js';
-import { runInit } from './commands/init.js';
-import { runInstructions } from './commands/instructions.js';
-import { runNew, runNewGuided } from './commands/new.js';
-import { interruptOnSigint, shouldGuide } from './guide.js';
-import { runShow } from './commands/show.js';
-import { runStatus } from './commands/status.js';
-import { runValidate } from './commands/validate.js';
-import { runAccept } from './commands/accept.js';
-import { runVerify } from './commands/verify.js';
-import { runVerdict, runVerdictAll } from './commands/verdict.js';
-import { runLedger } from './commands/ledger.js';
-import { runDecisions } from './commands/decisions.js';
-import { runLoop } from './commands/loop.js';
-import { runGuard } from './commands/guard.js';
-import { runHook } from './commands/hook.js';
-import { runHooksInstall, runHooksStatus } from './commands/hooks.js';
-import { runSkillsInstall, runSkillsStatus } from './commands/skills.js';
-import { runOverride } from './commands/override.js';
+import { FLOW2_STEPS } from './change/steps.js';
 import type { CommandResult } from './project.js';
-import { earlierProjectError, findProjectRoot, usageFailure } from './project.js';
-import { createTerminal } from './prompt.js';
-import { gitUserName } from './git.js';
+import { readBuildIdentity } from './build-identity.js';
 import { agentNext, ownerNext, usage } from './hints.js';
 
-const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
+/**
+ * A command's code fails to load: told apart from a failure while the command runs, so
+ * that `bin/ivk.js` refuses a hook's call when its code cannot load, as it does when the
+ * CLI itself cannot (ci-cost).
+ */
+export class CommandLoadError extends Error {
+  override name = 'CommandLoadError';
+}
+
+/**
+ * The code of a command, loaded when the command runs: a start of the CLI loads the
+ * command it runs and no other, so `--version`, `--help` and every single command start
+ * faster (ci-cost).
+ */
+async function code<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    throw new CommandLoadError(error instanceof Error ? error.message : String(error), { cause: error });
+  }
+}
+
+/** The name `approve`, `accept` and `verdict` record by default: git's user.name in the project. */
+async function defaultNameIn(cwd: string) {
+  const { findProjectRoot } = await code(() => import('./project.js'));
+  const { gitUserName } = await code(() => import('./git.js'));
+  return () => gitUserName(findProjectRoot(cwd) ?? cwd);
+}
+
+/** A terminal on stdin and stdout, for the commands that ask a person. */
+async function openTerminal() {
+  const { createTerminal } = await code(() => import('./prompt.js'));
+  return createTerminal(process.stdin, process.stdout);
+}
 
 /**
  * With --json, a refusal or usage error that prints nothing on stdout also prints
@@ -49,8 +58,8 @@ function finish(raw: CommandResult): void {
   process.exitCode = result.exitCode;
 }
 
-function packageJson(): { version: string; description: string } {
-  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string; description: string };
+function packageJson(): { description: string } {
+  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { description: string };
 }
 
 /** A command as it is typed: `ivk hooks install`. */
@@ -84,13 +93,23 @@ const either = (steps: readonly string[]) => (steps.length === 1 ? steps[0] : `$
 export function buildProgram(): Command {
   const program = new Command();
   const pkg = packageJson();
-  program.name('ivk').description(pkg.description).version(pkg.version);
+  const build = readBuildIdentity();
+  program.name('ivk').description(pkg.description);
+  // `--version --json` gives the build as one object. Registered before commander's own
+  // listener, which prints the version and exits; this one answers first when --json follows.
+  program.on('option:version', () => {
+    if (!process.argv.slice(2).includes('--json')) return;
+    process.stdout.write(`${JSON.stringify(build, null, 2)}\n`);
+    process.exit(0);
+  });
+  program.version(build.version, '-V, --version', 'output the version, with the commit of the build when it has one (--json: version, commit, modified)');
   // In a project of a version before the move every command but hook and guard stops with
   // the way to move, before it reads or writes anything: the hook keeps protecting the old
   // folder, and the guard judges the move.
-  program.hook('preAction', (_program, command) => {
+  program.hook('preAction', async (_program, command) => {
     const top = command.parent === program || command.parent === null ? command : command.parent;
     if (['hook', 'guard'].includes(top.name())) return;
+    const { earlierProjectError, usageFailure } = await code(() => import('./project.js'));
     const earlier = earlierProjectError(process.cwd());
     if (earlier !== null) command.action(() => finish(usageFailure(earlier)));
   });
@@ -101,7 +120,8 @@ export function buildProgram(): Command {
     .option('--risk <class>', 'the default risk of a new project: low, standard or high', undefined)
     .option('--dry-run', 'list the files it would create or change, and write nothing')
     .option('--json', 'print the files as JSON')
-    .action((options: { risk?: string; dryRun?: boolean; json?: boolean }) => {
+    .action(async (options: { risk?: string; dryRun?: boolean; json?: boolean }) => {
+      const { runInit } = await code(() => import('./commands/init.js'));
       // Named only once the CLI has a hook installer (the process-hooks change).
       const hasHooks = program.commands.some((c) => c.name() === 'hooks');
       finish(
@@ -121,7 +141,8 @@ export function buildProgram(): Command {
     .argument('[path]', 'an intent file or folder; defaults to every intent in the project')
     .option('--risk <class>', 'validate at this risk class: low, standard or high')
     .option('--json', 'print results as JSON')
-    .action((path: string | undefined, options: { risk?: string; json?: boolean }) => {
+    .action(async (path: string | undefined, options: { risk?: string; json?: boolean }) => {
+      const { runValidate } = await code(() => import('./commands/validate.js'));
       finish(
         runValidate({
           cwd: process.cwd(),
@@ -136,7 +157,7 @@ export function buildProgram(): Command {
     .command('new')
     .description('Start an intent-driven change: change.yaml and intent or delta templates; at a terminal, asks the intent one question at a time')
     .argument('<id>', 'the change ID')
-    .option('--risk <class>', 'low, standard or high; defaults to the project default')
+    .option('--risk <class>', 'low, standard or high; defaults to default_risk on the default branch')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
     .option(
       '--capability <path>',
@@ -157,6 +178,8 @@ export function buildProgram(): Command {
         id: string,
         options: { risk?: string; implementer: string; capability: string[]; corrects: string[]; maxRounds?: string; guide: boolean },
       ) => {
+        const { runNew, runNewGuided } = await code(() => import('./commands/new.js'));
+        const { interruptOnSigint, shouldGuide } = await code(() => import('./guide.js'));
         const opts = {
           cwd: process.cwd(),
           id,
@@ -170,7 +193,7 @@ export function buildProgram(): Command {
           finish(runNew(opts));
           return;
         }
-        const terminal = createTerminal(process.stdin, process.stdout);
+        const terminal = await openTerminal();
         const undo = interruptOnSigint(terminal, process);
         try {
           finish(await runNewGuided({ ...opts, terminal }));
@@ -186,7 +209,8 @@ export function buildProgram(): Command {
     .argument('<change>', 'the change ID')
     .argument('<step>', `the step: ${either(FLOW2_STEPS)}`)
     .option('--json', 'print the result as JSON')
-    .action((change: string, step: string, options: { json?: boolean }) => {
+    .action(async (change: string, step: string, options: { json?: boolean }) => {
+      const { runGate } = await code(() => import('./commands/gate.js'));
       finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
     });
 
@@ -195,7 +219,8 @@ export function buildProgram(): Command {
     .description('Show where a change stands and its next step, or list every open change')
     .argument('[change]', 'the change ID; omit to list every open change')
     .option('--json', 'print the result as JSON')
-    .action((change: string | undefined, options: { json?: boolean }) => {
+    .action(async (change: string | undefined, options: { json?: boolean }) => {
+      const { runStatus } = await code(() => import('./commands/status.js'));
       finish(runStatus({ cwd: process.cwd(), change, json: options.json }));
     });
 
@@ -204,7 +229,8 @@ export function buildProgram(): Command {
     .description('Explain an artefact and print its template: intent, delta, spec, design, tasks, fidelity, loop or elicit')
     .argument('<artefact>', 'intent, delta, spec, design, tasks, fidelity, loop or elicit')
     .option('--json', 'print the instructions as JSON')
-    .action((artefact: string, options: { json?: boolean }) => {
+    .action(async (artefact: string, options: { json?: boolean }) => {
+      const { runInstructions } = await code(() => import('./commands/instructions.js'));
       finish(runInstructions({ cwd: process.cwd(), artefact, json: options.json }));
     });
 
@@ -213,8 +239,10 @@ export function buildProgram(): Command {
     .description('Outline a change (marking what it adds, modifies and removes) or a capability')
     .argument('<name>', 'a change ID or a capability path; a change wins over a capability')
     .option('--json', 'print the outline as JSON')
-    .action((name: string, options: { json?: boolean }) => {
-      finish(runShow({ cwd: process.cwd(), name, json: options.json }));
+    .option('--prompt <step>', "with a change: print what approve, accept or verdict would show and offer the owner, and record nothing")
+    .action(async (name: string, options: { json?: boolean; prompt?: string }) => {
+      const { runShow } = await code(() => import('./commands/show.js'));
+      finish(runShow({ cwd: process.cwd(), name, json: options.json, prompt: options.prompt }));
     });
 
   program
@@ -222,23 +250,29 @@ export function buildProgram(): Command {
     .description(
       "Approve a change's intent, before any work is built (interactive terminal only); opens a pull request labelled owner-step",
     )
-    .argument('[change]', 'the change ID; leave it out with --all')
-    .argument('[step]', 'the step: intent; it may be left out')
+    .argument('[changes...]', 'the change ID; several are asked about one after the other, each in full; none with --all. After one change, the step: intent (it may be left out)')
     .option('--all', 'go through every intent-driven change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
-    .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
+    .action(async (names: string[], options: { all?: boolean; pr: boolean }) => {
+      const { runApprove, runApproveAll, runApproveSeveral } = await code(() => import('./commands/approve.js'));
       const cwd = process.cwd();
+      const defaultName = await defaultNameIn(cwd);
       const publish = { noPr: !options.pr };
       if (options.all) {
-        if (change !== undefined) {
+        if (names.length > 0) {
           return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('ivk approve --all, with no change')));
         }
-        const terminal = createTerminal(process.stdin, process.stdout);
-        return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
+        const terminal = await openTerminal();
+        return finish(await runApproveAll({ cwd, terminal, defaultName, publish }));
       }
-      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('ivk approve <change>, or ivk approve --all')));
-      const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
+      if (names.length === 0) return finish(usage('approve needs a change ID, or --all', ownerNext('ivk approve <change>, or ivk approve --all')));
+      const terminal = await openTerminal();
+      // `approve <change> intent`, exactly two words, keeps its meaning: the step.
+      const step = names.length === 2 && names[1] === 'intent' ? 'intent' : undefined;
+      if (step !== undefined || new Set(names).size === 1) {
+        return finish(await runApprove({ cwd, change: names[0], step, terminal, defaultName, publish }));
+      }
+      finish(await runApproveSeveral({ cwd, changes: names, terminal, defaultName, publish }));
     });
 
   program
@@ -252,7 +286,8 @@ export function buildProgram(): Command {
     .option('--replay', "with a change, or with --since: run the present checks on the code at the commit of each item's red run; new ones must fail there, baselines pass")
     .option('--since <ref>', 'with --replay and no change: replay every change whose red runs the ref does not have, and record nothing; with --affected: compare with the ref (default: origin/HEAD)')
     .option('--affected', 'without a change: run only the canonical checks the changed files can affect, by the rules under verify.affected; records nothing and is never a full run')
-    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string; affected?: boolean }) => {
+    .action(async (change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string; affected?: boolean }) => {
+      const { runVerify } = await code(() => import('./commands/verify.js'));
       const { json, results, list, red, replay, since, affected } = options;
       finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since, affected, env: process.env }));
     });
@@ -263,9 +298,11 @@ export function buildProgram(): Command {
     .argument('<change>', 'the change ID')
     .option('--no-pr', 'record the answer and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string, options: { pr: boolean }) => {
+      const { runAccept } = await code(() => import('./commands/accept.js'));
       const cwd = process.cwd();
-      const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runAccept({ cwd, change, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr } }));
+      const defaultName = await defaultNameIn(cwd);
+      const terminal = await openTerminal();
+      finish(await runAccept({ cwd, change, terminal, defaultName, publish: { noPr: !options.pr } }));
     });
 
   program
@@ -276,16 +313,17 @@ export function buildProgram(): Command {
     .option('--all', 'one sitting: ask about every archived change waiting for a verdict, one after the other, with skip')
     .option('--no-pr', 'record the verdict and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string | undefined, verdict: string | undefined, options: { all?: boolean; pr: boolean }) => {
+      const { runVerdict, runVerdictAll } = await code(() => import('./commands/verdict.js'));
       const publish = { noPr: !options.pr };
       if (options.all) {
         if (change !== undefined) {
           return finish(usage('verdict --all takes no change: it asks about every change waiting for a verdict', ownerNext('ivk verdict --all, with no change')));
         }
-        const terminal = createTerminal(process.stdin, process.stdout);
+        const terminal = await openTerminal();
         return finish(await runVerdictAll({ cwd: process.cwd(), terminal, publish }));
       }
       if (change === undefined) return finish(usage('verdict needs an archived change ID, or --all', ownerNext('ivk verdict <change>, or ivk verdict --all')));
-      const terminal = createTerminal(process.stdin, process.stdout);
+      const terminal = await openTerminal();
       finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal, publish }));
     });
 
@@ -294,7 +332,8 @@ export function buildProgram(): Command {
     .description('Say whether the agent working on a change may stop: exit 0 stop, exit 1 continue')
     .argument('<change>', 'the change ID')
     .option('--json', 'print the answer as JSON')
-    .action((change: string, options: { json?: boolean }) => {
+    .action(async (change: string, options: { json?: boolean }) => {
+      const { runLoop } = await code(() => import('./commands/loop.js'));
       finish(runLoop({ cwd: process.cwd(), change, json: options.json }));
     });
 
@@ -305,7 +344,8 @@ export function buildProgram(): Command {
     .option('--reason <text>', 'why the agent cannot go on')
     .option('--item <name>', 'the outcome, constraint, criterion or scenario the block is about')
     .option('--lift', 'end the standing block without a new approval')
-    .action((change: string, options: { reason?: string; item?: string; lift?: boolean }) => {
+    .action(async (change: string, options: { reason?: string; item?: string; lift?: boolean }) => {
+      const { runBlock } = await code(() => import('./commands/block.js'));
       finish(runBlock({ cwd: process.cwd(), change, reason: options.reason, item: options.item, lift: options.lift }));
     });
 
@@ -314,7 +354,8 @@ export function buildProgram(): Command {
     .description('List archived changes with their counts, verdicts and corrections, the totals and the figures per risk class')
     .option('--json', 'print as JSON')
     .option('--check', 'check the chain of lines and the canonical files against the ledger; exit 1 on any finding')
-    .action((options: { json?: boolean; check?: boolean }) => {
+    .action(async (options: { json?: boolean; check?: boolean }) => {
+      const { runLedger } = await code(() => import('./commands/ledger.js'));
       finish(runLedger({ cwd: process.cwd(), json: options.json, check: options.check }));
     });
 
@@ -325,7 +366,8 @@ export function buildProgram(): Command {
     .option('--change <change>', 'what an open change adds, supersedes and removes, and the current decisions where it applies')
     .option('--all', 'also superseded and removed decisions, each with its successor or the change that removed it')
     .option('--json', 'print as JSON')
-    .action((options: { context?: string; change?: string; all?: boolean; json?: boolean }) => {
+    .action(async (options: { context?: string; change?: string; all?: boolean; json?: boolean }) => {
+      const { runDecisions } = await code(() => import('./commands/decisions.js'));
       finish(runDecisions({ cwd: process.cwd(), ...options }));
     });
 
@@ -341,7 +383,8 @@ export function buildProgram(): Command {
     .option('--queue', 'check everything archive checks and write only the queue record: the archive job archives the change after the merge')
     .option('--results <path>', 'answer the test selections from test reports (a JSON report, or a folder of them)')
     .option('--no-run', 'with --results: run no command; a check the reports do not answer is a refusal')
-    .action((change: string, options: { json?: boolean; fresh?: boolean; undo?: boolean; queue?: boolean; results?: string; run?: boolean }) => {
+    .action(async (change: string, options: { json?: boolean; fresh?: boolean; undo?: boolean; queue?: boolean; results?: string; run?: boolean }) => {
+      const { runArchive } = await code(() => import('./commands/archive.js'));
       finish(
         runArchive({
           cwd: process.cwd(),
@@ -361,7 +404,8 @@ export function buildProgram(): Command {
     .description('Compare this branch with a base and report every way it breaks a process rule: exit 0 ok, 1 findings')
     .argument('<base>', 'the ref to compare with, such as origin/main; the merge base with HEAD is used')
     .option('--head <dir>', 'the project to check, read and never run (default: the current folder)')
-    .action((base: string, options: { head?: string }) => {
+    .action(async (base: string, options: { head?: string }) => {
+      const { runGuard } = await code(() => import('./commands/guard.js'));
       finish(runGuard({ cwd: process.cwd(), base, head: options.head }));
     });
 
@@ -370,12 +414,9 @@ export function buildProgram(): Command {
     .description("Answer a harness's hook from its input on stdin (run by the harness, as \"ivk hooks install\" wired it)")
     .argument('<harness>', 'the harness, as the installed hook names it')
     .argument('<event>', 'the hook event, as the installed hook names it')
-    .action((harness: string, event: string) => {
-      let input = '';
-      try {
-        input = readFileSync(0, 'utf8');
-      } catch {}
-      finish(runHook({ cwd: process.cwd(), harness, event, input }));
+    .action(async (harness: string, event: string) => {
+      const { runHook, readHookInput } = await code(() => import('./commands/hook.js'));
+      finish(runHook({ cwd: process.cwd(), harness, event, input: readHookInput() }));
     });
 
   const hooks = program.command('hooks').description("Install Intent Verification Kit's hooks into this project, or show their state");
@@ -387,14 +428,16 @@ export function buildProgram(): Command {
     .option('--pre-push', 'also write a git pre-push hook that runs the guard')
     .option('--base <ref>', 'the ref the pre-push hook compares with (default: origin/<default branch>)')
     .option('--dry-run', 'show what would be written and write nothing')
-    .action((options: { command?: string; ciCommand?: string; prePush?: boolean; base?: string; dryRun?: boolean }) => {
+    .action(async (options: { command?: string; ciCommand?: string; prePush?: boolean; base?: string; dryRun?: boolean }) => {
+      const { runHooksInstall } = await code(() => import('./commands/hooks.js'));
       finish(runHooksInstall({ cwd: process.cwd(), ...options }));
     });
   hooks
     .command('status')
     .description('Show each hook as current, out of date, missing or disabled: exit 1 when one the project needs is not current')
     .option('--json', 'print the result as JSON')
-    .action((options: { json?: boolean }) => {
+    .action(async (options: { json?: boolean }) => {
+      const { runHooksStatus } = await code(() => import('./commands/hooks.js'));
       finish(runHooksStatus({ cwd: process.cwd(), json: options.json }));
     });
 
@@ -403,13 +446,15 @@ export function buildProgram(): Command {
     .command('install')
     .description('Write the skill file for every harness that has a place for skills')
     .option('--dry-run', 'show what would be written and write nothing')
-    .action((options: { dryRun?: boolean }) => {
+    .action(async (options: { dryRun?: boolean }) => {
+      const { runSkillsInstall } = await code(() => import('./commands/skills.js'));
       finish(runSkillsInstall({ cwd: process.cwd(), dryRun: options.dryRun }));
     });
   skills
     .command('status')
     .description("Show each skill file as current, out of date, missing or not Intent Verification Kit's: exit 1 when one is not current")
-    .action(() => {
+    .action(async () => {
+      const { runSkillsStatus } = await code(() => import('./commands/skills.js'));
       finish(runSkillsStatus({ cwd: process.cwd() }));
     });
 
@@ -421,7 +466,8 @@ export function buildProgram(): Command {
     .requiredOption('--from <path>', 'a file holding the new text')
     .option('--no-pr', 'write the file and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string, file: string, options: { from: string; pr: boolean }) => {
-      const terminal = createTerminal(process.stdin, process.stdout);
+      const { runOverride } = await code(() => import('./commands/override.js'));
+      const terminal = await openTerminal();
       finish(await runOverride({ cwd: process.cwd(), change, file, from: options.from, terminal, publish: { noPr: !options.pr } }));
     });
 

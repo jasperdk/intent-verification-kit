@@ -1,6 +1,6 @@
 import { ledgerFile } from '../archive/publish.js';
 import { latestRun } from '../change/gates.js';
-import { loadChange } from '../change/load.js';
+import { loadChange, refuseLinkedChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { describeNoProgress, roundFacts } from '../loop/progress.js';
 import { appendEvent, readEvents } from '../loop/record.js';
@@ -41,6 +41,7 @@ export function runLoop(opts: LoopOptions): CommandResult {
     const id = opts.change;
     const json = (value: Record<string, unknown>) => JSON.stringify(value, null, 2);
 
+    refuseLinkedChange(root, id);
     if (!openChangeIds(root).includes(id) && findEntry(readLedgerFile(ledgerFile(root)), id)) {
       const answer = { change: id, answer: 'stop', reason: 'archived', round: null, max_rounds: null, next: null };
       return { exitCode: 0, stdout: opts.json ? json(answer) : `${id}: stop (archived)`, stderr: '' };

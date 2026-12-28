@@ -89,7 +89,14 @@ the adapter checks and those settings lack, with a date at most 14 days ahead; a
 that has passed SHALL fail no test. `scripts/pending-reinstall.mjs` SHALL print a warning
 annotation for each entry whose date has passed and exit `0`; with `--base <ref>` it
 SHALL exit `1` when the base's list has such an entry and the pull request changes a hook
-file, the adapter or the list without leaving the list empty.
+file, the adapter or the list without leaving the list empty; when the pull request's list
+gives a tool the base's list names with a date a later date than the base's, or an `until`
+that is not a date, which counts as later; when the pull request's list drops a tool the
+base's list names while the pull request's settings do not name it; and when it lists a
+tool the base's list gives no date with an `until` that is not a date or is more than 14
+days ahead. On a pull request CI SHALL run the base branch's copy of the script, the one
+the class step builds, on the pull request's checkout, and SHALL fail the step when that
+copy cannot be run.
 
 #### Scenario: PowerShell
 - GIVEN a `PowerShell` call that runs `openintend approve`, and one that runs `npm test`
@@ -120,6 +127,37 @@ file, the adapter or the list without leaving the list empty.
 - WHEN the script runs with `--base` on each
 - THEN the first and the last exit `0`, and the others exit `1` naming the overdue tool
 - CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "hook-reinstall-lag: overdue"`
+
+#### Scenario: A pending date does not move later
+- GIVEN a base whose list has an entry that is not yet overdue, and pull requests that move its date later, keep it, move it earlier, take it off with the reinstall, and list a new tool with a date within 14 days
+- WHEN the script runs with `--base` on each
+- THEN the first exits `1` naming the tool and both dates, and the others exit `0`
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-renewal: later"`
+
+#### Scenario: An until that is not a date counts as later
+- GIVEN a base whose list has an entry that is not yet overdue, and a pull request whose list gives that tool an `until` that is not a date
+- WHEN the script runs with `--base`
+- THEN it exits `1` naming the tool, the base's date and that the pull request's value is not a date
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-judge: not a date"`
+- BASELINE: the renewal rule has refused an `until` that is not a date since pending-reinstall-renewal; this change writes it into the criterion
+
+#### Scenario: A listed tool stays listed until the reinstall
+- GIVEN a base whose list has an entry that is not yet overdue, and pull requests that take it off the list with settings that lack the tool, take it off and make the adapter stop checking the tool, and take it off with settings that name the tool
+- WHEN the script runs with `--base` on each
+- THEN the first two exit `1` naming the tool, and the last exits `0`
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-judge: relisting"`
+
+#### Scenario: A newly listed tool is due within 14 days
+- GIVEN a base whose list is empty, and pull requests that list a tool due 14 days ahead, 15 days ahead, and with an `until` that is not a date
+- WHEN the script runs with `--base` on each on the same day
+- THEN the first exits `0`, and the other two exit `1` naming the tool
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-judge: new entry"`
+
+#### Scenario: The base branch's copy judges a pull request
+- GIVEN CI's pending-reinstall step, a judge folder that holds the base's script, and a pull request that moves a pending date later and replaces its own copy of the script with one that always passes
+- WHEN the step runs on the pull request, and again when the judge folder holds no script
+- THEN the first exits `1` naming the tool, the second fails saying the base branch's script could not be run, and on a push without a base the step exits `0`
+- CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "pending-reinstall-judge: base"`
 
 #### Scenario: A pending reinstall is reported
 - GIVEN project settings whose tool-call hook entry lacks a tool the adapter checks

@@ -11,6 +11,8 @@
 | The same in CI, for every red run a pull request adds | `ivk verify --replay --since origin/main` | The terminal; nothing is written |
 | Locally, only the published checks your changes can affect | `ivk verify --affected` | The terminal; nothing is written, and it is never a full run |
 
+A change whose folder `ivk/changes/<id>` is a link exits `2` (`the change folder ivk/changes/<id> is a link`): a change folder is a plain folder ([file formats](../file-formats.md#project-layout)). `ivk verify` without a change leaves such a folder out of the open changes it reads.
+
 ## Verify an open change
 
 The CLI checks the files before it runs any commands.

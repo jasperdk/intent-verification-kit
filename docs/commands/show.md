@@ -1,6 +1,7 @@
-# `ivk show <name> [--json]`
+# `ivk show <name> [--json]`, `ivk show <change> --prompt <step> [--json]`
 
-Prints an intent and its spec in outline. It writes nothing.
+Prints an intent and its spec in outline. It writes nothing. With `--prompt` it prints
+[what an owner is shown and offered](#an-owners-prompt---prompt) before a decision instead.
 
 `name` is an open change or a capability path. For a capability it shows the
 canonical files: each outcome, each constraint, then each criterion of the spec with
@@ -102,3 +103,62 @@ item's marker is `""`. In a change, a scenario and a constraint with a class als
 have `"class"`, and a baseline `"reason"`. For an old-format capability
 each entry is `{ "capability", "items" }` and each item
 `{ "marker", "kind", "name", "scenarios" }` with `kind` `criterion` or `constraint`.
+
+## An owner's prompt: `--prompt`
+
+`ivk show <change> --prompt approve|accept|verdict [--json]` prints everything
+[`ivk approve <change>`](approve.md), [`ivk accept <change>`](accept.md) or
+[`ivk verdict <change>`](verdict.md) would show and offer for the change, from its first
+line to its last question, so that a page or an app can show it to a person who does not
+use a terminal. It needs no terminal and asks nothing. For `verdict`, `<change>` is an
+archived change, and the prompt is the one where the verdict is picked from the list.
+
+The prompt is built once: `approve`, `accept` and `verdict` print its lines and offer its
+answers, so what `show --prompt` prints is what the person at the terminal reads. Two
+things the step asks of the computer are left out: the interactive terminal, and whether a
+pull request of an owner step is still open. So is the line `approve` prints about how the
+approval is published (`After you approve, a pull request opens. ...`), which depends on
+the computer, not on the change. The lines are wrapped as for 80 columns.
+
+Where the step would refuse because of the change, `show --prompt` prints the same reason
+and exits `1` (with `--json`, the `error` object of every `--json` command): for `approve` a
+change that changes nothing, and a change whose intent is approved and whose loop is not
+stopped (`<change>: nothing to approve`, which `approve` prints with exit `0` because it asks
+nothing); for `accept` each refusal about the change, such as a change without a passing
+verify run; for `verdict` a change that is not archived. A step other than the three, or a
+change that does not exist for `approve` and `accept`, exits `2`.
+
+Without `--json` it prints the lines, then `Your name is asked.` where the step asks for a
+name, then each answer as the terminal numbers it with what it leads to, and under an
+answer that asks for a reason the reasons it offers:
+
+```text
+  1. accept-with-gaps: the result may be archived, with the unchecked rows on record as accepted without a check
+     Reasons:
+       1. Accepted without a check: constraint "Read only" (read by hand)
+       2. Write my own
+```
+
+With `--json` every prompt has `prompt` (`approve`, `accept` or `verdict`), `change`,
+`lines` (every line the step prints before its first question, in order), `name` (whether
+a name is asked) and `answers`: in the order the terminal numbers them, each
+`{ "value", "label", "leads_to", "reasons" }`, where `reasons` is `null` when no reason is
+asked and otherwise `{ "offered": [...], "own": true }`: the person picks one or more of
+`offered` or writes their own, and with `offered` empty writes one. The facts the lines are
+stated from come beside them:
+
+| Step | Keys | Schema |
+|---|---|---|
+| `approve` | `risk`, `effective_risk`, `digest` (what the approval records), `capabilities`: `{ "capability", "state", "items" }` with `state` `new` or `changes`, each item `{ "kind", "name", "mark", "text" }`; `text` is `null` where the prompt shows only what differs | `schemas/json/show-prompt-approve.schema.json` |
+| `accept` | `run` `{ "n", "at", "passed", "checks" }`, `files` `{ "state", "line" }` (`verified`, `changed`, `unknown` or `unrecorded`), `counts`, `unchecked` (each row with its `reason`), `assumptions`, `failures` (`null` when none) | `schemas/json/show-prompt-accept.schema.json` |
+| `verdict` | `archived` `{ "date", "risk", "implementer" }`, `counts`, `verdict` `{ "current", "note" }`, `corrected_by`, `after_acceptance`, `outcomes` `{ "name", "statement" }`, `folder` | `schemas/json/show-prompt-verdict.schema.json` |
+
+Every fact is in the lines too: a page that shows the lines shows all of it.
+
+Reading a prompt writes no file, commits, pushes and opens nothing, and gives no way to
+answer: `approve`, `accept` and `verdict` record decisions as before, and only at an
+interactive terminal. The tool-call hook lets an agent run `show --prompt`, as it lets
+`ivk status` through. A tool that shows a person less than this output, or other words,
+lets them decide on what they did not see: show every line, and offer the answers and the
+reasons as they are. The output gives a tool that answers for a person nothing to answer
+with: no command, token or file in it records a decision.

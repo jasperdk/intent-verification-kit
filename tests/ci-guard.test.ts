@@ -617,6 +617,51 @@ test('hook: a branch that changes only the guard workflow\'s command is a findin
   expect(run(base, head).join('\n')).toContain('ci guard workflow');
 }, 30_000);
 
+// approve-by-review: the route setting and the review-approval job are the owner's.
+const ROUTE_ON = 'version: 1\ndefault_risk: standard\napprove_by_review: true\nowners: [the-owner]\n';
+const ROUTE_OFF = 'version: 1\ndefault_risk: standard\nowners: [the-owner]\n';
+
+test('turning the review route on is an owner step', () => {
+  const head = project({}, ROUTE_OFF);
+  const base = baseOf(head);
+  write(head, { 'ivk/config.yaml': ROUTE_ON });
+  const without = guard({ base, head });
+  const finding = without.violations.find((v) => v.includes('approve_by_review'));
+  expect(finding, without.violations.join('\n')).toBeDefined();
+  expect(finding).toMatch(/false -> true/);
+  expect(finding).toContain('owner-step');
+  const labelled = guard({ base, head, allowOwnerStep: true });
+  expect(labelled.violations.filter((v) => v.includes('approve_by_review'))).toEqual([]);
+  expect(labelled.notices.some((n) => n.includes('approve_by_review'))).toBe(true);
+  // The same value written another way is no change.
+  const same = baseOf(head);
+  write(head, { 'ivk/config.yaml': ROUTE_ON.replace('approve_by_review: true', 'approve_by_review: True') });
+  expect(guard({ base: same, head }).violations.filter((v) => v.includes('approve_by_review'))).toEqual([]);
+});
+
+test('a pull request that changes the review-approval workflow or its script fails', () => {
+  const files = { '.github/workflows/review-approval.yml': 'name: Approve by review\n', 'scripts/review-approval.mjs': '// the job\n' };
+  for (const path of Object.keys(files)) {
+    const head = project(files);
+    const base = baseOf(head);
+    write(head, { [path]: `${files[path as keyof typeof files]}// changed\n` });
+    const changed = guard({ base, head, allowOwnerStep: true }).violations;
+    expect(changed.some((v) => v.startsWith(`${path}: the review-approval job was changed`)), changed.join('\n')).toBe(true);
+    const gone = baseOf(head);
+    rmSync(join(head, path));
+    const removed = guard({ base: gone, head, allowOwnerStep: true }).violations;
+    expect(removed.some((v) => v.startsWith(`${path}: the review-approval job was removed`)), removed.join('\n')).toBe(true);
+  }
+});
+
+test('an added approval is still a finding with the review route on', () => {
+  const head = project(flow2Files(ID), ROUTE_ON);
+  const base = baseOf(head);
+  approveIntentAs(head, ID);
+  const violations = run(base, head);
+  expect(violations.some((v) => v.includes(`${DIR}/change.yaml: approvals changed`)), violations.join('\n')).toBe(true);
+});
+
 // override-with-spec-edits: an owner's override may share its pull request with the change's companion files.
 const INTENT_TWO = `${INTENT_OK}`.replace('## Constraints', '### Outcome: P\nSomething else is true.\n## Constraints');
 const SPEC_TWO = SPEC_OK.replace(
@@ -674,3 +719,44 @@ test('a file beyond the companions beside an override is no owner step', () => {
   write(head, { [`${DIR}/progress.md`]: '- 1. do it\n' });
   expect(run(base, head, true)).toEqual([closedGate]);
 });
+
+// approve-several: the pull request of one approve run over several changes is judged
+// change by change, as the single approvals are.
+test('approve several: approvals of several changes are judged as the single approvals', () => {
+  const several = () => {
+    const head = project({ ...flow2Files('one'), ...flow2Files('two'), 'ivk/intents/kept/intent.md': INTENT_OK });
+    const base = baseOf(head);
+    approveIntentAs(head, 'one');
+    approveIntentAs(head, 'two');
+    return { head, base };
+  };
+  // With the owner's label: a notice per approval, no finding.
+  const labelled = several();
+  const withLabel = guard({ base: labelled.base, head: labelled.head, allowOwnerStep: true });
+  expect(withLabel.violations).toEqual([]);
+  expect(withLabel.notices).toHaveLength(2);
+  expect(withLabel.notices.join('\n')).toContain('ivk/changes/one/change.yaml');
+  expect(withLabel.notices.join('\n')).toContain('ivk/changes/two/change.yaml');
+
+  // Without it: a finding per approval.
+  const plain = guard({ base: labelled.base, head: labelled.head, allowOwnerStep: false });
+  expect(plain.violations).toHaveLength(2);
+  for (const id of ['one', 'two']) {
+    expect(plain.violations.filter((v) => v.includes(`ivk/changes/${id}/change.yaml`) && v.includes('approvals changed'))).toHaveLength(1);
+  }
+
+  // With the label and an edit to a canonical intent: it fails on that edit, as the same edit beside one approval fails.
+  const edited = several();
+  write(edited.head, { 'ivk/intents/kept/intent.md': `${INTENT_OK}\nedited\n` });
+  const both = guard({ base: edited.base, head: edited.head, allowOwnerStep: true });
+  expect(both.notices).toHaveLength(2);
+
+  const single = project({ ...flow2Files('one'), ...flow2Files('two'), 'ivk/intents/kept/intent.md': INTENT_OK });
+  const singleBase = baseOf(single);
+  approveIntentAs(single, 'one');
+  write(single, { 'ivk/intents/kept/intent.md': `${INTENT_OK}\nedited\n` });
+  const alone = guard({ base: singleBase, head: single, allowOwnerStep: true });
+  expect(alone.notices).toHaveLength(1);
+  expect(alone.violations.join('\n')).toContain('ivk/intents/kept/intent.md: changed outside an archive');
+  expect(both.violations).toEqual(alone.violations);
+}, 30_000);

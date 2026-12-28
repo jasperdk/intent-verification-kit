@@ -31,9 +31,10 @@ import { agentNext, ownerNext } from '../hints.js';
 import { movedStatements } from './risk-statements.js';
 import { gatePolicy, type PolicyRecord, policyIntent, policyNote } from './policy.js';
 
-/** The gated steps of a `flow: 2` change. */
-export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
-export type Step2 = (typeof FLOW2_STEPS)[number];
+import { FLOW2_STEPS, isStep2, type Step2 } from './steps.js';
+
+/** The gated steps of a `flow: 2` change: in `steps.ts`, which the CLI reads without the gates. */
+export { FLOW2_STEPS, isStep2, type Step2 };
 export type Gate2 =
   | {
       open: true;
@@ -46,10 +47,6 @@ export type Gate2 =
       policy?: PolicyRecord;
     }
   | { open: false; reason: string };
-
-export function isStep2(value: string): value is Step2 {
-  return (FLOW2_STEPS as readonly string[]).includes(value);
-}
 
 export type { VerifyRun };
 
@@ -90,11 +87,13 @@ function personGate(change: Change, hashes: Hashes): Gate2 {
   // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
   const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
   if (movedRisk.length > 0) return { open: false, reason: `${STORED_RISK_MOVED}: ${movedRisk.join('; ')}` };
+  // An approval by review (approve-by-review) says so, with the review's link.
+  const given = approval.via === 'review' ? `approved by ${approval.by} by review ${approval.review_url ?? ''} at ${approval.at}` : null;
   if (carried !== null) {
     const from = [...new Set(carried.map((edit) => edit.from))].join(', ');
-    return { open: true, by: approval.by, at: approval.at, note: `approved by ${approval.by} at ${approval.at}; kept: carried edits from ${from}`, carried };
+    return { open: true, by: approval.by, at: approval.at, note: `${given ?? `approved by ${approval.by} at ${approval.at}`}; kept: carried edits from ${from}`, carried };
   }
-  return { open: true, by: approval.by, at: approval.at };
+  return given === null ? { open: true, by: approval.by, at: approval.at } : { open: true, by: approval.by, at: approval.at, note: given };
 }
 
 /**

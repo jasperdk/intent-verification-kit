@@ -36,6 +36,13 @@
                   "missing",
                   "disabled"
                 ]
+              },
+              "place": {
+                "enum": [
+                  "project",
+                  "machine"
+                ],
+                "description": "Where the hook is installed: in the project, or in the harness's settings on this machine (machine_hooks in config.yaml). Given only where the project names a harness under machine_hooks."
               }
             }
           }

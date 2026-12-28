@@ -52,7 +52,8 @@ test('no command, option or question is added', () => {
     'gate: --json',
     'status: --json',
     'instructions: --json',
-    'show: --json',
+    // owner-prompts-json adds --prompt to show (its approved intent asks for it).
+    'show: --json --prompt',
     'approve: --all --no-pr',
     'verify: --affected --json --list --red --replay --results --since',
     'accept: --no-pr',

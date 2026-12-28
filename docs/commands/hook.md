@@ -29,6 +29,17 @@ answers with the harness's own exit codes. For `claude-code`:
 - `stop`: exit `0` without `IVK_CHANGE`; otherwise runs `ivk loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 
+For every harness, in a project whose `package.json` lists `ivk` among its packages, the
+version the project installed judges the call ([Hooks from the machine](../hooks.md#hooks-from-the-machine)):
+
+- when the project's `node_modules/ivk` is another version than the running CLI (the plain
+  versions are compared: a build suffix `+<commit>` is the same version), `ivk hook` hands the
+  call to the project's own `ivk` and answers with its exit code, output and error;
+- when it is not installed, every call is refused with exit `2`, saying the hook is failing, not a
+  rule, apart from a shell command that is exactly `npm ci`; the stop hook lets the agent stop.
+
+A project that does not list `ivk` is answered by the running CLI, as before.
+
 For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
 
 - `pre-tool-use`: exit `2` with the refusal on stderr, which Codex gives the agent, or `0`
@@ -112,6 +123,25 @@ when it holds the block `ivk init` writes, otherwise the block itself. opencode 
 An unknown harness or event exits `2`, and so does an adapter that cannot be loaded or
 fails.
 
+**For every harness** (hook-shell-spellings):
+
+- **A weakened hook file.** Before `pre-tool-use` judges a call, it compares the hook files of
+  the chosen harnesses and the guard workflow with the commit the branch shares with the default
+  branch. While one reads weaker, every shell command and edit is exit `2` with a refusal that
+  names the file, the hooks it weakens, `ivk hooks install` and the git command that restores it,
+  except `ivk hooks install`, `ivk hooks status`, `git status`, `git diff`, git restoring exactly
+  the weakened files from `HEAD` or that commit, removing a weakened file that commit does not
+  have, and an edit that leaves a weakened file reading no weaker. A second guard workflow beside
+  the one the commit has is held. `stop` of Claude Code, Codex and Pi answers exit `2` with the same file and command
+  meanwhile, also without `IVK_CHANGE`. A project with no repository or no commit is judged
+  without the check; git failing while it reads the commit is exit `2`, a hook failure (for a
+  checkout git does not trust, the message names `git config --global --add safe.directory`).
+  See [A weakened hook file](../hooks.md#a-weakened-hook-file).
+- **One budget.** A `pre-tool-use` call has 2 seconds for all its work. A call that does not fit
+  is exit `2` with a refusal that says the hook ran out of time; it is not marked as a hook
+  failure, so the repository's wrapper lets no recovery command through for it. An input larger
+  than 1 MiB, a command's or an edit's, is exit `2` as too large, before it is read as a call.
+
 The tool-call hook refuses:
 
 - `ivk approve` (`--all` included), `accept`, `verdict` and `override`, and two commands
@@ -152,7 +182,13 @@ The tool-call hook refuses:
   `git rm`, `git checkout` of the path, and others), also in other capitals,
   `git push --no-verify` (also shortened, as git allows, to `--no-veri`), and setting
   `core.hooksPath` (with `git config`, `-c`, `--config-env`, the `GIT_CONFIG_*` variables or
-  `GIT_CONFIG_PARAMETERS`).
+  `GIT_CONFIG_PARAMETERS`);
+- a git command that edits the local view of the default branch, which `gate` reads the risk
+  policy from: `git remote set-head origin` with a branch or `-d`, `git symbolic-ref` or
+  `git update-ref` that writes or deletes a ref under `refs/remotes/origin/` (and
+  `git update-ref --stdin`), `git branch -r -d origin/…`, and a local branch or tag named
+  `origin/…` that git would read before the remote-tracking ref. `git fetch origin` brings the
+  view up to date and is not refused.
 
 That is all it reads. It does not follow scripts, aliases, variables, functions or settings
 that change how a program starts, a command piped into a shell, or another harness: the

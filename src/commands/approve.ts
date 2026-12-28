@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { effectiveRisk, EMPTY_WHAT, emptyReason, isEmptyChange, touchedCapabilities } from '../change/capabilities.js';
 import { storedRisk } from '../change/merged.js';
@@ -10,7 +11,8 @@ import { capabilitiesUnder, capabilityFilesIn, type Change, EarlierChangeError, 
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { sinceApproval } from '../since.js';
-import { intentBrief, intentSummary } from '../summary.js';
+import { changedIntents, intentBrief, type IntentItem, intentItems, intentSummary } from '../summary.js';
+import { choicesOf, type OwnerPrompt } from '../owner-prompts.js';
 import { wrapLines } from '../wrap.js';
 import { acceptanceRule } from '../risk-policy.js';
 import { gatePolicy } from '../change/policy.js';
@@ -163,8 +165,65 @@ function keptLines(change: Change): string[] {
  * A person who is asked again reads last what differs from what they approved before.
  */
 export function intentPrompt(change: Change, regrant: boolean, width: number): string {
+  return approvalPrompt(change, regrant, width).lines.map((line) => `${line}\n`).join('');
+}
+
+/** An outcome or constraint the approval prompt names; `text` is null where it shows only what differs. */
+export interface ApprovalItem {
+  kind: IntentItem['kind'];
+  name: string;
+  mark: IntentItem['mark'];
+  text: string | null;
+}
+
+/** The approval prompt of a change (owner-prompts-json): what `approve <change>` shows and offers. */
+export interface ApprovalPrompt extends OwnerPrompt<'approve' | 'no'> {
+  prompt: 'approve';
+  risk: string;
+  effective_risk: string;
+  /** The digest the approval records: the hash of the files it covers. */
+  digest: string;
+  capabilities: Array<{ capability: string; state: 'new' | 'changes'; items: ApprovalItem[] }>;
+}
+
+const APPROVE_ANSWERS: ApprovalPrompt['answers'] = [
+  { value: 'approve', label: 'Approve', leads_to: 'the agent may derive the spec and build it', reasons: null },
+  { value: 'no', label: 'Do not approve', leads_to: 'nothing is recorded', reasons: null },
+];
+
+/**
+ * The capabilities the prompt shows, with the outcomes and constraints it names: of a new
+ * capability every one whole; of an existing one those the change adds, whole, and those
+ * it alters, by name (the prompt shows what differs).
+ */
+function approvalCapabilities(change: Change): ApprovalPrompt['capabilities'] {
+  return changedIntents(change).map((m) => {
+    const changes = m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null;
+    const items = m.intent.text === null ? [] : intentItems(m);
+    return {
+      capability: m.capability,
+      // As the prompt names it: an existing capability in the present format "changes the canonical intent", also when its intent cannot be put together.
+      state: !m.exists || m.oldFormat ? 'new' : 'changes',
+      items: items
+        .filter((item) => !changes || item.mark !== '')
+        .map((item) => ({
+          kind: item.kind,
+          name: item.name,
+          mark: item.mark,
+          text: !changes || item.mark === 'new' ? item.statement : null,
+        })),
+    };
+  });
+}
+
+/**
+ * The one source of the approval prompt: the lines `approve` prints and compares before
+ * recording, the facts they are stated from, and the answers it offers.
+ */
+export function approvalPrompt(change: Change, regrant: boolean, width: number): ApprovalPrompt {
   const effective = effectiveRisk(change);
   const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
+  const digest = changeHashes(change).approval;
   const lines = [
     `Approving the intent of "${change.id}" (${risk}).`,
     '',
@@ -172,11 +231,36 @@ export function intentPrompt(change: Change, regrant: boolean, width: number): s
     ...storedRiskLines(change),
     'This approval covers:',
     ...coveredIntent(change).map((item) => `  - ${item}`),
+    `Digest: ${digest}`,
     ...loopLines(change, regrant),
     askedNext(change),
     ...(regrant ? keptLines(change) : sinceApproval(change)),
   ];
-  return wrapLines(lines, width).map((line) => `${line}\n`).join('');
+  return {
+    prompt: 'approve',
+    change: change.id,
+    risk: change.risk,
+    effective_risk: effective,
+    digest,
+    capabilities: approvalCapabilities(change),
+    lines: wrapLines(lines, width),
+    name: true,
+    answers: APPROVE_ANSWERS,
+  };
+}
+
+/**
+ * The approval prompt `approve <change>` would show, read without a terminal; a Refusal
+ * where `approve` refuses because of the change, or has nothing to approve. Reads only.
+ */
+export function readApprovalPrompt(root: string, id: string, width: number): ApprovalPrompt {
+  const change = loadChange(root, id);
+  const regrant = flowGates(change, changeHashes(change), []).intent.open;
+  if (regrant && !loopStopped(change)) {
+    throw new Refusal([`${change.id}: nothing to approve`, ...keptLines(change)].join('\n'), agentNext(`ivk status ${change.id}`));
+  }
+  if (isEmptyChange(change)) throw new Refusal(`${emptyReason(change.id)} Nothing is approved.`, emptyNext(change.id));
+  return approvalPrompt(change, regrant, width);
 }
 
 /** What `approve --all` shows about the change at place `n` of `total` before its choice. */
@@ -225,7 +309,8 @@ async function approveIntent(
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
   const width = terminal.width();
-  const prompt = intentPrompt(change, regrant, width);
+  const shownPrompt = approvalPrompt(change, regrant, width);
+  const prompt = shownPrompt.lines.map((line) => `${line}\n`).join('');
   terminal.write(prompt);
   // What follows the approval on this project's route, before anything is asked (first-run).
   terminal.write(`${wrapLines([step.afterApproval], width).join('\n')}\n`);
@@ -233,10 +318,7 @@ async function approveIntent(
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   const again = ownerNext(`ivk approve ${change.id} again, when the intent should be approved`);
   if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
-  const choice = await askChoice(terminal, [
-    { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
-    { value: 'no', label: 'Do not approve', detail: 'nothing is recorded' },
-  ]);
+  const choice = await askChoice(terminal, choicesOf(shownPrompt.answers));
   if (choice === null) return refuse('No approval recorded: no choice was made', again);
   if (choice !== 'approve') return refuse('No approval recorded: not approved', again);
 
@@ -404,6 +486,215 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     stdout: [...lines, ...skipped.map((l) => l.trim()), ...published, ...step.nextAfterApproval].join('\n'),
     stderr: withWarnings('', fired),
   };
+}
+
+/** `approve <change> <change>...`: the named changes, each asked about in full, in the order named. */
+export interface ApproveSeveralOptions {
+  cwd: string;
+  /** The change IDs as named; a name given twice is asked about once. */
+  changes: string[];
+  terminal: Terminal;
+  defaultName?: () => string | null;
+  now?: Date;
+  publish?: PublishOptions;
+}
+
+/** Whether the `intent` gate of a change is open. The gate does not read verify runs. */
+const intentOpen = (change: Change) => flowGates(change, changeHashes(change), []).intent.open;
+
+/**
+ * Why a run over several named changes cannot ask about this one, with what to do, or
+ * null when it can: what `ivk approve <change>` refuses or has nothing to approve for,
+ * an intent that does not validate, and a folder the default branch does not hold.
+ */
+function cannotAsk(root: string, change: Change, step: OwnerStep): string | null {
+  const id = change.id;
+  const alone = `ivk approve ${id}`;
+  const open = intentOpen(change);
+  if (open && !loopStopped(change)) return 'nothing to approve: its intent is approved; name the other changes without it';
+  if (isEmptyChange(change)) return `it changes nothing: ${EMPTY_WHAT}; ${EMPTY_STEP}, then "ivk validate"`;
+  if (!open) {
+    const { reports, errors } = validateFiles(root, intentFilesOf(change));
+    if (errors > 0) {
+      const first = reports.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${r.path}: ${i.message}`))[0];
+      return `its intent does not validate (${first}); fix it, then "ivk validate"`;
+    }
+  }
+  const pr = step.openPr([changeYaml(id)]);
+  if (pr) return waitLine(pr, alone);
+  if (step.absentFromDefaultBranch(changeFolder(id))) {
+    return `${changeFolder(id)} is not on the default branch: approve it alone with "${alone}", which publishes its files with the approval`;
+  }
+  return null;
+}
+
+/**
+ * `approve <change> <change>...` (approve-several): asks about each named change in turn,
+ * each with the whole prompt `approve <change>` shows for it alone, the name asked once.
+ * Every named change is checked before anything is asked; the approvals are recorded
+ * together after the last answer, each as `approve <change>` would record it alone, and
+ * published in one pull request. A failure after the answers records nothing for any change.
+ */
+async function approveSeveral(root: string, opts: ApproveSeveralOptions, refuse: (message: string, hint: string) => CommandResult): Promise<CommandResult> {
+  const { terminal } = opts;
+  const ids = [...new Set(opts.changes)];
+  const again = `ivk approve ${ids.join(' ')}`;
+
+  // A name of no change is a usage error, before anything else is said about the others.
+  const named: Change[] = [];
+  const earlier: Array<{ id: string; reason: string }> = [];
+  const unusable: UsageError[] = [];
+  for (const id of ids) {
+    try {
+      named.push(loadChange(root, id));
+    } catch (cause) {
+      if (cause instanceof EarlierChangeError) earlier.push({ id, reason: `${cause.reason}; ${cause.wayOn}` });
+      else if (cause instanceof UsageError) unusable.push(cause);
+      else throw cause;
+    }
+  }
+  if (unusable.length === 1) throw unusable[0];
+  if (unusable.length > 1) throw new UsageError(unusable.map((u) => u.reason).join('\n'), unusable[0].hint);
+
+  // Every named change is checked as `approve <change>` would check it alone: one that
+  // cannot be asked about stops the run, so the list approved is the list the owner named.
+  const step = new OwnerStep(root, opts.publish);
+  const stopped = [
+    ...earlier,
+    ...named.flatMap((change) => {
+      const reason = cannotAsk(root, change, step);
+      return reason === null ? [] : [{ id: change.id, reason }];
+    }),
+  ].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  if (stopped.length > 0) {
+    return refuse(
+      [
+        `Nothing was asked or recorded: ${stopped.length} of the ${ids.length} named changes cannot be asked about.`,
+        ...stopped.map((s) => `  ${s.id}: ${s.reason}`),
+      ].join('\n'),
+      ownerNext('ivk approve with the changes that can be asked about, once the list is as you mean it'),
+    );
+  }
+
+  // The width is read once and used for every prompt and for the comparison before
+  // recording, so a resize while the person answers is not an edit.
+  const width = terminal.width();
+  terminal.write(
+    wrapLines([`${named.length} named changes are asked about, each on its own and in full.`, step.afterApproval, ''], width).join('\n'),
+  );
+  const name = await askName(terminal, opts.defaultName?.() ?? null);
+  if (name === null) return refuse('No approval recorded for any change: the reviewer name is empty', ownerNext(`${again}, giving a name`));
+
+  const shown: Array<{ change: Change; regrant: boolean; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
+  for (const [i, change] of named.entries()) {
+    // The approval is bound to what is shown here: the hashes and the listed facts.
+    const regrant = intentOpen(change);
+    const hashes = changeHashes(change);
+    const prompt = intentPrompt(change, regrant, width);
+    terminal.write(`\n[${i + 1}/${named.length}]\n${prompt}`);
+    const choice = await askChoice(terminal, [
+      { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
+      { value: 'no', label: 'Do not approve', detail: 'nothing is recorded for this change' },
+    ]);
+    if (choice === null) {
+      return refuse(`No approval recorded for any change: no choice was made for "${change.id}"`, ownerNext(`${again}, answering for each change`));
+    }
+    shown.push({ change, regrant, hashes, prompt, approve: choice === 'approve' });
+  }
+  const chosen = shown.filter((s) => s.approve);
+  if (chosen.length === 0) {
+    return refuse('No approval recorded: no change was approved', ownerNext(`${again} again, when an intent should be approved`));
+  }
+
+  // Every change shown must be as it was shown, its loop too, or nothing is recorded for any.
+  const edited = (id: string) =>
+    refuse(`No approval recorded for any change: "${id}" was edited while you were asked; run "${again}" again`, ownerNext(again));
+  const current = new Map<string, Change>();
+  for (const s of shown) {
+    let c: Change;
+    try {
+      c = loadChange(root, s.change.id);
+    } catch (cause) {
+      if (cause instanceof UsageError) return edited(s.change.id);
+      throw cause;
+    }
+    const now = changeHashes(c);
+    const same =
+      intentOpen(c) === s.regrant &&
+      (!s.regrant || loopStopped(c)) &&
+      now.approval === s.hashes.approval &&
+      now.base === s.hashes.base &&
+      intentPrompt(c, s.regrant, width) === s.prompt;
+    if (!same) return edited(c.id);
+    current.set(c.id, c);
+  }
+
+  const before = step.watch(chosen.map((s) => changeFolder(s.change.id)));
+  const at = opts.now ?? new Date();
+  const approvals: Array<{ change: Change; by: string; at: string }> = [];
+  try {
+    for (const s of chosen) {
+      const c = current.get(s.change.id)!;
+      const approval = recordIntentApproval(c, name, at, s.hashes);
+      approvals.push({ change: c, by: approval.by, at: approval.at });
+    }
+  } catch (cause) {
+    // An approval that cannot be recorded takes back the ones recorded before it.
+    for (const s of chosen) {
+      const was = before.files.get(changeYaml(s.change.id));
+      if (was !== undefined) writeFileSync(join(root, ...changeYaml(s.change.id).split('/')), was);
+    }
+    if (cause instanceof Refusal) return refuse(`No approval recorded for any change: ${cause.reason}`, cause.hint);
+    throw cause;
+  }
+
+  // Two or more approvals take the branch and the subject of `approve --all`, one those of `approve <change>`.
+  const approved = chosen.map((s) => s.change.id);
+  const one = approved.length === 1 ? approved[0] : null;
+  const published = step.finish({
+    step: 'approve',
+    changes: approved,
+    before,
+    madeOn: approved.flatMap((id) => [`${changeFolder(id)}/intents`, changeYaml(id), ...canonicalFolders(current.get(id)!)]),
+    branch: one === null ? 'approve-all' : `${one}-intent`,
+    subject: one === null ? `change: approve ${approved.length} intents` : `change: approve ${one}`,
+    body: prBody(
+      one === null
+        ? `The owner's approval of the intent of:\n\n${approved.map((id) => `- \`${id}\``).join('\n')}`
+        : `The owner's approval of the intent of \`${one}\`.`,
+      again,
+    ),
+    currentOrNothing: true,
+  });
+  // A publish that failed before the push, or a tip that does not hold what was shown, took every approval back.
+  if (step.takenBack) return refuse(published.join('\n'), ownerNext(`${again} once that is fixed`));
+  // `approved` fires once per change approved, after every approval is recorded and published.
+  const fired: Fired[] = approvals.map((a) =>
+    fireEvent(root, 'approved', { change: a.change.id, risk: a.change.risk, at: a.at }, { steps: ['intent'], by: a.by }),
+  );
+  const lines = shown.map((s) => {
+    const a = approvals.find((x) => x.change.id === s.change.id);
+    return a ? `${a.change.id} intent: approved by ${a.by} at ${a.at}` : `${s.change.id}: not approved, nothing recorded`;
+  });
+  return { exitCode: 0, stdout: [...lines, ...published, ...step.nextAfterApproval].join('\n'), stderr: withWarnings('', fired) };
+}
+
+/**
+ * Record a person's approval of the intent of each of several named changes. Refuses
+ * without an interactive terminal before doing anything else.
+ */
+export async function runApproveSeveral(opts: ApproveSeveralOptions): Promise<CommandResult> {
+  const { terminal } = opts;
+  try {
+    if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`, terminalHint(`ivk approve ${opts.changes.join(' ')}`));
+    return await approveSeveral(requireProjectRoot(opts.cwd), opts, refused);
+  } catch (cause) {
+    if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
+    throw cause;
+  } finally {
+    terminal.close();
+  }
 }
 
 /**

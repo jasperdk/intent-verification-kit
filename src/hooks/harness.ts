@@ -95,6 +95,23 @@ export interface HarnessAdapter {
   skillFile?(skill: Skill, mark: string): { path: string; text: string };
   /** Lines `hooks status` prints for this harness, such as what it cannot see in the harness's own state. */
   statusNotes?: string[];
+  /**
+   * The absolute paths of the harness's settings outside any project, in the order it reads them
+   * (machine-hooks). A harness without them cannot take its hooks from the machine.
+   */
+  machineFiles?(env: NodeJS.ProcessEnv): string[];
+  /** Its hooks as the machine's files hold them (absolute path to text), with the project's files that can turn them off. */
+  machineSeen?(machine: Record<string, string | null>, project: Record<string, string | null>): SeenHook[];
+  /** What an edit of the machine's files adds that can change a call after this harness's hook judged it, as `widens` for the project's. */
+  machineWidens?(before: Record<string, string | null>, after: Record<string, string | null>): string[];
+  /** Whether the project's own files turn this harness's hooks off, wherever they are installed. */
+  turnsOff?(project: Record<string, string | null>): boolean;
+  /** The text to put in the machine's settings, as `hooks status` and `hooks install` print it. */
+  machineEntry?(): string;
+  /** The project folder a hook call is for. */
+  projectRoot?(input: string, env: NodeJS.ProcessEnv, cwd: string): string;
+  /** The answer to a hook call when the CLI that should judge it is not installed: `message` says why. */
+  withoutCli?(event: string, input: string, message: string): CommandResult;
 }
 
 /** The package's `adapters/` folder, beside `src/` and `dist/`. */
@@ -174,4 +191,50 @@ export function harnessesOf(config: Record<string, unknown>, shipped: HarnessAda
 /** The adapters a project chooses; see `harnessesOf`. */
 export function chosenAdapters(root: string, shipped: HarnessAdapter[] = adapters()): HarnessAdapter[] {
   return harnessesOf(readConfig(root), shipped);
+}
+
+/** The key of `ivk/config.yaml` that names the harnesses whose hooks the machine provides (machine-hooks). */
+export const MACHINE_HOOKS_KEY = 'machine_hooks';
+
+/**
+ * The harnesses a parsed config names under `machine_hooks`, as written: a single name counts
+ * as a list of one and what is not a name is left out, so the hook and the guard judge an
+ * addition by what is written. Empty when it names none.
+ */
+export function machineNames(config: Record<string, unknown>): string[] {
+  const value = config[MACHINE_HOOKS_KEY];
+  const list = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
+  return [...new Set(list.filter((name): name is string => typeof name === 'string' && name.trim() !== ''))];
+}
+
+/**
+ * `validate`'s check of `machine_hooks`: a list of chosen harnesses whose adapter can read the
+ * machine's settings. Anything else throws the UsageError `validate` reports on the key's line.
+ */
+export function machineHooksOf(config: Record<string, unknown>, shipped: HarnessAdapter[] = adapters()): string[] {
+  const value = config[MACHINE_HOOKS_KEY];
+  if (value === undefined || value === null) return [];
+  const chosen = resolvedNames(config, shipped);
+  const fix = agentNext(`ask the owner: ${MACHINE_HOOKS_KEY} in ivk/config.yaml lists chosen harnesses (${chosen.join(', ')}) whose hooks the machine provides`);
+  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string' && name.trim() !== '')) {
+    throw new UsageError(`Invalid ${MACHINE_HOOKS_KEY} "${asText(value)}" in ivk/config.yaml: use a list of chosen harnesses (${chosen.join(', ')})`, fix);
+  }
+  for (const name of value as string[]) {
+    if (!chosen.includes(name)) {
+      throw new UsageError(`Invalid ${MACHINE_HOOKS_KEY} in ivk/config.yaml: "${name}" is not a chosen harness (${chosen.join(', ')})`, fix);
+    }
+    if (shipped.find((a) => a.name === name)?.machineFiles === undefined) {
+      throw new UsageError(`Invalid ${MACHINE_HOOKS_KEY} in ivk/config.yaml: the adapter of "${name}" cannot read a machine's settings`, fix);
+    }
+  }
+  return [...new Set(value as string[])];
+}
+
+/** The chosen adapters a project takes from the machine; none when its config cannot be read. */
+export function machineAdapters(root: string, chosen: HarnessAdapter[]): HarnessAdapter[] {
+  let names: string[] = [];
+  try {
+    names = machineNames(readConfig(root));
+  } catch {}
+  return chosen.filter((a) => names.includes(a.name) && a.machineFiles !== undefined);
 }

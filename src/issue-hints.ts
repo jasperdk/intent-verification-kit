@@ -10,6 +10,8 @@ import type { Issue } from './intent/types.js';
 export function issueHint(root: string, path: string, code: string): string {
   const fix = fixOf(code);
   if (code === 'old-format' || code === 'config-not-read') return agentNext(fix);
+  // A zone may name a path that does not exist yet (zone-no-match): the agent goes on and names it.
+  if (code === 'force-high-no-match') return agentNext(fix);
   // config.yaml holds the owner's settings: risk zones (`force_high`), the risk policy (`risk:`) and the loop budget.
   if (path === 'ivk/config.yaml') return ownerNext(`${fix}, in ${path}`);
   const canonical = /^ivk\/intents\/(.+)\/[^/]+$/.exec(path);

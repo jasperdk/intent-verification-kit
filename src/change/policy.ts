@@ -52,6 +52,11 @@ export interface GatePolicy {
   commit: string | null;
   /** The config texts it was read from, null for one that is missing: compared with the checkout's. */
   configs: Array<string | null>;
+  /**
+   * `default_risk` read from the same source (policy-gate-gaps): the highest of the guard's
+   * folders, the default branch's or the checkout's; null when one does not read.
+   */
+  defaultRisk: Risk | null;
 }
 
 const parseConfig = (text: string | null): Record<string, unknown> => {
@@ -67,6 +72,20 @@ const parseConfig = (text: string | null): Record<string, unknown> => {
 const policyOfText = (text: string | null): RiskPolicy => readPolicy(parseConfig(text).risk).policy;
 
 const readText = (file: string): string | null => (existsSync(file) ? readFileSync(file, 'utf8') : null);
+
+/** The highest `default_risk` of config texts (a missing one reads `standard`), or null when one does not read. */
+function defaultRiskOfTexts(texts: Array<string | null>): Risk | null {
+  let out: Risk | null = null;
+  for (const text of texts) {
+    try {
+      const risk = defaultRiskOf(parseConfig(text));
+      out = out === null ? risk : higherRisk(out, risk);
+    } catch {
+      return null;
+    }
+  }
+  return out ?? 'standard';
+}
 
 /** The stricter of policies for the gates: a step goes to the policy only when every one gives it. */
 function stricter(policies: RiskPolicy[]): RiskPolicy {
@@ -86,26 +105,41 @@ function stricter(policies: RiskPolicy[]): RiskPolicy {
 export function gatePolicy(change: Pick<Change, 'root' | 'policyFrom'>): GatePolicy {
   if (change.policyFrom !== undefined && change.policyFrom.length > 0) {
     const configs = change.policyFrom.map((project) => readText(join(project, CONFIG_PATH)));
-    return { policy: stricter(configs.map(policyOfText)), commit: null, configs };
+    return { policy: stricter(configs.map(policyOfText)), commit: null, configs, defaultRisk: defaultRiskOfTexts(configs) };
   }
   const ref = defaultBranch(change.root);
   if (ref !== null) {
     const commit = git(change.root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])?.trim() ?? null;
     const text = git(change.root, ['show', `${ref}:./${CONFIG_PATH}`]);
-    return { policy: policyOfText(text), commit, configs: [text] };
+    return { policy: policyOfText(text), commit, configs: [text], defaultRisk: defaultRiskOfTexts([text]) };
   }
-  return { policy: riskPolicy(change.root), commit: null, configs: [] };
+  return { policy: riskPolicy(change.root), commit: null, configs: [], defaultRisk: defaultRiskOfTexts([readText(join(change.root, CONFIG_PATH))]) };
 }
 
-/** The class the intent rule is read at: the highest of the change's risk, `default_risk` and every stored risk it touches. */
-export function governingClass(change: Change, risk: Risk = effectiveRisk(change)): Risk {
-  let defaultRisk: Risk = 'standard';
-  try {
-    defaultRisk = defaultRiskOf(parseConfig(readText(join(change.root, CONFIG_PATH))));
-  } catch {
-    // An unreadable default risk is `validate`'s to report; the change's own classes still count.
-  }
-  return higherRisk(risk, defaultRisk);
+/** `default_risk` of the policy source the gates of a change at `root` read, or null when it does not read. */
+export function sourceDefaultRisk(change: Pick<Change, 'root' | 'policyFrom'>): Risk | null {
+  return gatePolicy(change).defaultRisk;
+}
+
+/**
+ * A change whose `risk` is read again from its policy source, where it declares none: for a change
+ * given `policyFrom` after it was loaded (the guard names the base branch), so the head's own
+ * `default_risk` sets no class (policy-gate-gaps).
+ */
+export function withSourceRisk<T extends Change>(change: T): T {
+  if (change.riskDeclared !== false) return change;
+  const risk = sourceDefaultRisk(change);
+  return risk === null ? change : { ...change, risk };
+}
+
+/**
+ * The class the intent rule is read at: the highest of the change's risk, `default_risk` and
+ * every stored risk it touches. `default_risk` is the policy source's, as the rules are
+ * (policy-gate-gaps): a branch's own config moves no gate.
+ */
+export function governingClass(change: Change, risk: Risk = effectiveRisk(change), source: GatePolicy = gatePolicy(change)): Risk {
+  // An unreadable default risk is `validate`'s to report, and `personNeeded` keeps the gate closed; the change's own classes still count.
+  return higherRisk(risk, source.defaultRisk ?? 'standard');
 }
 
 /** How the checkout's config weakens the policy source's: its risk policy, its zones or its default risk; `[]` when it does not. */
@@ -136,12 +170,8 @@ function personNeeded(change: Change, source: GatePolicy): string | null {
   if ((change.riskStatements ?? []).length > 0 || change.riskStatementsValue !== undefined) {
     return 'a risk statement is approved by a person, whatever the risk policy';
   }
-  let defaultRisk: Risk;
-  try {
-    defaultRisk = defaultRiskOf(parseConfig(readText(join(change.root, CONFIG_PATH))));
-  } catch {
-    return 'default_risk cannot be read';
-  }
+  const defaultRisk = source.defaultRisk;
+  if (defaultRisk === null) return 'default_risk cannot be read';
   if (RISKS.indexOf(change.risk) < RISKS.indexOf(defaultRisk)) {
     return `its risk "${change.risk}" is below default_risk "${defaultRisk}", which a person approves`;
   }
@@ -174,7 +204,7 @@ export type PolicyIntent = { open: true; record: PolicyRecord } | { open: false;
 /** Whether the policy opens a change's `intent` gate (no person's approval is looked at here). */
 export function policyIntent(change: Change, risk?: Risk): PolicyIntent {
   const source = gatePolicy(change);
-  const governing = governingClass(change, risk);
+  const governing = governingClass(change, risk, source);
   if (intentGateRule(source.policy, governing) !== 'policy') return null;
   const key = `risk.${governing}.intent`;
   const person = personNeeded(change, source);
@@ -221,11 +251,13 @@ const isCommitHash = (text: string) => COMMIT_HASH.test(text) && !/^0+$/.test(te
 /**
  * What is wrong with the `policy:` value of a change.yaml, or null when it is the shape verify
  * writes (`schemas/change.schema.json`): a list whose entries hold exactly `step`, `key`,
- * `value` and `commit`, and an `intent` record also `request` where one was required. No key, or null, is no record.
+ * `value` and `commit`, and an `intent` record also `request` where one was required; at most one
+ * record per step (policy-gate-gaps). No key, or null, is no record.
  */
 export function policyRecordsProblem(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (!Array.isArray(value)) return 'it is not a list of records';
+  const steps = new Map<unknown, number>();
   for (const [i, entry] of value.entries()) {
     const at = `entry ${i + 1}`;
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return `${at} is not a record`;
@@ -236,6 +268,9 @@ export function policyRecordsProblem(value: unknown): string | null {
     const missing = RECORD_FIELDS.filter((k) => !keys.includes(k));
     if (missing.length > 0) return `${at} has no ${missing.map((k) => `"${k}"`).join(', ')}`;
     if (e.step !== 'intent' && e.step !== 'accept') return `${at} has a step other than intent or accept`;
+    const earlier = steps.get(e.step);
+    if (earlier !== undefined) return `${at} repeats the step "${e.step}" of entry ${earlier}: a step has at most one record`;
+    steps.set(e.step, i + 1);
     if (typeof e.key !== 'string' || !RECORD_KEY.test(e.key)) return `${at} has a key other than risk.<class>.intent or risk.<class>.acceptance`;
     if (typeof e.value !== 'string' || !RECORD_VALUES.includes(e.value)) return `${at} has a value other than ${RECORD_VALUES.join(', ')}`;
     if (e.commit !== null && (typeof e.commit !== 'string' || !isCommitHash(e.commit))) return `${at} has a commit that is neither a full commit hash nor null`;

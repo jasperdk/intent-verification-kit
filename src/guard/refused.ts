@@ -7,7 +7,7 @@ import { fold } from './doubles.js';
 import { fingerprint } from './fingerprint.js';
 
 /**
- * Rule T of the guard (refused-record-bound): a change's `refused.yaml` is written only by the
+ * Rule U of the guard (refused-record-bound): a change's `refused.yaml` is written only by the
  * archive job, on the default branch. A pull request that adds, alters or removes one is a
  * finding, which the label `owner-step` does not cover: no owner step writes the record. The
  * name counts in any letter case or Unicode form (`fold`), also where the base holds no record,

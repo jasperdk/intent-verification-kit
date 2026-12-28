@@ -55,6 +55,21 @@ test("this repository's zones list its enforcement, and every pattern matches a 
   expect(inZone(patterns, 'README.md')).toBeUndefined();
 });
 
+// policy-gate-gaps: the guard here counts the label owner-step only from named owners, and its
+// workflow has the read access that needs. Both are the owner's edits.
+test('this repository names its owners', async () => {
+  const { ownersIn } = await import('../src/owners.js');
+  const { workflowPrefix, workflowText } = await import('../src/hooks/installed.js');
+  const owners = ownersIn(root);
+  expect(owners.issues).toEqual([]);
+  expect(owners.set).toBe(true);
+  expect(owners.names.length).toBeGreaterThan(0);
+  const workflow = readFileSync(join(root, '.github/workflows/ivk-guard.yml'), 'utf8');
+  const prefix = workflowPrefix(workflow);
+  expect(prefix).not.toBeNull();
+  expect(workflow).toBe(workflowText(prefix!, { owners: true }));
+});
+
 // risk-policy-origin: off here until agents have an identity of their own (#31), as the owner settled on 21 December 2026.
 test('risk-policy-origin: this repository requires no request and opens no gate by policy', async () => {
   const { riskPolicy, intentGateRule } = await import('../src/risk-policy.js');

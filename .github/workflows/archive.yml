@@ -1,9 +1,9 @@
 name: Archive
 
-# The archive job (archive-after-merge, archive-keeps-main-green). A closing pull request ends
-# with "ivk archive <change> --queue"; after its merge this workflow archives every queued change
-# on main, one commit each, in merge order, tests each archive commit as main's CI would, and
-# pushes only the sound ones.
+# The archive job (archive-after-merge, archive-keeps-main-green, archive-follows-main). A closing
+# pull request ends with "ivk archive <change> --queue"; after its merge this workflow archives
+# every queued change on main, one commit each, in merge order, tests each archive commit as
+# main's CI would, and pushes only the sound ones.
 #
 # It runs no code of a merged pull request with write access. The jobs "results" and "retest"
 # run the merged code (npm test, validate, verify) without any credential and upload what they
@@ -12,6 +12,16 @@ name: Archive
 # scripts/archive-job.mjs, which checks that the commits are the ones prepare made, runs the
 # guard and the ledger check of the pinned tools on them again, reads the verdicts and pushes. A
 # pull request that changes or removes this file or the script fails the guard.
+#
+# Following a moving main (archive-follows-main): a run holds a first attempt and three follows,
+# each the same five jobs (the follows end in _2, _3 and _4). Each attempt starts on main's tip at
+# that moment, which "queued" checks out and hands on as its output tip. When "archive" finds that
+# main has moved past that tip, it pushes nothing and sets its output moved, and the next attempt
+# archives what is still queued on the new tip and tests it all again. After the last follow the
+# run gives up and fails, naming the tips it tested and the queue. The steps of a follow are those
+# of the first attempt (YAML aliases); what differs per attempt is a value of the job's one-entry
+# matrix, never job env, which would reach the tests. The last job, "report", names each job that
+# did not succeed.
 #
 # Setup, once, by the owner: the deploy key ARCHIVE_DEPLOY_KEY (docs/ci.md#the-archive-job).
 on:
@@ -22,29 +32,35 @@ permissions:
   contents: read
 
 # One run at a time, never cancelled: a pending run that is replaced leaves its changes queued
-# for the next run, which archives them with the same pins.
+# for the run that replaces it, which starts on main's tip and archives them with the same pins.
 concurrency:
   group: archive
   cancel-in-progress: false
 
 jobs:
-  # What is queued: read with the shell, no code of the checkout is run.
+  # ---- attempt 1 ----
+
+  # What is queued on main's tip now: read with the shell, no code of the checkout is run.
   queued:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       changes: ${{ steps.list.outputs.changes }}
-    steps:
+      tip: ${{ steps.list.outputs.tip }}
+    steps: &queued-steps
       - uses: actions/checkout@v7
         with:
+          ref: main
           persist-credentials: false
       - id: list
         run: |
+          tip=$(git rev-parse HEAD)
           changes=$(find ivk/changes -mindepth 2 -maxdepth 2 -name queued.yaml -not -path 'ivk/changes/archive/*' | cut -d/ -f3 | sort | tr '\n' ' ')
+          echo "tip=$tip" >> "$GITHUB_OUTPUT"
           echo "changes=$changes" >> "$GITHUB_OUTPUT"
-          echo "queued: ${changes:-none}"
+          echo "main at $tip; queued: ${changes:-none}"
 
-  # The merged code's test reports and verdict. Runs the pull request's code: no credential, read-only.
+  # The tip's test reports and verdict. Runs the merged code: no credential, read-only.
   results:
     needs: queued
     if: ${{ needs.queued.outputs.changes != '' }}
@@ -52,10 +68,14 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    steps:
+    strategy:
+      matrix:
+        attempt: [1]
+        tip: ['${{ needs.queued.outputs.tip }}']
+    steps: &results-steps
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ matrix.tip }}
           persist-credentials: false
           fetch-depth: 0 # a test reads the commit that moved the project folder (full-rename), as in CI
       - uses: actions/setup-node@v7
@@ -64,13 +84,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       # A failed test fails no step here: the verdict says what failed.
-      - run: node scripts/archive-job.mjs retest --commit "${{ github.sha }}" --test "npm test -- --exclude 'tests/invariants/**'" --out "$RUNNER_TEMP/test-results"
+      - run: node scripts/archive-job.mjs retest --commit "${{ matrix.tip }}" --test "npm test -- --exclude 'tests/invariants/**'" --out "$RUNNER_TEMP/test-results"
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results/reports
           VITEST_MAX_WORKERS: 2
       - uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ matrix.attempt }}
           path: ${{ runner.temp }}/test-results
           if-no-files-found: error
 
@@ -82,14 +102,18 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      matrix:
+        attempt: [1]
+        tip: ['${{ needs.queued.outputs.tip }}']
     outputs:
       commits: ${{ steps.prepare.outputs.commits }}
       tip: ${{ steps.prepare.outputs.tip }}
       plan_sha256: ${{ steps.prepare.outputs.plan_sha256 }}
-    steps:
+    steps: &prepare-steps
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ matrix.tip }}
           persist-credentials: false
           fetch-depth: 0 # the job finds each queuing merge on main's first-parent chain
       - uses: actions/setup-node@v7
@@ -97,7 +121,7 @@ jobs:
           node-version: 26
       - uses: actions/download-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ matrix.attempt }}
           path: ${{ runner.temp }}/test-results
       - id: prepare
         run: |
@@ -106,13 +130,13 @@ jobs:
           node scripts/archive-job.mjs prepare --results "$RUNNER_TEMP/test-results" --tools "$RUNNER_TEMP/ivk-tools" --out "$RUNNER_TEMP/archive-plan"
       - uses: actions/upload-artifact@v4
         with:
-          name: archive-plan
+          name: archive-plan-${{ matrix.attempt }}
           path: ${{ runner.temp }}/archive-plan
           if-no-files-found: error
 
   # The tests of each archive commit, one runner each. Runs the merged code: no credential, read-only.
   retest:
-    needs: prepare
+    needs: [queued, prepare]
     if: ${{ needs.prepare.outputs.commits != '[]' && needs.prepare.outputs.commits != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -121,11 +145,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        attempt: [1]
+        tip: ['${{ needs.queued.outputs.tip }}']
         commit: ${{ fromJSON(needs.prepare.outputs.commits) }}
-    steps:
+    steps: &retest-steps
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ matrix.tip }}
           persist-credentials: false
           fetch-depth: 0 # a test reads the commit that moved the project folder (full-rename), as in CI
       - uses: actions/setup-node@v7
@@ -133,7 +159,7 @@ jobs:
           node-version: 26
       - uses: actions/download-artifact@v4
         with:
-          name: archive-plan
+          name: archive-plan-${{ matrix.attempt }}
           path: ${{ runner.temp }}/archive-plan
       - run: npm ci
       - run: npm run build
@@ -144,11 +170,12 @@ jobs:
           VITEST_MAX_WORKERS: 2
       - uses: actions/upload-artifact@v4
         with:
-          name: verdict-${{ matrix.commit }}
+          name: verdict-${{ matrix.attempt }}-${{ matrix.commit }}
           path: ${{ runner.temp }}/verdict
           if-no-files-found: error
 
-  # Checks and pushes. The only job that names the credential.
+  # Checks and pushes, or finds main moved and hands on to the next attempt. The only job of an
+  # attempt that names the credential.
   archive:
     needs: [queued, results, prepare, retest]
     if: ${{ !cancelled() && needs.queued.result == 'success' && needs.prepare.result == 'success' && (needs.retest.result == 'success' || needs.retest.result == 'skipped') }}
@@ -156,7 +183,18 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    steps:
+    strategy:
+      matrix:
+        attempt: [1]
+        tip: ['${{ needs.queued.outputs.tip }}']
+        plan_sha256: ['${{ needs.prepare.outputs.plan_sha256 }}']
+        plan_tip: ['${{ needs.prepare.outputs.tip }}']
+        verdicts: ['${{ needs.retest.result }}']
+        tested: ['']
+    outputs:
+      moved: ${{ steps.push.outputs.moved }}
+      tested: ${{ steps.push.outputs.tested }}
+    steps: &archive-steps
       - name: The deploy key is set up
         env:
           HAS_KEY: ${{ secrets.ARCHIVE_DEPLOY_KEY != '' }}
@@ -165,12 +203,12 @@ jobs:
             echo "::error title=Archive job not set up::The secret ARCHIVE_DEPLOY_KEY is missing, so queued changes cannot be archived on main. The owner sets it up once: a deploy key with write access, the secret ARCHIVE_DEPLOY_KEY, and the deploy key as a bypass of the main ruleset. See docs/ci.md#the-archive-job."
             exit 1
           fi
-      # The commit the plan is of, not main's tip now: when main has moved, the push is refused
-      # and the run of the newer push, with its own tests, archives what is queued.
-      - name: Check out the pushed commit with the deploy key
+      # The tip the attempt tested, not main's tip now: when main has moved, nothing is pushed and
+      # the next attempt follows it.
+      - name: Check out the attempt's tip with the deploy key
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ matrix.tip }}
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -178,17 +216,271 @@ jobs:
           node-version: 26
       - uses: actions/download-artifact@v4
         with:
-          name: archive-plan
+          name: archive-plan-${{ matrix.attempt }}
           path: ${{ runner.temp }}/archive-plan
       - uses: actions/download-artifact@v4
         # Only archive commits have verdicts: with none, retest is skipped and there is nothing to download.
-        if: ${{ needs.retest.result == 'success' }}
+        if: ${{ matrix.verdicts == 'success' }}
         with:
-          pattern: verdict-*
+          pattern: verdict-${{ matrix.attempt }}-*
           path: ${{ runner.temp }}/verdicts
       - name: Push what is sound
+        id: push
         run: |
           git config user.name "ivk archive job"
           git config user.email "ivk-archive-job@users.noreply.github.com"
-          for dir in "$RUNNER_TEMP"/verdicts/verdict-*; do [ -d "$dir" ] && mv "$dir" "$RUNNER_TEMP/verdicts/${dir##*/verdict-}"; done
-          node scripts/archive-job.mjs push --plan "$RUNNER_TEMP/archive-plan" --plan-sha256 "${{ needs.prepare.outputs.plan_sha256 }}" --tip "${{ needs.prepare.outputs.tip }}" --verdicts "$RUNNER_TEMP/verdicts" --tools "$RUNNER_TEMP/ivk-tools" --branch main --push
+          for dir in "$RUNNER_TEMP"/verdicts/verdict-${{ matrix.attempt }}-*; do [ -d "$dir" ] && mv "$dir" "$RUNNER_TEMP/verdicts/${dir##*/verdict-${{ matrix.attempt }}-}"; done
+          node scripts/archive-job.mjs push --plan "$RUNNER_TEMP/archive-plan" --plan-sha256 "${{ matrix.plan_sha256 }}" --tip "${{ matrix.plan_tip }}" --verdicts "$RUNNER_TEMP/verdicts" --tools "$RUNNER_TEMP/ivk-tools" --branch main --attempt "${{ matrix.attempt }}" --tested "${{ matrix.tested }}" --push
+
+  # ---- attempt 2, the first follow: runs only when the attempt before found main moved ----
+
+  queued_2:
+    needs: archive
+    if: ${{ needs.archive.outputs.moved == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changes: ${{ steps.list.outputs.changes }}
+      tip: ${{ steps.list.outputs.tip }}
+    steps: *queued-steps
+
+  results_2:
+    needs: queued_2
+    if: ${{ needs.queued_2.outputs.changes != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [2]
+        tip: ['${{ needs.queued_2.outputs.tip }}']
+    steps: *results-steps
+
+  prepare_2:
+    needs: [queued_2, results_2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [2]
+        tip: ['${{ needs.queued_2.outputs.tip }}']
+    outputs:
+      commits: ${{ steps.prepare.outputs.commits }}
+      tip: ${{ steps.prepare.outputs.tip }}
+      plan_sha256: ${{ steps.prepare.outputs.plan_sha256 }}
+    steps: *prepare-steps
+
+  retest_2:
+    needs: [queued_2, prepare_2]
+    if: ${{ needs.prepare_2.outputs.commits != '[]' && needs.prepare_2.outputs.commits != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [2]
+        tip: ['${{ needs.queued_2.outputs.tip }}']
+        commit: ${{ fromJSON(needs.prepare_2.outputs.commits) }}
+    steps: *retest-steps
+
+  archive_2:
+    needs: [queued_2, results_2, prepare_2, retest_2, archive]
+    if: ${{ !cancelled() && needs.queued_2.result == 'success' && needs.prepare_2.result == 'success' && (needs.retest_2.result == 'success' || needs.retest_2.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [2]
+        tip: ['${{ needs.queued_2.outputs.tip }}']
+        plan_sha256: ['${{ needs.prepare_2.outputs.plan_sha256 }}']
+        plan_tip: ['${{ needs.prepare_2.outputs.tip }}']
+        verdicts: ['${{ needs.retest_2.result }}']
+        tested: ['${{ needs.archive.outputs.tested }}']
+    outputs:
+      moved: ${{ steps.push.outputs.moved }}
+      tested: ${{ steps.push.outputs.tested }}
+    steps: *archive-steps
+
+  # ---- attempt 3, the second follow ----
+
+  queued_3:
+    needs: archive_2
+    if: ${{ needs.archive_2.outputs.moved == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changes: ${{ steps.list.outputs.changes }}
+      tip: ${{ steps.list.outputs.tip }}
+    steps: *queued-steps
+
+  results_3:
+    needs: queued_3
+    if: ${{ needs.queued_3.outputs.changes != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [3]
+        tip: ['${{ needs.queued_3.outputs.tip }}']
+    steps: *results-steps
+
+  prepare_3:
+    needs: [queued_3, results_3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [3]
+        tip: ['${{ needs.queued_3.outputs.tip }}']
+    outputs:
+      commits: ${{ steps.prepare.outputs.commits }}
+      tip: ${{ steps.prepare.outputs.tip }}
+      plan_sha256: ${{ steps.prepare.outputs.plan_sha256 }}
+    steps: *prepare-steps
+
+  retest_3:
+    needs: [queued_3, prepare_3]
+    if: ${{ needs.prepare_3.outputs.commits != '[]' && needs.prepare_3.outputs.commits != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [3]
+        tip: ['${{ needs.queued_3.outputs.tip }}']
+        commit: ${{ fromJSON(needs.prepare_3.outputs.commits) }}
+    steps: *retest-steps
+
+  archive_3:
+    needs: [queued_3, results_3, prepare_3, retest_3, archive_2]
+    if: ${{ !cancelled() && needs.queued_3.result == 'success' && needs.prepare_3.result == 'success' && (needs.retest_3.result == 'success' || needs.retest_3.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [3]
+        tip: ['${{ needs.queued_3.outputs.tip }}']
+        plan_sha256: ['${{ needs.prepare_3.outputs.plan_sha256 }}']
+        plan_tip: ['${{ needs.prepare_3.outputs.tip }}']
+        verdicts: ['${{ needs.retest_3.result }}']
+        tested: ['${{ needs.archive_2.outputs.tested }}']
+    outputs:
+      moved: ${{ steps.push.outputs.moved }}
+      tested: ${{ steps.push.outputs.tested }}
+    steps: *archive-steps
+
+  # ---- attempt 4, the last follow: when main moved again, its archive job gives up ----
+
+  queued_4:
+    needs: archive_3
+    if: ${{ needs.archive_3.outputs.moved == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changes: ${{ steps.list.outputs.changes }}
+      tip: ${{ steps.list.outputs.tip }}
+    steps: *queued-steps
+
+  results_4:
+    needs: queued_4
+    if: ${{ needs.queued_4.outputs.changes != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [4]
+        tip: ['${{ needs.queued_4.outputs.tip }}']
+    steps: *results-steps
+
+  prepare_4:
+    needs: [queued_4, results_4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [4]
+        tip: ['${{ needs.queued_4.outputs.tip }}']
+    outputs:
+      commits: ${{ steps.prepare.outputs.commits }}
+      tip: ${{ steps.prepare.outputs.tip }}
+      plan_sha256: ${{ steps.prepare.outputs.plan_sha256 }}
+    steps: *prepare-steps
+
+  retest_4:
+    needs: [queued_4, prepare_4]
+    if: ${{ needs.prepare_4.outputs.commits != '[]' && needs.prepare_4.outputs.commits != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [4]
+        tip: ['${{ needs.queued_4.outputs.tip }}']
+        commit: ${{ fromJSON(needs.prepare_4.outputs.commits) }}
+    steps: *retest-steps
+
+  archive_4:
+    needs: [queued_4, results_4, prepare_4, retest_4, archive_3]
+    if: ${{ !cancelled() && needs.queued_4.result == 'success' && needs.prepare_4.result == 'success' && (needs.retest_4.result == 'success' || needs.retest_4.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        attempt: [4]
+        tip: ['${{ needs.queued_4.outputs.tip }}']
+        plan_sha256: ['${{ needs.prepare_4.outputs.plan_sha256 }}']
+        plan_tip: ['${{ needs.prepare_4.outputs.tip }}']
+        verdicts: ['${{ needs.retest_4.result }}']
+        tested: ['${{ needs.archive_3.outputs.tested }}']
+    outputs:
+      moved: ${{ steps.push.outputs.moved }}
+      tested: ${{ steps.push.outputs.tested }}
+    steps: *archive-steps
+
+  # ---- the end of every run ----
+
+  # Names each job that failed (a timeout is a failure), was cancelled, or was skipped because a
+  # job it needs did not succeed. Runs the job script only, without any credential.
+  report:
+    needs: [queued, results, prepare, retest, archive, queued_2, results_2, prepare_2, retest_2, archive_2, queued_3, results_3, prepare_3, retest_3, archive_3, queued_4, results_4, prepare_4, retest_4, archive_4]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/archive-job.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Name what did not succeed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/archive-job.mjs report --needs "$NEEDS"

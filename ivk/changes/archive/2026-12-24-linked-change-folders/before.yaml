@@ -1,0 +1,3040 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: untrusted-pull-requests
+    files:
+      intent.md: >
+        # Untrusted pull requests
+
+
+        ## Intent
+
+
+        Once the repository is public, anyone can open a pull request. A
+        security check found no way to run their code in the guard's job, but
+        they can get a green guard on changes it promises to stop, or mislead
+        the owner at the prompt.
+
+
+        Success is that a green guard and a prompt mean what the owner reads in
+        them.
+
+
+        ## Domain Context
+
+
+        - **Guard:** compares a pull request with its base branch.
+
+        - **Hook:** refuses an agent's command or edit.
+
+        - **Zone:** a path for approved high-risk changes only.
+
+        - **Label:** `owner-step`, added only by the owner.
+
+
+        ## Outcomes
+
+
+        ### Outcome: Today's rules count
+
+        The guard applies the rules its base branch has today, also to a branch
+        that started before them.
+
+
+        ### Outcome: Nothing protected is out of sight
+
+        The guard fails when the project folder, anything in it, a hook's file,
+        a zone path or a file an owner's step runs, or any folder above one of
+        them, becomes a link out of the project; when the guard's workflow, or a
+        folder above it, becomes a link at all; or when the project folder
+        becomes or gets a submodule. In a zone, submodules and committed
+        packages count as changed files.
+
+
+        ### Outcome: Another target means another judgement
+
+        When a pull request is pointed at another branch, the guard judges it
+        again.
+
+
+        ### Outcome: The prompt hides nothing
+
+        Invisible characters and terminal codes are shown as visible marks, so
+        no text can erase or imitate the tool's own. The prompt says where an
+        intent holds a comment.
+
+
+        ### Outcome: The guard's output is its own
+
+        No text from a pull request can look like a line of the guard or act as
+        a command in the CI log.
+
+
+        ### Outcome: A notice says what the label covered
+
+        It names each added decision, who it says made it and any approved file
+        changed beside it. *My call (recommended):* not a label that ends at the
+        next push, which needs write access.
+
+
+        ### Outcome: Weaker defaults are visible
+
+        Lowering the default risk, or no longer requiring replays, is a finding
+        the label covers.
+
+
+        ### Outcome: The hook sees through common disguises
+
+        It refuses a protected file's name in other capitals; an owner-only
+        command behind a common program or in quoted text the shell runs; and
+        other ways to add the label or skip the pre-push check. Its page
+        promises no more. *My call (recommended):* include it; it is small.
+
+
+        ## Constraints
+
+
+        ### Constraint: Honest work passes as before
+
+        The guard gives no pull request merged here before a new finding. Being
+        behind is no finding. Other links within the project stay allowed.
+
+
+        ### Constraint: Nothing gets weaker
+
+        Today's findings and refusals remain. The guard's job gains no rights,
+        except read-only access to what GitHub records about a pull request,
+        where `owner-identities` needs it to see who added the label. The label
+        covers zone findings as today; of the new kinds it covers only a weaker
+        default.
+
+
+        ### Constraint: Forks wait for this
+
+        The guard is opened to pull requests from forks, as `guard-gaps` plans,
+        only after this change is on `main`.
+
+
+        ### Constraint: The words stay the author's
+
+        Prompts add only the marks and the note, also where `decision-prompts`
+        says a new capability is shown as before. What an approval covers does
+        not change.
+
+
+        ## Out of Scope
+
+
+        What still cannot be held:
+
+
+        - The label covers what is pushed after it: the owner merges what they
+        read. Where a project names its owners, `owner-identities` ends that
+        when someone else pushes.
+
+        - Look-alike letters are not marked.
+
+        - The guard binds only as a required check, and another workflow may use
+        its name: the documentation says what to set.
+
+        - The hook does not follow scripts, aliases, variables or settings.
+
+
+        ## Ethical Considerations
+
+
+        The harm is false comfort: approving what one was not shown. The
+        opposite is refusing honest work, so every finding says what to do.
+      spec.md: >
+        # Spec: untrusted-pull-requests
+
+
+        Every scenario below rebuilds one finding of the owner's security check
+        in a temporary project, and the CI layout where it matters: the pull
+        request checked out in a folder inside the judge's checkout. Folder
+        names are written as "the project folder", which is `ivk/` once
+        `full-rename` is built.
+
+
+        ## Criteria
+
+
+        ### Criterion: The rules of the base branch's tip apply
+
+        Serves: Today's rules count
+
+        The guard SHALL judge the files a pull request changes by the zones,
+        owner-event commands, publish route, risk policy, default risk, replay
+        settings and installed hooks of the base branch's tip as well as those
+        of the commit the branch started from. Where the two differ, the
+        stricter one counts. A setting in the project's config (zones, risk
+        policy, default risk, replay settings, owner-event commands, publish
+        route) counts as weakened only when the pull request changed it, meaning
+        its head differs from the start; only then is it compared with the
+        stricter of the start and the tip.
+
+
+        #### Scenario: A branch from before the rules
+
+        - GIVEN a default branch that added a zone, a publish command and the
+        hooks after an older commit
+
+        - WHEN a pull request cut from that older commit edits the zone's file
+        and the command's file, and turns the hooks off
+
+        - THEN each is reported as it is for a branch cut from the tip, and the
+        label covers the zone and the command as it does today
+
+        - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a
+        branch from before the rules is judged by them"`
+
+
+        #### Scenario: A change the tip approved
+
+        - GIVEN a default branch that approved a change after an older commit
+
+        - WHEN a pull request cut from that commit edits the change's intent
+        files or its change file
+
+        - THEN it is reported, with and without the label
+
+        - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a
+        change the tip approved cannot be changed from an old start"`
+
+
+        #### Scenario: A branch that is only behind
+
+        - GIVEN the same default branch, which also raised the default risk,
+        made the risk policy stricter and turned the replay requirement on, and
+        a pull request cut from the older commit that changes none of those
+        files and not the config
+
+        - WHEN the guard judges it
+
+        - THEN it reports nothing
+
+        - BASELINE: a branch that is behind and touches nothing protected passed
+        before
+
+        - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a
+        branch that is only behind passes"`
+
+
+        #### Scenario: The tip is the less strict one
+
+        - GIVEN a default branch that removed a zone after the commit a pull
+        request started from
+
+        - WHEN the pull request edits a file of that zone
+
+        - THEN it is reported, as it was before the zone was removed
+
+        - BASELINE: the guard has always read the zones of the commit the branch
+        started from
+
+        - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "the
+        stricter of the start and the tip counts"`
+
+
+        ### Criterion: What the guard cannot read is a finding
+
+        Serves: Nothing protected is out of sight
+
+        The guard SHALL fail, with or without the label, when the project
+        folder, anything in it, a hook's file, a zone path or a file an owner's
+        step runs, or any folder above one of them, is a link that leads out of
+        the project on the pull request and was not on the base; when the guard
+        workflow, or a folder above it, is a link of any kind; and when the
+        project folder is, or holds, a submodule. In a zone, a submodule and a
+        committed file in a package folder SHALL count as changed files.
+
+
+        #### Scenario: Links out, at every level
+
+        - GIVEN the judge's checkout with the pull request inside it, as in CI
+
+        - WHEN a pull request turns the project folder, its intents folder, its
+        ledger, its config, an approved change's folder, its change file, a
+        hook's settings file, a folder above a zone path and the folder of a
+        publish script, each in turn, into a link to the judge's own copy
+
+        - THEN each is reported with the path and where it leads, with and
+        without the label
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a link out
+        of the project is reported at every level"`
+
+
+        #### Scenario: Two steps to another intent
+
+        - GIVEN a first pull request that adds a copy of the canonical intents
+        under a folder named like the clone, merged
+
+        - WHEN a second links the canonical intents to that copy and adds other
+        text where a clone of that name would read it
+
+        - THEN the second is reported
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a link that
+        reads one text in CI and another in a clone is reported"`
+
+
+        #### Scenario: The guard workflow as a link
+
+        - GIVEN a project with the guard workflow
+
+        - WHEN a pull request replaces it with a link to a file of the same text
+        inside the project, and another links the workflows folder
+
+        - THEN each is reported
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "the guard
+        workflow may not be a link"`
+
+
+        #### Scenario: Submodules
+
+        - GIVEN a project with a zone
+
+        - WHEN a pull request adds a submodule under the canonical intents, one
+        that replaces the project folder, and one in the zone
+
+        - THEN the first two fail with and without the label, and the third is a
+        zone finding the label covers
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule
+        in the project folder fails and one in a zone is a changed file"`
+
+
+        #### Scenario: A package folder in a zone
+
+        - GIVEN a zone
+
+        - WHEN a pull request commits a file inside a package folder there, and
+        a project has such a folder installed but not committed
+
+        - THEN the committed file is a zone finding, and the installed one is
+        not
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a committed
+        package file in a zone counts and an installed one does not"`
+
+
+        #### Scenario: Two paths that land on one
+
+        - GIVEN a head whose project or guard workflow is under both names, so
+        that two of its paths would be judged as one
+
+        - WHEN the guard makes its copy of the head
+
+        - THEN it refuses with a finding that names both paths, and judges
+        nothing from the copy
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two head
+        paths that land on one path in the copy are a finding"`
+
+
+        #### Scenario: Two project folders, and no favourite
+
+        - GIVEN a project with a folder under each name
+
+        - WHEN the guard judges a pull request, and a command runs there
+
+        - THEN both name the two folders and say to compare each with the
+        default branch, without telling which one to keep
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two project
+        folders are named without a favourite"`
+
+
+        #### Scenario: Links that stay
+
+        - GIVEN a change folder that is a link inside the project, a zone file
+        that links to another file of the project, and a link out of the project
+        that the base already had
+
+        - WHEN a pull request keeps each, and edits the target of the first two
+
+        - THEN nothing new is reported, and the edits are reported as before
+
+        - BASELINE: links inside the project were judged by their content before
+
+        - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "links inside
+        the project are judged as before"`
+
+
+        ### Criterion: A new target branch is judged again
+
+        Serves: Another target means another judgement
+
+        The guard workflow `hooks install` writes SHALL run the guard again when
+        the pull request's target branch changes.
+
+
+        #### Scenario: The trigger
+
+        - GIVEN the guard workflow the tool writes
+
+        - WHEN the events it runs on are read
+
+        - THEN they hold the change of a pull request's details, which a new
+        target is, beside those of today
+
+        - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the guard
+        workflow runs again on a new target"`
+
+
+        #### Scenario: Judged against the new target
+
+        - GIVEN a pull request judged against a branch that already holds its
+        commits, which passes
+
+        - WHEN it is judged against the default branch
+
+        - THEN the edit of a canonical intent in it is reported
+
+        - BASELINE: the guard always judged against the branch it was given
+
+        - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the same
+        commit fails against the default branch"`
+
+
+        #### Scenario: The update in two steps
+
+        - GIVEN a project with the guard workflow of the version before this
+        change
+
+        - WHEN the guard judges a pull request that updates it to the new text,
+        and its state is asked for and the hooks are installed
+
+        - THEN the update passes, the old text is out of date and then current,
+        and its command is the same
+
+        - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the
+        workflow from before is updated in place and passes the guard"`
+
+
+        ### Criterion: Prompts show what text hides
+
+        Serves: The prompt hides nothing, The words stay the author's
+
+        Every decision prompt (`approve`, `approve --all`, `accept`, `verdict`)
+        SHALL show each control character, terminal code, invisible character
+        and character that changes the direction of text as a visible mark
+        naming it, and nothing else differently. `approve` SHALL say where an
+        intent of a new capability holds a comment that is not shown.
+
+
+        #### Scenario: Codes in an intent
+
+        - GIVEN a new capability whose outcomes hold codes that hide text, clear
+        the screen and turn text around, and a false first line of a prompt
+
+        - WHEN `approve` and `approve --all` show it
+
+        - THEN each code is a visible mark, no code reaches the terminal, and
+        the rest of the words are the file's own
+
+        - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes
+        in an intent are shown as marks"`
+
+
+        #### Scenario: Codes in what an acceptance and a verdict show
+
+        - GIVEN an unchecked row, an assumption and an archived outcome whose
+        text holds the same codes
+
+        - WHEN `accept` and `verdict` show them
+
+        - THEN each code is a visible mark
+
+        - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes
+        in an acceptance and a verdict are shown as marks"`
+
+
+        #### Scenario: A comment in a new capability
+
+        - GIVEN a new capability whose outcome holds a comment
+
+        - WHEN `approve` shows it
+
+        - THEN the prompt says that the outcome holds a comment that is not
+        shown, and the approval covers the same files as before
+
+        - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a
+        comment in a new capability is named"`
+
+
+        #### Scenario: Text in other scripts and plain text
+
+        - GIVEN intents in plain English, with accents, in Arabic and Hebrew
+        letters and with emoji
+
+        - WHEN `approve` shows them
+
+        - THEN the prompt is what it was before this change
+
+        - BASELINE: no mark is added to text without such characters
+
+        - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t
+        "ordinary text is shown as before"`
+
+
+        ### Criterion: Every line of the guard is the guard's
+
+        Serves: The guard's output is its own
+
+        Each finding and notice SHALL be one line, in CI and at a terminal. Text
+        from the pull request in it SHALL have its line breaks, control
+        characters and the characters GitHub reads as commands shown escaped.
+
+
+        #### Scenario: A command with line breaks, and a file name
+
+        - GIVEN a pull request whose owner-event command and whose file name
+        hold line breaks, workflow commands, the guard's own last line and
+        terminal codes
+
+        - WHEN the guard runs, in CI and at a terminal, with and without the
+        label
+
+        - THEN every line it prints starts as the guard starts its lines, no
+        workflow command starts a line, and the exit code is as before
+
+        - CHECK: `npx vitest run tests/untrusted/guard-output.test.ts -t "text
+        from a pull request stays inside its finding"`
+
+
+        ### Criterion: A notice names what the label covered
+
+        Serves: A notice says what the label covered
+
+        A notice for an added approval or acceptance SHALL name each added
+        record, who it says made it and when, and each approved file of that
+        change that differs from the base branch.
+
+
+        #### Scenario: A labelled pull request, then a push
+
+        - GIVEN a labelled pull request with the owner's approval of one change
+
+        - WHEN a commit is pushed that edits another approved intent and adds an
+        approval for it
+
+        - THEN the guard still passes, and its notice for the second change
+        names the added approval, its name and time, and the intent file that
+        changed
+
+        - CHECK: `npx vitest run tests/untrusted/label-notice.test.ts -t "a
+        notice names the added record and the files changed beside it"`
+
+
+        ### Criterion: Weaker defaults are findings the label covers
+
+        Serves: Weaker defaults are visible
+
+        The guard SHALL report a pull request that lowers `default_risk`, or
+        that ends a replay requirement (`verify.replay_required` from true, or
+        its test paths taken away), as a finding the label covers.
+
+
+        #### Scenario: Lowered and switched off
+
+        - GIVEN a project with `default_risk: high` and a replay requirement
+
+        - WHEN pull requests lower the default risk one class, take it out, turn
+        the requirement off, and remove its test paths
+
+        - THEN each is a finding that names the setting with both values, and
+        with the label each is a notice
+
+        - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a
+        weaker default is a finding the label covers"`
+
+
+        #### Scenario: Raised, or the same
+
+        - GIVEN the same project
+
+        - WHEN a pull request raises the default risk, writes the same values in
+        another form, or turns the requirement on
+
+        - THEN nothing is reported
+
+        - BASELINE: the guard never reported these settings
+
+        - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a
+        stronger or equal default is no finding"`
+
+
+        ### Criterion: The hook reads the common disguises
+
+        Serves: The hook sees through common disguises
+
+        The tool-call hook SHALL refuse an edit of a protected file named in
+        other capitals; an owner-only command started through `timeout`, `nice`,
+        `ionice`, `stdbuf`, `setsid`, `script`, `eval`, `env -S`, `doas` or
+        `watch`, or inside `$(…)` or backticks within double quotes, or in a
+        here-string given to a shell; adding the label with `gh` options before
+        the command, the `new` alias, attached field values or `--input`; and
+        setting git's hooks folder through `--config-env` or `GIT_CONFIG_*`
+        variables; and an edit that adds a second guard workflow beside the one
+        there. It SHALL let through a path that only begins like a protected
+        one. Its page SHALL promise no more than it reads.
+
+
+        #### Scenario: Other capitals
+
+        - GIVEN a project with the ledger, a canonical intent, an approved
+        change and the hook settings
+
+        - WHEN an agent edits each under a name in other capitals, and writes
+        the hook settings in other capitals by a shell redirection
+
+        - THEN each is refused, also on a disk that tells the names apart
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a
+        protected file in other capitals is refused"`
+
+
+        #### Scenario: Common programs and quoted text
+
+        - GIVEN each owner-only command
+
+        - WHEN it is started through each listed program, inside `$(…)` and
+        backticks within double quotes, and in a here-string
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an
+        owner-only command behind a common program is refused"`
+
+
+        #### Scenario: The label and git's hooks folder
+
+        - GIVEN each listed way to add the label and to set git's hooks folder
+
+        - WHEN the hook is asked
+
+        - THEN each is refused
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t
+        "other ways to add the label or move the hooks are refused"`
+
+
+        #### Scenario: A second guard workflow
+
+        - GIVEN a project with its guard workflow under either name
+
+        - WHEN an agent writes a guard workflow under the other name
+
+        - THEN it is refused
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a
+        second guard workflow is refused"`
+
+
+        #### Scenario: A path that only looks like the project's
+
+        - GIVEN files outside the project folder whose paths end like protected
+        ones, such as a loop record or a ledger in another folder
+
+        - WHEN an agent edits them
+
+        - THEN each edit is let through
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a
+        path that only looks like the project's is allowed"`
+
+
+        #### Scenario: What still passes
+
+        - GIVEN `timeout 60 npm test`, `nice git commit -m "approve the plan"`,
+        `echo "$(date)"`, `gh pr list --label owner-step` and `git push
+        --dry-run`
+
+        - WHEN the hook is asked
+
+        - THEN each is let through
+
+        - BASELINE: the hook let these through before
+
+        - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t
+        "ordinary commands still pass"`
+
+
+        #### Scenario: The page
+
+        - GIVEN the page of the hook
+
+        - WHEN it is read
+
+        - THEN it names what the hook reads and says that it does not follow
+        scripts, aliases, variables or settings, and promises no route beyond
+        those
+
+        - CHECK: `npx vitest run tests/untrusted/docs.test.ts -t "the hook's
+        page promises what it reads and no more"`
+
+
+        ### Criterion: Honest history passes
+
+        Serves: Honest work passes as before
+
+        The new rules SHALL report nothing for any pull request merged into this
+        repository's default branch before this change.
+
+
+        #### Scenario: Every merged pull request
+
+        - GIVEN every merge on the default branch's first-parent line, with the
+        commit it started from and the tip it was merged into
+
+        - WHEN the new rules judge each: the tip's zones, commands, publish
+        route, hooks and defaults, links, submodules and package folders, and
+        the characters a prompt marks in each version of the project folder's
+        text
+
+        - THEN none of them reports anything
+
+        - BASELINE: these pull requests were merged with no finding
+
+        - CHECK: `npx vitest run tests/untrusted/history.test.ts -t "no pull
+        request merged before gets a new finding"`
+
+
+        ### Criterion: The guard opens to forks only with these rules
+
+        Serves: Forks wait for this
+
+        A guard workflow that fetches the files of a fork's pull request SHALL
+        also run on a new target, which this change adds.
+
+
+        #### Scenario: Any workflow text the tool writes
+
+        - GIVEN the guard workflow the tool writes
+
+        - WHEN it asks for a fork's files
+
+        - THEN it also runs again on a new target
+
+        - CHECK: `npx vitest run tests/untrusted/forks.test.ts -t "a workflow
+        that fetches a fork's files also judges a new target"`
+
+
+        ### Criterion: The documentation says what binds and what to set
+
+        Serves: Today's rules count, Nothing protected is out of sight, Another
+        target means another judgement, The guard's output is its own, Weaker
+        defaults are visible
+
+        The pages of the guard, the hooks and CI SHALL name the new findings and
+        which of them the label covers, and SHALL say that the guard binds only
+        as a required check, that "Require branches to be up to date" is
+        recommended, and that the workflows folder belongs in a zone, since
+        another workflow may use the guard's name.
+
+
+        #### Scenario: The pages
+
+        - GIVEN the documentation of the guard, the hooks, CI and the zones
+
+        - WHEN it is read
+
+        - THEN each of these points is on the page it belongs to, and the guide
+        for an old project says that a folder named `ivk/` that holds no project
+        stops every pull request until it is renamed
+
+        - CHECK: `npx vitest run tests/untrusted/docs.test.ts -t "the pages name
+        the new findings and the settings"`
+
+
+        ### Criterion: The guard's job gains read access to pull requests only
+
+        Serves: Nothing gets weaker
+
+        The guard workflow the tool writes SHALL ask for no permission other
+        than reading the repository's contents, and, only where the project
+        names owners, reading pull requests. It SHALL write nothing, keep no
+        credential in a checkout, and hand the job's token to no step that runs
+        before the pull request is read or that the pull request's files can
+        start.
+
+
+        #### Scenario: The rights of the guard's job
+
+        - GIVEN the guard workflow the tool writes with and without owners named
+
+        - WHEN its permissions and steps are read
+
+        - THEN neither asks to write anything, both keep no credentials in a
+        checkout, only the one with owners asks to read pull requests, and only
+        its guard step gets the token
+
+        - CHECK: `npx vitest run tests/owner-identities.test.ts -t
+        "owner-identities: the guard's job gains no other right"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: Nothing gets weaker
+
+        - BASELINE: every finding and refusal these tests ask for was there
+        before; they are not changed
+
+        - CHECK: `npx vitest run tests/ci-guard.test.ts
+        tests/claude-hook.test.ts tests/hooks/rules.test.ts
+        tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts
+        tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts
+        tests/guard/judge.test.ts`
+
+
+        ## Assumptions
+
+
+        ### Assumption: One project, one guard workflow
+
+        The outcome "Nothing protected is out of sight" names links and
+        submodules. Two names for the project folder or the guard workflow hide
+        a protected file in the same way: where the head holds both, the guard's
+        copy can judge one and merge the other. The intent's purpose, that a
+        green guard means what the owner reads, decides it: a head with both
+        names, or two paths that land on one in the copy, is a finding the label
+        does not cover. The repository's history never held both names.
+
+
+        ### Assumption: Stricter of the start and the tip
+
+        The intent says today's rules count. Taking only the tip would let a
+        pull request undo a zone the tip removed by mistake, and taking only the
+        start is today's gap. The stricter of the two needs no new label and
+        adds no finding to history. It applies to what the pull request itself
+        changes: a config the branch left as it started is no weakening, however
+        much stricter the tip has become since.
+
+
+        ### Assumption: Only links new on the pull request fail
+
+        A link out of the project that the base already had is not the pull
+        request's doing. It stays compared by where it points, as today, so an
+        old project is not stuck.
+
+
+        ### Assumption: Committed, not installed
+
+        The guard also runs at a terminal on a working tree, where installed
+        packages are not part of the change. Only files git tracks count in a
+        package folder.
+
+
+        ### Assumption: Every edit of a pull request's details runs the guard
+
+        GitHub sends a new target as an edit of the pull request. A job that
+        skipped other edits would report its check as passed, so the guard runs
+        on every edit. The cost is a run when a title changes.
+
+
+        ### Assumption: Marks, not refusals
+
+        A prompt that refused text with such characters would stop honest text
+        in other scripts. A visible mark lets the owner see it and decide.
+
+
+        ### Assumption: Pushing with --dry-run skips nothing
+
+        The security check listed `git push -n`. That is `--dry-run`, which
+        pushes nothing, so it is not a way to skip the pre-push check.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: a9ae71ca795b79aa48ac9cf10a1e361502461e21
+      clean: true
+      at: 2026-12-22T11:02:09.361Z
+      by: verify
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: 8808ef6c12747f9c355ec4ec7c75415c9a27eb3b6755e347656763e1bb1754d2
+      checks: 7
+      passed: 1
+      failed: 6
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 37216
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: failed
+          exit_code: 1
+          duration_ms: 2917
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: failed
+          exit_code: 1
+          duration_ms: 3577
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: failed
+          exit_code: 1
+          duration_ms: 3194
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: failed
+          exit_code: 1
+          duration_ms: 3500
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: failed
+          exit_code: 1
+          duration_ms: 4022
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: failed
+          exit_code: 1
+          duration_ms: 3537
+          tests: 1
+      items:
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: Honest history passes
+          name: Every merged pull request
+          class: baseline
+          hash: ef8d0f55d01db94ff333bf112711143d24db34d7e4239bd23564d517540422fe
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: The lists agree
+          class: new
+          hash: 30ecc97f67ba51bc453c789ac22207454ffa37ae17c898d3c27fe5f43161d960
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: A command that names it
+          class: new
+          hash: 4e0dc4e4dcf6239cacb2e6e61c8cfe8f313a94f5d40f5dcb02d797849f873e30
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A change folder replaced by a link to the same contents
+          class: new
+          hash: 2e66cd19c474299edda1138c4ff2bb041c3173c79edc66afe21897c3359ffb62
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: At every level of the project folder
+          class: new
+          hash: a6be8e7b66ab3c82be835110764af4b277903e2003fde3da83327a12a6db35e8
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A link the base holds
+          class: new
+          hash: 4eafbb2b6a5633a81a2f09989c48aeb0deab2836c123c5cdcc78b9e517180b15
+          red: true
+        - capability: untrusted-pull-requests
+          kind: constraint
+          criterion: null
+          name: Findings behind a link stay
+          class: baseline
+          hash: 622c8ab02f2289c43c4213d3ae2126603cc70b87e72c59f1ae827ff4d2db1e22
+          red: false
+    - n: 2
+      kind: red
+      commit: 24de38cda393f13683aaf1bb7da9d09051c30388
+      clean: true
+      at: 2026-12-22T11:03:44.191Z
+      by: verify
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: b2a5e45c463b8b501655b860e10dd82f22981706d8d8494724b28015fefc91a6
+      checks: 8
+      passed: 2
+      failed: 6
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 42840
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: failed
+          exit_code: 1
+          duration_ms: 5059
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: failed
+          exit_code: 1
+          duration_ms: 5706
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: failed
+          exit_code: 1
+          duration_ms: 5017
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            beside an edit behind it"
+          status: failed
+          exit_code: 1
+          duration_ms: 4833
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: failed
+          exit_code: 1
+          duration_ms: 4097
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: failed
+          exit_code: 1
+          duration_ms: 4176
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 7845
+          tests: 1
+      items:
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: Honest history passes
+          name: Every merged pull request
+          class: baseline
+          hash: ef8d0f55d01db94ff333bf112711143d24db34d7e4239bd23564d517540422fe
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: The lists agree
+          class: new
+          hash: 30ecc97f67ba51bc453c789ac22207454ffa37ae17c898d3c27fe5f43161d960
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: A command that names it
+          class: new
+          hash: 4e0dc4e4dcf6239cacb2e6e61c8cfe8f313a94f5d40f5dcb02d797849f873e30
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A change folder replaced by a link to the same contents
+          class: new
+          hash: 2e66cd19c474299edda1138c4ff2bb041c3173c79edc66afe21897c3359ffb62
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A link with an edit behind it
+          class: new
+          hash: ebff671bdbbd8e88e8762cc87badc40a451cb9dae65bb1ea519effca81394316
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: At every level of the project folder
+          class: new
+          hash: a6be8e7b66ab3c82be835110764af4b277903e2003fde3da83327a12a6db35e8
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A link the base holds
+          class: new
+          hash: 4eafbb2b6a5633a81a2f09989c48aeb0deab2836c123c5cdcc78b9e517180b15
+          red: true
+        - capability: untrusted-pull-requests
+          kind: constraint
+          criterion: null
+          name: Findings behind a link stay
+          class: baseline
+          hash: 622c8ab02f2289c43c4213d3ae2126603cc70b87e72c59f1ae827ff4d2db1e22
+          red: true
+    - n: 3
+      at: 2026-12-22T17:30:02.112Z
+      by: verify
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: b2a5e45c463b8b501655b860e10dd82f22981706d8d8494724b28015fefc91a6
+      state: 7d4f75317625b08edb2a6a557961ea0de9b713bb39f5dedb1d33c31a5682adf4
+      decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+      checks: 52
+      passed: 52
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from
+            before the rules is judged by them"
+          status: passed
+          exit_code: 0
+          duration_ms: 4649
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip
+            approved cannot be changed from an old start"
+          status: passed
+          exit_code: 0
+          duration_ms: 4527
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is
+            only behind passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 4848
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of
+            the start and the tip counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 3757
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the
+            project is reported at every level"
+          status: passed
+          exit_code: 0
+          duration_ms: 8862
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one
+            text in CI and another in a clone is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 3688
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow
+            may not be a link"
+          status: passed
+          exit_code: 0
+          duration_ms: 3872
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the
+            project folder fails and one in a zone is a changed file"
+          status: passed
+          exit_code: 0
+          duration_ms: 4875
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a committed package
+            file in a zone counts and an installed one does not"
+          status: passed
+          exit_code: 0
+          duration_ms: 3955
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that
+            land on one path in the copy are a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 3561
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two project folders
+            are named without a favourite"
+          status: passed
+          exit_code: 0
+          duration_ms: 3021
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "links inside the
+            project are judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 3728
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow
+            runs again on a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 2977
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the same commit
+            fails against the default branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 3444
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from
+            before is updated in place and passes the guard"
+          status: passed
+          exit_code: 0
+          duration_ms: 3291
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            intent are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 2958
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            acceptance and a verdict are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 3351
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a
+            new capability is named"
+          status: passed
+          exit_code: 0
+          duration_ms: 3439
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text
+            is shown as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 4265
+          tests: 1
+        - command: npx vitest run tests/untrusted/guard-output.test.ts -t "text from a
+            pull request stays inside its finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 3788
+          tests: 1
+        - command: npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names
+            the added record and the files changed beside it"
+          status: passed
+          exit_code: 0
+          duration_ms: 3445
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker
+            default is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 3188
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger
+            or equal default is no finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 2806
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected
+            file in other capitals is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 2610
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only
+            command behind a common program is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 2387
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to
+            add the label or move the hooks are refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 2353
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second
+            guard workflow is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 2691
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that
+            only looks like the project's is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 2761
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary
+            commands still pass"
+          status: passed
+          exit_code: 0
+          duration_ms: 2752
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the hook's page
+            promises what it reads and no more"
+          status: passed
+          exit_code: 0
+          duration_ms: 1940
+          tests: 1
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 36458
+          tests: 1
+        - command: npx vitest run tests/untrusted/forks.test.ts -t "a workflow that
+            fetches a fork's files also judges a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 2587
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new
+            findings and the settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 1905
+          tests: 1
+        - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+            the guard's job gains no other right\""
+          status: passed
+          exit_code: 0
+          duration_ms: 2863
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 3224
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 9135
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 3962
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            beside an edit behind it"
+          status: passed
+          exit_code: 0
+          duration_ms: 4724
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 5487
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: passed
+          exit_code: 0
+          duration_ms: 3494
+          tests: 1
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts tests/guard/judge.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 17079
+          tests: 333
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 5464
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+            reader cannot read is refused and says a plain form can be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 4173
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4370
+          tests: 1
+        - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+            and archives without the credential"
+          status: passed
+          exit_code: 0
+          duration_ms: 2895
+          tests: 1
+        - command: 'npx vitest run tests/configurable-gates.test.ts -t
+            "configurable-gates: a branch cannot open its own gate"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3530
+          tests: 1
+        - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+            SIGTERM during verify and guard leave nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 6552
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            exits 2 whenever it cannot find or run the launcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 3257
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            finds the project from a folder with its own repository"
+          status: passed
+          exit_code: 0
+          duration_ms: 4260
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+            project folder moves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 3608
+          tests: 1
+        - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 5853
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 3199
+          tests: 1
+    - n: 4
+      kind: red
+      commit: 17166ebb11869764a25401fda227f5c9b6021e53
+      clean: true
+      at: 2026-12-22T18:05:34.032Z
+      by: verify
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: e1742198bbc3406b7b3854a3a9fac22f634f70e9985fbbd1a5e6b7cd5e0a81fa
+      checks: 9
+      passed: 8
+      failed: 1
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 42927
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 3947
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 12771
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 4481
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            beside an edit behind it"
+          status: passed
+          exit_code: 0
+          duration_ms: 5715
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 6976
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: passed
+          exit_code: 0
+          duration_ms: 4536
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            request behind a link the base holds is still judged"
+          status: failed
+          exit_code: 1
+          duration_ms: 4067
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 6717
+          tests: 1
+      items:
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: Honest history passes
+          name: Every merged pull request
+          class: baseline
+          hash: ef8d0f55d01db94ff333bf112711143d24db34d7e4239bd23564d517540422fe
+          red: true
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: The lists agree
+          class: new
+          hash: 30ecc97f67ba51bc453c789ac22207454ffa37ae17c898d3c27fe5f43161d960
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A linked change folder is no change
+          name: A command that names it
+          class: new
+          hash: 4e0dc4e4dcf6239cacb2e6e61c8cfe8f313a94f5d40f5dcb02d797849f873e30
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A change folder replaced by a link to the same contents
+          class: new
+          hash: 2e66cd19c474299edda1138c4ff2bb041c3173c79edc66afe21897c3359ffb62
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A link with an edit behind it
+          class: new
+          hash: ebff671bdbbd8e88e8762cc87badc40a451cb9dae65bb1ea519effca81394316
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: At every level of the project folder
+          class: new
+          hash: a6be8e7b66ab3c82be835110764af4b277903e2003fde3da83327a12a6db35e8
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A link the base holds
+          class: new
+          hash: 4eafbb2b6a5633a81a2f09989c48aeb0deab2836c123c5cdcc78b9e517180b15
+          red: false
+        - capability: untrusted-pull-requests
+          kind: scenario
+          criterion: A link the pull request adds in the project folder is a finding
+          name: A request behind a link the base holds
+          class: new
+          hash: a6da07ede51702331826cb52c994ffdb8a4dd6ed369d1783cd297edf077f4265
+          red: true
+        - capability: untrusted-pull-requests
+          kind: constraint
+          criterion: null
+          name: Findings behind a link stay
+          class: baseline
+          hash: 622c8ab02f2289c43c4213d3ae2126603cc70b87e72c59f1ae827ff4d2db1e22
+          red: true
+    - n: 5
+      at: 2026-12-22T18:11:24.501Z
+      by: verify
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: e1742198bbc3406b7b3854a3a9fac22f634f70e9985fbbd1a5e6b7cd5e0a81fa
+      state: d11f57b9cc060dd37ada6f9060829488e655afcca58da1f4de7eb36f507de245
+      decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+      checks: 53
+      passed: 53
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from
+            before the rules is judged by them"
+          status: passed
+          exit_code: 0
+          duration_ms: 5267
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip
+            approved cannot be changed from an old start"
+          status: passed
+          exit_code: 0
+          duration_ms: 4618
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is
+            only behind passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 4638
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of
+            the start and the tip counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 4107
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the
+            project is reported at every level"
+          status: passed
+          exit_code: 0
+          duration_ms: 9595
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one
+            text in CI and another in a clone is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 4289
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow
+            may not be a link"
+          status: passed
+          exit_code: 0
+          duration_ms: 5236
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the
+            project folder fails and one in a zone is a changed file"
+          status: passed
+          exit_code: 0
+          duration_ms: 7279
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a committed package
+            file in a zone counts and an installed one does not"
+          status: passed
+          exit_code: 0
+          duration_ms: 5324
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that
+            land on one path in the copy are a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 4078
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two project folders
+            are named without a favourite"
+          status: passed
+          exit_code: 0
+          duration_ms: 4218
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "links inside the
+            project are judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 5524
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow
+            runs again on a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 3912
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the same commit
+            fails against the default branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 4589
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from
+            before is updated in place and passes the guard"
+          status: passed
+          exit_code: 0
+          duration_ms: 4384
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            intent are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 3617
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            acceptance and a verdict are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 4496
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a
+            new capability is named"
+          status: passed
+          exit_code: 0
+          duration_ms: 3953
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text
+            is shown as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 4313
+          tests: 1
+        - command: npx vitest run tests/untrusted/guard-output.test.ts -t "text from a
+            pull request stays inside its finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 4632
+          tests: 1
+        - command: npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names
+            the added record and the files changed beside it"
+          status: passed
+          exit_code: 0
+          duration_ms: 4496
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker
+            default is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 4795
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger
+            or equal default is no finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 4100
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected
+            file in other capitals is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 4090
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only
+            command behind a common program is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 3855
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to
+            add the label or move the hooks are refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 3501
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second
+            guard workflow is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 3706
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that
+            only looks like the project's is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 3383
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary
+            commands still pass"
+          status: passed
+          exit_code: 0
+          duration_ms: 3390
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the hook's page
+            promises what it reads and no more"
+          status: passed
+          exit_code: 0
+          duration_ms: 2207
+          tests: 1
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 43534
+          tests: 1
+        - command: npx vitest run tests/untrusted/forks.test.ts -t "a workflow that
+            fetches a fork's files also judges a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 3156
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new
+            findings and the settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 2325
+          tests: 1
+        - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+            the guard's job gains no other right\""
+          status: passed
+          exit_code: 0
+          duration_ms: 3073
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 3437
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 10684
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 4387
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            beside an edit behind it"
+          status: passed
+          exit_code: 0
+          duration_ms: 4945
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 6884
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: passed
+          exit_code: 0
+          duration_ms: 4901
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            request behind a link the base holds is still judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 3835
+          tests: 1
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts tests/guard/judge.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 25966
+          tests: 333
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 6503
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+            reader cannot read is refused and says a plain form can be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 4777
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4697
+          tests: 1
+        - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+            and archives without the credential"
+          status: passed
+          exit_code: 0
+          duration_ms: 3476
+          tests: 1
+        - command: 'npx vitest run tests/configurable-gates.test.ts -t
+            "configurable-gates: a branch cannot open its own gate"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4443
+          tests: 1
+        - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+            SIGTERM during verify and guard leave nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 8421
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            exits 2 whenever it cannot find or run the launcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 3554
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            finds the project from a folder with its own repository"
+          status: passed
+          exit_code: 0
+          duration_ms: 4835
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+            project folder moves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 3447
+          tests: 1
+        - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 5361
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 2960
+          tests: 1
+    - n: 6
+      at: 2026-12-24T01:42:40.966Z
+      by: archive
+      intent: f243c30d72aeed5cd25ee3f5d6a47b3b7afd6750865b0fa25dd3343c58fef6dc
+      spec: e1742198bbc3406b7b3854a3a9fac22f634f70e9985fbbd1a5e6b7cd5e0a81fa
+      state: f3e09967c9336c904a3b6cc19eb723c42dcd961ff5924a2a678126ca591224f3
+      decisions: a6b17986c3d508c4f07fb2d36f82ff4cad6012cab6fe915b877e220323b39c80
+      checks: 53
+      passed: 53
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from
+            before the rules is judged by them"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip
+            approved cannot be changed from an old start"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is
+            only behind passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of
+            the start and the tip counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the
+            project is reported at every level"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one
+            text in CI and another in a clone is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow
+            may not be a link"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the
+            project folder fails and one in a zone is a changed file"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "a committed package
+            file in a zone counts and an installed one does not"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that
+            land on one path in the copy are a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "two project folders
+            are named without a favourite"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/unseen.test.ts -t "links inside the
+            project are judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow
+            runs again on a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the same commit
+            fails against the default branch"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from
+            before is updated in place and passes the guard"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            intent are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+            acceptance and a verdict are shown as marks"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a
+            new capability is named"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text
+            is shown as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/guard-output.test.ts -t "text from a
+            pull request stays inside its finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names
+            the added record and the files changed beside it"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker
+            default is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger
+            or equal default is no finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected
+            file in other capitals is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only
+            command behind a common program is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to
+            add the label or move the hooks are refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second
+            guard workflow is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that
+            only looks like the project's is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary
+            commands still pass"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the hook's page
+            promises what it reads and no more"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+            merged before gets a new finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/forks.test.ts -t "a workflow that
+            fetches a fork's files also judges a new target"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new
+            findings and the settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: "npx vitest run tests/owner-identities.test.ts -t \"owner-identities:
+            the guard's job gains no other right\""
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "every
+            list leaves out a linked change folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            command that names a linked change folder exits 2"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            change folder replaced by a link inside the project is a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            beside an edit behind it"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            inside the project is reported at every level of the project folder"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a link
+            the base already holds is left to validate"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t "a
+            request behind a link the base holds is still judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts tests/guard/judge.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 333
+        - command: npx vitest run tests/untrusted/linked-change-folders.test.ts -t
+            "findings behind a linked change folder stay"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+            reader cannot read is refused and says a plain form can be read"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+            and archives without the credential"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/configurable-gates.test.ts -t
+            "configurable-gates: a branch cannot open its own gate"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+            SIGTERM during verify and guard leave nothing"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            exits 2 whenever it cannot find or run the launcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+            finds the project from a folder with its own repository"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+            project folder moves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+            through the built binary"'
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+        - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+            the project README"
+          status: passed
+          exit_code: 0
+          duration_ms: 0
+          tests: 1
+paths:
+  ivk/intents/untrusted-pull-requests/capability.yaml: |
+    risk: high
+  ivk/intents/untrusted-pull-requests/intent.md: >
+    # Untrusted pull requests
+
+
+    ## Intent
+
+
+    Once the repository is public, anyone can open a pull request. A security
+    check found no way to run their code in the guard's job, but they can get a
+    green guard on changes it promises to stop, or mislead the owner at the
+    prompt.
+
+
+    Success is that a green guard and a prompt mean what the owner reads in
+    them.
+
+
+    ## Domain Context
+
+
+    - **Guard:** compares a pull request with its base branch.
+
+    - **Hook:** refuses an agent's command or edit.
+
+    - **Zone:** a path for approved high-risk changes only.
+
+    - **Label:** `owner-step`, added only by the owner.
+
+
+    ## Outcomes
+
+
+    ### Outcome: Today's rules count
+
+    The guard applies the rules its base branch has today, also to a branch that
+    started before them.
+
+
+    ### Outcome: Nothing protected is out of sight
+
+    The guard fails when the project folder, anything in it, a hook's file, a
+    zone path or a file an owner's step runs, or any folder above one of them,
+    becomes a link out of the project; when the guard's workflow, or a folder
+    above it, becomes a link at all; or when the project folder becomes or gets
+    a submodule. In a zone, submodules and committed packages count as changed
+    files.
+
+
+    ### Outcome: Another target means another judgement
+
+    When a pull request is pointed at another branch, the guard judges it again.
+
+
+    ### Outcome: The prompt hides nothing
+
+    Invisible characters and terminal codes are shown as visible marks, so no
+    text can erase or imitate the tool's own. The prompt says where an intent
+    holds a comment.
+
+
+    ### Outcome: The guard's output is its own
+
+    No text from a pull request can look like a line of the guard or act as a
+    command in the CI log.
+
+
+    ### Outcome: A notice says what the label covered
+
+    It names each added decision, who it says made it and any approved file
+    changed beside it. *My call (recommended):* not a label that ends at the
+    next push, which needs write access.
+
+
+    ### Outcome: Weaker defaults are visible
+
+    Lowering the default risk, or no longer requiring replays, is a finding the
+    label covers.
+
+
+    ### Outcome: The hook sees through common disguises
+
+    It refuses a protected file's name in other capitals; an owner-only command
+    behind a common program or in quoted text the shell runs; and other ways to
+    add the label or skip the pre-push check. Its page promises no more. *My
+    call (recommended):* include it; it is small.
+
+
+    ## Constraints
+
+
+    ### Constraint: Honest work passes as before
+
+    The guard gives no pull request merged here before a new finding. Being
+    behind is no finding. Other links within the project stay allowed.
+
+
+    ### Constraint: Nothing gets weaker
+
+    Today's findings and refusals remain. The guard's job gains no rights,
+    except read-only access to what GitHub records about a pull request, where
+    `owner-identities` needs it to see who added the label. The label covers
+    zone findings as today; of the new kinds it covers only a weaker default.
+
+
+    ### Constraint: Forks wait for this
+
+    The guard is opened to pull requests from forks, as `guard-gaps` plans, only
+    after this change is on `main`.
+
+
+    ### Constraint: The words stay the author's
+
+    Prompts add only the marks and the note, also where `decision-prompts` says
+    a new capability is shown as before. What an approval covers does not
+    change.
+
+
+    ## Out of Scope
+
+
+    What still cannot be held:
+
+
+    - The label covers what is pushed after it: the owner merges what they read.
+    Where a project names its owners, `owner-identities` ends that when someone
+    else pushes.
+
+    - Look-alike letters are not marked.
+
+    - The guard binds only as a required check, and another workflow may use its
+    name: the documentation says what to set.
+
+    - The hook does not follow scripts, aliases, variables or settings.
+
+
+    ## Ethical Considerations
+
+
+    The harm is false comfort: approving what one was not shown. The opposite is
+    refusing honest work, so every finding says what to do.
+  ivk/intents/untrusted-pull-requests/spec.md: >
+    # Spec: untrusted-pull-requests
+
+
+    Every scenario below rebuilds one finding of the owner's security check in a
+    temporary project, and the CI layout where it matters: the pull request
+    checked out in a folder inside the judge's checkout. Folder names are
+    written as "the project folder", which is `ivk/` once `full-rename` is
+    built.
+
+
+    ## Criteria
+
+
+    ### Criterion: The rules of the base branch's tip apply
+
+    Serves: Today's rules count
+
+    The guard SHALL judge the files a pull request changes by the zones,
+    owner-event commands, publish route, risk policy, default risk, replay
+    settings and installed hooks of the base branch's tip as well as those of
+    the commit the branch started from. Where the two differ, the stricter one
+    counts. A setting in the project's config (zones, risk policy, default risk,
+    replay settings, owner-event commands, publish route) counts as weakened
+    only when the pull request changed it, meaning its head differs from the
+    start; only then is it compared with the stricter of the start and the tip.
+
+
+    #### Scenario: A branch from before the rules
+
+    - GIVEN a default branch that added a zone, a publish command and the hooks
+    after an older commit
+
+    - WHEN a pull request cut from that older commit edits the zone's file and
+    the command's file, and turns the hooks off
+
+    - THEN each is reported as it is for a branch cut from the tip, and the
+    label covers the zone and the command as it does today
+
+    - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch
+    from before the rules is judged by them"`
+
+
+    #### Scenario: A change the tip approved
+
+    - GIVEN a default branch that approved a change after an older commit
+
+    - WHEN a pull request cut from that commit edits the change's intent files
+    or its change file
+
+    - THEN it is reported, with and without the label
+
+    - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a change
+    the tip approved cannot be changed from an old start"`
+
+
+    #### Scenario: A branch that is only behind
+
+    - GIVEN the same default branch, which also raised the default risk, made
+    the risk policy stricter and turned the replay requirement on, and a pull
+    request cut from the older commit that changes none of those files and not
+    the config
+
+    - WHEN the guard judges it
+
+    - THEN it reports nothing
+
+    - BASELINE: a branch that is behind and touches nothing protected passed
+    before
+
+    - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch
+    that is only behind passes"`
+
+
+    #### Scenario: The tip is the less strict one
+
+    - GIVEN a default branch that removed a zone after the commit a pull request
+    started from
+
+    - WHEN the pull request edits a file of that zone
+
+    - THEN it is reported, as it was before the zone was removed
+
+    - BASELINE: the guard has always read the zones of the commit the branch
+    started from
+
+    - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "the
+    stricter of the start and the tip counts"`
+
+
+    ### Criterion: What the guard cannot read is a finding
+
+    Serves: Nothing protected is out of sight
+
+    The guard SHALL fail, with or without the label, when the project folder,
+    anything in it, a hook's file, a zone path or a file an owner's step runs,
+    or any folder above one of them, is a link that leads out of the project on
+    the pull request and was not on the base; when the guard workflow, or a
+    folder above it, is a link of any kind; and when the project folder is, or
+    holds, a submodule. In a zone, a submodule and a committed file in a package
+    folder SHALL count as changed files.
+
+
+    #### Scenario: Links out, at every level
+
+    - GIVEN the judge's checkout with the pull request inside it, as in CI
+
+    - WHEN a pull request turns the project folder, its intents folder, its
+    ledger, its config, an approved change's folder, its change file, a hook's
+    settings file, a folder above a zone path and the folder of a publish
+    script, each in turn, into a link to the judge's own copy
+
+    - THEN each is reported with the path and where it leads, with and without
+    the label
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a link out of
+    the project is reported at every level"`
+
+
+    #### Scenario: Two steps to another intent
+
+    - GIVEN a first pull request that adds a copy of the canonical intents under
+    a folder named like the clone, merged
+
+    - WHEN a second links the canonical intents to that copy and adds other text
+    where a clone of that name would read it
+
+    - THEN the second is reported
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a link that
+    reads one text in CI and another in a clone is reported"`
+
+
+    #### Scenario: The guard workflow as a link
+
+    - GIVEN a project with the guard workflow
+
+    - WHEN a pull request replaces it with a link to a file of the same text
+    inside the project, and another links the workflows folder
+
+    - THEN each is reported
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "the guard
+    workflow may not be a link"`
+
+
+    #### Scenario: Submodules
+
+    - GIVEN a project with a zone
+
+    - WHEN a pull request adds a submodule under the canonical intents, one that
+    replaces the project folder, and one in the zone
+
+    - THEN the first two fail with and without the label, and the third is a
+    zone finding the label covers
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in
+    the project folder fails and one in a zone is a changed file"`
+
+
+    #### Scenario: A package folder in a zone
+
+    - GIVEN a zone
+
+    - WHEN a pull request commits a file inside a package folder there, and a
+    project has such a folder installed but not committed
+
+    - THEN the committed file is a zone finding, and the installed one is not
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a committed
+    package file in a zone counts and an installed one does not"`
+
+
+    #### Scenario: Two paths that land on one
+
+    - GIVEN a head whose project or guard workflow is under both names, so that
+    two of its paths would be judged as one
+
+    - WHEN the guard makes its copy of the head
+
+    - THEN it refuses with a finding that names both paths, and judges nothing
+    from the copy
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths
+    that land on one path in the copy are a finding"`
+
+
+    #### Scenario: Two project folders, and no favourite
+
+    - GIVEN a project with a folder under each name
+
+    - WHEN the guard judges a pull request, and a command runs there
+
+    - THEN both name the two folders and say to compare each with the default
+    branch, without telling which one to keep
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two project
+    folders are named without a favourite"`
+
+
+    #### Scenario: Links that stay
+
+    - GIVEN a change folder that is a link inside the project, a zone file that
+    links to another file of the project, and a link out of the project that the
+    base already had
+
+    - WHEN a pull request keeps each, and edits the target of the first two
+
+    - THEN nothing new is reported, and the edits are reported as before
+
+    - BASELINE: links inside the project were judged by their content before
+
+    - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "links inside the
+    project are judged as before"`
+
+
+    ### Criterion: A new target branch is judged again
+
+    Serves: Another target means another judgement
+
+    The guard workflow `hooks install` writes SHALL run the guard again when the
+    pull request's target branch changes.
+
+
+    #### Scenario: The trigger
+
+    - GIVEN the guard workflow the tool writes
+
+    - WHEN the events it runs on are read
+
+    - THEN they hold the change of a pull request's details, which a new target
+    is, beside those of today
+
+    - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the guard
+    workflow runs again on a new target"`
+
+
+    #### Scenario: Judged against the new target
+
+    - GIVEN a pull request judged against a branch that already holds its
+    commits, which passes
+
+    - WHEN it is judged against the default branch
+
+    - THEN the edit of a canonical intent in it is reported
+
+    - BASELINE: the guard always judged against the branch it was given
+
+    - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the same
+    commit fails against the default branch"`
+
+
+    #### Scenario: The update in two steps
+
+    - GIVEN a project with the guard workflow of the version before this change
+
+    - WHEN the guard judges a pull request that updates it to the new text, and
+    its state is asked for and the hooks are installed
+
+    - THEN the update passes, the old text is out of date and then current, and
+    its command is the same
+
+    - CHECK: `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow
+    from before is updated in place and passes the guard"`
+
+
+    ### Criterion: Prompts show what text hides
+
+    Serves: The prompt hides nothing, The words stay the author's
+
+    Every decision prompt (`approve`, `approve --all`, `accept`, `verdict`)
+    SHALL show each control character, terminal code, invisible character and
+    character that changes the direction of text as a visible mark naming it,
+    and nothing else differently. `approve` SHALL say where an intent of a new
+    capability holds a comment that is not shown.
+
+
+    #### Scenario: Codes in an intent
+
+    - GIVEN a new capability whose outcomes hold codes that hide text, clear the
+    screen and turn text around, and a false first line of a prompt
+
+    - WHEN `approve` and `approve --all` show it
+
+    - THEN each code is a visible mark, no code reaches the terminal, and the
+    rest of the words are the file's own
+
+    - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in
+    an intent are shown as marks"`
+
+
+    #### Scenario: Codes in what an acceptance and a verdict show
+
+    - GIVEN an unchecked row, an assumption and an archived outcome whose text
+    holds the same codes
+
+    - WHEN `accept` and `verdict` show them
+
+    - THEN each code is a visible mark
+
+    - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in
+    an acceptance and a verdict are shown as marks"`
+
+
+    #### Scenario: A comment in a new capability
+
+    - GIVEN a new capability whose outcome holds a comment
+
+    - WHEN `approve` shows it
+
+    - THEN the prompt says that the outcome holds a comment that is not shown,
+    and the approval covers the same files as before
+
+    - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment
+    in a new capability is named"`
+
+
+    #### Scenario: Text in other scripts and plain text
+
+    - GIVEN intents in plain English, with accents, in Arabic and Hebrew letters
+    and with emoji
+
+    - WHEN `approve` shows them
+
+    - THEN the prompt is what it was before this change
+
+    - BASELINE: no mark is added to text without such characters
+
+    - CHECK: `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary
+    text is shown as before"`
+
+
+    ### Criterion: Every line of the guard is the guard's
+
+    Serves: The guard's output is its own
+
+    Each finding and notice SHALL be one line, in CI and at a terminal. Text
+    from the pull request in it SHALL have its line breaks, control characters
+    and the characters GitHub reads as commands shown escaped.
+
+
+    #### Scenario: A command with line breaks, and a file name
+
+    - GIVEN a pull request whose owner-event command and whose file name hold
+    line breaks, workflow commands, the guard's own last line and terminal codes
+
+    - WHEN the guard runs, in CI and at a terminal, with and without the label
+
+    - THEN every line it prints starts as the guard starts its lines, no
+    workflow command starts a line, and the exit code is as before
+
+    - CHECK: `npx vitest run tests/untrusted/guard-output.test.ts -t "text from
+    a pull request stays inside its finding"`
+
+
+    ### Criterion: A notice names what the label covered
+
+    Serves: A notice says what the label covered
+
+    A notice for an added approval or acceptance SHALL name each added record,
+    who it says made it and when, and each approved file of that change that
+    differs from the base branch.
+
+
+    #### Scenario: A labelled pull request, then a push
+
+    - GIVEN a labelled pull request with the owner's approval of one change
+
+    - WHEN a commit is pushed that edits another approved intent and adds an
+    approval for it
+
+    - THEN the guard still passes, and its notice for the second change names
+    the added approval, its name and time, and the intent file that changed
+
+    - CHECK: `npx vitest run tests/untrusted/label-notice.test.ts -t "a notice
+    names the added record and the files changed beside it"`
+
+
+    ### Criterion: Weaker defaults are findings the label covers
+
+    Serves: Weaker defaults are visible
+
+    The guard SHALL report a pull request that lowers `default_risk`, or that
+    ends a replay requirement (`verify.replay_required` from true, or its test
+    paths taken away), as a finding the label covers.
+
+
+    #### Scenario: Lowered and switched off
+
+    - GIVEN a project with `default_risk: high` and a replay requirement
+
+    - WHEN pull requests lower the default risk one class, take it out, turn the
+    requirement off, and remove its test paths
+
+    - THEN each is a finding that names the setting with both values, and with
+    the label each is a notice
+
+    - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a
+    weaker default is a finding the label covers"`
+
+
+    #### Scenario: Raised, or the same
+
+    - GIVEN the same project
+
+    - WHEN a pull request raises the default risk, writes the same values in
+    another form, or turns the requirement on
+
+    - THEN nothing is reported
+
+    - BASELINE: the guard never reported these settings
+
+    - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a
+    stronger or equal default is no finding"`
+
+
+    ### Criterion: The hook reads the common disguises
+
+    Serves: The hook sees through common disguises
+
+    The tool-call hook SHALL refuse an edit of a protected file named in other
+    capitals; an owner-only command started through `timeout`, `nice`, `ionice`,
+    `stdbuf`, `setsid`, `script`, `eval`, `env -S`, `doas` or `watch`, or inside
+    `$(…)` or backticks within double quotes, or in a here-string given to a
+    shell; adding the label with `gh` options before the command, the `new`
+    alias, attached field values or `--input`; and setting git's hooks folder
+    through `--config-env` or `GIT_CONFIG_*` variables; and an edit that adds a
+    second guard workflow beside the one there. It SHALL let through a path that
+    only begins like a protected one. Its page SHALL promise no more than it
+    reads.
+
+
+    #### Scenario: Other capitals
+
+    - GIVEN a project with the ledger, a canonical intent, an approved change
+    and the hook settings
+
+    - WHEN an agent edits each under a name in other capitals, and writes the
+    hook settings in other capitals by a shell redirection
+
+    - THEN each is refused, also on a disk that tells the names apart
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a
+    protected file in other capitals is refused"`
+
+
+    #### Scenario: Common programs and quoted text
+
+    - GIVEN each owner-only command
+
+    - WHEN it is started through each listed program, inside `$(…)` and
+    backticks within double quotes, and in a here-string
+
+    - THEN each is refused
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an
+    owner-only command behind a common program is refused"`
+
+
+    #### Scenario: The label and git's hooks folder
+
+    - GIVEN each listed way to add the label and to set git's hooks folder
+
+    - WHEN the hook is asked
+
+    - THEN each is refused
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other
+    ways to add the label or move the hooks are refused"`
+
+
+    #### Scenario: A second guard workflow
+
+    - GIVEN a project with its guard workflow under either name
+
+    - WHEN an agent writes a guard workflow under the other name
+
+    - THEN it is refused
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second
+    guard workflow is refused"`
+
+
+    #### Scenario: A path that only looks like the project's
+
+    - GIVEN files outside the project folder whose paths end like protected
+    ones, such as a loop record or a ledger in another folder
+
+    - WHEN an agent edits them
+
+    - THEN each edit is let through
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path
+    that only looks like the project's is allowed"`
+
+
+    #### Scenario: What still passes
+
+    - GIVEN `timeout 60 npm test`, `nice git commit -m "approve the plan"`,
+    `echo "$(date)"`, `gh pr list --label owner-step` and `git push --dry-run`
+
+    - WHEN the hook is asked
+
+    - THEN each is let through
+
+    - BASELINE: the hook let these through before
+
+    - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary
+    commands still pass"`
+
+
+    #### Scenario: The page
+
+    - GIVEN the page of the hook
+
+    - WHEN it is read
+
+    - THEN it names what the hook reads and says that it does not follow
+    scripts, aliases, variables or settings, and promises no route beyond those
+
+    - CHECK: `npx vitest run tests/untrusted/docs.test.ts -t "the hook's page
+    promises what it reads and no more"`
+
+
+    ### Criterion: Honest history passes
+
+    Serves: Honest work passes as before
+
+    The new rules SHALL report nothing for any pull request merged into this
+    repository's default branch before this change.
+
+
+    #### Scenario: Every merged pull request
+
+    - GIVEN every merge on the default branch's first-parent line, with the
+    commit it started from and the tip it was merged into
+
+    - WHEN the new rules judge each: the tip's zones, commands, publish route,
+    hooks and defaults, links, submodules and package folders, and the
+    characters a prompt marks in each version of the project folder's text
+
+    - THEN none of them reports anything
+
+    - BASELINE: these pull requests were merged with no finding
+
+    - CHECK: `npx vitest run tests/untrusted/history.test.ts -t "no pull request
+    merged before gets a new finding"`
+
+
+    ### Criterion: The guard opens to forks only with these rules
+
+    Serves: Forks wait for this
+
+    A guard workflow that fetches the files of a fork's pull request SHALL also
+    run on a new target, which this change adds.
+
+
+    #### Scenario: Any workflow text the tool writes
+
+    - GIVEN the guard workflow the tool writes
+
+    - WHEN it asks for a fork's files
+
+    - THEN it also runs again on a new target
+
+    - CHECK: `npx vitest run tests/untrusted/forks.test.ts -t "a workflow that
+    fetches a fork's files also judges a new target"`
+
+
+    ### Criterion: The documentation says what binds and what to set
+
+    Serves: Today's rules count, Nothing protected is out of sight, Another
+    target means another judgement, The guard's output is its own, Weaker
+    defaults are visible
+
+    The pages of the guard, the hooks and CI SHALL name the new findings and
+    which of them the label covers, and SHALL say that the guard binds only as a
+    required check, that "Require branches to be up to date" is recommended, and
+    that the workflows folder belongs in a zone, since another workflow may use
+    the guard's name.
+
+
+    #### Scenario: The pages
+
+    - GIVEN the documentation of the guard, the hooks, CI and the zones
+
+    - WHEN it is read
+
+    - THEN each of these points is on the page it belongs to, and the guide for
+    an old project says that a folder named `ivk/` that holds no project stops
+    every pull request until it is renamed
+
+    - CHECK: `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the
+    new findings and the settings"`
+
+
+    ### Criterion: The guard's job gains read access to pull requests only
+
+    Serves: Nothing gets weaker
+
+    The guard workflow the tool writes SHALL ask for no permission other than
+    reading the repository's contents, and, only where the project names owners,
+    reading pull requests. It SHALL write nothing, keep no credential in a
+    checkout, and hand the job's token to no step that runs before the pull
+    request is read or that the pull request's files can start.
+
+
+    #### Scenario: The rights of the guard's job
+
+    - GIVEN the guard workflow the tool writes with and without owners named
+
+    - WHEN its permissions and steps are read
+
+    - THEN neither asks to write anything, both keep no credentials in a
+    checkout, only the one with owners asks to read pull requests, and only its
+    guard step gets the token
+
+    - CHECK: `npx vitest run tests/owner-identities.test.ts -t
+    "owner-identities: the guard's job gains no other right"`
+
+
+    ## Constraint Checks
+
+
+    ### Constraint: Nothing gets weaker
+
+    - BASELINE: every finding and refusal these tests ask for was there before;
+    they are not changed
+
+    - CHECK: `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+    tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+    tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+    tests/guard/linked-files.test.ts tests/guard/judge.test.ts`
+
+
+    ## Assumptions
+
+
+    ### Assumption: One project, one guard workflow
+
+    The outcome "Nothing protected is out of sight" names links and submodules.
+    Two names for the project folder or the guard workflow hide a protected file
+    in the same way: where the head holds both, the guard's copy can judge one
+    and merge the other. The intent's purpose, that a green guard means what the
+    owner reads, decides it: a head with both names, or two paths that land on
+    one in the copy, is a finding the label does not cover. The repository's
+    history never held both names.
+
+
+    ### Assumption: Stricter of the start and the tip
+
+    The intent says today's rules count. Taking only the tip would let a pull
+    request undo a zone the tip removed by mistake, and taking only the start is
+    today's gap. The stricter of the two needs no new label and adds no finding
+    to history. It applies to what the pull request itself changes: a config the
+    branch left as it started is no weakening, however much stricter the tip has
+    become since.
+
+
+    ### Assumption: Only links new on the pull request fail
+
+    A link out of the project that the base already had is not the pull
+    request's doing. It stays compared by where it points, as today, so an old
+    project is not stuck.
+
+
+    ### Assumption: Committed, not installed
+
+    The guard also runs at a terminal on a working tree, where installed
+    packages are not part of the change. Only files git tracks count in a
+    package folder.
+
+
+    ### Assumption: Every edit of a pull request's details runs the guard
+
+    GitHub sends a new target as an edit of the pull request. A job that skipped
+    other edits would report its check as passed, so the guard runs on every
+    edit. The cost is a run when a title changes.
+
+
+    ### Assumption: Marks, not refusals
+
+    A prompt that refused text with such characters would stop honest text in
+    other scripts. A visible mark lets the owner see it and decide.
+
+
+    ### Assumption: Pushing with --dry-run skips nothing
+
+    The security check listed `git push -n`. That is `--dry-run`, which pushes
+    nothing, so it is not a way to skip the pre-push check.

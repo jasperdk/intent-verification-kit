@@ -144,6 +144,54 @@ Before it asks `Write it`, `ivk override` says when the edit leaves the change's
 ### Outcome: The hook keeps the refusal record the job's
 The tool-call hook refuses an agent's file edit or write to a change's `refused.yaml`, as it refuses one to a change's `loop.yaml`, and the refusal names the rule. The agent's own commands that move the record with its change folder (`ivk archive` and its `--undo`) still run. As for `loop.yaml`, a shell command that removes or writes the record is not refused by the hook; the guard catches it in the pull request. The rule names the file wherever the rules are written for agents: rule 4 of CLAUDE.md and the paragraph on what the hook refuses, the agent instructions `ivk init` writes where they say never to edit `loop.yaml`, `docs/hooks.md` and `docs/commands/hook.md`.
 
+### Outcome: A weakened hook file stops the agent's next call
+When a hook file of a chosen harness reads weaker, as the guard judges it, than in the commit the branch shares with the default branch, the tool-call hook refuses every later call except restoring the hooks and reading, until it is restored, naming the file and the restoring command. This holds however the file was written (any shell spelling, a program, an edit), in all four harnesses: Claude Code, Codex, opencode and Pi. Where the harness has a stop hook, it keeps the agent working meanwhile. *My call:* this check, not reading every shell spelling, protects a hook file in any spelling; the shell rules still refuse what they refuse today.
+
+### Outcome: No command the default branch refuses is allowed
+A corpus generated from each category of shell syntax the rules read (paths, quoting and escapes, patterns, braces, redirections, options, nested shells, working folders) for sh, bash and zsh, plus every command in the hook tests, is judged in each harness by the shell rules of the commit this change starts from and by this change's. None the first refuses is allowed by the second; the closing pull request gives the counts.
+
+### Outcome: Everyday commands keep passing
+A named set of everyday commands passes in each harness, from the project folder and a subfolder, with intact hooks: in-place edits with sed and perl, awk and jq scripts, long here-documents, brace lists, git, npm and chmod commands, and removing build output. A command leaves the set only through a change the owner approves.
+
+### Outcome: Every hook call answers within one budget
+All the work of one tool-call hook call (reading it, the shell rules, the hook-file check) shares one budget, well under the shortest installed hook timeout. A call that would exceed it is refused as out of time, never allowed, and no cap judges part of a command and lets the rest through. Every command of both sets above, and generated inputs up to the largest the hook reads, is answered within it.
+
+### Outcome: The documentation says what is not promised
+`docs/hooks.md` and the README say that a hook file is protected by noticing its change: the call that weakens it runs, and the refusal comes at the next call. They name what stays open: a rewritten launcher or other code the hook runs, which ends the check for that session; a session that ends before a stop hook answers, as any opencode session can, after which the next may start without the removed hook; a command that also moves the commit compared with; and a project without that commit. The guard in CI binds in each case.
+
+### Outcome: A project can take a harness's hooks from the machine
+A project can name, in `ivk/config.yaml`, chosen harnesses whose hooks the machine its agents run on provides, in that harness's settings outside the project. For those harnesses `hooks install` writes no hook file into the project, and the guard does not report their hook files as missing or removed. The CI guard workflow and the pre-push hook stay the project's, whatever the setting says. *My call (recommended):* a list of adapter names under `machine_hooks`; `validate` reports a name that is not a chosen harness.
+
+### Outcome: Only the owner switches it on
+Adding a harness to `machine_hooks` is the owner's step. The tool-call hooks refuse an agent's edit that adds one, as they refuse dropping a harness, and the guard reports a pull request that adds one as a finding that only the owner's `owner-step` label turns into a notice. Taking a harness off the list is no finding. *My call (recommended):* the guard judges which hook files may go by the base branch's list, so the pull request that switches the setting on cannot also remove the files it covers; that takes a later pull request.
+
+### Outcome: Hooks status reports the machine's hook
+For a harness on the list, `hooks status` reads that harness's settings outside the project, where its adapter knows them, and reports the hook there as current, out of date, missing or turned off, with the exit code a project hook in that state gets. On a machine without the hook, such as a teammate's own, it says that the project expects the hook from the machine, that agents there are checked only by the guard on their pull request, and what to install where. *My call (recommended):* `validate` warns about no machine's hook, so it answers the same on every machine and in CI; no command writes a machine's settings, and the documentation gives the entry to install.
+
+### Outcome: The repository's ivk judges every call
+When `ivk hook` runs in a project that lists `ivk` among its packages, the call is judged by the version the project installed, not by the `ivk` that happens to be on the machine: a different version hands the call to the project's own, and where the project's own is not installed every call is refused except `npm ci`, as when no `ivk` is found. `hooks status` and `validate` report a project that takes hooks from the machine without listing `ivk` among its packages. *My call (recommended).*
+
+### Outcome: Project settings cannot undo the machine's hook
+For a harness on the list, the project's own settings files of that harness stay checked as for installed hooks: an edit that turns hooks off is refused by the tool-call hook and reported by the guard, and a tool-call hook added there counts as a second hook beside the installed one.
+
+### Outcome: The machine's entry is protected like a project's
+For a harness on the list, the tool-call hook refuses an agent's edit or write of that harness's settings outside the project whose result removes, alters or turns off the installed entry, and a shell command that rewrites that file. *My call (recommended):* for these harnesses only, this replaces the documented limit that the hook does not refuse edits of user settings; where the harness has managed settings, the documentation recommends installing the hook there, outside an agent's reach.
+
+### Outcome: The documentation says what is given up
+The hooks page, the pages of `hooks` and `guard`, the file-format page and the README describe `machine_hooks`, who switches it on, the entry to install, and plainly what is given up: the guard cannot see a machine, so nothing in the repository shows that an agent's machine had the hook, had it current or had it on, and an agent on a machine without it works unchecked until the guard judges its pull request. They name what stands in: the guard in CI, which judges every pull request whatever ran on the machine; `hooks status` on each machine; the repository's `ivk` judging every call; and the owner's step to switch the setting on.
+
+### Outcome: A shell write to a hook file inside the temporary folder passes
+The shell rule of every harness that shares the rules lets one case through that it refuses today: a writer it knows whose every place that is a hook file (a harness's project settings or other files its adapter owns, a pre-push hook, the CI guard workflow, the archive job's files) or a hook folder (a folder an adapter keeps hook files in, `.github`, `.github/workflows`, `.git/hooks`, or any folder that holds one) is given by an absolute path inside the system temporary folder and neither is nor holds one of the project's hook files or the folder of one. The places are each one it writes, edits, removes or checks out, a move's source and a link's original, a folder destination counting as that folder joined with each source's file name. Every place the default branch's rule names, file or folder, is judged, and the case applies only to a command that has at least one. The temporary folder is the one the hook's own process reports, real path resolved, never one the command names. Sameness is judged by the file's identity (or that of its nearest existing folder), and a place whose identity cannot be told counts as the same. Every other write stays refused as today, and the refusal adds a line naming this case. *My call:* an allow-list, so the rule never has to know where a call runs or which folders are the project; for files it reads as `fixture-config`'s rule, and the folder clause keeps what the default branch refuses.
+
+### Outcome: The project's hook files are named
+For this rule, the project's hook files are its hook files in the project folder, under either name of the folder; the pre-push hook git runs for the project, wherever its git data sits; and every settings file a harness reads for the project from outside it (user and managed settings, and the `machine-hooks` entry), where its adapter finds it from the hook's own environment. git counts as a writer it knows only when no option or environment variable names its work tree or its git data; finding its repository from the folder it starts in, also by `-C`, is fine, as every place is given by an absolute path and judged by identity.
+
+### Outcome: A refusal says what to do
+The line a refusal of a hook-file write adds names an absolute path inside the temporary folder as the way that passes. To word it, the message may resolve a relative path against the folder the harness says the call starts in; the allow decision never uses that folder, and the message never suggests a path that is one of the project's hook files or whose identity it cannot tell.
+
+### Outcome: The documentation says where scratch work may write
+`docs/hooks.md` and the README, where they list what the hook refuses, say the one shell case that passes for hook files and hook folders, which files are the project's, that scratch work reaches the project only through a push or a pull request the guard judges, and what the hook does not see: a program that writes a hook file, a link made or swapped by a program or between calls, a known writer that copies, syncs or checks out a whole folder or work tree into the project, and a file edit outside the project. The guard reports each once it is committed.
+
 ## Constraints
 
 ### Constraint: No new runtime dependency
@@ -175,6 +223,15 @@ branch. When the commit it would make has no changes, it opens nothing, leaves t
 files it wrote as they are in the checkout, and says that nothing was published and
 why.
 
+### Constraint: The installed hooks stay as they are
+`hooks install` writes no new hook entry, event or file, so no project reinstalls, and `hooks status` reads an installed project as before.
+
+### Constraint: Nothing else that main refuses passes
+Every shell write the default branch refuses is still refused, in every harness and shell tool, with the same reason apart from the added line, unless it is the case above: a project hook file or hook folder by either folder name, in any case, by a relative path, through a symlink or hard link, as a move's source, removed or moved with a folder that holds it, and from a call that runs inside the temporary folder. A command whose places include one of the project's hook files, or a folder of one, is refused.
+
+### Constraint: No other rule is loosened
+Wherever a call runs, `ivk approve`, `accept`, `verdict` and `override` (apart from their help, `owner-command-help`), the `owner-step` label, `git push --no-verify` and setting `core.hooksPath` stay refused, and so does a write to the ledger, a canonical file, the archive, a `loop.yaml` or an approved file of the project. File edits, the guard, the pre-push hook and `hooks install` are unchanged; a weakened hook file of the project still stops the next call (`hook-shell-spellings`). Out of scope: a key that marks a folder as scratch, shell writes outside the temporary folder or by a relative path, reads refused today, and refusing a push from the temporary folder, which the guard judges.
+
 ## Out of Scope
 
 - Hooks for harnesses other than Claude Code (Codex, Cursor and others). The rule
@@ -182,7 +239,10 @@ why.
 - CI systems other than GitHub Actions for the installed workflow file. The guard
   command itself runs anywhere.
 - User-level and managed settings of a harness, outside the project, which can also
-  turn hooks off. The README names this as a limit.
+  turn hooks off, except for a harness the project takes from the machine, whose
+  installed entry there `hooks status` reads and the tool-call hook protects. The
+  README names the rest as a limit.
+- Writing a machine's settings, and showing the guard which hook a machine ran.
 - Making it impossible for an agent with shell access to break a rule. A hook sees an
   agent's tool calls, not every file a program it starts writes; the pre-push hook and
   CI catch those afterwards.

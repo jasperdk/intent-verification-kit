@@ -6,7 +6,11 @@ import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { readRiskStatements, type RiskStatement } from './risk-statements.js';
+import { sourceDefaultRisk } from './policy.js';
 import { capabilityDir, isContextName } from '../context/layout.js';
+import { isLinkedChangeFolder } from './folders.js';
+
+export { isLinkedChangeFolder, linkedChangeFolders, openChangeIds } from './folders.js';
 
 /** The answers of an acceptance, as written since decision-words. */
 export const ANSWERS = ['accept', 'accept-with-gaps', 'fix', 'revise-intent'] as const;
@@ -52,6 +56,15 @@ export interface Approval {
    * with no id (an item the change adds) is left out. Absent only on approvals recorded before it was kept.
    */
   bound_ids?: Record<string, string>;
+  /**
+   * An approval recorded by the review-approval job from an owner's approving pull request
+   * review (approve-by-review): `review`, with the review's id, its link and the commit it was
+   * given at. `by` is then the owner's GitHub login. Absent on an approval given at a terminal.
+   */
+  via?: 'review';
+  review_id?: number;
+  review_url?: string;
+  reviewed_commit?: string;
 }
 
 /** An acceptance: an entry of `reviews:`. */
@@ -87,7 +100,10 @@ export interface Change {
   id: string;
   root: string;
   dir: string;
+  /** The declared `risk:`, or, without one, `default_risk` of the policy source the gates read (policy-gate-gaps). */
   risk: Risk;
+  /** Whether `change.yaml` declares `risk:`; false where `risk` came from `default_risk`. */
+  riskDeclared?: boolean;
   implementer: string;
   performers: Record<string, string>;
   approvals: Approval[];
@@ -192,8 +208,29 @@ export class EarlierChangeError extends UsageError {
   }
 }
 
-/** Load an open change by ID. Archived changes are not open changes, and a change of the earlier workflow is refused. */
-export function loadChange(root: string, id: string): Change {
+/** What a command says of a change folder that is a link (exit 2). */
+export class LinkedChangeError extends UsageError {
+  constructor(id: string) {
+    super(
+      `"${id}" is no open change: the change folder ivk/changes/${id} is a link, and a change folder is a plain folder`,
+      agentNext(`put the folder itself there: remove the link ivk/changes/${id} and move the change's folder to that place`),
+    );
+  }
+}
+
+/** Refuse a change folder that is a link, for a command that names it. */
+export function refuseLinkedChange(root: string, id: string): void {
+  if (isLinkedChangeFolder(root, id)) throw new LinkedChangeError(id);
+}
+
+/**
+ * Load an open change by ID. Archived changes are not open changes, a change of the earlier
+ * workflow is refused, and so is a change folder that is a link (linked-change-folders).
+ * `throughLink` is the guard's alone: it reads the files under a linked folder by their paths,
+ * so that what it found there before it still finds.
+ */
+export function loadChange(root: string, id: string, { throughLink = false }: { throughLink?: boolean } = {}): Change {
+  if (!throughLink) refuseLinkedChange(root, id);
   const change = loadFrom(root, id, id);
   if (change.flow !== 2) throw new EarlierChangeError(id);
   return change;
@@ -255,7 +292,9 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     id,
     root,
     dir,
-    risk: data.risk === undefined ? defaultRisk(root) : asRisk(data.risk, label),
+    // An undeclared risk is the default branch's default_risk, as the gates read it: a branch's own config moves no gate.
+    risk: data.risk === undefined ? (sourceDefaultRisk({ root }) ?? defaultRisk(root)) : asRisk(data.risk, label),
+    riskDeclared: data.risk !== undefined,
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,

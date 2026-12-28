@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show-prompt-verdict.schema.json",
+  "title": "ivk show <change> --prompt verdict --json",
+  "description": "What ivk verdict <change> shows and offers, the verdict picked from the list, before it records a verdict. Reading it records nothing.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt",
+        "change",
+        "lines",
+        "name",
+        "answers",
+        "archived",
+        "counts",
+        "verdict",
+        "corrected_by",
+        "after_acceptance",
+        "outcomes",
+        "folder"
+      ],
+      "properties": {
+        "prompt": {
+          "const": "verdict"
+        },
+        "change": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every line the step prints before its first question, in order, wrapped as for 80 columns."
+        },
+        "name": {
+          "const": false,
+          "description": "Whether the step asks for the person's name."
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/answer"
+          },
+          "description": "The answers in the order the terminal numbers them."
+        },
+        "archived": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "date",
+            "risk",
+            "implementer"
+          ],
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "risk": {
+              "type": "string"
+            },
+            "implementer": {
+              "type": "string"
+            }
+          }
+        },
+        "counts": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "current",
+            "note"
+          ],
+          "properties": {
+            "current": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "corrected_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after_acceptance": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "statement"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "folder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label",
+        "leads_to",
+        "reasons"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "met",
+            "partly",
+            "missed"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "leads_to": {
+          "type": "string",
+          "description": "What picking this answer leads to."
+        },
+        "reasons": {
+          "oneOf": [
+            {
+              "type": "null",
+              "description": "No reason is asked."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offered",
+                "own"
+              ],
+              "properties": {
+                "offered": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Reasons offered to pick one or more of; empty: the person writes one."
+                },
+                "own": {
+                  "const": true,
+                  "description": "\"Write my own\" is offered last."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A refusal or a usage error that prints nothing else on stdout (src/cli.ts): where the step would refuse because of the change, exit 1.",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exitCode",
+            "message",
+            "hint"
+          ],
+          "properties": {
+            "exitCode": {
+              "enum": [
+                1,
+                2
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

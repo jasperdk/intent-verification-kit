@@ -41,6 +41,7 @@ function fileIssues(name: string, read: ContextFile | string): Issue[] {
 function openChangeFolders(root: string): string[] {
   try {
     return readdirSync(join(root, 'ivk', 'changes'), { withFileTypes: true })
+      // A folder that is a link is no change folder (linked-change-folders): Dirent.isDirectory() is false for it.
       .filter((e) => e.isDirectory() && e.name !== 'archive')
       .map((e) => e.name)
       .sort();

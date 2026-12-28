@@ -48,6 +48,14 @@ ivk/
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
+A **change folder** is a plain folder directly under `ivk/changes/`, other than `archive`, with a
+`change.yaml`. An entry there that is a link is no change folder, wherever it leads: `status`,
+`verify`, `validate`, the request check and the guard read one list of open changes, which leaves
+it out; a command that names it (`status`, `gate`, `verify`, `loop`, `block`, `archive`) exits `2`,
+saying the change folder is a link and to put the folder itself there; and `validate` reports it
+as the error `change-folder-link`. The guard fails a pull request that makes the project folder,
+or anything in it, a link ([guard](commands/guard.md)).
+
 A **capability** is one thing the system can do, named by its folder path under
 `intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
 capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
@@ -87,6 +95,7 @@ require_intent: false     # true: every file outside ivk/ needs a change with an
 intent_exempt:            # paths the coverage rule leaves out; none when omitted
   - "docs/**"
 owners: [your-login]      # GitHub logins whose label owner-step the guard counts; anyone's when omitted
+approve_by_review: false  # true: an owner's approving review that names a change approves its intent; false when omitted
 risk:                     # the risk policy per class; today's rules when omitted
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
@@ -115,7 +124,7 @@ dotted path.
 |---|---|---|---|---|
 | `version` | The config format | `1` | `1` | nobody; `validate` warns about another value |
 | `project` | A label for people | none | any text | nobody |
-| `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
+| `default_risk` | The risk of a change or canonical capability that declares none, and the class `ivk new` writes without `--risk`, which it reads [from the default branch](commands/new.md#the-default-class) | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
@@ -128,6 +137,7 @@ dotted path.
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
 | `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
 | `owners` | The owners' GitHub logins: where the base branch names them, the guard counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); `hooks install` then gives the guard workflow read access to pull requests | none: the label counts as before | a list of GitHub logins; an empty list names no one, as does a key with no value, which `validate` warns about | `guard`, `validate`, `hooks install` |
+| `approve_by_review` | The [review route](ci.md#the-review-approval-job): an approving review by a login in `owners`, whose first line is `Approve intent: <change-id>`, of a pull request that adds or changes that change's `intents/`, records the intent approval on the default branch after the merge. An approval by review proves that a login named in `owners` gave it at that commit; it also covers the change's `change.yaml` and `contexts/` the diff may not show. Where agents act through an owner's account it proves no more than the label `owner-step`, and only the tool-call hook stands in the way; give agents their own GitHub identity before turning it on. Read from the default branch before the merge; changing it is a guard finding only the owner's label covers | `false` | `true`, `false` | the review-approval job, `validate`, `guard` |
 | `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule, who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) and whether an opener other than a person needs an owner's request (`risk.<class>.request`, [only work an owner asked for](workflow.md#only-work-an-owner-asked-for)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`), `intent` (`person`, `policy`) and `request` (`required`, which needs `owners`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
@@ -136,6 +146,7 @@ dotted path.
 | `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
 | `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `override`, `guard` |
 | `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `override`, `guard` |
+| `machine_hooks` | The chosen harnesses whose hooks the machine provides, in the harness's settings outside the project ([Hooks from the machine](hooks.md#hooks-from-the-machine)): no hook file of theirs is written or required in the project | none | a list of chosen harnesses whose adapter reads a machine's settings (`claude-code`); only the owner adds one | `hooks install`, `hooks status`, `validate`, the tool-call hook, `guard` |
 | `harnesses` | The [harnesses](hooks.md#choose-the-harnesses) the project's agents run, by adapter name: the hooks, the skill and the notes are written and reported for these only | the adapters' default: `claude-code` | a list of adapter names the package ships; an empty list is no choice | `hooks install`, `hooks status`, `skills install`, `skills status`, `init`, `validate`, the tool-call hook, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
@@ -238,7 +249,7 @@ root, after every record is written. It reads the step as one line of JSON on st
 |---|---|
 | `version` | `1`; a later shape gets a new version |
 | `step` | `approve`, `accept`, `verdict` or `override` |
-| `changes` | The changes the step recorded on; several for `approve --all` |
+| `changes` | The changes the step recorded on; several for `approve --all` and for `approve` with several named changes |
 | `files` | The files to publish, relative to the project root: those the step wrote and, for a change new to the default branch, its approved intent files |
 | `subject`, `body` | The commit subject and body the route `github` would use |
 | `branch` | The branch name that route would use, with `-2`, `-3` … added when the checkout knows the name is taken |
@@ -441,8 +452,9 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   (`intent` or `accept`), `key` (`risk.<class>.intent` or `risk.<class>.acceptance`),
   `value` and `commit` (the default branch's full commit hash, or `null` where no default
   branch was read), and nothing else, no name; an `intent` record also holds `request`, the
-  issue number, where `risk.<class>.request` was required. `validate` reports any
-  other shape (`policy-record-invalid`), and so does the guard's rule S.
+  issue number, where `risk.<class>.request` was required. A step has at most one record.
+  `validate` reports any other shape, a step recorded twice included (`policy-record-invalid`),
+  and so does the guard's rule S.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing
@@ -465,6 +477,11 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   as `'handover: Outcome "The note lists open tasks"': O2`; `{}` when none had an id, as for an
   item the change only adds), so that a later supersede of
   that id closes the `intent` gate ([workflow](workflow.md#changes-and-gates)).
+- An `approvals:` entry the [review-approval job](ci.md#the-review-approval-job) recorded
+  holds every key `ivk approve` writes, with `by` the owner's GitHub login and `at` the time
+  of the review, and adds `via: review`, `review_id` (GitHub's id of the review),
+  `review_url` and `reviewed_commit` (the commit the review was given at). No hash reads
+  them; `status` and `gate` show the approval as `approved by <login> by review <link>`.
 - `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole

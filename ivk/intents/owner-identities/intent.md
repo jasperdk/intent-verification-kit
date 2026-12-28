@@ -36,6 +36,9 @@ If someone other than a named owner pushes after the label was added, the guard 
 ### Outcome: GitHub says who marked a request
 Where the base branch's policy requires a request, the guard asks GitHub what each request a pull request relies on is, where, who labelled, renamed or changed it when, and how it was closed, judged by the base branch's names. *My call:* the guard workflow `ivk hooks install` writes then gets read access to issues, and nothing more.
 
+### Outcome: This repository names its owners
+This repository's `ivk/config.yaml` names its owners, so the guard here counts the label `owner-step` only from them, and the guard workflow has the read access that needs. The owner makes both edits in an owner step; an agent never does.
+
 ## Constraints
 
 ### Constraint: Not knowing fails

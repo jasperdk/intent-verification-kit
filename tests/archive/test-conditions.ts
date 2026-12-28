@@ -51,9 +51,14 @@ export const NOT_COMPARED: Record<'ci' | 'archive', Record<string, string>> = {
     replay: 'replays the red runs a pull request adds on the code at each red commit; no run of the code under test',
   },
   archive: {
-    queued: 'lists the queued changes with the shell',
-    prepare: 'makes the archive commits with the pinned tools; runs no test',
-    archive: 'checks and pushes; starts no test',
+    ...Object.fromEntries(
+      ['', '_2', '_3', '_4'].flatMap((s) => [
+        [`queued${s}`, 'lists the queued changes with the shell'],
+        [`prepare${s}`, 'makes the archive commits with the pinned tools; runs no test'],
+        [`archive${s}`, 'checks and pushes; starts no test'],
+      ]),
+    ),
+    report: 'names each job that did not succeed; runs no test',
   },
 };
 
@@ -158,7 +163,7 @@ function conditionsRun(job: Job): Conditions {
   if (steps.length !== 1) throw new Error(`a test-running job has one test step, not ${steps.length}`);
   const box = sandbox();
   {
-    const values = { 'github.sha': box.sha, 'matrix.commit': box.sha, 'runner.temp': box.runnerTemp };
+    const values = { 'github.sha': box.sha, 'matrix.commit': box.sha, 'matrix.tip': box.sha, 'runner.temp': box.runnerTemp };
     const env = (record?: Record<string, unknown>) =>
       Object.fromEntries(Object.entries(record ?? {}).map(([k, v]) => [k, expand(String(v), values)]));
     const given = { ...env(job.env), ...env(steps[0].env) };
