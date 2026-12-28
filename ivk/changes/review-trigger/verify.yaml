@@ -1,0 +1,88 @@
+runs:
+  - n: 1
+    kind: red
+    commit: a1755a2016eec2353425313f0b72b47a7748e8e4
+    clean: true
+    at: 2026-12-28T22:38:29.373Z
+    by: verify
+    intent: 72222131ac48c3e68662dd6340f71ac0d099fa20deb4e68bf6abb5618cfa3d5e
+    spec: 6df6762f01a0790000b72f42f5449e7fb65f5f0cc40e7a1bbd78d4f12de6399f
+    checks: 5
+    passed: 1
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the review check
+          runs on pushes, reviews, comments and labels"
+        status: failed
+        exit_code: 1
+        duration_ms: 2238
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation names what the factory provides for a reviewer"
+        status: failed
+        exit_code: 1
+        duration_ms: 2077
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow-events.test.ts -t "every
+          workflow names only events and activity types GitHub offers"
+        status: failed
+        exit_code: 1
+        duration_ms: 2064
+        tests: 1
+      - command: npx vitest run tests/review-check/reviewer.test.ts -t "a label change
+          picks up a named reviewer's commit comment"
+        status: passed
+        exit_code: 0
+        duration_ms: 1852
+        tests: 1
+      - command: npx vitest run tests/review-check/workflow.test.ts -t "the
+          documentation says when a verdict on a commit counts"
+        status: failed
+        exit_code: 1
+        duration_ms: 2103
+        tests: 1
+    items:
+      - capability: review-check
+        kind: scenario
+        criterion: Every event decides the current head
+        name: The events that start the check
+        class: new
+        hash: 9cb6cb4c77c023ffb84b5c5a5d34fc6655324f8ce496f703759d1f901f929d80
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation names the factory's part and what the check proves
+        name: What the factory provides
+        class: new
+        hash: 4401c586471af671454dd83520877155599da83cfd0fec6ad32c3dcf6db61318
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The review workflow runs on events GitHub offers
+        name: The triggers of the review workflow
+        class: new
+        hash: 925e8d14f251b2e9cfc8f6514a8860894bce9d70f856621a0039659b6c0316e5
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: Every workflow names only what GitHub offers
+        name: The repository's workflows
+        class: new
+        hash: 87b341f29473d8d11e5eecc8d1b5faf1c366520503aa6ad23a165949bf0ce657
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: A label change reads a commit comment
+        name: A label after a commit comment
+        class: baseline
+        hash: db9c530eb6f23c48fadffed9d7022e26b564ecb99c1c241f462fde385dd87d5d
+        red: true
+      - capability: review-check
+        kind: scenario
+        criterion: The documentation says when a commit comment counts
+        name: When it counts
+        class: new
+        hash: acc1ce36357b6d7d0622e34b844bd23c17b385c256edeee32e210441497093a8
+        red: true
