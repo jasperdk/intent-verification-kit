@@ -6,7 +6,7 @@ The owner asked (issue #776): "You have to optimize the CI build so it runs fast
 
 "2: the ci cost intent should be that ci runs should aim at be faster than 10 minutes in total. If some tests are slow then find a way to make them faster. If there are too many tests then prioritize which to keep in the ci run. Also only run test on code that changes. If there is a need for a more complete an extensive test run then schedule a full once pr day. The full test run must take more than 60 minutes"
 
-These words are served by two changes, because one draft would pass the length an owner reads before approving. This one makes the tests that take long take less, so that a run of the whole suite ends in under ten minutes; it weakens no check and contradicts no approved text. The change `ci-narrowed-runs` carries the rest: running only the tests for the code that changed, choosing which tests stay in a pull request run, and the daily full run.
+These words are served by two changes, because one draft would pass the length an owner reads before approving. This one makes the tests that take long take less; it weakens no check and contradicts no approved text. The change `ci-narrowed-runs` carries the rest, the ten minutes included: running only the tests for the code that changed, choosing which tests stay in a pull request run, and the daily full run.
 
 Measured over 1000 workflow runs of 21 to 23 December 2026: a pull request's code run took 9.8 minutes at the median and 13.0 at the 90th percentile; its test step took 496 of the `verify` job's 566 seconds; ten of 325 test files took 46% of the test time.
 
@@ -19,8 +19,8 @@ Measured over 1000 workflow runs of 21 to 23 December 2026: a pull request's cod
 
 ## Outcomes
 
-### Outcome: A pull request run ends in under ten minutes
-Over at least three pull request runs of the closing pull request's head commit, a re-run counted, each is a code run and each ends in under ten minutes. Where that cannot be reached without a test checking less, the worker stops and says how far it got; choosing which tests then stay in a pull request run is `ci-narrowed-runs`'.
+### Outcome: The suite takes less, with no test checking less
+The test files that took longest are made to take less without a test checking less: the corpus of the hook's shell rules is judged once, and a start of the CLI loads only the command it runs. The closing pull request names the pull request runs with its changed tests, each with its time from its start to the end of its last job. That a run ends in under ten minutes is not claimed here: it is `ci-narrowed-runs`'.
 
 ### Outcome: Tests that take long take less
 The test files that take longest are changed to take less time. The summary of a code run names its ten test files that took longest, with their seconds, so a file whose time grows is seen in the run that shows it. *My call:* the summary.
@@ -50,7 +50,7 @@ No runtime or development dependency is added.
 
 ## Out of Scope
 
-Running only the tests for the code that changed, a list of tests kept out of a pull request run, and the daily full run: the change `ci-narrowed-runs`. What the archive job runs. The `review` and `guard` runs. How often a worker pushes to a pull request. Dependency and build caches, which measured at seconds. What a contributor runs locally, which is the open change `verify-affected`'s.
+A pull request run that ends in under ten minutes, running only the tests for the code that changed, a list of tests kept out of a pull request run, and the daily full run: the change `ci-narrowed-runs`. What the archive job runs. The `review` and `guard` runs. How often a worker pushes to a pull request. Dependency and build caches, which measured at seconds. What a contributor runs locally, which is the open change `verify-affected`'s.
 
 ## Ethical Considerations
 

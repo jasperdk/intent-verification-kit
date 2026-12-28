@@ -43,6 +43,16 @@ the commit before the verdict as an approval, and still advise putting the verdi
 They say that "changes requested" joined by hyphens or dashes counts as a request, and
 that an approval's first line therefore names no earlier request for changes in any form.
 
+## MODIFIED Constraints
+
+### Constraint: Nothing else changes
+Who may give a verdict, how an owner-step pull request passes, which events decide the
+check, that a lookup which fails counts for nothing, and what code the check runs all stay
+as they are. How a first line is read stays as it is but for one reading: the two words of
+"changes requested" joined by hyphens or dashes read as the words joined by spaces do
+(outcome "Changes requested never passes"). A pull request with no merge of main since its
+latest verdict is decided as before, but for that reading.
+
 ## ADDED Constraints
 
 ### Constraint: The owner applies the reading

@@ -12,3 +12,7 @@ A pull request is an "owner record" when it only adds approval, review or accept
 
 ### Constraint: No check is skipped unseen
 In a full run, every canonical check is answered from the suite's results or run, and a check CI cannot place fails the run. A narrowed run answers the checks its changed files can affect and names every other check as not run; the next full run answers them. A run of an owner record or a draft answers no canonical check and says so. It changes no code, test, canonical file or change with an open gate, so a full run would give the base branch's answers, save that an added approval may make a failing check pending.
+
+## REPLACED Out of Scope
+
+Making the suite itself faster. Checks of one spec that overlap each other when `ivk verify` runs them locally; they are written in canonical specs and are a choice made there. The run `archive` makes of a change's checks. Pipelines of projects that adopt Intent Verification Kit: this is about this repository's own CI, though a small addition to the CLI that other projects could use the same way is welcome. Which pull requests count as an owner record or a draft. The `replay`, `guard` and `review` jobs, the archive job, and path filters or job conditions on any workflow. Re-running a run on `main` that was replaced.
