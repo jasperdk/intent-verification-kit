@@ -7,7 +7,14 @@
 //                                                      overdue entry and this branch does hook work
 //                                                      without leaving the list empty, or when this
 //                                                      branch gives a listed tool a later date than
-//                                                      the base's (pending-reinstall-renewal)
+//                                                      the base's (pending-reinstall-renewal), drops a
+//                                                      listed tool its settings do not name, or lists
+//                                                      a new tool more than 14 days ahead
+//                                                      (pending-reinstall-judge)
+//
+// On a pull request CI runs the base branch's copy of this script, built by the class
+// step, with the pull request's checkout as the working folder: the list, the settings and
+// the diff are read from there, the code that judges them is the base's.
 //
 // Exit 2 when the list cannot be read or git fails.
 import { execFileSync } from 'node:child_process';
@@ -17,6 +24,7 @@ import { hookConfigFiles } from '../dist/hooks/installed.js';
 
 export const LIST = 'tests/hooks/pending-reinstall.json';
 const ADAPTER = 'adapters/claude-code/index.mjs';
+const SETTINGS = '.claude/settings.json';
 const MAX_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -72,13 +80,91 @@ export function hookWork(path) {
 }
 
 /**
+ * The tools a settings file's Intent Verification Kit tool-call hook entry names: every
+ * `PreToolUse` entry whose command ends in ` hook claude-code pre-tool-use`. Settings that
+ * cannot be read name no tool.
+ */
+export function settingsTools(text) {
+  let settings;
+  try {
+    settings = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const entries = Array.isArray(settings?.hooks?.PreToolUse) ? settings.hooks.PreToolUse : [];
+  const tools = new Set();
+  for (const entry of entries) {
+    const ours = Array.isArray(entry?.hooks) && entry.hooks.some((hook) => typeof hook?.command === 'string' && / hook claude-code pre-tool-use$/.test(hook.command));
+    if (!ours || typeof entry.matcher !== 'string') continue;
+    for (const name of entry.matcher.split('|')) tools.add(name.trim());
+  }
+  return [...tools];
+}
+
+/**
  * The rules for a pull request, one line per problem; empty when it passes. The overdue
  * rule: when the base's list has an overdue entry and the pull request changes a hook file,
  * the adapter or the list without leaving the list empty, one line per overdue tool. The
- * renewal rule (laterRule): no listed tool's date moves later than the base's.
+ * renewal rule (laterRule): no listed tool's date moves later than the base's. The listed
+ * rule (listedRule): a tool the base lists stays listed until `settings`, the tools the pull
+ * request's settings name, include it. The new-entry rule (newRule): a tool the base gives
+ * no date is due within 14 days of `today`.
  */
-export function judgePull({ baseList, headList, changed, today: now }) {
-  return [...overdueRule({ baseList, headList, changed, today: now }), ...laterRule({ baseList, headList })];
+export function judgePull({ baseList, headList, changed, today: now, settings = [] }) {
+  return [
+    ...overdueRule({ baseList, headList, changed, today: now }),
+    ...laterRule({ baseList, headList }),
+    ...listedRule({ baseList, headList, settings }),
+    ...newRule({ baseList, headList, today: now }),
+  ];
+}
+
+/** The base's earliest date for each tool it lists with a date. */
+function bounds(baseList) {
+  const bound = new Map();
+  for (const entry of Array.isArray(baseList) ? baseList : []) {
+    if (typeof entry?.tool !== 'string' || !isDate(entry?.until)) continue;
+    const known = bound.get(entry.tool);
+    if (known === undefined || entry.until < known) bound.set(entry.tool, entry.until);
+  }
+  return bound;
+}
+
+/**
+ * The listed rule (pending-reinstall-judge): a tool the base's list names stays on the
+ * pull request's list until the pull request's settings name it, so it is never listed
+ * afresh with a new date. One line per dropped tool; empty otherwise.
+ */
+export function listedRule({ baseList, headList, settings = [] }) {
+  const listed = new Set((Array.isArray(headList) ? headList : []).map((entry) => entry?.tool));
+  const named = new Set(settings);
+  const tools = new Set((Array.isArray(baseList) ? baseList : []).map((entry) => entry?.tool).filter((tool) => typeof tool === 'string'));
+  return [...tools]
+    .filter((tool) => !listed.has(tool) && !named.has(tool))
+    .map(
+      (tool) =>
+        `${tool} is listed on the base, and this pull request takes it off ${LIST} while ${SETTINGS} does not name it: ` +
+        `a pending tool stays listed until the reinstall. Keep its entry, or reinstall the settings (ivk hooks install).`,
+    );
+}
+
+/**
+ * The new-entry rule (pending-reinstall-judge): an entry for a tool the base's list gives no
+ * date has a date at most 14 days after `today`. One line per such entry; empty otherwise.
+ */
+export function newRule({ baseList, headList, today: now }) {
+  const bound = bounds(baseList);
+  const latest = addDays(now, MAX_DAYS);
+  const problems = [];
+  for (const entry of Array.isArray(headList) ? headList : []) {
+    if (typeof entry?.tool !== 'string' || bound.has(entry.tool)) continue;
+    if (!isDate(entry?.until)) {
+      problems.push(`${entry.tool} is listed by this pull request until ${JSON.stringify(entry?.until)}, which is not a date (YYYY-MM-DD).`);
+    } else if (entry.until > latest) {
+      problems.push(`${entry.tool} is listed by this pull request until ${entry.until}, more than ${MAX_DAYS} days ahead (latest ${latest}).`);
+    }
+  }
+  return problems;
 }
 
 /**
@@ -87,12 +173,7 @@ export function judgePull({ baseList, headList, changed, today: now }) {
  * base's earliest date for a tool binds. One line per such entry; empty otherwise.
  */
 export function laterRule({ baseList, headList }) {
-  const bound = new Map();
-  for (const entry of Array.isArray(baseList) ? baseList : []) {
-    if (typeof entry?.tool !== 'string' || !isDate(entry?.until)) continue;
-    const known = bound.get(entry.tool);
-    if (known === undefined || entry.until < known) bound.set(entry.tool, entry.until);
-  }
+  const bound = bounds(baseList);
   const problems = [];
   for (const entry of Array.isArray(headList) ? headList : []) {
     const base = typeof entry?.tool === 'string' ? bound.get(entry.tool) : undefined;
@@ -165,11 +246,16 @@ function main(argv) {
     console.error(`pending-reinstall: ${String(error.stderr || error.message).trim()}`);
     return 2;
   }
+  const settings = existsSync(SETTINGS) ? settingsTools(readFileSync(SETTINGS, 'utf8')) : [];
   const late = overdueRule({ baseList, headList, changed, today: now });
   const moved = laterRule({ baseList, headList });
+  const dropped = listedRule({ baseList, headList, settings });
+  const fresh = newRule({ baseList, headList, today: now });
   for (const problem of late) console.error(`::error title=Hook reinstall overdue::${problem}`);
   for (const problem of moved) console.error(`::error title=Hook reinstall date moved later::${problem}`);
-  return late.length + moved.length === 0 ? 0 : 1;
+  for (const problem of dropped) console.error(`::error title=Hook reinstall taken off the list::${problem}`);
+  for (const problem of fresh) console.error(`::error title=Hook reinstall listed too far ahead::${problem}`);
+  return late.length + moved.length + dropped.length + fresh.length === 0 ? 0 : 1;
 }
 
 /** Whether this file is the script node was started with, also through a linked path. */

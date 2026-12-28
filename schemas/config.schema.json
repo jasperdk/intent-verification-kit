@@ -64,6 +64,10 @@
       "type": ["array", "null"],
       "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" }
     },
+    "approve_by_review": {
+      "description": "Whether an owner's approving pull request review whose first line is \"Approve intent: <change-id>\" records that change's intent approval after the merge (approve-by-review). Read by the review-approval job from the default branch before the merge. false when omitted.",
+      "type": ["boolean", "null"]
+    },
     "harnesses": {
       "description": "The harnesses the project's agents run, by adapter name. hooks install, hooks status, skills install, skills status, init's notes and validate's hook warnings cover these only. None named: the adapters' default.",
       "type": ["array", "null"],

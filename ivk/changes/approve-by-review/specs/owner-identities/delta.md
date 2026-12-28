@@ -66,13 +66,19 @@ The step SHALL record only when the change's digest, `base` and bound items at t
 
 ### Criterion: The counted reviews are each owner's latest decision
 Serves: Only a named owner's review counts
-The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes, and SHALL record nothing from a review whose text was last edited by another login or after the merge.
+The step SHALL count, of each login in `owners`, the latest review before the merge that approves or asks for changes, ignoring comment reviews and dismissed reviews, SHALL record nothing when any owner's counted review asks for changes or a review of that owner after it was dismissed, and SHALL record nothing from a review whose text was edited at all: by another login, after the merge, or by the owner before it.
 
 #### Scenario: Reviews that do not count
 - GIVEN the same pull request approved by a login not in `owners`; approved by the owner and then asked for changes by the owner; approved with a dismissed approval; approved only after the merge; and approved by one owner while another owner's latest review asks for changes
 - WHEN the review-approval step runs for each
 - THEN no approval is recorded and the run's log names the reason
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: reviews that do not count record nothing"`
+
+#### Scenario: A later review that was dismissed
+- GIVEN the owner's approval naming the change, followed by a review of the owner that asks for changes, or approves again, and that was then dismissed
+- WHEN the review-approval step runs
+- THEN no approval is recorded and the run's log says a later review of that owner was dismissed
+- CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a dismissed later review records nothing"`
 
 #### Scenario: A comment review after the approval
 - GIVEN the owner's approval naming the change, followed by the owner's comment review
@@ -81,7 +87,7 @@ The step SHALL count, of each login in `owners`, the latest review before the me
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a later comment review does not undo an approval"`
 
 #### Scenario: Text edited by another
-- GIVEN the owner's approval whose text another login edited, and one the owner edited after the merge
+- GIVEN the owner's approval whose text another login edited, one the owner edited after the merge, and one the owner edited before it
 - WHEN the review-approval step runs
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: an edited review text records nothing"`
@@ -101,7 +107,7 @@ Serves: The route is an owner's setting, off by default
 The step SHALL read the route setting, `owners` and its tool from the default branch's tip before the push that merged the pull request, a missing setting meaning off, and SHALL record nothing when that tip is not the merge's first parent; `ivk validate` SHALL report a value that is not a boolean as an error with its line; and the guard SHALL report a change of the setting as a finding that only the owner's label turns into a notice.
 
 #### Scenario: Off by default
-- GIVEN a first parent without the setting, and one with the route on and no `owners`
+- GIVEN a default branch tip without the setting, and one with the route on and no `owners`
 - WHEN the review-approval step runs for an owner-approved merged pull request naming the change
 - THEN nothing is recorded
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: without the setting nothing is recorded"`
@@ -154,6 +160,8 @@ Serves: What a review proves is written down
 
 ### Constraint: Agents still record nothing
 - CHECK: `npx vitest run tests/ci-guard.test.ts -t "an added approval is still a finding with the review route on"`
+- BASELINE: the guard already fails an added approval; the test holds that it still does with the route on
 
 ### Constraint: The other owner steps are unchanged
 - CHECK: `npx vitest run tests/approve-by-review.test.ts -t "approve-by-review: a terminal approval works with the route on"`
+- BASELINE: ivk approve is unchanged; the test holds that it still works with the route on

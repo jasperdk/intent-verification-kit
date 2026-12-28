@@ -135,10 +135,11 @@ async function loadHook(harness) {
 
 /**
  * Paths the unbuilt hook protects, anywhere in a path and in any case: the project folder and
- * every harness's hook folder and files, the workflows, the archive job and the pre-push hook.
+ * every harness's hook folder and files, the workflows, the archive job, the review-approval job
+ * and the pre-push hook.
  */
 const UNBUILT_PATHS =
-  /(^|\/)((?:ivk|openintend)\/|\.(?:claude|codex|opencode|pi)\/|opencode\.jsonc?$|\.github\/workflows\/|scripts\/archive-job\.mjs|hooks\/pre-push)/i;
+  /(^|\/)((?:ivk|openintend)\/|\.(?:claude|codex|opencode|pi)\/|opencode\.jsonc?$|\.github\/workflows\/|scripts\/archive-job\.mjs|scripts\/review-approval\.mjs|hooks\/pre-push)/i;
 /** What names a hook file or folder, or the end of one's path, in a shell command, in any case. */
 const UNBUILT_HOOK_WORDS =
   /\.claude|\.codex|\.opencode|\.pi\b|opencode\.jsonc?|settings(?:\.local)?\.json|hooks\.json|config\.toml|ivk-hook|\.github|(?:ivk|openintend)-guard|archive(?:-job)?\.(?:yml|mjs)|pre-push|hookspath/i;

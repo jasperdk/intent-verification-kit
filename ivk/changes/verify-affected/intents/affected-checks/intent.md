@@ -2,7 +2,7 @@
 
 ## Intent
 
-A contributor may not say a task is done before the whole test suite and the project-wide `verify` pass locally. On a loaded machine they do not finish. On 21 Dec 2026, four pull requests reported a full local run that stopped at a time limit, while CI's runs took 7 to 12 minutes. Their authors then picked tests by hand, and a hand pick misses tests that read the whole repository: on 21 Dec CI failed one such pull request on a documentation table its pick left out. Success: a local run that runs every check a change can affect, by a rule rather than by hand, and that can never pass for a full run. CI stays the full run.
+A contributor may not say a task is done before the whole test suite and the project-wide `verify` pass locally. On a loaded machine they do not finish. On 21 Dec 2026, four pull requests reported a full local run that stopped at a time limit, while CI's runs took 7 to 12 minutes. Their authors then picked tests by hand, and a hand pick misses tests that read the whole repository: on 21 Dec CI failed one such pull request on a documentation table its pick left out. Success: a local run that runs every check a change can affect, by a rule rather than by hand, and that can never pass for a full run. Whether CI narrows its runs is the change `ci-narrowed-runs`'.
 
 ## Domain Context
 
@@ -30,10 +30,10 @@ The first line names the run as affected, not full, with the base it compared ag
 ## Constraints
 
 ### Constraint: An affected run is never a record
-An affected run writes nothing. That covers `verify.yaml`, `fidelity.md`, `loop.yaml`, `change.yaml`, the ledger and any file a later step reads. No `archive` (check reuse included), `loop`, `status`, `gate` or guard decision can see one. `--affected` with a change ID, `--red`, `--replay`, `--list` or `--results` is exit `2`.
+An affected run writes nothing. That covers `verify.yaml`, `fidelity.md`, `loop.yaml`, `change.yaml`, the ledger and any file a later step reads. No `archive` (check reuse included), `loop`, `status`, `gate` or guard decision can see one. `--affected` with a change ID, `--red`, `--replay` or `--list` is exit `2`. With `--results` it answers the selected checks from the test reports, as the full run does, and still writes nothing.
 
-### Constraint: CI stays the full run
-No workflow of this repository, and no step of the archive job, runs `--affected`. A test fails when one does. CI's results and the archive job's decisions are as before.
+### Constraint: The archive job stays the full run
+No step of the archive job runs `--affected`, and its decisions are as before. A workflow of this repository runs `--affected` only as the change `ci-narrowed-runs` says.
 
 ### Constraint: A failure is a failure
 A selected check that fails exits `1`, as in the full run. The selected checks pass, fail or show `pending <change>` as in the full run.
@@ -44,11 +44,11 @@ The closing pull request states the local wall time of a full and of an affected
 ## Out of Scope
 
 - Narrowing `verify <change>`, `--red`, `--replay`, `archive` or the archive job.
-- Narrowing CI, which is the open change `ci-skips-unchanged-code`.
+- Narrowing CI, which is the change `ci-narrowed-runs`.
 - Inferring a test's reach from imports, coverage or earlier runs.
 - A new test runner, or selecting tests in a runner's own terms.
 - Making the suite faster or raising time limits.
 
 ## Ethical Considerations
 
-Owners and reviewers rely on a green local run. The harm to avoid is false confidence: a narrow run read as a full pass, or a rule that silently drops a check. So the run widens on doubt, is never recorded, says what it left out, and its rules are tested. A pull request that CI runs in full still has CI as the backstop. A draft that `ci-skips-unchanged-code` skips in CI has no such backstop for the tests it skips; it changes no code.
+Owners and reviewers rely on a green local run. The harm to avoid is false confidence: a narrow run read as a full pass, or a rule that silently drops a check. So the run widens on doubt, is never recorded, says what it left out, and its rules are tested. A pull request still has CI as the backstop: a full run, or a narrowed run with a full run after every push to `main` and every day (`ci-narrowed-runs`). A draft that `ci-skips-unchanged-code` skips in CI has no such backstop for the tests it skips; it changes no code.

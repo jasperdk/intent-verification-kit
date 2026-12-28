@@ -2,6 +2,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { appendLine, findEntry, type LedgerRow, readLedgerFile, summarise, type VerdictEvent } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { choicesOf, type OwnerPrompt, type PromptAnswer, reasonsOf } from '../owner-prompts.js';
 import { Refusal } from '../change/approvals.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
@@ -39,15 +40,17 @@ function rowOf(file: string, id: string): LedgerRow | undefined {
   return summarise(entries).rows.find((row) => row.id === id);
 }
 
+/** The counts of the ledger row, as the prompt states them. */
+const countsOf = (row: LedgerRow) =>
+  row.v === 3
+    ? `${row.checks ?? '-'} check(s), ${row.unchecked ?? '-'} unchecked, ${row.assumptions ?? '-'} assumption(s), ${row.failedRuns ?? '-'} failed verify run(s)`
+    : `overall ${row.overall ?? '-'}`;
+
 /** What the person is shown before the choice: the ledger's facts and what the change set out to do. */
 function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, width: number, place = ''): string {
   const { folder, outcomes } = archivedOutcomes(root, row.id, row.date);
-  const counts =
-    row.v === 3
-      ? `${row.checks ?? '-'} check(s), ${row.unchecked ?? '-'} unchecked, ${row.assumptions ?? '-'} assumption(s), ${row.failedRuns ?? '-'} failed verify run(s)`
-      : `overall ${row.overall ?? '-'}`;
   const lines = [
-    `${place}${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
+    `${place}${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${countsOf(row)}.`,
     `Current verdict: ${row.verdict === null ? 'none' : `${row.verdict}${row.verdictNote ? ` (${row.verdictNote})` : ''}`}`,
     ...(row.correctedBy.length > 0 ? [`Corrected by: ${row.correctedBy.join(', ')}`] : []),
     ...(row.acceptance === null ? [] : [`After the acceptance: ${afterAcceptanceWords(row.acceptance)}.`]),
@@ -59,6 +62,59 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, widt
   return wrapLines(lines, width).join('\n');
 }
 
+/** The verdict prompt of an archived change (owner-prompts-json): what `verdict <change>` shows and offers. */
+export interface VerdictPrompt extends OwnerPrompt<Verdict> {
+  prompt: 'verdict';
+  archived: { date: string; risk: string; implementer: string };
+  /** The counts as the prompt states them. */
+  counts: string;
+  verdict: { current: string | null; note: string | null };
+  corrected_by: string[];
+  /** Whether files changed after the acceptance, in words; null when the row has no acceptance. */
+  after_acceptance: string | null;
+  outcomes: Array<{ name: string; statement: string }>;
+  /** The archive folder whose intents hold the full text; null when no outcome is shown. */
+  folder: string | null;
+}
+
+/** The answers of a verdict: `met` needs no note; the others offer the archived change's outcomes. */
+function verdictAnswers(outcomes: Array<{ name: string }>): Array<PromptAnswer<Verdict>> {
+  const fellShort = reasonsOf(outcomes.map((o) => `Fell short: "${o.name}"`));
+  return [
+    { value: 'met', label: 'met', leads_to: 'the result does what the intent asked', reasons: null },
+    { value: 'partly', label: 'partly', leads_to: 'some of it fell short', reasons: fellShort },
+    { value: 'missed', label: 'missed', leads_to: 'it does not do what was asked', reasons: fellShort },
+  ];
+}
+
+/** The one source of the verdict prompt picked from the list: its lines, the facts they state and the answers. */
+export function verdictPrompt(root: string, row: LedgerRow, width: number, place = ''): VerdictPrompt {
+  const { folder, outcomes } = archivedOutcomes(root, row.id, row.date);
+  return {
+    prompt: 'verdict',
+    change: row.id,
+    archived: { date: row.date, risk: row.risk, implementer: row.implementer },
+    counts: countsOf(row),
+    verdict: { current: row.verdict, note: row.verdict === null ? null : row.verdictNote || null },
+    corrected_by: row.correctedBy,
+    after_acceptance: row.acceptance === null ? null : afterAcceptanceWords(row.acceptance),
+    outcomes,
+    folder: outcomes.length > 0 ? folder : null,
+    lines: prompt(root, row, undefined, width, place).split('\n'),
+    name: false,
+    answers: verdictAnswers(outcomes),
+  };
+}
+
+/**
+ * The verdict prompt `verdict <change>` would show, the verdict picked from the list, read
+ * without a terminal; a Refusal when the change is not archived. Reads only.
+ */
+export function readVerdictPrompt(root: string, id: string, width: number): VerdictPrompt {
+  const row = rowOf(ledgerFile(root), id);
+  if (!row) throw new Refusal(`"${id}" is not an archived change`, ownerNext('ivk verdict on an archived change: ivk ledger lists them'));
+  return verdictPrompt(root, row, width);
+}
 
 /**
  * Record a person's judgement of an archived change as a `v` 3 verdict line.
@@ -91,23 +147,18 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     // The verdict is bound to what is shown here.
     // The width is read once, so a resize while the person answers is not a change.
     const width = terminal.width();
-    const shown = prompt(root, row, named, width);
+    const picked = verdictPrompt(root, row, width);
+    const shown = named ? prompt(root, row, named, width) : picked.lines.join('\n');
     terminal.write(`${shown}\n`);
 
     const abandoned = refuse('No verdict recorded: the answers were incomplete', ownerNext(`${again}, answering every question`));
-    const verdict =
-      named ??
-      (await askChoice<Verdict>(terminal, [
-        { value: 'met', label: 'met', detail: 'the result does what the intent asked' },
-        { value: 'partly', label: 'partly', detail: 'some of it fell short' },
-        { value: 'missed', label: 'missed', detail: 'it does not do what was asked' },
-      ]));
+    const verdict = named ?? (await askChoice<Verdict>(terminal, choicesOf(picked.answers)));
     if (verdict === null) return abandoned;
     // `met` needs no note. Offered reasons name the archived change's outcomes; no file supplies their wording.
     let note = '';
-    if (verdict !== 'met') {
-      const { outcomes } = archivedOutcomes(root, row.id, row.date);
-      const answer = await askReasons(terminal, outcomes.map((o) => `Fell short: "${o.name}"`));
+    const offered = picked.answers.find((a) => a.value === verdict)?.reasons ?? null;
+    if (offered !== null) {
+      const answer = await askReasons(terminal, offered.offered);
       if (answer === null) return abandoned;
       note = answer;
     }
@@ -123,7 +174,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
 
     // Reload, so a verdict or archive line written while the person was asked is not overridden unseen.
     const current = rowOf(file, opts.change);
-    if (!current || prompt(root, current, named, width) !== shown) {
+    if (!current || (named ? prompt(root, current, named, width) : verdictPrompt(root, current, width).lines.join('\n')) !== shown) {
       return refuse(
         `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "ivk verdict ${row.id}" again`,
         ownerNext(`ivk verdict ${row.id}`),

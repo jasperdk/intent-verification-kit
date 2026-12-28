@@ -222,9 +222,18 @@ export const ARCHIVE_WORKFLOW = '.github/workflows/archive.yml';
 export const ARCHIVE_SCRIPT = 'scripts/archive-job.mjs';
 export const ARCHIVE_JOB_FILES = [ARCHIVE_WORKFLOW, ARCHIVE_SCRIPT] as const;
 
-/** Every project file that wires a hook: each adapter's, the guard workflow and the archive job. */
+/**
+ * The review-approval job (approve-by-review): the workflow that records an owner's approval by
+ * review on the default branch with the archive job's credential, and the script it runs. Not
+ * written by `hooks install`; once there, protected as the archive job's files are (rule E1).
+ */
+export const REVIEW_APPROVAL_WORKFLOW = '.github/workflows/review-approval.yml';
+export const REVIEW_APPROVAL_SCRIPT = 'scripts/review-approval.mjs';
+export const REVIEW_APPROVAL_FILES = [REVIEW_APPROVAL_WORKFLOW, REVIEW_APPROVAL_SCRIPT] as const;
+
+/** Every project file that wires a hook: each adapter's, the guard workflow, the archive job and the review-approval job. */
 export function hookConfigFiles(): string[] {
-  return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW, ...ARCHIVE_JOB_FILES];
+  return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW, ...ARCHIVE_JOB_FILES, ...REVIEW_APPROVAL_FILES];
 }
 
 /** Whether a project path, in any folder, is a hook file an adapter owns beyond the fixed ones. */

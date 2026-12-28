@@ -269,7 +269,11 @@ test('an edit to text that is not shown: the approval covers it, and an edit whi
     return ask(question);
   };
   const r = await runApprove({ cwd: root, change: 'c', terminal, defaultName: () => 'test:reviewer' });
-  expect(intentPrompt(loadChange(root, 'c'), false, 80)).toBe(prompt);
+  // Only the digest says that the files differ (owner-prompts-json); every other line is as shown.
+  const undigested = (text: string) => text.replace(/^Digest: [0-9a-f]{64}\n/m, '');
+  const after = intentPrompt(loadChange(root, 'c'), false, 80);
+  expect(after).not.toBe(prompt);
+  expect(undigested(after)).toBe(undigested(prompt));
   expect(r.exitCode).toBe(1);
   expect(loadChange(root, 'c').approvals).toEqual([]);
 
