@@ -6,7 +6,7 @@
 The canonical check of this repository's own policy asserts what "What this repository hands to the policy" says, and fails when `ivk/config.yaml` says otherwise, in either direction. Its test, `README.md` and `docs/` say the same, including that `high` is handed over although the documentation advises switching it off last; none still says the intent gate here waits for a person at every class.
 
 ### Outcome: The setting and its check reach the default branch together
-The worker prepares a branch with the changed check, its test, the documentation and this change's archive, and no edit of `ivk/config.yaml`. The owner adds the config lines on that branch, then opens and pushes the pull request with the label `owner-step`, so the config edit and the changed check reach `main` in one merge and no commit of `main` fails `verify`, before or after it. No worker opens that pull request, pushes the config edit or adds the label.
+The owner's config edit, the changed check, its test, the documentation and this change's queue reach `main` in one merge, so no commit of `main` fails `verify`, before or after it. The order: the worker pushes a branch with the check, its test and the documentation; the owner commits the config lines on it; the worker then runs `ivk verify` and `ivk archive risk-policy-here --queue` and pushes that commit; last, the owner opens the pull request from that branch and adds the label `owner-step`, so the owner opened it, added the label and made every push after it. The worker never writes the config edit, never opens that pull request and never adds the label; a fix needed after the label is the owner's push.
 
 ## MODIFIED Constraints
 
