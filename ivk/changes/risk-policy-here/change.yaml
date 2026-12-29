@@ -1,0 +1,11 @@
+id: "risk-policy-here"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 10
+red: required
+implementer: "agent:claude"
+created: "2026-12-29"
+approvals: []
+items:
+  remove: [risk-policy#C13]
