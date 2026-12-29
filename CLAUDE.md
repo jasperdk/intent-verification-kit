@@ -347,6 +347,9 @@ not done.
   before the phrase, an approval in code (a code span, block or fence), two verdict phrases in
   the first line, or `Verdict: approved` beside "changes requested" or "requesting
   changes" (as in "no changes requested"), are no verdict, and a verdict on a later line
-  is none: the `review` check stays red. So an approval's first line never mentions a
-  request for changes, not an earlier round's ("the previous round was changes
-  requested") and not a negated one ("no changes requested"): put that on a later line.
+  is none: the `review` check stays red. The two words also count joined by hyphens or
+  dashes, mixed with spaces or not: `Verdict: changes-requested` is a request for changes,
+  and "changes—requested" in an approval's line makes it no verdict. So an approval's first line never
+  mentions a request for changes in any form, not an earlier round's ("the previous round
+  was changes requested", "round 1 was changes-requested") and not a negated one ("no
+  changes requested"): put that on a later line.

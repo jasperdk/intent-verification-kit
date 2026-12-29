@@ -393,11 +393,19 @@ A request for changes in code stays one. A first line with two verdict phrases,
 the same or different, is no verdict, and so is one that holds `Verdict: approved` and also
 says "changes requested". A line says "changes requested" when it holds "change requested",
 "changes requested" or "requesting changes", in any case and spacing (also none, as in
-GitHub's `CHANGES_REQUESTED` once its underscore is taken out), or when its verdict
-phrase is followed by a question mark. A first line that starts with `Verdict: changes
+GitHub's `CHANGES_REQUESTED` once its underscore is taken out), with the two words also
+joined by hyphens or dashes (any run of spaces, hyphens and dashes, mixed or not; every
+Unicode dash punctuation character counts as a dash), or when its verdict phrase is followed
+by a question mark. The verdict phrase reads the two words joined the same way:
+`Verdict: changes-requested` is a request for changes, at the start of the line or after a
+commit reference, and so is `Changes—requested: fix the tests` posted after the approval.
+A first line that starts with `Verdict: changes
 requested` is always a request for changes, and a request for changes after a commit reference
 stays one when the rest of its line mentions changes requested without a space (as GitHub's
-term does): only a mention with a space, or a second phrase with one, makes it no verdict. A verdict phrase only on a later line is none, and
+term does) or joined by hyphens or dashes: only a mention with a space, or a second phrase with
+one, makes it no verdict. So an approval's first line never mentions a request for changes in
+any form, not an earlier round's ("round 1 was changes-requested") and not a negated one: put
+that on a later line. A verdict phrase only on a later line is none, and
 nothing else is a verdict. It counts only from an account that GitHub says has write, maintain
 or admin permission, or from a named reviewer (see **A named reviewer** below). A review names the commit GitHub records for it. If the first full commit
 hash in its text is another commit, it names no commit. A comment names the first full commit

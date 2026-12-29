@@ -190,6 +190,30 @@ test('the documentation reads a verdict at the start or after the commit referen
   expect(state).toBe('success');
 });
 
+// The change changes-requested-hyphen (#690).
+test('the documentation reads changes requested joined by hyphens or dashes', async () => {
+  const { decide } = await import('../../scripts/review-check.mjs');
+  const ci = text('docs/ci.md');
+  const rules = text('CLAUDE.md');
+  const sections = {
+    'docs/ci.md': ci.slice(ci.indexOf('## The review check'), ci.indexOf('## The archive job')),
+    'CLAUDE.md': rules.slice(rules.indexOf('**Writing a review verdict**')).split('\n## ')[0],
+  };
+  const example = '`Verdict: changes-requested`';
+  for (const [path, section] of Object.entries(sections)) {
+    const flat = section.replace(/\s+/g, ' ');
+    expect(flat, path).toContain('joined by hyphens or dashes');
+    expect(flat, path).toContain(`${example} is a request for changes`);
+    expect(flat, path).toContain("an approval's first line never mentions a request for changes in any form");
+  }
+  const sha = 'd'.repeat(40);
+  const items = [
+    { kind: 'review', login: 'reviewer', at: '2026-12-19T12:00:00Z', body: '**Verdict: approved.**', commit_id: sha, state: 'COMMENTED' },
+    { kind: 'review', login: 'reviewer', at: '2026-12-19T12:01:00Z', body: example, commit_id: sha, state: 'COMMENTED' },
+  ];
+  expect(decide({ pr: { head: { sha, ref: 'feature/x' }, labels: [] }, items, writers: new Set(['reviewer']) }).state).toBe('failure');
+});
+
 // The change verdict-carries-merge (#709).
 test('no other workflow reads the review check', () => {
   const dir = '.github/workflows';

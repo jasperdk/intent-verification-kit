@@ -72,7 +72,13 @@ function approvalInCode(body) {
   return plain.slice(0, phrase.index + phrase[0].length).includes('`');
 }
 
-const PHRASE = /\bverdict:\s*(approved|changes\s*requested)\b/gi;
+/**
+ * Between the two words of "changes requested": any run of spacing, hyphens and dashes, mixed
+ * or not, or nothing (change changes-requested-hyphen). A dash is any Unicode dash punctuation
+ * character (general category Pd).
+ */
+const JOIN = String.raw`[\s\p{Pd}]*`;
+const PHRASE = new RegExp(String.raw`\bverdict:\s*(approved|changes${JOIN}requested)\b`, 'giu');
 /** A verdict phrase as the check read it before the wider spacing: a request for changes keeps that reading. */
 const STRICT_PHRASE = /\bverdict:\s*(approved|changes\s+requested)\b/gi;
 
@@ -85,12 +91,16 @@ const REFERENCE = /^(?:review of|re-review of|re-review at|reviewed commit)\s+(?
 
 /**
  * Whether a first line says "changes requested": "change requested", "changes requested" or
- * "requesting changes" in any case and spacing, or a verdict phrase followed by "?".
+ * "requesting changes" in any case, the two words joined by any run of spacing, hyphens and
+ * dashes or by nothing, or a verdict phrase followed by "?".
  */
-const saysChangesRequested = (line) =>
-  /\bchanges?\s*requested\b|\brequesting\s*changes\b|\bverdict:\s*(?:approved|changes\s*requested)\s*\?/i.test(line);
+const SAYS = new RegExp(String.raw`\bchanges?${JOIN}requested\b|\brequesting${JOIN}changes\b|\bverdict:\s*(?:approved|changes${JOIN}requested)\s*\?`, 'iu');
+const saysChangesRequested = (line) => SAYS.test(line);
 
-/** The same as the check read it before the wider spacing: what may cancel a request for changes. */
+/**
+ * The same as the check read it before the wider spacing and the joined forms: what may cancel a
+ * request for changes, so that a line the check read as a request for changes stays one.
+ */
 const saidChangesRequested = (line) =>
   /\bchanges?\s+requested\b|\brequesting\s+changes\b|\bverdict:\s*(?:approved|changes\s+requested)\s*\?/i.test(line);
 
@@ -105,11 +115,11 @@ const saidChangesRequested = (line) =>
  */
 export function verdictOf(body) {
   const line = firstLine(body);
-  if (/^verdict:\s*changes\s*requested\b/i.test(line)) return 'changes requested';
+  if (new RegExp(String.raw`^verdict:\s*changes${JOIN}requested\b`, 'iu').test(line)) return 'changes requested';
   const phrases = [...line.matchAll(PHRASE)];
   if (phrases.length === 0) return null;
-  // Two phrases are no verdict, except that a phrase only the wider spacing reads never cancels
-  // a request for changes: the check read such a line as a request before.
+  // Two phrases are no verdict, except that a phrase only the wider spacing or a joined form reads
+  // never cancels a request for changes: the check read such a line as a request before.
   const onlyRequests = phrases.every((p) => !/approved/i.test(p[1]));
   if (phrases.length > 1 && !(onlyRequests && [...line.matchAll(STRICT_PHRASE)].length <= 1)) return null;
   const [phrase] = phrases;
