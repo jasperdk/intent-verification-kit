@@ -1,6 +1,6 @@
 # Fidelity: hook-redirect-ampersand
 
-Verified: run 4 at 2026-12-28T23:43:36.597Z, 117 of 117 checks passed
+Verified: run 5 at 2026-12-29T02:08:40.392Z, 128 of 128 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -38,6 +38,13 @@ Removed: none
 | process-hooks | outcome | The project's hook files are named | The project's hook files include its git data and outside settings | passed |  |  |  |
 | process-hooks | outcome | A refusal says what to do | A refusal names the way that passes | passed |  |  |  |
 | process-hooks | outcome | The documentation says where scratch work may write | The documentation says where scratch work may write | passed |  |  |  |
+| process-hooks | outcome | An agent's approving review is refused | The hook refuses an approving review and the recording script | passed |  |  |  |
+| process-hooks | outcome | An owner command's help passes | The help of an owner command passes in every harness | passed |  |  |  |
+| process-hooks | outcome | The refusal names the help | The refusal and the rules name the help | passed |  |  |  |
+| process-hooks | outcome | The rules say the help may be read | The refusal and the rules name the help | passed |  |  |  |
+| process-hooks | outcome | The hook refuses edits of the default branch's local view | An edit of the default branch's local view is refused | passed |  |  |  |
+| process-hooks | outcome | Fetching from origin and reading the view keep passing | Fetching and reading the view pass | passed |  |  |  |
+| process-hooks | outcome | The documentation says which ref edits are refused | The documentation names the refused ref edits | passed |  |  |  |
 | process-hooks | outcome | A redirect into a named file is a write in every form the shell accepts | Every output redirect form names its file | passed | yes |  |  |
 | process-hooks | outcome | The shell-syntax corpus holds the forms | The corpus holds every redirect form | passed | yes |  |  |
 | process-hooks | criterion | The tool-call hook refuses what the script refused | Owner commands and protected files, Through the built binary | passed |  |  |  |
@@ -183,6 +190,24 @@ Removed: none
 | process-hooks | scenario | The pages say it | `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name the temporary-folder case for hook files"` | passed |  | regression | regression |
 | process-hooks | criterion | Every other rule answers as before | Other refusals inside the temporary folder | passed |  |  |  |
 | process-hooks | scenario | Other refusals inside the temporary folder | `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside the temporary folder"` | passed |  | regression | regression |
+| process-hooks | criterion | The hook refuses an approving review and the recording script | An approving review, the recording script and a comment review | passed |  |  |  |
+| process-hooks | scenario | An approving review, the recording script and a comment review | `npx vitest run tests/hooks/rules.test.ts -t "an approving review and the recording script are refused and a comment review passes"` | passed |  | regression | regression |
+| process-hooks | criterion | The help of an owner command passes in every harness | Help as the whole call, Help beside anything more, Help started in another way, Before a build | passed |  |  |  |
+| process-hooks | scenario | Help as the whole call | `npx vitest run tests/owner-command-help/rules.test.ts -t "the help of an owner command passes in every harness"` | passed |  | regression | regression |
+| process-hooks | scenario | Help beside anything more | `npx vitest run tests/owner-command-help/rules.test.ts -t "help beside anything more is refused as before"` | passed |  | regression | regression |
+| process-hooks | scenario | Help started in another way | `npx vitest run tests/owner-command-help/rules.test.ts -t "help started in another way is refused as before"` | passed |  | regression | regression |
+| process-hooks | scenario | Before a build | `npx vitest run tests/owner-command-help/rules.test.ts -t "before a build the help is refused like every call"` | passed |  | regression | regression |
+| process-hooks | criterion | The help call records nothing | Help leaves the project as it was | passed |  |  |  |
+| process-hooks | scenario | Help leaves the project as it was | `npx vitest run tests/owner-command-help/records-nothing.test.ts -t "the help of an owner command records nothing"` | passed |  | regression | regression |
+| process-hooks | criterion | The refusal and the rules name the help | The refusal points to the help, The texts say so | passed |  |  |  |
+| process-hooks | scenario | The refusal points to the help | `npx vitest run tests/owner-command-help/rules.test.ts -t "a refusal names the help of the command"` | passed |  | regression | regression |
+| process-hooks | scenario | The texts say so | `npx vitest run tests/owner-command-help/docs.test.ts -t "the rules and the documentation say the help may be read"` | passed |  | regression | regression |
+| process-hooks | criterion | An edit of the default branch's local view is refused | Ref edits in every harness | passed |  |  |  |
+| process-hooks | scenario | Ref edits in every harness | `npx vitest run tests/hook-remote-refs/rules.test.ts -t "an edit of the default branch's local view is refused in every harness"` | passed |  | regression | regression |
+| process-hooks | criterion | Fetching and reading the view pass | Fetches and reads in every harness | passed |  |  |  |
+| process-hooks | scenario | Fetches and reads in every harness | `npx vitest run tests/hook-remote-refs/rules.test.ts -t "fetching from origin and reading the view pass in every harness"` | passed |  | regression | regression |
+| process-hooks | criterion | The documentation names the refused ref edits | The pages say it | passed |  |  |  |
+| process-hooks | scenario | The pages say it | `npx vitest run tests/hook-remote-refs/docs.test.ts -t "the documentation names the refused ref edits and what the hook does not see"` | passed |  | regression | regression |
 | process-hooks | criterion | Every output redirect form names its file | Each form into a project's protected file is refused, Each form into the machine's settings or the project's ivk is refused, Descriptors and other files pass as before, The temporary-folder cases do not take these forms | passed | yes |  |  |
 | process-hooks | scenario | Each form into a project's protected file is refused | `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into a protected file of the project is refused"` | passed | yes | new | run 2 |
 | process-hooks | scenario | Each form into the machine's settings or the project's ivk is refused | `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into the machine's settings or the project's ivk is refused"` | passed | yes | new | run 2 |
@@ -200,6 +225,8 @@ Removed: none
 | process-hooks | constraint | The installed hooks stay as they are | Install writes what it wrote before | passed |  |  |  |
 | process-hooks | constraint | Nothing else that main refuses passes | Only a shell write to a hook file inside the temporary folder passes | passed |  |  |  |
 | process-hooks | constraint | No other rule is loosened | Every other rule answers as before | passed |  |  |  |
+| process-hooks | constraint | The help records nothing | The help call records nothing | passed |  |  |  |
+| process-hooks | constraint | Nothing else passes | The help of an owner command passes in every harness | passed |  |  |  |
 | process-hooks | assumption | Deviation: the Claude Code hook logic is not under src/ |  |  |  |  |  |
 | process-hooks | assumption | validate warns only once hooks are installed |  |  |  |  |  |
 | process-hooks | assumption | The override performs the edit |  |  |  |  |  |
@@ -233,123 +260,134 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 11739 ms | 203 |
-| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 3419 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 14576 ms | 46 |
-| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 6117 ms | 5 |
-| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 3971 ms | 2 |
-| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 2260 ms | 1 |
-| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 3564 ms | 3 |
-| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 4122 ms | 9 |
-| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 3072 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 2814 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 2910 ms | 1 |
-| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 3041 ms | 2 |
-| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 4181 ms | 3 |
-| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 2726 ms | 5 |
-| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 3279 ms | 3 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 3237 ms | 19 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 3077 ms | 23 |
-| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 3575 ms | 3 |
-| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 3284 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 2876 ms | 2 |
-| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 3305 ms | 4 |
-| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 2541 ms | 1 |
-| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 3004 ms | 24 |
-| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 2114 ms | 2 |
-| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 4071 ms | 2 |
-| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 1995 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 3798 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 3791 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 3706 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 3927 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 3329 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: edit spellings"` | passed | 0 | 4347 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: case-blind"` | passed | 0 | 3319 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: case-aware"` | passed | 0 | 3254 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: shell tools"` | passed | 0 | 3844 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: stale matcher"` | passed | 0 | 3597 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: skipped settings"` | passed | 0 | 4071 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unknown setting"` | passed | 0 | 3464 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: sibling hook"` | passed | 0 | 3869 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: other settings edits"` | passed | 0 | 3533 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt spellings"` | passed | 0 | 17125 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt shell"` | passed | 0 | 34811 ms | 1 |
-| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: documented limits"` | passed | 0 | 3201 ms | 1 |
-| `npx vitest run tests/commands/override.test.ts -t "names the spec criteria an edit leaves without their outcome"` | passed | 0 | 3099 ms | 1 |
-| `npx vitest run tests/commands/override.test.ts -t "names an added outcome no criterion serves"` | passed | 0 | 2830 ms | 1 |
-| `npx vitest run tests/commands/override.test.ts -t "says nothing of the spec when intent and spec still agree"` | passed | 0 | 2800 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited by hand"` | passed | 0 | 3691 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml beside loop.yaml"` | passed | 0 | 2618 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: weakened by any means"` | passed | 0 | 51754 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"` | passed | 0 | 13165 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"` | passed | 0 | 7133 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: stopping while weakened"` | passed | 0 | 3528 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to compare with"` | passed | 0 | 3441 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the base's refusals hold"` | passed | 0 | 87494 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"` | passed | 0 | 94222 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the everyday set passes"` | passed | 0 | 21386 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: out of time is a refusal"` | passed | 0 | 3498 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"` | passed | 0 | 185003 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"` | passed | 0 | 2904 ms | 1 |
-| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to reinstall"` | passed | 0 | 6043 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: install writes no file of a machine harness"` | passed | 0 | 3290 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard does not report a machine harness's files removed"` | passed | 0 | 3469 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard workflow stays protected"` | passed | 0 | 3465 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate refuses a value that is not a list of chosen harnesses"` | passed | 0 | 4601 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the hook refuses an agent switching it on"` | passed | 0 | 3443 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: taking it off first does not open the machine's entry"` | passed | 0 | 4881 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard reports switching it on"` | passed | 0 | 3942 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports the machine's hook as current"` | passed | 0 | 3805 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports a machine without the hook"` | passed | 0 | 4540 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate does not depend on the machine"` | passed | 0 | 4430 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: another version hands the call to the project's ivk"` | passed | 0 | 3304 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a build suffix is not another version"` | passed | 0 | 3441 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk that fails refuses"` | passed | 0 | 3799 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the project's ivk is not an agent's to edit"` | passed | 0 | 8290 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk not installed refuses all but npm ci"` | passed | 0 | 4049 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project that does not bring ivk is reported"` | passed | 0 | 4118 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: project settings cannot undo the machine's hook"` | passed | 0 | 3297 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"` | passed | 0 | 8563 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the installed entry protects itself"` | passed | 0 | 5290 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: an unrelated project may still remove its packages"` | passed | 0 | 11186 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a pnpm-linked install of the project's ivk is protected"` | passed | 0 | 5422 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a file-linked install of the project's ivk is protected"` | passed | 0 | 4958 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a flat install of the project's ivk imports are protected"` | passed | 0 | 4989 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a pnpm install of the project's ivk imports are protected"` | passed | 0 | 4306 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the lookup of the modules the project's ivk imports cannot be steered"` | passed | 0 | 5961 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a flat install is refused"` | passed | 0 | 3840 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a pnpm install is refused"` | passed | 0 | 3688 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: changing package.json first does not open the project's ivk"` | passed | 0 | 7015 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"` | passed | 0 | 3440 ms | 1 |
-| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the documentation describes the setting"` | passed | 0 | 3041 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write inside the temporary folder passes in every harness"` | passed | 0 | 6431 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write outside the temporary folder keeps today's refusal"` | passed | 0 | 4234 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook files reached from inside the temporary folder stay refused"` | passed | 0 | 5107 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook folders reached from inside the temporary folder stay refused"` | passed | 0 | 3889 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "git in a clone passes only without a work-tree or git-data option"` | passed | 0 | 3864 ms | 1 |
-| `npx vitest run tests/scratch-copies/places.test.ts -t "the project's hook files include its git data and outside settings"` | passed | 0 | 2878 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names the way that passes"` | passed | 0 | 4546 ms | 1 |
-| `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name the temporary-folder case for hook files"` | passed | 0 | 1811 ms | 1 |
-| `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside the temporary folder"` | passed | 0 | 4014 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into a protected file of the project is refused"` | passed | 0 | 4083 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into the machine's settings or the project's ivk is refused"` | passed | 0 | 21586 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: descriptors and unprotected files pass as before"` | passed | 0 | 4523 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the temporary-folder cases do not take these forms"` | passed | 0 | 4007 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the corpus holds every redirect form"` | passed | 0 | 3079 ms | 1 |
-| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the everyday set duplicates descriptors"` | passed | 0 | 2960 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1780 ms | 1 |
-| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 3689 ms | 1 |
-| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 4112 ms | 1 |
-| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 2902 ms | 1 |
-| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 3354 ms | 1 |
-| `npx vitest run tests/commands/show-prompt.test.ts -t "the terminal shows and offers what the JSON holds"` | passed | 0 | 3907 ms | 1 |
-| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 5881 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 3082 ms | 1 |
-| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 3789 ms | 1 |
-| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 3074 ms | 1 |
-| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 4366 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 3034 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts` | passed | 0 | 0 ms | 203 |
+| `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts` | passed | 0 | 0 ms | 46 |
+| `npx vitest run tests/commands/guard.test.ts` | passed | 0 | 0 ms | 5 |
+| `npx vitest run tests/scripts.test.ts -t "wrapper"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/scripts.test.ts -t "not built"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/hook.test.ts -t "stop"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/commands/hooks.test.ts -t "install"` | passed | 0 | 0 ms | 9 |
+| `npx vitest run tests/commands/hooks.test.ts -t "twice"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "parse"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "dry run"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/hooks.test.ts -t "pre-push"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/commands/hooks.test.ts -t "status"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/hooks/installed.test.ts -t "state"` | passed | 0 | 0 ms | 5 |
+| `npx vitest run tests/commands/validate.test.ts -t "hook"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "settings"` | passed | 0 | 0 ms | 19 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "shell"` | passed | 0 | 0 ms | 23 |
+| `npx vitest run tests/ci-guard.test.ts -t "hook"` | passed | 0 | 0 ms | 3 |
+| `npx vitest run tests/commands/override.test.ts -t "terminal"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "confirm"` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/commands/override.test.ts -t "refuse"` | passed | 0 | 0 ms | 4 |
+| `npx vitest run tests/hooks/claude-code.test.ts -t "override"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/rules.test.ts` | passed | 0 | 0 ms | 24 |
+| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/hooks/harness.test.ts` | passed | 0 | 0 ms | 2 |
+| `npx vitest run tests/readme.test.ts -t "hooks"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: an intent edit is published"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "override: a file changed on the default branch"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a commit with no changes opens no pull request"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: edit spellings"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: case-blind"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: case-aware"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: shell tools"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: stale matcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: skipped settings"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unknown setting"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: sibling hook"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: other settings edits"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt spellings"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: unbuilt shell"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/claude-hook-hardening.test.ts -t "claude-hook-hardening: documented limits"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/override.test.ts -t "names the spec criteria an edit leaves without their outcome"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/override.test.ts -t "names an added outcome no criterion serves"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/override.test.ts -t "says nothing of the spec when intent and spec still agree"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts -t "refused.yaml is not edited by hand"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the hook rules name refused.yaml beside loop.yaml"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: weakened by any means"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: restoring passes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: honest changes of hook files"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: stopping while weakened"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to compare with"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the base's refusals hold"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the recording is the base's"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the everyday set passes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: out of time is a refusal"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: every call within the budget"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: the limits are listed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/hook-shell-spellings.test.ts -t "hook-shell-spellings: nothing to reinstall"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: install writes no file of a machine harness"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard does not report a machine harness's files removed"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard workflow stays protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate refuses a value that is not a list of chosen harnesses"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the hook refuses an agent switching it on"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: taking it off first does not open the machine's entry"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the guard reports switching it on"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports the machine's hook as current"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: status reports a machine without the hook"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: validate does not depend on the machine"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: another version hands the call to the project's ivk"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a build suffix is not another version"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk that fails refuses"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the project's ivk is not an agent's to edit"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project ivk not installed refuses all but npm ci"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a project that does not bring ivk is reported"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: project settings cannot undo the machine's hook"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the machine's entry is protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the installed entry protects itself"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: an unrelated project may still remove its packages"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a pnpm-linked install of the project's ivk is protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a file-linked install of the project's ivk is protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a flat install of the project's ivk imports are protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the modules a pnpm install of the project's ivk imports are protected"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the lookup of the modules the project's ivk imports cannot be steered"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a flat install is refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: a nearer copy on the lookup path of a pnpm install is refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: changing package.json first does not open the project's ivk"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: user settings are unchecked without the setting"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/machine-hooks.test.ts -t "machine-hooks: the documentation describes the setting"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write inside the temporary folder passes in every harness"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "a hook-file write outside the temporary folder keeps today's refusal"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook files reached from inside the temporary folder stay refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "the project's hook folders reached from inside the temporary folder stay refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "git in a clone passes only without a work-tree or git-data option"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/places.test.ts -t "the project's hook files include its git data and outside settings"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "a refusal names the way that passes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/docs.test.ts -t "the hooks page and the README name the temporary-folder case for hook files"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scratch-copies/rules.test.ts -t "other refusals hold inside the temporary folder"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/rules.test.ts -t "an approving review and the recording script are refused and a comment review passes"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/rules.test.ts -t "the help of an owner command passes in every harness"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/rules.test.ts -t "help beside anything more is refused as before"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/rules.test.ts -t "help started in another way is refused as before"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/rules.test.ts -t "before a build the help is refused like every call"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/records-nothing.test.ts -t "the help of an owner command records nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/rules.test.ts -t "a refusal names the help of the command"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-command-help/docs.test.ts -t "the rules and the documentation say the help may be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hook-remote-refs/rules.test.ts -t "an edit of the default branch's local view is refused in every harness"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hook-remote-refs/rules.test.ts -t "fetching from origin and reading the view pass in every harness"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hook-remote-refs/docs.test.ts -t "the documentation names the refused ref edits and what the hook does not see"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into a protected file of the project is refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: each form into the machine's settings or the project's ivk is refused"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: descriptors and unprotected files pass as before"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the temporary-folder cases do not take these forms"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the corpus holds every redirect form"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/hooks/redirect-forms.test.ts -t "hook-redirect-ampersand: the everyday set duplicates descriptors"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/install.test.ts -t "a config the reader cannot read is refused and says a plain form can be read"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/intent-coverage.test.ts -t "intent-coverage: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/archive/workflow.test.ts -t "every follow tests and archives without the credential"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: a branch cannot open its own gate"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/commands/show-prompt.test.ts -t "the terminal shows and offers what the JSON holds"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and SIGTERM during verify and guard leave nothing"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry exits 2 whenever it cannot find or run the launcher"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry finds the project from a folder with its own repository"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the project folder moves it"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/owner-identities.test.ts -t "owner-identities: through the built binary"` | passed | 0 | 0 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 0 ms | 1 |
 
 ## Dropped checks
 
