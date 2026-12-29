@@ -46,8 +46,8 @@ that an approval's first line therefore names no earlier request for changes in 
 ## MODIFIED Constraints
 
 ### Constraint: Nothing else changes
-How an owner-step pull request passes, which events decide the check (one is added: a
-comment on a commit), that a lookup which fails counts for nothing, and what code the check
+How an owner-step pull request passes, which events decide the check (those before #801),
+that a lookup which fails counts for nothing, and what code the check
 runs all stay as they are. Who may give a verdict changes only by the named reviewers. How a
 first line is read stays as it is but for one reading: the two words of "changes requested"
 joined by hyphens or dashes read as the words joined by spaces do (outcome "Changes
