@@ -3,10 +3,10 @@
 ## ADDED Outcomes
 
 ### Outcome: The check follows this repository's setting
-The canonical check of this repository's own policy asserts what "What this repository hands to the policy" says: `policy` at `standard` and `high`, `person` at `low`, and no request at any class. It fails when `ivk/config.yaml` says otherwise, in either direction. Its test, `README.md` and the `docs/` pages that say what this repository hands over say the same, and none of them still says the intent gate here waits for a person at every class.
+The canonical check of this repository's own policy asserts what "What this repository hands to the policy" says, and fails when `ivk/config.yaml` says otherwise, in either direction. Its test, `README.md` and `docs/` say the same, including that `high` is handed over although the documentation advises switching it off last; none still says the intent gate here waits for a person at every class.
 
 ### Outcome: The setting and its check reach the default branch together
-The owner's edit of `ivk/config.yaml` and the changed check, its test and the documentation reach `main` in one merge, so no commit of `main` fails `verify`, before or after it. The config edit and the label `owner-step` are never in a pull request a worker opens or pushes: the owner makes the edit, on a pull request the owner opened and pushed (#832). *My call:* how the worker's part reaches that merge is the design's.
+The worker prepares a branch with the changed check, its test, the documentation and this change's archive, and no edit of `ivk/config.yaml`. The owner adds the config lines on that branch, then opens and pushes the pull request with the label `owner-step`, so the config edit and the changed check reach `main` in one merge and no commit of `main` fails `verify`, before or after it. No worker opens that pull request, pushes the config edit or adds the label.
 
 ## MODIFIED Constraints
 
@@ -16,7 +16,7 @@ Without an intent rule every command, record and guard result is as before, with
 ## REMOVED Constraints
 
 ### Constraint: Off here until agents have their own identity
-Its condition is met: the agents that work on this repository act as a GitHub app of their own, outside `owners`. "What this repository hands to the policy" and "What stays a person's here" restate it for the present state.
+Its condition is met: the agents that work on this repository act as a GitHub app of their own, outside `owners`. "What this repository hands to the policy" restates it for the present state.
 
 ## ADDED Constraints
 
@@ -25,6 +25,3 @@ This repository hands the `intent` gate to the policy at `standard` and `high` (
 
 ### Constraint: What stays a person's here
 The owner merges every pull request; no worker merges one. Making the risk policy or the zones weaker still needs the owner's label `owner-step`, on a pull request the owner opened and pushed. `ivk override` and `ivk verdict` stay the owner's, and a change that weakens the risk policy or the zones, sets a risk statement or declares a risk below `default_risk` still waits for `ivk approve`. The hook still refuses an agent an edit that makes the policy weaker, and the guard still judges every policy record against the base branch.
-
-### Constraint: Handing over high is said, not hidden
-The documentation advises switching off `high` last; this repository hands it over with `standard`, and `README.md` or `docs/` say so where they describe this repository's setting. The changes whose gate the policy opened stay visible in `status` and `ledger`, so the owner can audit them and give a verdict.

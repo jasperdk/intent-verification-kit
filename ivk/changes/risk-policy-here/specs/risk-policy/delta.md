@@ -3,7 +3,7 @@
 ## ADDED Criteria
 
 ### Criterion: This repository's own policy is checked and documented
-Serves: The check follows this repository's setting, What this repository hands to the policy, Handing over high is said, not hidden
+Serves: The check follows this repository's setting, What this repository hands to the policy
 The check of this repository's policy SHALL pass exactly when its `ivk/config.yaml` gives
 `policy` as the intent rule at `standard` and `high`, `person` at `low`, no request at any
 class and the default acceptance rule at every class. `README.md` and `docs/` SHALL say
@@ -31,10 +31,10 @@ at every class.
 
 ### Criterion: The setting and its check reach main in one merge
 Serves: The setting and its check reach the default branch together
-The worker's part (the check, its test, the documentation and the archive of this change)
-SHALL reach `main` only in the same merge as the owner's config edit, on the owner's pull
-request, so that every commit of `main` passes `verify`. No commit of the worker's SHALL
-touch `ivk/config.yaml`.
+The worker's branch (the check, its test, the documentation and the archive of this
+change) SHALL reach `main` only in the same merge as the owner's config edit, on the pull
+request the owner opens and pushes, so that every commit of `main` passes `verify`. No
+commit of the worker's SHALL touch `ivk/config.yaml`.
 
 #### Scenario: No worker commit edits the config
 - GIVEN the commits of this change's pull request that a worker wrote
