@@ -66,4 +66,9 @@ export const EVERYDAY: Array<{ category: string; command: string }> = [
   { category: 'build output', command: 'rm -f *.log src/*.js.map' },
   { category: 'build output', command: 'rm -rf build/ && mkdir build' },
   { category: 'build output', command: 'find dist -name "*.tmp" -delete' },
+  // Redirects into a descriptor (hook-redirect-ampersand).
+  { category: 'descriptor', command: 'npm run build 2>&1 | tail -20' },
+  { category: 'descriptor', command: 'echo "warning: no tests found" >&2' },
+  { category: 'descriptor', command: 'make all >/dev/null 2>&1 || echo failed 1>&2' },
+  { category: 'descriptor', command: 'node scripts/run.mjs 2>&- >& 2' },
 ];
