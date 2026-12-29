@@ -23,7 +23,7 @@ The affected run ([`verify --affected`](commands/verify.md#run-only-what-a-chang
 selects by the three rules under `verify.affected` in `ivk/config.yaml`: the product and the
 test support files, with the test files whose reach stays inside them; a test file, which
 affects its own checks; and the documentation, change records, CI, scripts, site and evals,
-which affect only the checks no rule names. The 171 test files that read the repository
+which affect only the checks no rule names. The 166 test files that read the repository
 (`selectedTests` of `scripts/ci-scope.mjs`) are named by no rule, so they run in every affected
 run, and a path no rule matches runs every check. `tests/verify-affected/rules.test.ts` fails
 when a named test file reaches a path outside its rule's paths, by importing, reading or
@@ -31,9 +31,28 @@ running it (the built program reaches `src/`, `adapters/`, `bin/`, `schemas/` an
 `package.json`), or reads the repository: take such a file out of the list, and it runs every
 time. A new test file is in no list until it is added, so it too runs every time.
 
-Measured on this repository (one machine, wall time, real runs):
+What an affected run selects on this repository, measured on 29 December 2026 against `HEAD`
+with one new file of each kind and without running a check; the full run's time is CI's:
 
-<!-- timings: filled in from real runs -->
+| Change | Checks selected | Left out | Test files selected | Full run in CI |
+|---|---|---|---|---|
+| documentation-only (a new file under `docs/`) | 1506 of 2314 | 808 | 236 of 358 | 12 min 36 s |
+| test-only (a new test file) | 1507 of 2315 | 808 | 237 of 359 | 12 min 36 s |
+| `src/` (a new file under `src/`) | 2314 of 2314 | 0 | 358 of 358 | 12 min 36 s |
+
+The full run's time is the median of the test step and the verify step together over eight runs
+of CI on `main` on 28 December 2026, from 9 min 9 s to 15 min 30 s:
+[run 52410814763](https://github.com/jasperdk/intent-verification-kit/actions/runs/52410814763), [run 52403495023](https://github.com/jasperdk/intent-verification-kit/actions/runs/52403495023),
+[run 52401993609](https://github.com/jasperdk/intent-verification-kit/actions/runs/52401993609), [run 52399056265](https://github.com/jasperdk/intent-verification-kit/actions/runs/52399056265),
+[run 52398797949](https://github.com/jasperdk/intent-verification-kit/actions/runs/52398797949), [run 52392220979](https://github.com/jasperdk/intent-verification-kit/actions/runs/52392220979),
+[run 52392126209](https://github.com/jasperdk/intent-verification-kit/actions/runs/52392126209), [run 52320164490](https://github.com/jasperdk/intent-verification-kit/actions/runs/52320164490).
+
+The wall time of an affected run was not measured: it starts one `vitest` process per check, so
+each case would take hours on the shared machine this was built on, and every case selects
+`tests/commands/verify.test.ts`, whose project-wide `verify` does not finish there.
+So no saving is shown for a `src/` change, where every check is selected; for the other two an
+affected run leaves out about a third of the checks. The saving is stated by the selection, not by a timed
+run: that was the orchestrator's call, not the owner's, and the owner may overrule it.
 
 The tests under `tests/invariants/` generate their own cases with `fast-check` and
 hold Intent Verification Kit to the rules listed in
