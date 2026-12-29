@@ -47,12 +47,12 @@ of CI on `main` on 28 December 2026, from 9 min 9 s to 15 min 30 s:
 [run 52398797949](https://github.com/jasperdk/intent-verification-kit/actions/runs/52398797949), [run 52392220979](https://github.com/jasperdk/intent-verification-kit/actions/runs/52392220979),
 [run 52392126209](https://github.com/jasperdk/intent-verification-kit/actions/runs/52392126209), [run 52320164490](https://github.com/jasperdk/intent-verification-kit/actions/runs/52320164490).
 
-The wall time of an affected run was not measured: it starts one `vitest` process per check, so
-each case would take hours on the shared machine this was built on, and every case selects
-`tests/commands/verify.test.ts`, whose project-wide `verify` does not finish there.
-So no saving is shown for a `src/` change, where every check is selected; for the other two an
-affected run leaves out about a third of the checks. The saving is stated by the selection, not by a timed
-run: that was the orchestrator's call, not the owner's, and the owner may overrule it.
+The wall times the intent asks for, of a full and of an affected run for each case, are not
+measured yet: an affected run starts one `vitest` process per check, so each case would take hours
+on the shared machine this was built on, and every case selects `tests/commands/verify.test.ts`,
+whose project-wide `verify` does not finish there. For a `src/` change every check is selected,
+so no saving is shown there. How the saving is measured is the owner's decision
+([issue 776](https://github.com/jasperdk/intent-verification-kit/issues/776)).
 
 The tests under `tests/invariants/` generate their own cases with `fast-check` and
 hold Intent Verification Kit to the rules listed in

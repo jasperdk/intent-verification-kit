@@ -38,20 +38,26 @@ test('the option and the key are documented', () => {
   expect(formats).toMatch(/`paths`.*`tests`/);
 });
 
-test('the page states the selection and the full run of CI', () => {
+test('the page states the measured saving', () => {
   const part = section('docs/development.md', 'The affected run');
   expect(part).not.toBe('');
+  const lines = part.split('\n');
+  const cells = (l: string) => l.split('|').slice(1, -1).map((c) => c.trim().toLowerCase());
+  // The table's header names a column for the full run's and one for the affected run's
+  // local wall time; a time elsewhere in the row (such as CI's) does not count.
+  const header = lines.find((l) => l.startsWith('|') && /full/i.test(l) && /affected/i.test(l));
+  expect(header, 'a table with a full and an affected column').toBeDefined();
+  const names = cells(header!);
+  const full = names.findIndex((c) => c.includes('full') && !c.includes('ci'));
+  const affected = names.findIndex((c) => c.includes('affected'));
+  expect(full, 'a column for the full local run').toBeGreaterThanOrEqual(0);
+  expect(affected, 'a column for the affected run').toBeGreaterThanOrEqual(0);
+  const time = /^\d+(\.\d+)? ?(min|s)\b/;
   for (const kind of ['documentation-only', 'test-only', '`src/`']) {
-    const row = part.split('\n').find((l) => l.startsWith('|') && l.includes(kind));
+    const row = lines.find((l) => l.startsWith('|') && l.includes(kind));
     expect(row, kind).toBeDefined();
-    // The checks and the test files the affected run selects, and the full run's time in CI.
-    expect(row!, kind).toMatch(/\| \d+ of \d+ \| \d+ \| \d+ of \d+ \|/);
-    expect(row!.match(/\d+ min \d+ s/g)?.length ?? 0, kind).toBeGreaterThanOrEqual(1);
+    // A full and an affected wall time, each in minutes or seconds.
+    expect(cells(row!)[full], `${kind}: full`).toMatch(time);
+    expect(cells(row!)[affected], `${kind}: affected`).toMatch(time);
   }
-  // The full run's time comes from CI's record, its runs named.
-  expect(part).toMatch(/\[run \d+\]\(https:\/\/github\.com\/jasperdk\/intent-verification-kit\/actions\/runs\/\d+\)/);
-  // The affected run's own time is not claimed: the page says it was not measured, and why.
-  expect(part).toMatch(/not measured/);
-  expect(part).toMatch(/one `vitest` process per check/);
-  expect(part).toMatch(/no saving is shown for a `src\/` change/);
 });

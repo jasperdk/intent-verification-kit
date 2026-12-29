@@ -194,20 +194,17 @@ A selected check that fails SHALL make the affected run exit 1, and a selected c
 
 ### Criterion: The saving is stated
 Serves: The saving is measured
-`docs/development.md` SHALL state, for a documentation-only, a test-only and a `src/` change on this repository, the checks and test files an affected run selects and leaves out, and the full run's wall time from CI's record with its runs named. It SHALL say that an affected run's own wall time was not measured, and why, and that no saving is shown for a `src/` change.
+`docs/development.md` SHALL state the local wall time of a full and of an affected run for a documentation-only, a test-only and a `src/` change on this repository.
 
-#### Scenario: The three cases
+#### Scenario: The three measured cases
 - GIVEN `docs/development.md`
 - WHEN its section on the affected run is read
-- THEN it gives, for a documentation-only, a test-only and a `src/` change, the checks and test files selected and left out and the full run's time in CI, names the runs that time comes from, and says that the affected run's time was not measured and why
-- CHECK: `npx vitest run tests/verify-affected/docs.test.ts -t "the page states the selection and the full run of CI"`
+- THEN it gives a full and an affected wall time for a documentation-only, a test-only and a `src/` change
+- CHECK: `npx vitest run tests/verify-affected/docs.test.ts -t "the page states the measured saving"`
 
 ## Constraint Checks
 
 ## Assumptions
-
-### Assumption: The saving is measured by its selection
-*The orchestrator's call, 28 December 2026, not the owner's words; the owner may overrule it.* The constraint asks for local wall times of a full and an affected run. On this repository's shared machine the full local run does not finish (the nested project-wide verify of `tests/commands/verify.test.ts`), and an affected run starts one `vitest` process per check, so each case would take hours. The page states the selection of each case, measured without running a check, and the full run's time from CI's runs on `main`.
 
 ### Assumption: Rules name test files
 A rule names checks by the file filters of their test selections, matched against its `tests` patterns: a check is named when every filter matches. The intent's rule names "certain checks" and its reach test is per test file, so the test file is the unit. Plain commands cannot be named, so they always run.
