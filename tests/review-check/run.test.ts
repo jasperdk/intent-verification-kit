@@ -93,3 +93,27 @@ test('a pull request that cannot be read sets an error and fails', async () => {
   await expect(run({ eventName: 'pull_request_target', event: { pull_request: { number: 7 } }, repo: REPO, api })).rejects.toThrow('HTTP 502');
   expect(statuses).toEqual([`/repos/${REPO}/statuses/${HEAD}`]);
 });
+
+// Named by the canonical spec of review-check until the change review-trigger is archived, which
+// drops this scenario: GitHub Actions has no commit_comment event, but the script still decides
+// one, and the archive job checks every canonical check on main before it archives.
+test('a comment on a commit decides the open pull requests that hold it', async () => {
+  const FORK = 'e'.repeat(40);
+  const pulls = [
+    { number: 7, state: 'open', head: { sha: HEAD, ref: 'feature/x' }, labels: [] },
+    { number: 8, state: 'closed', head: { sha: OLD, ref: 'feature/old' }, labels: [] },
+    { number: 9, state: 'open', head: { sha: FORK, ref: 'fork-branch' }, labels: [] },
+  ];
+  const ofCommit = { [HEAD]: [{ number: 7, state: 'open' }], [OLD]: [{ number: 8, state: 'closed' }] };
+  const decided = async (sha: string) => {
+    const fake = github(pulls, { 7: [approval(HEAD)], 9: [approval(FORK)] }, {}, ofCommit);
+    await run({ eventName: 'commit_comment', event: { comment: { commit_id: sha } }, repo: REPO, api: fake.api });
+    return fake.statuses.map((s) => s.sha);
+  };
+  // The open pull request GitHub gives for the commit.
+  expect(await decided(HEAD)).toEqual([HEAD]);
+  // A commit only a closed pull request holds decides nothing.
+  expect(await decided(OLD)).toEqual([]);
+  // A fork's head, which GitHub gives no pull request for, is found among the open ones.
+  expect(await decided(FORK)).toEqual([FORK]);
+});
