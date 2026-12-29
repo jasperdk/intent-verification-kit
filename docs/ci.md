@@ -445,12 +445,16 @@ A named reviewer may also post its verdict as a comment on a commit of the pull 
 read as a review is: its commit is the one GitHub records the comment on, and none when the first
 full hash in its text names another. The check reads the comments on every commit GitHub lists
 for the pull request, so such a verdict carries as a review does. A comment on a commit by anyone
-else, also by an account with write access, counts for nothing. Posting one decides the check
-again. GitHub starts no run when a comment on a commit is edited or deleted, so such a change is
-read at the next event of the pull request. A run that a comment on a commit starts is grouped by
-that commit, not by the pull request, so it can overlap another run of the same pull request: when
-two events come seconds apart, the run that read the older state can write last, and its status
-stands until the pull request's next event.
+else, also by an account with write access, counts for nothing.
+
+GitHub has no workflow event for a comment on a commit (change review-trigger, #813), so posting,
+editing or deleting one starts no run. Such a verdict counts at the pull request's next push, label
+change, comment or review, whichever comes first. The reviewer causes that event at once by adding
+a marker label to the pull request, for instance `review-posted`, or by taking it off and adding it
+again when it is already there (adding a label that is on the pull request starts no event). Any
+label works, but never `owner-step`: the label grants nothing, since the check counts only what a
+named reviewer wrote, and the guard reads no label but `owner-step` and `ivk-request`. Each label
+change costs one run of this check and one of the guard.
 
 When a named reviewer's text decides the check, the description ends `by reviewer <login>`, as
 in `approved at 1c67f66f by reviewer proofworks-reviewer[bot]`. The log gives the named reviewers
@@ -465,7 +469,9 @@ posting it, three things must hold, and nothing in this repository provides them
 - the owner names that identity in the repository variable `IVK_REVIEWERS`;
 - where the factory locks a pull request's conversation, the reviewer posts its verdict as a
   comment on the head commit: GitHub refuses a review on a locked conversation from an account
-  without write access, and a comment on a commit is not part of that conversation.
+  without write access, and a comment on a commit is not part of that conversation. It then adds
+  the marker label to the pull request, which needs the right to label pull requests, so the
+  check reads the comment at once.
 
 **When a verdict carries.** A verdict carries over a clean merge of `main` and nothing else
 (change verdict-carries-merge). When the latest verdict names a commit R that is not the head,
@@ -506,11 +512,8 @@ the log names every full hash. A verdict that does not carry gets the usual fail
 changes, not those changes together with `main`'s new code: CI, not a reviewer, judged the code
 with `main`, since every other check runs again at the new head and none reads the carry.
 
-**When it is decided.** It is decided again on a push, a new target, a label change, a
-posted, edited or deleted comment (`pull_request_target`, `issue_comment`), and a posted comment
-on a commit (`commit_comment`), for the open pull requests GitHub gives for the commit and any open
-pull request whose head it is. A fork's pull request is found only when the commit is its head;
-its next event decides it otherwise. It is also decided
+**When it is decided.** It is decided again on a push, a new target, a label change and a
+posted, edited or deleted comment (`pull_request_target`, `issue_comment`). It is also decided
 after every posted, edited or dismissed review. GitHub runs `pull_request_review` with the pull
 request's own copy of a workflow, so a review only starts
 `.github/workflows/review-event.yml`. That workflow holds no right and only prints a line. Its
