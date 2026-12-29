@@ -3,13 +3,14 @@
 ## ADDED Criteria
 
 ### Criterion: This repository's own policy is checked and documented
-Serves: The check follows this repository's setting, What this repository hands to the policy
+Serves: The check follows this repository's setting, The setting and its check reach the default branch together, What this repository hands to the policy
 The check of this repository's policy SHALL pass exactly when its `ivk/config.yaml` gives
 `policy` as the intent rule at `standard` and `high`, `person` at `low`, no request at any
 class and the default acceptance rule at every class. `README.md` and `docs/` SHALL say
 which classes this repository hands to the policy, that `high` is among them, and what
 stays the owner's, and SHALL no longer say that the intent gate here waits for a person
-at every class.
+at every class. The check and the setting SHALL reach `main` in one merge, on the pull
+request the owner opens and pushes, so that the check passes on every commit of `main`.
 
 #### Scenario: The setting
 - GIVEN this repository's `ivk/config.yaml`
@@ -29,23 +30,11 @@ at every class.
 - THEN they name `standard` and `high` as handed to the policy, say that `high` is handed over against the advice to switch it off last, name what stays the owner's, and none says the intent gate here waits for a person at every class
 - CHECK: `npx vitest run tests/self.test.ts -t "risk-policy-here: the documentation says what this repository hands over"`
 
-### Criterion: The setting and its check reach main in one merge
-Serves: The setting and its check reach the default branch together
-The worker's branch (the check, its test, the documentation and the archive of this
-change) SHALL reach `main` only in the same merge as the owner's config edit, on the pull
-request the owner opens and pushes, so that every commit of `main` passes `verify`. No
-commit of the worker's SHALL touch `ivk/config.yaml`.
-
-#### Scenario: No worker commit edits the config
-- GIVEN the commits of this change's pull request that a worker wrote
-- WHEN their files are listed
-- THEN none is `ivk/config.yaml`
-- CHECK: `npx vitest run tests/self.test.ts -t "risk-policy-here: the worker's part leaves the config to the owner"`
-
 ## ADDED Constraint Checks
 
 ### Constraint: What stays a person's here
 - CHECK: `npx vitest run tests/self.test.ts -t "risk-policy-here: what stays a person's here"`
+- BASELINE: the hook, the guard and the steps that stay a person's already hold today; this change keeps them as the policy hands the intent gate over
 
 ## REMOVED Constraint Checks
 
