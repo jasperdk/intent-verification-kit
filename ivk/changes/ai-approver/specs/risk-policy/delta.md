@@ -151,5 +151,5 @@ While the default branch hands any step to the approver, the guard SHALL fail a 
 
 ## ADDED Constraint Checks
 
-### Constraint: Built after approve-by-review
+### Constraint: One workflow records every review
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: approver reviews are recorded by the one review-recording workflow"`
