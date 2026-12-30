@@ -526,3 +526,30 @@ test('security-promise-lists: the pages describe the lists', () => {
   // The page of new says what it writes and asks at high.
   expect(flat(repoFile('docs/commands/new.md'))).toMatch(/`## What Is Protected`[^.]*`## What Is Not Protected`/);
 });
+
+test('ai-approver: the documentation says what an approver record proves and what it does not', () => {
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const page = flat(repoFile('docs/file-formats.md'));
+  const readme = flat(README);
+  for (const [name, text] of [['README.md', readme], ['docs/file-formats.md', page]] as const) {
+    // What it proves.
+    expect(text, name).toMatch(/approver record proves which account reviewed[^.]*and that the account did nothing else in the repository/);
+    // What it does not.
+    expect(text, name).toMatch(/does not prove who holds the approver's credentials/);
+    expect(text, name).toMatch(/nor that the approver judged at all/);
+    expect(text, name).toMatch(/may count toward the hosting service's required reviews/);
+    expect(text, name).toMatch(/treated the intent text[^.]*as data/);
+    expect(text, name).toMatch(/never reached a pull request/);
+    expect(text, name).toMatch(/builders push as an owner's account[^.]*who named the approver or turned the setting on/);
+    expect(text, name).toMatch(/person-approved change[^.]*covers a protected path or a zone for the whole pull request/);
+    // The advice on credentials.
+    expect(text, name).toMatch(/where no event a builder controls reaches them/);
+    expect(text, name).toMatch(/never as a secret a workflow of the repository can read/);
+  }
+  // The settings and the record are described where the other settings are.
+  for (const key of ['`approvers`', '`accept_by`', '`intent: approver`', '`approver:`']) expect(page, key).toContain(key);
+  expect(page).toMatch(/Approve intent: <change-id>/);
+  expect(page).toMatch(/Accept change: <change-id>/);
+  // The archive job's token: the one workflow edit, the owner's.
+  expect(flat(repoFile('docs/ci.md'))).toMatch(/`pull-requests: read`[^.]*`GH_TOKEN`[^.]*approver record/);
+});

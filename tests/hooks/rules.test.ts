@@ -162,3 +162,53 @@ test('an approving review and the recording script are refused and a comment rev
     expect(checkCommand(command), command).toBeNull();
   }
 });
+
+// ai-approver (#675): an approver is an agent to the hook. It gets no command, no approving
+// review and no hand edit of its record or of the names; its yes protects the approved files.
+test('ai-approver: the hook treats the approver as any agent', () => {
+  const config =
+    'version: 1\ndefault_risk: standard\nowners:\n  - the-owner\napprovers:\n  - "the-approver[bot]"\nrisk:\n  standard:\n    intent: approver\n';
+  const record = (digest: string) =>
+    'approver:\n' +
+    '  - step: intent\n    answer: approved\n    login: the-approver[bot]\n    account_id: 9001\n' +
+    `    digest: ${digest}\n` +
+    '    review: { id: 501, url: "https://github.com/example/project/pull/7#pullrequestreview-501", commit: ' +
+    `${'a'.repeat(40)} }\n    at: 2026-12-20T11:00:00Z\n    reason: null\n`;
+  const files = flow2Files('demo');
+  const yaml = files['ivk/changes/demo/change.yaml'];
+  const root = project(files, config);
+  const opts = { root };
+
+  // The owner's commands and an approving review, to every agent, also where the step is the approver's.
+  for (const command of ['approve', 'accept', 'verdict', 'override']) expect(checkCommand(`ivk ${command} demo`, opts), command).toMatch(/Rule 1/);
+  expect(checkCommand('gh pr review 7 --approve --body "Approve intent: demo"', opts)).toMatch(/approving review/);
+  // Where the step is the approver's, the refusal says so, and names no command to run in its place.
+  for (const command of ['approve', 'accept']) {
+    const refused = checkCommand(`ivk ${command} demo`, opts)!;
+    expect(refused, command).toMatch(/the approver/);
+    expect(refused, command).toMatch(/wait.*or.*ivk block demo|ivk block demo/);
+    expect(refused, command).not.toMatch(/gh pr review/);
+  }
+
+  // A hand edit that adds, changes or removes an approver record.
+  const path = 'ivk/changes/demo/change.yaml';
+  expect(checkWrite(root, path, yaml + record('b'.repeat(64)), opts)).toMatch(/Rule 1.*approver/s);
+  const held = project({ ...files, [path]: yaml + record('b'.repeat(64)) }, config);
+  expect(checkWrite(held, path, yaml + record('c'.repeat(64)), { root: held })).toMatch(/Rule 1.*approver/s);
+  expect(checkWrite(held, path, yaml, { root: held })).toMatch(/Rule 1.*approver/s);
+  // An edit that leaves the record as it is, and changes nothing a person approved, passes in a change without a yes on record.
+  const refusedRecord = record('b'.repeat(64)).replace('answer: approved', 'answer: refused').replace('reason: null', 'reason: "No."');
+  const refusedOne = project({ ...files, [path]: yaml + refusedRecord }, config);
+  expect(checkWrite(refusedOne, 'ivk/changes/demo/specs/cap/spec.md', 'x', { root: refusedOne })).toBeNull();
+  expect(checkWrite(refusedOne, 'ivk/changes/demo/intents/cap/intent.md', 'x', { root: refusedOne })).toBeNull();
+
+  // An approver's yes protects the approved files, as a person's approval does.
+  expect(checkWrite(held, 'ivk/changes/demo/intents/cap/intent.md', 'x', { root: held })).toMatch(/Rule 2/);
+  expect(checkWrite(held, 'ivk/changes/demo/specs/cap/spec.md', 'x', { root: held })).toBeNull();
+
+  // The names of the approvers change only by the owner.
+  const config2 = config.replace('the-approver[bot]', 'another-approver[bot]');
+  expect(checkWrite(root, 'ivk/config.yaml', config2, opts)).toMatch(/approvers/);
+  expect(checkWrite(root, 'ivk/config.yaml', config.replace(/approvers:\n {2}- "the-approver\[bot\]"\n/, ''), opts)).toMatch(/approvers/);
+  expect(checkWrite(root, 'ivk/config.yaml', `${config}project: demo\n`, opts)).toBeNull();
+});

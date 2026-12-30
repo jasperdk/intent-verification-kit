@@ -79,3 +79,15 @@ test('risk-policy-origin: this repository requires no request and opens no gate 
     expect(intentGateRule(policy, risk), risk).toBe('person');
   }
 });
+
+// ai-approver: this repository hands no step to an approver until its agents have their own identity (#31).
+test('this repository names no approver', async () => {
+  const { parse } = await import('yaml');
+  const config = parse(readFileSync(join(root, 'ivk/config.yaml'), 'utf8')) as Record<string, unknown>;
+  expect(config.approvers ?? null).toBeNull();
+  const risk = (config.risk ?? {}) as Record<string, Record<string, unknown> | null>;
+  for (const [name, fields] of Object.entries(risk)) {
+    expect(fields?.intent, `risk.${name}.intent`).not.toBe('approver');
+    expect(fields?.accept_by, `risk.${name}.accept_by`).not.toBe('approver');
+  }
+});

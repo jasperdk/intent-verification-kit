@@ -464,3 +464,15 @@ describe('the round budget in a new config (loop-rounds-default)', () => {
     }
   }, 30_000);
 });
+
+// ai-approver (#675): the rules an agent reads name the one way an agent's act is recorded as a decision.
+test("ai-approver: the agent rules name the approver's review as the one exception", () => {
+  const flat = instructionsBlock().replace(/\s+/g, ' ');
+  expect(flat).toMatch(/One exception: where the owner has named an approver/);
+  expect(flat).toMatch(/approver's pull request review[^.]*recorded by the repository's workflow/);
+  expect(flat).toMatch(/An agent that builds[^.]*never gives that review/);
+  // The block init writes into a project holds it.
+  const root = emptyDir();
+  expect(runInit({ cwd: root }).exitCode).toBe(0);
+  expect(readFileSync(join(root, 'AGENTS.md'), 'utf8').replace(/\s+/g, ' ')).toMatch(/One exception: where the owner has named an approver/);
+});

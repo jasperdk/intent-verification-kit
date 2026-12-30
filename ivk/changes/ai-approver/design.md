@@ -146,25 +146,31 @@ stop a record.
 
 ## The recording step
 
-`src/review-approval/approver.ts` holds the judging; `job.ts` exports it. The script hands in
-GitHub's facts as plain data, as it does for reviews today.
+`src/review-approval/approver.ts` holds the questions and the judging; `job.ts` exports it.
+The script hands the tool its `api` function, which carries the judge job's read-only token,
+and the tool asks GitHub itself. So the patch to the script stays small, and everything it
+would otherwise hold is tested in the tool with a fake GitHub.
 
-- `judgeApprover(input)` returns `{ records, reasons, unrecorded }`. Its input is the
-  `MergeInput` of `judgeMerge` plus `accounts` (id and kind per reviewer and per named
-  approver), `activity` (per approver account: what it did, or why that is not known),
-  `refusals` (the refusing reviews of other pull requests, with the paths each pull request
-  changes) and `closed` (pull requests closed without a merge since the last run, with their
-  reviews).
-- `applyPlan` also writes `plan.approver` (absent in a plan of the script before the patch):
-  each change is loaded again, the digest is worked out again, and the entry replaces the
-  step's entry under `approver:`.
+- `planApprover({ api, repo, branch, merge, before, changed, checkout })` returns
+  `{ records, reasons, unrecorded }`. It asks for the pull requests of the repository with
+  their authors, files, commit authors and reviews (GraphQL, paged), the account of each named
+  approver (`GET /users/<login>`), its pushes (`GET /repos/<repo>/activity?actor=`) and the
+  commits GitHub gives it as author of (`GET /repos/<repo>/commits?author=`). A request that
+  fails, a page GitHub cannot continue, and a list of files, commits or reviews that has more
+  than one page are not knowing: nothing is recorded, and the reason says what could not be
+  found out.
+- `applyPlan` also writes `plan.approver.records` (absent in a plan of the script before the
+  patch): each change is loaded again, the digest is worked out again, and the entry replaces
+  the step's entry under `approver:`.
 - A refusal on a pull request closed without a merge is recorded at the next run on the
-  default branch, not at the close. *Orchestrator's call*; the workflow gets no new trigger.
-  A later yes is blocked from the refusal on, since that is read from GitHub.
-- The script's patch: the pre-check also passes when the config holds `approver`; the reviews
-  query asks for the author's `databaseId` and `__typename`; three new questions (the
-  accounts, the activity, the refusals and closed pull requests); `records` counts approver
-  records too; the commit subject names them. One workflow and one script record every review.
+  default branch, not at the close, and only for a change the default branch holds.
+  *Orchestrator's call*; the workflow gets no new trigger. A later yes is blocked from the
+  refusal on, since that is read from GitHub. A dismissed review of an approver or an owner
+  blocks too: GitHub no longer says what a dismissed review answered.
+- The script's patch: the pre-check also passes when the config holds `approver`; after
+  `judgeMerge` it calls `planApprover` and keeps the result as `plan.approver`; `records`
+  counts those records too; the commit subject names them. One workflow and one script
+  record every review.
 
 `judgeMerge` is unchanged, so the script on the default branch keeps working before the patch.
 
@@ -206,8 +212,8 @@ GitHub's facts as plain data, as it does for reviews today.
 ## Counting
 
 `ivk ledger` counts archives with an approver record under their own heading, as it does the
-policy's, and marks the row `by approver <login>`. `ledger --evidence` and `status` list open
-changes with a refusal and its reason.
+policy's, and marks the row `by approver <login>`. `ledger` and `status` list the open
+changes with a refusal, each with its reason.
 
 ## Out of scope
 
@@ -221,3 +227,10 @@ changes with a refusal and its reason.
   close (*orchestrator's call*). The criterion is reworded.
 - The scenario "A pull request that turns it on" named a base `intent: request`, which is no
   value: it is `intent: policy` with `request: required`.
+- The scenario "Three archives and a refusal" named `ledger --evidence`, an option the tool
+  does not have: it is `ledger --json`.
+- The scenario "A refused intent" had the pull request add the change. A pull request closed
+  without a merge leaves no change on the default branch to record on, so the scenario has the
+  change on the default branch and the pull request reword its intent.
+- The scenario "An edit after the review" had `status` say that the review was given on other
+  text. Nothing is recorded there, so the run says it.

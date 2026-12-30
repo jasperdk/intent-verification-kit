@@ -21,7 +21,7 @@ At a class whose `intent` is `approver`, or whose `accept_by` is `approver` wher
 #### Scenario: An edit after the review
 - GIVEN an approver's review at one commit and a later commit that changes an intent file, then the merge
 - WHEN the recording step runs
-- THEN nothing is recorded and `status <change>` says the review was given on other text
+- THEN nothing is recorded and the run says the review was given on other text
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: an edit after the review records nothing"`
 
 #### Scenario: The acceptance at accept_by approver
@@ -66,7 +66,7 @@ An approver's answer SHALL be written only under `approver:` with exactly the st
 
 #### Scenario: Three archives and a refusal
 - GIVEN a ledger with an archive a person approved, one the policy opened and one the approver approved, and an open change the approver refused
-- WHEN `ledger`, `ledger --evidence` and `status` run
+- WHEN `ledger`, `ledger --json` and `status` run
 - THEN each archive is counted under its own heading, the approver's is marked, and the refusal is listed with its reason
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: the ledger counts the approver apart and lists refusals"`
 
@@ -75,7 +75,7 @@ Serves: A refusal goes to the owner with its reason
 The recording step SHALL record a refusal from the approver's latest review that asks for changes at its next run on the default branch after that pull request is merged or closed, and SHALL record no later approver yes for a step of a change while GitHub shows an approver's refusal, or an owner's counted refusal, of that step on any pull request, open, closed, merged or dismissed; after a recorded refusal `status`, `gate` and `loop` SHALL name the reason and the person's command and `loop` SHALL exit 0; a person's `approve` or `accept` SHALL open the gate; and the guard SHALL report a pull request that drops a change holding an approver record as a finding only the owner's label covers.
 
 #### Scenario: A refused intent
-- GIVEN a pull request adding a change whose intent the approver asked changes to, with a reason, then closed unmerged
+- GIVEN a change on the default branch, and a pull request rewording its intent that the approver asked changes to, with a reason, then closed unmerged
 - WHEN the recording step runs at the next merge into the default branch, then `status`, `gate <change> intent` and `loop <change>` run on the default branch
 - THEN all three name the reason and `ivk approve <change>`, and `loop` exits 0
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal goes to the owner"`
@@ -125,6 +125,7 @@ Without `approver` or `accept_by: approver`, every command, the recording step a
 - GIVEN this repository's `ivk/config.yaml`
 - WHEN it is read
 - THEN it names no approver and hands no step to one
+- BASELINE: this repository names no approver today; the test keeps it so until its agents have their own identity (#31)
 - CHECK: `npx vitest run tests/self.test.ts -t "this repository names no approver"`
 
 ### Criterion: The approver's yes covers no protected pull request
