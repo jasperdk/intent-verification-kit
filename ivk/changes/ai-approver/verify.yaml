@@ -1,0 +1,484 @@
+runs:
+  - n: 1
+    kind: red
+    commit: ce8a0757d9d889a9ac4af879b18bbd8060723932
+    clean: true
+    at: 2026-12-30T04:35:03.063Z
+    by: verify
+    intent: e7ec40c6ffd4a7cea86103b44736b764c83dc503e94b0da1855222a499b8dc81
+    spec: 006c5f97e34a85c24ade0d4393ca026c4abbf200d36e0bcf9d15c313d4aa73f7
+    checks: 36
+    passed: 2
+    failed: 34
+    unchecked: 0
+    ok: true
+    results:
+      - command: "npx vitest run tests/ai-approver.test.ts -t \"ai-approver: no command
+          records an approver's answer\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4133
+        tests: 1
+      - command: "npx vitest run tests/guard/approver-findings.test.ts -t \"ai-approver:
+          naming approvers is an owner's step\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3356
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: an owner is
+          no approver"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3987
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: approvers
+          are matched by account id"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4108
+        tests: 1
+      - command: "npx vitest run tests/ai-approver.test.ts -t \"ai-approver: only a
+          named approver's latest review counts\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4204
+        tests: 1
+      - command: 'npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver:
+          a pull request that writes an approver record fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3239
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: an approver
+          that built anything is refused"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4242
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a direct
+          push counts and a forged author fails safe"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4047
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: the workflow
+          account and a shared identity are refused"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4444
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a user
+          account is no approver"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4387
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: not knowing
+          records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4002
+        tests: 1
+      - command: 'npx vitest run tests/docs.test.ts -t "ai-approver: the documentation
+          says what an approver record proves and what it does not"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2947
+        tests: 1
+      - command: 'npx vitest run tests/hooks/rules.test.ts -t "ai-approver: the hook
+          treats the approver as any agent"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2484
+        tests: 1
+      - command: "npx vitest run tests/commands/init.test.ts -t \"ai-approver: the agent
+          rules name the approver's review as the one exception\""
+        status: failed
+        exit_code: 1
+        duration_ms: 2919
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a recorded
+          review opens the gate"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4934
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a review not
+          recorded opens nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3469
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: an edit
+          after the review records nothing"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3971
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: the
+          acceptance by the approver"'
+        status: failed
+        exit_code: 1
+        duration_ms: 5027
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: removing the
+          login closes the gates it opened"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3822
+        tests: 1
+      - command: 'npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver:
+          queuing or archiving on a record the base does not hold fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3452
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: high only
+          where named"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4143
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: the record
+          and the ledger line name the approver"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4183
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a record of
+          another shape is an error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4030
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: the ledger
+          counts the approver apart and lists refusals"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4434
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal
+          goes to the owner"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3906
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal
+          anywhere blocks a later yes"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4304
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: a person
+          opens the gate after a refusal"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3596
+        tests: 1
+      - command: "npx vitest run tests/guard/approver-findings.test.ts -t \"ai-approver:
+          dropping a change with an approver record is the owner's\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3527
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: without the
+          setting nothing changes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 8275
+        tests: 1
+      - command: 'npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver:
+          handing a step to the approver is a weaker policy"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3148
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: the setting
+          without names is an error"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4058
+        tests: 1
+      - command: npx vitest run tests/self.test.ts -t "this repository names no
+          approver"
+        status: passed
+        exit_code: 0
+        duration_ms: 2774
+        tests: 1
+      - command: "npx vitest run tests/guard/approver-findings.test.ts -t \"ai-approver:
+          the approver's yes covers no protected path\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3263
+        tests: 1
+      - command: 'npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver:
+          another change lends no cover"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3649
+        tests: 1
+      - command: "npx vitest run tests/ai-approver.test.ts -t \"ai-approver: steps that
+          stay a person's\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3934
+        tests: 1
+      - command: 'npx vitest run tests/ai-approver.test.ts -t "ai-approver: approver
+          reviews are recorded by the one review-recording workflow"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3174
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: No command records an approver's answer
+        name: The commands and an approver's answer
+        class: new
+        hash: 86b93d9ee04d1ef5b8c609344c915909bff7cae01aba9c57312a9544d7d14167
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approvers are named like the owners
+        name: A pull request that names an approver
+        class: new
+        hash: 956b14a54343fa116a23be5060460d12b39041bfc03be5e479a90fcb32fc2389
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approvers are named like the owners
+        name: An owner named as approver
+        class: new
+        hash: c5e9d2209570595d469d658bfb8505bf6649d7361d3159f36ce4708916a1505b
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The approvers are named like the owners
+        name: A login that now belongs to another account
+        class: new
+        hash: bbf093c4271890fa8fe955024f599e6ae4522496d3c3d03c7848d07c36b1e2fd
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Only a named approver's latest review is recorded
+        name: Reviews that do not count
+        class: new
+        hash: 5fb4abd38972097e9334bdc4d848b491527ac97a2cdcbee9cde1a1bebd0614d5
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Only a named approver's latest review is recorded
+        name: A record a pull request writes
+        class: new
+        hash: 13a83f2b5b98f92d1ca57d150b1c94cb0add4fe46b66c4927ab7882fb4bff9c9
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: An approver has done nothing else in the repository
+        name: The approver wrote code elsewhere
+        class: new
+        hash: dba7d1a1c72653b26817fa67df5541d44600c7060ec02690ae946c54ba87f6ac
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: An approver has done nothing else in the repository
+        name: A direct push and a forged author
+        class: new
+        hash: 363ae74d2fd254cdd59a6a976981b97baf53e6f11caf2163936dc76af9aa0be7
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: An approver has done nothing else in the repository
+        name: The workflow account and a shared identity
+        class: new
+        hash: da20a73d694b2ca922766ce335a4d39ffbe481a43d0ee7886c9af4d668ffee29
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Only an app's account approves
+        name: A user account named as approver
+        class: new
+        hash: 6cb08d5938f59bf3508a1d9f2fdb32588782f6596a8e4cb6b05186ec5cd99b90
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: Unknown identity records nothing
+        name: What cannot be found out
+        class: new
+        hash: 6324f353a1bd57ad3a6010688f76b6b7aaf59c2412f071751d185c96d33f2721
+        red: true
+      - capability: owner-identities
+        kind: scenario
+        criterion: The documentation states the limits
+        name: The limits are stated
+        class: new
+        hash: 20196d3afbbdb911f1a38cc1c97f6f1c22fce17491818a8fb31acaa98bccb929
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The hook refuses the approver what it refuses any agent
+        name: What the hook refuses
+        class: new
+        hash: 13865c31e559d3114c6cf5a5c145ed59eb5a5a34ca38af3bf3f27adb4d67838f
+        red: true
+      - capability: process-hooks
+        kind: scenario
+        criterion: The agent rules name the one exception
+        name: The rules text
+        class: new
+        hash: 92b885cd8e0e45b338c3dc8a8a49383ff73d07de764d9a33365ffaea08fbe2da
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: A recorded review
+        class: new
+        hash: fdcc2f35367f4227a86851bd7ca8e3f465b6f7a186c82e7a0df6ea53ba0ad0c4
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: Nothing recorded yet
+        class: new
+        hash: f3d3a787b00766b3f6eb2a942b5554f397d5f231066f02056137253c0d9252ce
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: An edit after the review
+        class: new
+        hash: c78e5bde2964a1891f641f23cf85be9610b2b35552f8bbf5764c25e85fb405b8
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: The acceptance at accept_by approver
+        class: new
+        hash: ed855ba0a470903fc451781c0c734b45d51068dc2fd9f0323e9290384608e880
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: The owner withdraws an approver
+        class: new
+        hash: 4046884b122d083c9007efac552f51afc1b7dd8b421389058f696a7be9b3db4a
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: Queued or archived on a record the base does not hold
+        class: new
+        hash: 708f62a1c6b52c3bce17e7519902172ae5af85292f7283339844e49fdf161dda
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's review opens the gate it is given
+        name: High only where named
+        class: new
+        hash: 76228a86c203b72b1c311230f20a028017cfeadb482bea8e1a2350ede3ac0c25
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver record has one shape
+        name: The record and the ledger line
+        class: new
+        hash: 1afb1c692b0687fd09e83720ca0e0e7c2ce1f50b2cf5e314f957377c66bff10c
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver record has one shape
+        name: A record of another shape
+        class: new
+        hash: c09ab64b69c44fef360439b07160532261f26c37f38aceba511660db1b34de0d
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver record has one shape
+        name: Three archives and a refusal
+        class: new
+        hash: 908cf663e02196c6f558c5dac7d2a0f93153f518f1b18027804599298b7377cd
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A refusal hands the step to a person
+        name: A refused intent
+        class: new
+        hash: 7c929ab7f71ea61af0bf97feada40a9e3e2901d615a7e8b4277551117e7265ce
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A refusal hands the step to a person
+        name: Asking again after a refusal
+        class: new
+        hash: 67d0db572e1663b6917cbd66f8a218a852c637045502343c761788f19e2b4b99
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A refusal hands the step to a person
+        name: A person after a refusal
+        class: new
+        hash: 2fddb24d33c48a080043dbe7819748ad45f1d442edcba1dde28b61c9e0c7a478
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: A refusal hands the step to a person
+        name: Dropping a change with an approver record
+        class: new
+        hash: 109215d7d4aa7d79fc77d061ff761ea5acdd2f7fe00cf8be203422bf11cdc985
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Turning it on is the owner's
+        name: Without the setting
+        class: baseline
+        hash: 53925af37898951b288cbbb76f32ae1bdb841273af9efbcceb2a2b4f78efbfe6
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Turning it on is the owner's
+        name: A pull request that turns it on
+        class: new
+        hash: 9d1f0cf5e57daeb921497e3109323fd5acebf41abee334ee6fec85ba711fac71
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Turning it on is the owner's
+        name: No names
+        class: new
+        hash: 68f7edabbe18006fd60346450911f7d790f6e5da228c87ecfacfa6c4a28be7dc
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: Turning it on is the owner's
+        name: This repository
+        class: baseline
+        hash: c8b2811a26da85de037854a5d98c68c7026a9bb53434e2a6a1991b82a3d5a1c7
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's yes covers no protected pull request
+        name: A protected path
+        class: new
+        hash: a353c65afa9081cd244daa0682667b69119c9a92228785607a6f7dabe8c05113
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's yes covers no protected pull request
+        name: Borrowed cover
+        class: new
+        hash: cbaf6a93ec73f7490bc7758752bc27a6dae3ff3c052e70319ab207dc9655dd40
+        red: true
+      - capability: risk-policy
+        kind: scenario
+        criterion: The approver's yes covers no protected pull request
+        name: A step that stays a person's
+        class: new
+        hash: b8502b76f580a0fa06bf92262b1599445002be292beb4fae15e926f27dd167d3
+        red: true
+      - capability: risk-policy
+        kind: constraint
+        criterion: null
+        name: One workflow records every review
+        class: new
+        hash: fd683f4ecbc2cb4517e87b1f7606912803fdeb4322399505d0c12cb4b4111d85
+        red: true
