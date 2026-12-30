@@ -179,10 +179,10 @@ async function pullsOf(api: Api, repo: string): Promise<Pull[] | { unknown: stri
     }
     const info = map(connection.pageInfo);
     if (info.hasNextPage !== true) return pulls;
-    const cursor = text(info.endCursor);
+    const more = text(info.endCursor);
     // A page that says there is more and gives nothing to go on with: the list is cut short.
-    if (cursor === '' || nodes.length === 0) return { unknown: 'could not find out every pull request of the repository: GitHub cut short the list' };
-    after = cursor;
+    if (more === '' || nodes.length === 0) return { unknown: 'could not find out every pull request of the repository: GitHub cut short the list' };
+    after = more;
   }
 }
 

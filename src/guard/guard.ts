@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
+import { adapters, agentInstructionFiles, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, REVIEW_APPROVAL_FILES, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { acceptanceRule, ACCEPTANCE_RULES, INTENT_GATE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
 import type { Risk } from '../intent/types.js';
@@ -29,12 +29,10 @@ import {
   type DigestAt,
   droppedWithRecord,
   handedIn,
-  instructionFiles,
   intentOpener,
   protectedFindings,
   queuedOnRecords,
   restingFindings,
-  REVIEW_CHECK_FILES,
 } from './approver.js';
 import { approverRecordsOf } from '../change/approver.js';
 import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
@@ -1029,7 +1027,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   // V5. While the base branch hands a step to the approver (ai-approver), a protected path needs a change whose
   // intent a person approved; waived by the owner's label only, as F is.
   if (handedIn(policyFrom)) {
-    const candidates = [...hookConfigFiles(), ...treeHookFiles(base), ...treeHookFiles(head), CONFIG, ...REVIEW_CHECK_FILES, ...DEPENDENCY_FILES, ...instructionFiles()];
+    const candidates = [...hookConfigFiles(), ...treeHookFiles(base), ...treeHookFiles(head), CONFIG, ...DEPENDENCY_FILES, ...agentInstructionFiles()];
     const paths = [...new Set([...candidates.filter((path) => fingerprint(base, path) !== fingerprint(head, path)), ...zonePaths])].sort();
     if (paths.length > 0) {
       const worked = [

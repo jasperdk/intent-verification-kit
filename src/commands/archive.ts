@@ -175,7 +175,14 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
     // ai-approver: a gate that rests on an approver record is archived only when GitHub shows the review it was
     // given by, as the guard judges it. Queuing asks nothing: the guard and the archive job do.
     if (!opts.queue) {
-      const refusals = approverGateRecords(change)
+      let resting: ReturnType<typeof approverGateRecords> = [];
+      try {
+        resting = approverGateRecords(change);
+      } catch (cause) {
+        // A project file the gates cannot read: the archive itself reports it, as before.
+        if (!(cause instanceof UsageError)) throw cause;
+      }
+      const refusals = resting
         .filter((record) => record.answer === 'approved')
         .flatMap((record) => {
           const problem = reviewProblem(

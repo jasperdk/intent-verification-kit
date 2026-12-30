@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { writeAtomic } from '../atomic.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
-import { acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
+import { acceptByRule, acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { noReproduction, redStatus } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -253,7 +253,8 @@ function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): 
   const decision = latest(change.decisions);
   // A person's answer that does not accept stays a person's to change; otherwise the approver may answer (ai-approver).
   if (decision === undefined || accepts(decision)) {
-    const approver = approverAcceptance(change, acceptanceDigest(change, hashes), risk);
+    // The digest reads verify.yaml: only where the step is the approver's, so that a broken one stays the archive gate's.
+    const approver = acceptByRule(gatePolicy(change).policy, risk) === 'approver' ? approverAcceptance(change, acceptanceDigest(change, hashes), risk) : null;
     if (approver !== null) {
       if (approver.open) return { open: true, by: approver.record.login, at: approver.record.at, note: approverNote(approver.record), approver: approver.record };
       return approver.refused === undefined ? { open: false, reason: approver.reason } : { open: false, reason: approver.reason, refused: approver.refused };

@@ -476,8 +476,8 @@ answers what the review-approval job recorded:
   not cover it. `ivk archive` refuses the same, so the archive job archives nothing on such a record.
 - **V5.** while the base branch hands any step to the approver, the pull request changes a protected path: a hook
   file or `ivk/config.yaml`, a path in a `force_high` zone, a file that records or judges approvals (the
-  review-approval workflow and script, `.github/workflows/review.yml`, `scripts/review-check.mjs`, `package.json`
-  and `package-lock.json`) or an agent instruction file (`AGENTS.md`, each harness's own instructions file and the
+  review-approval workflow and script, `package.json` and `package-lock.json`; a review check of the project's own
+  is protected where `force_high` names it, as here) or an agent instruction file (`AGENTS.md`, each harness's own instructions file and the
   installed skill). It needs a change the pull request works on whose intent gate a person's approval opened
   (`AGENTS.md: while a step is handed to the approver, AGENTS.md needs a change whose intent a person approved: …`).
   A pull request that carries a change the approver opened gets no cover from another change. A covered path is a

@@ -257,3 +257,12 @@ changes with a refusal, each with its reason.
   guard its token.
 - **The guard works the digest out again in the pull request's checkout** (`--head`), then in
   its own: the reviewed commit is the pull request's.
+- **A project's review check is protected as a zone it names.** The tool does not know a
+  project's own review check, and a canonical check of review-check keeps `src/` from naming
+  this repository's. Rule V5 covers every `force_high` zone, and this repository names
+  `.github/workflows/**` and `scripts/review-check.mjs` there; the scenario "A protected path"
+  has the fixture name the review check as a zone. The guard section above lists
+  `REVIEW_CHECK_FILES`, which is not built.
+- **The archive's preflight leaves a project file the gates cannot read to the archive itself**,
+  and the accept gate works the acceptance digest out only where `accept_by` is `approver`: a
+  broken `verify.yaml` or `capability.yaml` is reported as before.

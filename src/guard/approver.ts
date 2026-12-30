@@ -1,18 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { approversIn, countedApprovers, isNamed } from '../approvers.js';
 import { type ApproverRecord, approverRecordsOf } from '../change/approver.js';
 import { acceptanceDigest, flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { loadChange } from '../change/load.js';
-import { adapters } from '../hooks/harness.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, PROJECT_FOLDER } from '../project.js';
 import { handsToApprover, riskPolicy } from '../risk-policy.js';
-import { SPEC_SKILL } from '../skills.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { readRuns } from '../verify/record.js';
 
@@ -129,7 +126,7 @@ export function askReview(env: NodeJS.ProcessEnv, cwd: string, record: ApproverR
  */
 export function digestAtCommit(cwd: string, change: string, step: 'intent' | 'accept', commit: string): string | null {
   if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(commit)) return null;
-  const folder = makeTemporaryFolder('ivk-approver-');
+  const folder = makeTemporaryFolder('ivk-guard-');
   try {
     const env = { ...process.env, GIT_INDEX_FILE: join(folder, 'index') };
     const git = (...args: string[]) => spawnSync('git', args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -296,35 +293,8 @@ function countedApproversIn(root: string): string[] {
   }
 }
 
-/** The files that judge whether a review approves: the review check's workflow and script. */
-export const REVIEW_CHECK_FILES = ['.github/workflows/review.yml', 'scripts/review-check.mjs'] as const;
 /** What supplies the tool itself to the project: its dependency entry and the lockfile. */
 export const DEPENDENCY_FILES = ['package.json', 'package-lock.json'] as const;
-
-/** The package's `adapters/` folder: two levels up from both src/guard/ and dist/guard/. */
-const ADAPTERS = fileURLToPath(new URL('../../adapters', import.meta.url));
-
-/** The files agents take their instructions from: AGENTS.md, each harness's own instructions file, and the installed skill. */
-export function instructionFiles(): string[] {
-  const found = new Set<string>(['AGENTS.md']);
-  try {
-    for (const name of readdirSync(ADAPTERS)) {
-      try {
-        const init = JSON.parse(readFileSync(join(ADAPTERS, name, 'init.json'), 'utf8')) as { file?: unknown };
-        if (typeof init.file === 'string' && init.file !== '') found.add(init.file);
-      } catch {
-        // An adapter without init.json names no instructions file.
-      }
-    }
-  } catch {
-    // No adapters folder: AGENTS.md alone.
-  }
-  for (const harness of adapters()) {
-    const skill = harness.skillFile?.(SPEC_SKILL, '');
-    if (skill !== undefined) found.add(skill.path);
-  }
-  return [...found];
-}
 
 /** Whether any of these projects' risk policies hands a step to the approver. */
 export const handedIn = (roots: string[]): boolean => roots.some((root) => handsToApprover(riskPolicy(root)));
