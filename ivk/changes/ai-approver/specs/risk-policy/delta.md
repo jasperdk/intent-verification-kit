@@ -72,11 +72,11 @@ An approver's answer SHALL be written only under `approver:` with exactly the st
 
 ### Criterion: A refusal hands the step to a person
 Serves: A refusal goes to the owner with its reason
-The recording step SHALL record a refusal from the approver's latest review that asks for changes when its pull request is merged or closed, and SHALL record no later approver yes for a step of a change while GitHub shows an approver's refusal, or an owner's counted refusal, of that step on any pull request, open, closed, merged or dismissed; after a recorded refusal `status`, `gate` and `loop` SHALL name the reason and the person's command and `loop` SHALL exit 0; a person's `approve` or `accept` SHALL open the gate; and the guard SHALL report a pull request that drops a change holding an approver record as a finding only the owner's label covers.
+The recording step SHALL record a refusal from the approver's latest review that asks for changes at its next run on the default branch after that pull request is merged or closed, and SHALL record no later approver yes for a step of a change while GitHub shows an approver's refusal, or an owner's counted refusal, of that step on any pull request, open, closed, merged or dismissed; after a recorded refusal `status`, `gate` and `loop` SHALL name the reason and the person's command and `loop` SHALL exit 0; a person's `approve` or `accept` SHALL open the gate; and the guard SHALL report a pull request that drops a change holding an approver record as a finding only the owner's label covers.
 
 #### Scenario: A refused intent
 - GIVEN a pull request adding a change whose intent the approver asked changes to, with a reason, then closed unmerged
-- WHEN the recording step runs, then `status`, `gate <change> intent` and `loop <change>` run on the default branch
+- WHEN the recording step runs at the next merge into the default branch, then `status`, `gate <change> intent` and `loop <change>` run on the default branch
 - THEN all three name the reason and `ivk approve <change>`, and `loop` exits 0
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: a refusal goes to the owner"`
 
@@ -110,7 +110,7 @@ Without `approver` or `accept_by: approver`, every command, the recording step a
 - CHECK: `npx vitest run tests/ai-approver.test.ts -t "ai-approver: without the setting nothing changes"`
 
 #### Scenario: A pull request that turns it on
-- GIVEN a base with `risk.standard.intent: person`, and one with `risk.standard.intent: request`
+- GIVEN a base with `risk.standard.intent: person`, and one with `risk.standard.intent: policy` and `risk.standard.request: required`
 - WHEN a pull request sets it to `approver`, and another sets `risk.high.accept_by: approver`, without the label and with it
 - THEN each fails without the label and passes with it
 - CHECK: `npx vitest run tests/guard/approver-findings.test.ts -t "ai-approver: handing a step to the approver is a weaker policy"`
