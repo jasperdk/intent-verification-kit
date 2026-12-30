@@ -2,6 +2,7 @@ version: 1
 project: intent-verification-kit
 owners:
   - jasperdk
+approve_by_review: true
 default_risk: standard
 risk:
   standard:
