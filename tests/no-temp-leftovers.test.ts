@@ -554,7 +554,7 @@ describe('a run leaves the temp folder as it found it', () => {
       'src/verify/evidence.ts': 'verify, every way out',
       'src/commands/guard.ts': 'the guard, every way out',
       'src/guard/approved.ts': 'the guard, every way out',
-      'src/guard/approver.ts': 'the digest at a reviewed commit, every way out, in tests/guard/approver-findings.test.ts',
+      'src/guard/approver.ts': 'the digest at a reviewed commit, every way out, in tests/guard/approver-digest.test.ts',
       'src/guard/move.ts': 'the guard, every way out (moves an item)',
       'src/guard/queued-validate.ts': 'the guard, every way out (a queued change)',
       'src/guard/guard.ts': 'the guard, every way out (an override with companion files)',

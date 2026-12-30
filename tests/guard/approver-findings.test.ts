@@ -1,14 +1,12 @@
 // The change ai-approver (#675) in the guard: who names the approvers, who writes an approver
 // record, what an approver's yes covers, and the record checked against its GitHub review before
 // a change is queued or archived. Base and head are folders; GitHub's answers are given by the test.
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
-import { digestAtCommit } from '../../src/guard/approver.js';
 import { guard, type GuardOptions } from '../../src/guard/guard.js';
-import { makeTemporaryFolder, removeTemporaryFolder } from '../../src/temp.js';
 import { changeFiles, commitAll, git, reportingRunner, verifyPassing } from '../archive-after-merge/fixture.js';
 import { APPROVER, APPROVER_ID, approverConfig, type ApproverRecord, recordOf, writeRecords } from '../helpers/approver.js';
 import { approveIntentAs } from '../helpers/cli.js';
@@ -260,28 +258,6 @@ test('ai-approver: another change lends no cover', () => {
   expect(all(r)).toMatch(NEEDS_PERSON);
   expect(all(r)).toMatch(/carries by-approver, which the approver opened/);
   expect(r.notices.join('\n')).not.toMatch(/covered by by-person/);
-});
-
-test('ai-approver: the digest at a reviewed commit leaves no folder behind', () => {
-  const root = project(changeFiles('c1'), approverConfig());
-  git(root, 'init', '-q', '-b', 'main');
-  const commit = commitAll(root, 'start');
-  // This process's folder for temporary folders: where `digestAtCommit` makes its own.
-  const probe = makeTemporaryFolder('ivk-guard-');
-  const parent = dirname(probe);
-  removeTemporaryFolder(probe);
-  const left = () => readdirSync(parent).filter((name) => name.startsWith('ivk-guard-'));
-  const before = left();
-  // It finds the digest the record holds, and leaves nothing.
-  expect(digestAtCommit(root, 'c1', 'intent', commit)).toBe(record(root, 'c1').digest);
-  expect(left()).toEqual(before);
-  // No verify run at that commit: nothing to accept, and nothing left.
-  expect(digestAtCommit(root, 'c1', 'accept', commit)).toBeNull();
-  // A commit git does not have, a change the commit does not hold, and a folder without git.
-  expect(digestAtCommit(root, 'c1', 'intent', 'b'.repeat(40))).toBeNull();
-  expect(digestAtCommit(root, 'no-such-change', 'intent', commit)).toBeNull();
-  expect(digestAtCommit(project(changeFiles('c1'), approverConfig()), 'c1', 'intent', commit)).toBeNull();
-  expect(left()).toEqual(before);
 });
 
 void OWNER;
