@@ -234,3 +234,26 @@ changes with a refusal, each with its reason.
   change on the default branch and the pull request reword its intent.
 - The scenario "An edit after the review" had `status` say that the review was given on other
   text. Nothing is recorded there, so the run says it.
+
+## Decisions made while building
+
+- **The label waives rule V5** (*my call*). The criterion says a protected path fails "unless a
+  change the pull request builds, whose intent gate a person's approval opened, covers it", and
+  the scenario "A pull request that turns it on" has an owner's pull request widen the setting
+  and pass with the label while a step is already handed over. Both hold only when V5 is an
+  owner-step finding, as the zone rule F is: a named owner's label turns it into a notice. The
+  approver adds no label, so its yes still covers no protected path.
+- **The commits of the reviewed pull request are asked by REST** (`GET
+  /repos/<repo>/pulls/<n>/commits`), not read from the GraphQL answer: GraphQL names a user as a
+  commit's author, and an app's account is none.
+- **`validate` keeps the words of the unknown-rule message** ("is not person or policy") and
+  adds "or approver (a named approver's review)": a canonical check of configurable-gates reads
+  the first words.
+- **`ivk loop` gives the refusal in its text only**; its JSON is unchanged.
+- **The hook's refusal of `ivk approve` and `ivk accept` names every step of the change the
+  policy hands to the approver**, also where the command's own step is a person's.
+- **The guard workflow needs no edit.** A setting that hands a step to the approver needs
+  `owners`, and with `owners` the installed workflow already reads pull requests and hands the
+  guard its token.
+- **The guard works the digest out again in the pull request's checkout** (`--head`), then in
+  its own: the reviewed commit is the pull request's.

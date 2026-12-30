@@ -33,7 +33,7 @@ owner's step with a reason of its own:
 |---|---|---|
 | `archived` | the change is in the ledger | `<id>: stop (archived)` |
 | `queued` | the change holds a queue record and its next step is the archive job's | `<id>: stop (queued). Next (implementer): nothing: the archive job archives <id> after the merge that queued it` |
-| `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
+| `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>`; after [an approver's refusal](../ci.md#an-approvers-reviews) a second line gives it: `The intent was refused by approver <login>: <reason>` |
 | `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): ivk approve <id>` |
 | `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
 | `no-progress` | the latest run failed the same checks at the last rounds, and there is work left | `<id>: stop (no progress: the same checks failed at rounds <a>-<b>: <check>, …). Next (owner): ivk approve <id>. The agent may say why: ivk block <id> --reason "<text>"` |

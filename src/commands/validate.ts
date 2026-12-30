@@ -345,7 +345,7 @@ function placeOf(
   return null;
 }
 
-/** The `approver:` records of a change.yaml must be the shape the review-approval job writes (ai-approver). */
+/** The `approver:` records of a change.yaml must be the shape the review-recording workflow writes (ai-approver). */
 function approverRecordIssues(change: Change): Issue[] {
   let doc: Record<string, unknown> | null;
   try {
@@ -366,7 +366,7 @@ function approverRecordIssues(change: Change): Issue[] {
     {
       level: 'error',
       code: 'approver-record-invalid',
-      message: `approver: is not what the review-approval job writes (${problem}): only that job writes approver:, on the default branch, a list with at most one record per step, each with exactly step, answer, login, account_id, digest, review, at and reason`,
+      message: `approver: is not what the review-recording workflow writes (${problem}): only that workflow writes approver:, on the default branch, a list with at most one record per step, each with exactly step, answer, login, account_id, digest, review, at and reason`,
       line,
     },
   ];

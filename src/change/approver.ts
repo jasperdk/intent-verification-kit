@@ -97,8 +97,20 @@ export function approverRecordsProblem(value: unknown, policy?: unknown): string
 /** The well-formed approver records of an `approver:` value; `[]` when it has any that is not. */
 export function approverRecordsOf(value: unknown): ApproverRecord[] {
   if (!Array.isArray(value) || approverRecordsProblem(value) !== null) return [];
-  return value as ApproverRecord[];
+  return (value as ApproverRecord[]).map(inOrder);
 }
+
+/** A record with its keys in one order, so that two records compare as text whatever order they were written in. */
+export const inOrder = ({ step, answer, login, account_id, digest, review, at, reason }: ApproverRecord): ApproverRecord => ({
+  step,
+  answer,
+  login,
+  account_id,
+  digest,
+  review: { id: review.id, url: review.url, commit: review.commit },
+  at,
+  reason,
+});
 
 const docValue = (change: Pick<Change, 'doc'>, key: string): unknown => {
   try {

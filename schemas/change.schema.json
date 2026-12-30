@@ -68,6 +68,34 @@
     "corrects": { "description": "Flow 2: archived changes this change corrects.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" } },
     "approvals": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/approval" }, { "$ref": "#/$defs/bootstrapApproval" }] } },
     "reviews": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/acceptance" }, { "$ref": "#/$defs/review" }] } },
+    "approver": {
+      "description": "Written only by the review-recording workflow on the default branch (ai-approver): the answer of a named approver's pull request review to a step the risk policy hands to an approver, at most one entry per step. No command and no pull request writes it; validate and the guard check it.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "answer", "login", "account_id", "digest", "review", "at", "reason"],
+        "properties": {
+          "step": { "enum": ["intent", "accept"] },
+          "answer": { "enum": ["approved", "refused"] },
+          "login": { "description": "The approver's login as GitHub gives it.", "type": "string", "minLength": 1 },
+          "account_id": { "description": "The id GitHub gives the account: the approver is matched by it.", "type": "integer", "minimum": 1 },
+          "digest": { "description": "What the answer was given on: the approval digest of the approved files (intent), or the digest of the accepted state and its verify run (accept).", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "review": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "url", "commit"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 1 },
+              "url": { "type": "string", "minLength": 1 },
+              "commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+            }
+          },
+          "at": { "description": "When the review was given, as GitHub says.", "type": "string" },
+          "reason": { "description": "null for a yes; the review's text for a refusal.", "type": ["string", "null"] }
+        }
+      }
+    },
     "policy": {
       "description": "Flow 2, written by verify: each gate the risk policy opened instead of a person, with the setting and the default branch's commit it was read from (configurable-gates); at most one record per step (policy-gate-gaps), which validate and the guard check.",
       "type": ["array", "null"],

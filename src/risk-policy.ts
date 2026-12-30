@@ -122,7 +122,7 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
         if ((INTENT_GATE_RULES as readonly unknown[]).includes(fieldValue)) {
           policy[risk].intent = fieldValue as IntentGateRule;
         } else {
-          problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person, approver or policy` });
+          problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy, or approver (a named approver's review)` });
         }
       } else if (field === 'accept_by') {
         if ((ACCEPT_BY_RULES as readonly unknown[]).includes(fieldValue)) {

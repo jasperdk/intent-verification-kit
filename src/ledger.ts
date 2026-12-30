@@ -332,6 +332,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.approver === undefined
       ? {}
       : {
+          // The keys in one order, as `approverRecordsOf` gives them: the guard compares the fact as text.
           approver: event.approver.map(({ step, answer, login, account_id, digest, review, at, reason }) => ({
             step,
             answer,

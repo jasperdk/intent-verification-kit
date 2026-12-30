@@ -64,6 +64,11 @@
       "type": ["array", "null"],
       "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" }
     },
+    "approvers": {
+      "description": "The approvers' GitHub logins, with or without [bot] (ai-approver): the app accounts whose pull request review answers the steps the risk policy hands to an approver. Read from the default branch. A login also under owners is an error and counts as no approver. None when omitted or empty.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:\\[bot\\])?$" }
+    },
     "approve_by_review": {
       "description": "Whether an owner's approving pull request review whose first line is \"Approve intent: <change-id>\" records that change's intent approval after the merge (approve-by-review). Read by the review-approval job from the default branch before the merge. false when omitted.",
       "type": ["boolean", "null"]
@@ -142,7 +147,8 @@
       "properties": {
         "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
         "acceptance": { "enum": ["never", "when-unchecked", "always", null] },
-        "intent": { "description": "Who opens the intent gate: person (ivk approve) or policy.", "enum": ["person", "policy", null] },
+        "intent": { "description": "Who opens the intent gate: person (ivk approve), approver (a named approver's recorded review; needs owners and approvers) or policy.", "enum": ["person", "approver", "policy", null] },
+        "accept_by": { "description": "Who answers an acceptance the class asks for: person (ivk accept) or approver (a named approver's recorded review of the closing pull request; needs owners and approvers). person when omitted.", "enum": ["person", "approver", null] },
         "request": { "description": "required: an opener of the intent gate other than a person opens it only for a change that names an owner's request (risk-policy-origin). Needs owners.", "enum": ["required", null] }
       }
     },

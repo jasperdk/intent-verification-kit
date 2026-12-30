@@ -92,12 +92,14 @@ require_intent: false     # true: every file outside ivk/ needs a change with an
 intent_exempt:            # paths the coverage rule leaves out; none when omitted
   - "docs/**"
 owners: [your-login]      # GitHub logins whose label owner-step the guard counts; anyone's when omitted
+approvers: ["your-approver[bot]"]   # app accounts whose review answers a step handed to an approver; none when omitted
 approve_by_review: false  # true: an owner's approving review that names a change approves its intent; false when omitted
 risk:                     # the risk policy per class; today's rules when omitted
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
     acceptance: when-unchecked   # never, when-unchecked or always
-    intent: person               # person (ivk approve) or policy; read from the default branch
+    intent: person               # person (ivk approve), approver or policy; read from the default branch
+    accept_by: person            # person (ivk accept) or approver: who answers an acceptance that is asked
     request: required            # only for a change that names an owner's request; needs owners; off when omitted
 on:                       # event commands: shell commands run after a step; none when omitted
   verified: ./scripts/notify-chat.sh
@@ -133,8 +135,9 @@ dotted path.
 | `require_intent` | The [coverage rule](workflow.md#coverage-no-work-without-an-intent): every file outside `ivk/` and the exempt paths needs a change with an open intent gate, at any risk | `false` | `true`, `false` | `guard`, `validate`, the hooks |
 | `intent_exempt` | The paths the [coverage rule](workflow.md#coverage-no-work-without-an-intent) leaves out | none | a list of path patterns | `guard`, `validate`, the hooks |
 | `owners` | The owners' GitHub logins: where the base branch names them, the guard counts the label `owner-step` only when GitHub says a named owner opened the pull request, added the label and made every push after it ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); `hooks install` then gives the guard workflow read access to pull requests | none: the label counts as before | a list of GitHub logins; an empty list names no one, as does a key with no value, which `validate` warns about | `guard`, `validate`, `hooks install` |
+| `approvers` | The approvers' GitHub logins, with or without the ending `[bot]`: the app accounts whose pull request review answers a step the risk policy hands to an approver (`risk.<class>.intent: approver`, `risk.<class>.accept_by: approver`). An approver is matched by the account id GitHub gives for the login, must be an app's account, and counts only while it has done nothing else in the repository ([An approver's reviews](ci.md#an-approvers-reviews)). Read from the default branch. A login also under `owners` is an error (`approver-is-owner`) and counts as no approver. The guard reports a pull request that changes the names; only a named owner's label covers it | none | a list of GitHub logins | `gate`, `status`, `validate`, `guard`, the review-approval job, the tool-call hook |
 | `approve_by_review` | The [review route](ci.md#the-review-approval-job): an approving review by a login in `owners`, whose first line is `Approve intent: <change-id>`, of a pull request that adds or changes that change's `intents/`, records the intent approval on the default branch after the merge. An approval by review proves that a login named in `owners` gave it at that commit; it also covers the change's `change.yaml` and `contexts/` the diff may not show. Where agents act through an owner's account it proves no more than the label `owner-step`, and only the tool-call hook stands in the way; give agents their own GitHub identity before turning it on. Read from the default branch before the merge; changing it is a guard finding only the owner's label covers | `false` | `true`, `false` | the review-approval job, `validate`, `guard` |
-| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule, who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) and whether an opener other than a person needs an owner's request (`risk.<class>.request`, [only work an owner asked for](workflow.md#only-work-an-owner-asked-for)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`), `intent` (`person`, `policy`) and `request` (`required`, which needs `owners`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
+| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections`, the `acceptance` rule, who opens the `intent` gate ([person steps](workflow.md#person-steps-and-a-lights-off-project)) and whether an opener other than a person needs an owner's request (`risk.<class>.request`, [only work an owner asked for](workflow.md#only-work-an-owner-asked-for)) | today's rules | a map of classes, each with `sections` (a list of names), `acceptance` (`never`, `when-unchecked`, `always`), `intent` (`person`, `approver`, `policy`; `intent: approver` needs `owners` and `approvers`), `accept_by` (`person`, `approver`, which needs both too) and `request` (`required`, which needs `owners`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 | `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
 | `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
 | `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
@@ -436,6 +439,15 @@ approvals: []                 # written by `ivk approve`
 reviews: []                   # acceptances, written by `ivk accept`
 policy:                       # written by `ivk verify`: the gates the risk policy opened instead of a person
   - { step: intent, key: risk.standard.intent, value: policy, commit: 3f2a9c… }
+approver:                     # written by the review-approval job on the default branch: an approver's answers
+  - step: intent              # intent or accept; at most one entry per step
+    answer: approved          # approved or refused
+    login: your-approver[bot] # the approver's login as GitHub gives it
+    account_id: 9001          # the id GitHub gives the account
+    digest: 5b1e…             # what the answer was given on
+    review: { id: 501, url: "https://github.com/…/pull/7#pullrequestreview-501", commit: 3f2a9c… }
+    at: 2026-12-20T11:00:00Z  # when the review was given, as GitHub says
+    reason: null              # null for a yes; the review's text for a refusal
 ```
 
 - `request` names the issue an owner marked as the request for this change (risk-policy-origin):
@@ -451,6 +463,20 @@ policy:                       # written by `ivk verify`: the gates the risk poli
   issue number, where `risk.<class>.request` was required. A step has at most one record.
   `validate` reports any other shape, a step recorded twice included (`policy-record-invalid`),
   and so does the guard's rule S.
+- `approver:` is written only by the [review-approval job](ci.md#an-approvers-reviews), on the default branch, from the
+  review GitHub shows: a list of records with exactly `step`, `answer`, `login`, `account_id`, `digest`,
+  `review` (`id`, `url`, `commit`), `at` and `reason`, and nothing else. A step has at most one record, and not one
+  under `policy:` as well. A record with `answer: approved` opens its step where the default branch hands the step to an
+  approver (`intent: approver` at the change's class for the intent, `accept_by` for an acceptance that is asked), holds
+  the same record, still names the login under `approvers`, and the digest is the one the files give now: for the intent
+  the approval digest `ivk approve` would record, for an acceptance the digest of the accepted state and its verify run.
+  A record with `answer: refused` closes the step until a person answers with `ivk approve` or `ivk accept`. The approver
+  gives its answer as a pull request review whose first line is `Approve intent: <change-id>` or
+  `Accept change: <change-id>`; a review that asks for changes refuses (`Refuse intent: <change-id>` or
+  `Refuse acceptance: <change-id>` names the step, and without such a line it refuses the intents the pull request
+  shows). No command and no pull request writes a record: `validate` reports any other shape
+  (`approver-record-invalid`), the guard fails a pull request that adds, changes or removes one, with the label as
+  without, and the tool-call hook refuses the edit. An approver record proves which account reviewed, at which commit and on which text, and that the account did nothing else in the repository: it opened no pull request, pushed to no branch and authored no commit GitHub attributes to it. It does not prove who holds the approver's credentials, nor that the approver judged at all, nor that it treated the intent text the builder wrote as data and not as instructions. Its approving review may count toward the hosting service's required reviews, so give the approver a role whose reviews do not. An ask that never reached a pull request is not seen by it. Where builders push as an owner's account, the record does not prove who named the approver or turned the setting on. Any person-approved change a pull request builds covers a protected path or a zone for the whole pull request, not only for its own files. Keep the approver's credentials where no event a builder controls reaches them: in the service that runs the approver, never as a secret a workflow of the repository can read.
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing

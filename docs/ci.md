@@ -746,6 +746,17 @@ costs no test run.
 A pull request that changes or removes `archive.yml` or `scripts/archive-job.mjs` fails the
 guard: the job runs them with the credential. Changing them is the owner's, outside the guard.
 
+### Approver records
+
+A change whose intent or accept gate rests on an [approver record](#an-approvers-reviews) is archived only when GitHub
+shows the review the record names: the same review id, from the same account id, still approving, at the commit the
+record names, and with the same digest worked out again at that commit. `ivk archive` asks with `gh`, as the guard does,
+and refuses when the answer differs or cannot be had (`its intent gate rests on an approver record, and …`). For that the
+jobs that prepare an archive need `pull-requests: read` beside `contents: read` and the job's token as `GH_TOKEN` on the
+prepare step, so that `ivk archive` can hold an approver record against the review GitHub shows. That is an edit of
+`.github/workflows/archive.yml`, which only the owner makes; until it is there, the archive job refuses every change
+that rests on an approver record and archives the others as before. A project that names no approver needs nothing.
+
 ### Setting it up (the owner, once)
 
 The job needs a credential that may push to `main` past the ruleset: a deploy key with write
@@ -888,3 +899,77 @@ identity.
 
 This repository keeps the route off until its agents have their own GitHub identity
 ([#31](https://github.com/jasperdk/intent-verification-kit/issues/31)).
+
+### An approver's reviews
+
+The same job records the answers of an approver that is not a person (ai-approver): an app's account the owner names
+under `approvers` in `ivk/config.yaml`. It is **off by default**, and independent of `approve_by_review`. It does anything
+only where the config on `main`, before the merge, names both `owners` and `approvers` and hands a step to the approver:
+`risk.<class>.intent: approver` for the intent approval of changes at that class, `risk.<class>.accept_by: approver` for
+an acceptance that class asks for.
+
+**How the approver answers.** With a review of the pull request:
+
+| Review | First line | What is recorded after the merge |
+|---|---|---|
+| approving | `Approve intent: <change-id>` | the intent approval, where the pull request adds or changes that change's `intents/`, bound to the approval digest at the reviewed commit |
+| approving | `Accept change: <change-id>` | the acceptance, on the pull request that holds the change's passing verify run (its closing pull request), bound to that run and the accepted state |
+| asking for changes | `Refuse intent: <change-id>`, `Refuse acceptance: <change-id>`, or none | a refusal of that step, with the review's text as the reason; without such a line, of the intent of every change whose `intents/` the pull request shows |
+
+The record is an entry under `approver:` in the change's `change.yaml` ([the format](file-formats.md#changeyaml)), never
+an entry under `approvals:` or `reviews:`: no record says a person answered. `ivk status` and `ivk gate` show
+`approved by approver <login> by review <link>`, the archive's ledger line carries the record as its `approver` fact, and
+`ivk ledger` counts such changes apart.
+
+**Only the approver's latest review before the merge counts**, as for an owner: a later review of its own replaces an
+earlier one, a review given after the merge counts for nothing, an edited review names nothing, and a dismissed one
+blocks. The files the answer was given on must be the files the merge has: for the intent, the approved files at the
+reviewed commit; for an acceptance, the verify run and the accepted state.
+
+**Who counts as the approver.** A login named under `approvers` on `main` before the merge, matched by the account id
+GitHub gives for it, and only when all of this holds:
+
+- GitHub reports the account as an app's (`Bot`), and it is not the account the repository's workflows act as.
+- The login is not under `owners` too.
+- The account opened no pull request, pushed to no branch and authored no commit GitHub attributes to it, in the whole
+  repository: an approver that built anything is no approver. A commit that only carries the approver's name or address
+  counts against it, which fails safe.
+- An earlier record of the login in an open change holds the same account id.
+
+When GitHub cannot be asked, gives a list cut short, or does not say what kind of account it is, nothing is recorded and
+the run fails saying what it could not find out.
+
+**What the approver never decides.** A step stays a person's, whatever the policy, for a change with a risk statement, a
+risk below `default_risk`, a person's `revise-intent` answer or (for an acceptance) a person's `fix`, a pull request that
+changes a `force_high` zone path for a change below `high`, and an intent that is already on `main` without the pull
+request showing it. The guard adds [the protected paths](commands/guard.md#an-approvers-answers).
+
+**A refusal goes to the owner.** A review that asks for changes is recorded as `answer: refused` with its text as the
+reason: when its pull request is merged, or, for a pull request closed without a merge, at the job's next run on `main`
+for a change `main` holds. From then on `ivk status`, `ivk gate` and `ivk loop` give the reason and name the owner's
+command (`ivk approve <change>` or `ivk accept <change>`), `ivk loop` exits `0`, and the overview of `ivk status` and
+`ivk ledger` list the refusals. No later yes of an approver is recorded for that step while GitHub shows an approver's
+refusal, or an owner's review asking for changes, of it on any pull request, open, closed, merged or dismissed: only a
+person's `ivk approve` or `ivk accept` opens the gate.
+
+**What an approver record proves.** An approver record proves which account reviewed, at which commit and on which text, and that the account did nothing else in the repository: it opened no pull request, pushed to no branch and authored no commit GitHub attributes to it.
+It does not prove who holds the approver's credentials, nor that the approver judged at all, nor that it treated the intent text the builder wrote as data and not as instructions.
+Its approving review may count toward the hosting service's required reviews, so give the approver a role whose reviews do not.
+An ask that never reached a pull request is not seen by it.
+Where builders push as an owner's account, the record does not prove who named the approver or turned the setting on.
+Any person-approved change a pull request builds covers a protected path or a zone for the whole pull request, not only for its own files.
+Keep the approver's credentials where no event a builder controls reaches them: in the service that runs the approver, never as a secret a workflow of the repository can read.
+
+**Setting it up (the owner).**
+
+1. Create a GitHub App for the approver, give it read access to contents and write access to pull requests (to review),
+   and install it on the repository. Run it outside the repository's workflows.
+2. Set up the archive job's deploy key ([above](#setting-it-up-the-owner-once)); the record job uses the same secret.
+   Give the archive job's prepare jobs `pull-requests: read` and `GH_TOKEN` ([Approver records](#approver-records)).
+3. In an owner step, name `owners` and `approvers` in `ivk/config.yaml` and set `intent: approver` or
+   `accept_by: approver` at the classes you hand over. The guard reports that pull request as a weaker policy and a
+   change of the names; a named owner's label `owner-step` covers both.
+
+A project whose `scripts/review-approval.mjs` is older than this route records nothing for an approver: `ivk hooks
+install` does not rewrite that script, and the owner updates it. This repository names no approver until its agents have
+their own GitHub identity ([#31](https://github.com/jasperdk/intent-verification-kit/issues/31)).

@@ -287,6 +287,13 @@ workflow and the pre-push hook are the same whatever the choice.
   what it leaves cannot be told. A fixture repository's `config.yaml` is not judged: see
   [A test's fixture repository](#a-tests-fixture-repository). The guard reports a pull request that takes one out; only the owner's
   label `owner-step` turns that into a notice.
+- **The approver is any agent to the hook.** Where the risk policy hands a step to
+  [an approver](ci.md#an-approvers-reviews), the hook still refuses `ivk approve` and `ivk accept` under Rule 1, and
+  the refusal says that the step is the approver's and names `ivk block <change>` as the way to hand the change back,
+  not a command to give the answer with. It refuses an edit that adds, changes or removes an `approver:` record of a
+  `change.yaml` (Rule 1), protects the approved files of a change whose record says `approved` as it does after a
+  person's approval (Rule 2), and refuses an edit of `ivk/config.yaml` that changes the names under `approvers`. An
+  approving review is refused as below, whoever would give it.
 - **An agent gives no approving review.** Where `approve_by_review` is on, an owner's approving
   review that names a change records its intent approval
   ([the review-approval job](ci.md#the-review-approval-job)). The tool-call hook refuses a shell
