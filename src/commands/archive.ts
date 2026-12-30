@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile } from '../archive/publish.js';
 import { afterAcceptanceLine } from '../change/accepted.js';
-import { flowGates } from '../change/gates.js';
+import { approverGateRecords, flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { type Change, loadChange } from '../change/load.js';
-import { agentNext } from '../hints.js';
+import { type AskReview, askReview, type DigestAt, digestAtCommit, reviewProblem } from '../guard/approver.js';
+import { agentNext, ownerNext } from '../hints.js';
 import { gateHint } from './gate.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
@@ -33,6 +34,10 @@ export interface ArchiveOptions {
   results?: string;
   /** Run no command: a check the reports do not answer is a refusal (`--no-run`, with `--results`). */
   noRun?: boolean;
+  /** What GitHub says about the review an approver record names (ai-approver); by default asked with `gh`. */
+  askReview?: AskReview;
+  /** The digest of a step of the change at a commit (ai-approver); by default worked out with git. */
+  digestAt?: DigestAt;
 }
 
 /** What to do after a refused archive: the owner's step when a gate before it is closed. */
@@ -166,6 +171,29 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         );
       }
       queuedOn = head;
+    }
+    // ai-approver: a gate that rests on an approver record is archived only when GitHub shows the review it was
+    // given by, as the guard judges it. Queuing asks nothing: the guard and the archive job do.
+    if (!opts.queue) {
+      const refusals = approverGateRecords(change)
+        .filter((record) => record.answer === 'approved')
+        .flatMap((record) => {
+          const problem = reviewProblem(
+            change.id,
+            record,
+            opts.askReview ?? ((r) => askReview(process.env, root, r)),
+            opts.digestAt ?? ((id, step, commit) => digestAtCommit(root, id, step, commit)),
+          );
+          return problem === null ? [] : [`its ${record.step} gate rests on an approver record, and ${problem}`];
+        });
+      if (refusals.length > 0) {
+        return out(
+          1,
+          { change: change.id, archived: false, refusals },
+          [`${change.id}: archive refused; nothing written`, ...refusals.map((r) => `  - ${r}`)].join('\n'),
+          ownerNext(`ivk approve ${change.id} or ivk accept ${change.id}, whichever step the record opened; or the approver reviews again`),
+        );
+      }
     }
     const result = archiveVerified(change, now, opts.runner ?? shellRunner, opts.fresh === true, {
       queue: opts.queue,

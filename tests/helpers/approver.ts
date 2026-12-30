@@ -215,6 +215,13 @@ export function approverGithub(world: FakeGitHub) {
       const login = decodeURIComponent(actor[1]);
       return (world.pushed ?? []).filter((name) => key(name) === key(login)).map((name) => ({ activity_type: 'push', ref: 'refs/heads/work', actor: { login: name, id: account(name)?.[1].id } }));
     }
+    const ofPull = /^\/repos\/[^/]+\/[^/]+\/pulls\/(\d+)\/commits(\?|$)/.exec(path);
+    if (method === 'GET' && ofPull) {
+      // The commits of a pull request, each with the account GitHub gives as its author (an app's too).
+      const pull = world.pulls.find((p) => p.number === Number(ofPull[1]));
+      if (pull === undefined) throw new Error(`GitHub answered 404 for ${path}`);
+      return (pull.commitAuthors ?? [BUILDER]).map((name, n) => ({ sha: String(n).repeat(40).slice(0, 40), author: { login: name, id: account(name)?.[1].id ?? 7000 + n } }));
+    }
     const authored = /^\/repos\/[^/]+\/[^/]+\/commits\?.*author=([^&]+)/.exec(path);
     if (method === 'GET' && authored) {
       const login = decodeURIComponent(authored[1]);

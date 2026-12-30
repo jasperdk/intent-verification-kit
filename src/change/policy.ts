@@ -7,6 +7,8 @@ import { parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import type { Risk } from '../intent/types.js';
 import { CONFIG_PATH, defaultRiskOf, higherRisk, RISKS } from '../project.js';
 import {
+  acceptByRule,
+  INTENT_GATE_RULES,
   ACCEPTANCE_RULES,
   type AcceptanceRule,
   DEFAULT_POLICY,
@@ -92,7 +94,10 @@ function stricter(policies: RiskPolicy[]): RiskPolicy {
   const out = structuredClone(policies[0] ?? DEFAULT_POLICY);
   for (const risk of RISKS) {
     for (const policy of policies.slice(1)) {
-      if (intentGateRule(policy, risk) === 'person') out[risk].intent = 'person';
+      // The stricter intent rule by rank: a person before the approver before the policy (ai-approver).
+      const [mine, theirs] = [intentGateRule(out, risk), intentGateRule(policy, risk)];
+      if (INTENT_GATE_RULES.indexOf(theirs) < INTENT_GATE_RULES.indexOf(mine)) out[risk].intent = theirs;
+      if (acceptByRule(policy, risk) === 'person') delete out[risk].accept_by;
       if (requiresRequest(policy, risk)) out[risk].request = 'required';
       const rank = (rule: AcceptanceRule) => ACCEPTANCE_RULES.indexOf(rule);
       if (rank(policy[risk].acceptance) > rank(out[risk].acceptance)) out[risk].acceptance = policy[risk].acceptance;
@@ -166,7 +171,7 @@ export function checkoutWeakens(change: Pick<Change, 'root' | 'checkoutConfigFro
 }
 
 /** Why a change needs a person whatever its policy, or null. */
-function personNeeded(change: Change, source: GatePolicy): string | null {
+export function personNeeded(change: Change, source: GatePolicy): string | null {
   if ((change.riskStatements ?? []).length > 0 || change.riskStatementsValue !== undefined) {
     return 'a risk statement is approved by a person, whatever the risk policy';
   }
@@ -183,7 +188,7 @@ function personNeeded(change: Change, source: GatePolicy): string | null {
 }
 
 /** The first error of the change's own intents, merged, or null when they validate. */
-function intentError(change: Change, risk: Risk): string | null {
+export function intentError(change: Change, risk: Risk): string | null {
   const sections = riskPolicy(change.root);
   for (const merged of mergedCapabilities(change)) {
     if (merged.intent.source !== 'file' && merged.intent.source !== 'delta') continue;

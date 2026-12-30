@@ -33,7 +33,7 @@ function policyOf(text: string | null): RiskPolicy | null {
 }
 
 /** A line of `weakerPolicy` with its key spelled as in config.yaml: `risk.high.intent: person -> policy`. */
-const keyed = (line: string) => line.replace(/^(low|standard|high): (intent|acceptance|request) (\S+) -> (\S+)$/, 'risk.$1.$2: $3 -> $4');
+const keyed = (line: string) => line.replace(/^(low|standard|high): (intent|acceptance|request|accept_by) (\S+) -> (.+)$/, 'risk.$1.$2: $3 -> $4');
 
 /** The refusal for an edit that leaves `path` with `after`, or null. `after` undefined: it cannot be told. */
 export function checkPolicy(root: string, path: string, after: string | null | undefined): string | null {

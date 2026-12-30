@@ -7,7 +7,7 @@ import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { adapters, machineNames, MACHINE_HOOKS_KEY, resolvedNames } from '../hooks/harness.js';
 import { ARCHIVE_JOB_FILES, hookConfigFiles, REVIEW_APPROVAL_FILES, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
-import { acceptanceRule, ACCEPTANCE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
+import { acceptanceRule, ACCEPTANCE_RULES, INTENT_GATE_RULES, intentGateRule, riskPolicy, setsRequest, weakerPolicy } from '../risk-policy.js';
 import type { Risk } from '../intent/types.js';
 import { requestOf } from '../change/request.js';
 import { type JudgedChange, type RequestAsked, requestFindings } from './request.js';
@@ -21,6 +21,22 @@ import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
 import { fingerprint } from './fingerprint.js';
 import { queuedBreakNotices } from './queued-validate.js';
+import {
+  type AskReview,
+  approverNameFindings,
+  approverRecordFindings,
+  DEPENDENCY_FILES,
+  type DigestAt,
+  droppedWithRecord,
+  handedIn,
+  instructionFiles,
+  intentOpener,
+  protectedFindings,
+  queuedOnRecords,
+  restingFindings,
+  REVIEW_CHECK_FILES,
+} from './approver.js';
+import { approverRecordsOf } from '../change/approver.js';
 import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
 import { loadChange, openChangeIds } from '../change/load.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
@@ -431,6 +447,13 @@ export interface GuardOptions {
    * request it would ask about is a finding.
    */
   askRequest?: (request: number) => RequestAsked;
+  /**
+   * What GitHub says about the review an approver record names (ai-approver), asked only for a change the pull
+   * request queues or archives on such a record. Without it every such record is a finding.
+   */
+  askReview?: AskReview;
+  /** The digest of a step of a change at the commit a record's review was given at (ai-approver). */
+  digestAt?: DigestAt;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -475,7 +498,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest, askReview, digestAt }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -708,6 +731,19 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     );
   }
 
+  // V3. So does an open change that holds an approver record (ai-approver): a refusal went to the owner, a yes is on record.
+  for (const id of baseOpen.filter((c) => !headOpen.includes(c) && !archived.has(c))) {
+    const dropped = droppedWithRecord(base, id);
+    if (dropped !== null) byOwner(dropped);
+  }
+  // V2. No pull request writes an approver record: with the label as without.
+  found.push(
+    ...approverRecordFindings(base, head, [
+      ...headOpen.map((id) => ({ id, before: baseOpen.includes(id) ? `${CHANGES}/${id}/change.yaml` : null, after: `${CHANGES}/${id}/change.yaml` })),
+      ...[...archived].map(([id, folder]) => ({ id, before: `${CHANGES}/${id}/change.yaml`, after: `${folder}/change.yaml` })),
+    ]),
+  );
+
   // The archive lines this pull request added, by change ID: rule N works out their facts again.
   const newLines = new Map<string, Record<string, unknown>>();
   for (const line of (after.startsWith(before) ? after.slice(before.length) : '').split('\n').filter((l) => l.trim())) {
@@ -738,6 +774,20 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   found.push(...notQueuable({ base, head, queued, config: tipStricter ? tip : undefined }));
   // archive-keeps-main-green: what a queued archive would break in another open change, as notices only.
   const queuedNotices = queuedBreakNotices(head, queued);
+  // V4. A change queued or archived on an approver record (ai-approver): the base branch holds the record and
+  // names its login, and GitHub shows the review. The label covers none of it.
+  found.push(
+    ...restingFindings({
+      base,
+      policyFrom,
+      changes: [
+        ...queued.map((id) => ({ id, records: queuedOnRecords(head, id, policyFrom) })),
+        ...[...archived.keys()].map((id) => ({ id, records: approverRecordsOf(newLines.get(id)?.approver).filter((r) => r.answer === 'approved') })),
+      ],
+      askReview,
+      digestAt,
+    }),
+  );
 
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
   // approved files the tip has. A branch that leaves them as they started, or makes them the tip's, passes.
@@ -976,6 +1026,24 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     [...archived.keys()].some((id) => gate(base, id, 'intent', undefined, policyFrom).open);
   for (const finding of coverageFindings({ base, head, tip, tracked, covered: coveredAtAnyRisk })) byOwner(finding);
 
+  // V5. While the base branch hands a step to the approver (ai-approver), a protected path needs a change whose
+  // intent a person approved; waived by the owner's label only, as F is.
+  if (handedIn(policyFrom)) {
+    const candidates = [...hookConfigFiles(), ...treeHookFiles(base), ...treeHookFiles(head), CONFIG, ...REVIEW_CHECK_FILES, ...DEPENDENCY_FILES, ...instructionFiles()];
+    const paths = [...new Set([...candidates.filter((path) => fingerprint(base, path) !== fingerprint(head, path)), ...zonePaths])].sort();
+    if (paths.length > 0) {
+      const worked = [
+        ...plainOpen.filter(worksOnChange).map((id) => ({ id, by: intentOpener(head, id, policyFrom) })),
+        ...[...archived.keys()].map((id) => ({ id, by: intentOpener(base, id, policyFrom) })),
+      ];
+      const judgedPaths = protectedFindings({ paths, worked });
+      for (const finding of judgedPaths.findings) byOwner(finding);
+      queuedNotices.push(...judgedPaths.notices);
+    }
+  }
+
+  // V1. The approvers' names (ai-approver) change only by the owner: an approver's review opens gates by them.
+  for (const finding of approverNameFindings(base, head)) byOwner(finding);
   // R. The owners' names (owner-identities) change only by the owner: the label counts by them.
   for (const finding of ownerNameFindings(base, head)) byOwner(finding);
   // R2. The review route (approve-by-review) is turned on or off only by the owner.
@@ -1052,7 +1120,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
     if ((RANK[now] ?? 1) > (RANK[was] ?? 1) && RANK[now] !== undefined && RANK[was] !== undefined) {
       const [before, after] = [riskPolicy(base), headPolicy];
       const looser = [
-        ...(intentGateRule(after, now) === 'policy' && intentGateRule(before, was) === 'person' ? ['the intent approval'] : []),
+        ...(INTENT_GATE_RULES.indexOf(intentGateRule(after, now)) > INTENT_GATE_RULES.indexOf(intentGateRule(before, was)) ? ['the intent approval'] : []),
         ...(ACCEPTANCE_RULES.indexOf(acceptanceRule(after, now)) < ACCEPTANCE_RULES.indexOf(acceptanceRule(before, was)) ? ['the acceptance'] : []),
       ];
       if (looser.length > 0) {

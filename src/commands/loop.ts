@@ -1,6 +1,7 @@
 import { ledgerFile } from '../archive/publish.js';
-import { latestRun } from '../change/gates.js';
-import { loadChange, refuseLinkedChange } from '../change/load.js';
+import { refusalReason } from '../change/approver.js';
+import { approverGateRecords, latestRun } from '../change/gates.js';
+import { type Change, loadChange, refuseLinkedChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { describeNoProgress, roundFacts } from '../loop/progress.js';
 import { appendEvent, readEvents } from '../loop/record.js';
@@ -102,8 +103,18 @@ export function runLoop(opts: LoopOptions): CommandResult {
       exitCode: 0,
       stdout: opts.json
         ? json({ change: id, answer: 'stop', reason: answer.reason, round, max_rounds: maxRounds, next: nextJson(next) })
-        : `${id}: stop (${why}). ${nextPart(next)}`,
+        : `${id}: stop (${why}). ${nextPart(next)}${refusedLine(change)}`,
       stderr: '',
     };
   });
+}
+
+/** ai-approver: the refusal a stop for the owner rests on, so the agent hands it back with its reason; empty when there is none. */
+function refusedLine(change: Change): string {
+  try {
+    const refused = approverGateRecords(change).filter((r) => r.answer === 'refused');
+    return refused.map((r) => `\n${r.step === 'accept' ? 'The acceptance' : 'The intent'} was ${refusalReason(r)}`).join('');
+  } catch {
+    return '';
+  }
 }

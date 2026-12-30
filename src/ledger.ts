@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeAtomic } from './atomic.js';
+import type { ApproverRecord } from './change/approver.js';
 import type { PolicyRecord } from './change/policy.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
@@ -118,6 +119,11 @@ export interface ArchiveEvent3 {
    */
   policy?: PolicyRecord[];
   /**
+   * ai-approver: each gate an approver's recorded review opened instead of a person, as
+   * `change.yaml` holds the record. Written only when one opened a gate; absent is none.
+   */
+  approver?: ApproverRecord[];
+  /**
    * Contexts (`contexts`): the SHA-256 of each context file the archive wrote, by context.
    * Written only when it wrote one; absent is none.
    */
@@ -180,6 +186,7 @@ export const ARCHIVE_LINE_KEYS = Object.keys({
   red_to_baseline: 0,
   carried: 0,
   policy: 0,
+  approver: 0,
   contexts: 0,
   moves: 0,
   decisions: 0,
@@ -322,6 +329,20 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
     ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
     ...(event.policy === undefined ? {} : { policy: event.policy.map(({ step, key, value, commit, request }) => ({ step, key, value, commit, ...(request === undefined ? {} : { request }) })) }),
+    ...(event.approver === undefined
+      ? {}
+      : {
+          approver: event.approver.map(({ step, answer, login, account_id, digest, review, at, reason }) => ({
+            step,
+            answer,
+            login,
+            account_id,
+            digest,
+            review: { id: review.id, url: review.url, commit: review.commit },
+            at,
+            reason,
+          })),
+        }),
     ...(event.contexts === undefined ? {} : { contexts: event.contexts }),
     ...(event.moves === undefined ? {} : { moves: event.moves }),
     ...(event.decisions === undefined ? {} : { decisions: event.decisions }),
@@ -419,6 +440,8 @@ export interface LedgerRow {
   policy?: true;
   /** The request the policy-opened intent gate named (risk-policy-origin); absent when none. */
   request?: number;
+  /** The login of the approver whose recorded review opened a gate of the change (ai-approver); absent when none did. */
+  approver?: string;
 }
 
 export interface LedgerTotals {
@@ -495,6 +518,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       correctedBy: [],
       ...(v3 && Array.isArray(data.policy) && data.policy.length > 0 ? { policy: true as const } : {}),
       ...requestFact(v3 ? data.policy : undefined),
+      ...approverFact(v3 ? data.approver : undefined),
     };
     rows.push(row);
     byId.set(row.id, row);
@@ -540,6 +564,13 @@ function byRiskClass(rows: LedgerRow[]): RiskClassFigures[] {
   }
   const rank = (risk: string) => (RISK_ORDER.includes(risk) ? RISK_ORDER.indexOf(risk) : RISK_ORDER.length);
   return [...classes.values()].sort((a, b) => rank(a.risk) - rank(b.risk));
+}
+
+/** The approver a ledger line names as having opened a gate, as a row fact (ai-approver). */
+function approverFact(approver: unknown): { approver?: string } {
+  if (!Array.isArray(approver)) return {};
+  const first = (approver as Array<Record<string, unknown> | null>).find((r) => typeof r?.login === 'string' && r.login !== '');
+  return first ? { approver: first.login as string } : {};
 }
 
 /** The request a ledger line's policy-opened intent gate names, as a row fact (risk-policy-origin). */

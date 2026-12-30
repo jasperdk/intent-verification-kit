@@ -7,6 +7,7 @@ import { intentFilesOf } from '../commands/status.js';
 import { validateFiles } from '../commands/validate.js';
 import { ownersIn } from '../owners.js';
 import { approveByReviewOf, readConfig } from '../project.js';
+import { applyApprover, type ApproverPlan } from './approver.js';
 import { countReviews, mergedPull, type PullFacts, type ReviewFacts } from './reviews.js';
 
 /**
@@ -17,6 +18,7 @@ import { countReviews, mergedPull, type PullFacts, type ReviewFacts } from './re
  */
 
 export { countReviews, mergedPull, namedChange, type PullFacts, type ReviewFacts } from './reviews.js';
+export { type ApproverPlan, type PlannedApprover, planApprover } from './approver.js';
 
 /** What `ivk approve` records of a change's files, and so what an approval by review must match. */
 export interface ApprovalState {
@@ -44,6 +46,8 @@ export interface Plan {
   reasons: string[];
   /** The changes an owner's counted review named that are not recorded. */
   unrecorded: string[];
+  /** What to record of an approver's reviews (ai-approver); absent in a plan of a script that does not ask. */
+  approver?: ApproverPlan;
 }
 
 /** The route as the checkout of the default branch before the merge sets it. */
@@ -79,7 +83,7 @@ function stateOf(change: Change): ApprovalState {
   return { digest: hashes.approval, base: hashes.base, bound, bound_ids: boundIds(change, bound) };
 }
 
-const sameState = (a: ApprovalState, b: ApprovalState) =>
+export const sameState = (a: ApprovalState, b: ApprovalState) =>
   a.digest === b.digest &&
   a.base === b.base &&
   JSON.stringify(a.bound ?? null) === JSON.stringify(b.bound ?? null) &&
@@ -100,7 +104,7 @@ function refusal(change: Change): string | null {
 }
 
 /** The state to record for a change in a checkout, or why `ivk approve` would refuse it. */
-function approvable(root: string, id: string): ApprovalState | { refused: string } {
+export function approvable(root: string, id: string): ApprovalState | { refused: string } {
   let change: Change;
   try {
     change = loadChange(root, id);
@@ -194,7 +198,7 @@ function judgeChange(input: MergeInput, id: string, reviews: ReviewFacts[]): Pla
  * Record the plan's approvals in the checkout at `root` (the merge). Each change is loaded again
  * and recorded only when `ivk approve` would approve it and its state equals the plan's.
  */
-export function applyPlan(root: string, plan: Pick<Plan, 'records'>): { recorded: string[]; reasons: string[] } {
+export function applyPlan(root: string, plan: Pick<Plan, 'records' | 'approver'>): { recorded: string[]; reasons: string[] } {
   const recorded: string[] = [];
   const reasons: string[] = [];
   for (const record of plan.records) {
@@ -224,6 +228,12 @@ export function applyPlan(root: string, plan: Pick<Plan, 'records'>): { recorded
     change.approvals.push(approval);
     saveChange(change);
     recorded.push(record.change);
+  }
+  // An approver's answers (ai-approver), each checked again against the files in this checkout.
+  if (plan.approver !== undefined) {
+    const applied = applyApprover(root, plan.approver);
+    recorded.push(...applied.recorded.filter((id) => !recorded.includes(id)));
+    reasons.push(...applied.reasons);
   }
   return { recorded, reasons };
 }

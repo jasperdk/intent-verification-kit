@@ -1,4 +1,5 @@
 import { ledgerFile } from '../archive/publish.js';
+import { approverRefusals, refusalLines } from '../change/approver.js';
 import { type LedgerRow, readLedgerFile, type RiskClassFigures, summarise } from '../ledger.js';
 import { checkLedger, formatCheck } from '../ledger-check.js';
 import { type CommandResult, requireProjectRoot, UsageError, usageFailure } from '../project.js';
@@ -13,6 +14,9 @@ export interface LedgerOptions {
 
 /** The heading of the verdict figures of the changes a risk policy let through without a person. */
 export const POLICY_RATES_HEADING = 'Verdicts of changes a policy passed, per risk class (the figures above leave them out):';
+
+/** The heading of the verdict figures of the changes an approver let through without a person (ai-approver). */
+export const APPROVER_RATES_HEADING = 'Verdicts of changes an approver passed, per risk class (the figures above leave them out):';
 
 const count = (value: number | null) => (value === null ? '-' : String(value));
 
@@ -49,6 +53,8 @@ function formatRow(row: LedgerRow): string {
   if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
   // A change the risk policy let through without a person (configurable-gates).
   if (row.policy) counts.push(row.request === undefined ? 'by policy' : `by policy, request #${row.request}`);
+  // A change an approver's recorded review let through without a person (ai-approver).
+  if (row.approver !== undefined) counts.push(`by approver ${row.approver}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');
@@ -75,18 +81,28 @@ export function runLedger(opts: LedgerOptions): CommandResult {
     }
     const { rows, totals, classes } = summarise(readLedgerFile(ledgerFile(root)));
     // Configurable gates: the changes a policy let through are counted and judged apart, only when there are any.
-    const byPolicy = rows.filter((row) => row.policy);
-    const rates = verdictRates(byPolicy.length > 0 ? rows.filter((row) => !row.policy) : rows);
+    const byPolicy = rows.filter((row) => row.policy && row.approver === undefined);
+    // ai-approver: so are the changes an approver let through; a change both opened is counted with the approver's.
+    const byApprover = rows.filter((row) => row.approver !== undefined);
+    const apart = new Set([...byPolicy, ...byApprover]);
+    const rates = verdictRates(apart.size > 0 ? rows.filter((row) => !apart.has(row)) : rows);
+    const approverRates = byApprover.length > 0 ? verdictRates(byApprover) : null;
+    const refused = approverRefusals(root);
     const policyRates = byPolicy.length > 0 ? verdictRates(byPolicy) : null;
     if (opts.json) {
       const policy = policyRates === null ? {} : { byPolicy: byPolicy.length, policyVerdictRates: policyRates };
-      return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes, verdictRates: rates, ...policy }, null, 2), stderr: '' };
+      const approver = {
+        ...(approverRates === null ? {} : { byApprover: byApprover.length, approverVerdictRates: approverRates }),
+        ...(refused.length === 0 ? {} : { refusedByApprover: refused }),
+      };
+      return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes, verdictRates: rates, ...policy, ...approver }, null, 2), stderr: '' };
     }
-    if (rows.length === 0) return { exitCode: 0, stdout: 'No archived changes.', stderr: '' };
+    if (rows.length === 0) return { exitCode: 0, stdout: ['No archived changes.', ...(refused.length > 0 ? ['', ...refusalLines(refused)] : [])].join('\n'), stderr: '' };
     const total =
       `met ${totals.met}, partly ${totals.partly}, missed ${totals.missed}, ` +
       `no verdict ${totals.none}, corrected ${totals.corrected}` +
-      (byPolicy.length > 0 ? `, by policy ${byPolicy.length}` : '');
+      (byPolicy.length > 0 ? `, by policy ${byPolicy.length}` : '') +
+      (byApprover.length > 0 ? `, by approver ${byApprover.length}` : '');
     const stdout = [
       ...rows.map(formatRow),
       total,
@@ -95,6 +111,8 @@ export function runLedger(opts: LedgerOptions): CommandResult {
       VERDICT_RATES_HEADING,
       ...rates.map(formatVerdictRates),
       ...(policyRates === null ? [] : [POLICY_RATES_HEADING, ...policyRates.map(formatVerdictRates)]),
+      ...(approverRates === null ? [] : [APPROVER_RATES_HEADING, ...approverRates.map(formatVerdictRates)]),
+      ...(refused.length > 0 ? ['', ...refusalLines(refused)] : []),
     ].join('\n');
     return { exitCode: 0, stdout, stderr: '' };
   } catch (cause) {

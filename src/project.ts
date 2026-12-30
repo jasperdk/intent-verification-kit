@@ -438,6 +438,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'intent_exempt', kind: 'read', default: 'none' },
   // Checked by `ownersReport` in `validate` (owners-invalid); read by the CI guard (owner-identities).
   { path: 'owners', kind: 'read', default: 'none' },
+  // Checked by `approversReport` in `validate` (approvers-invalid, approver-is-owner); read by the gates, the review-approval job and the guard (ai-approver).
+  { path: 'approvers', kind: 'read', default: 'none' },
   // Read by the review-approval job from the default branch before a merge (approve-by-review); its change is an owner step in the guard.
   { path: 'approve_by_review', kind: 'read', default: 'false', check: approveByReviewOf },
   // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.

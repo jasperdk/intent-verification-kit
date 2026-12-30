@@ -16,7 +16,10 @@ import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePush
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, definesGhAlias, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, ownerHelp, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
+import { approverAcceptance, approverIntent } from '../change/approver.js';
+import { changeHashes } from '../change/hashes.js';
 import { answerOf, loadChange } from '../change/load.js';
+import { approversOf } from '../approvers.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { MOVE, PROJECT_FOLDER, readConfig } from '../project.js';
 import { README_PATH } from '../readme/render.js';
@@ -112,8 +115,41 @@ type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
  */
 const HELP_LINE = (cmd: string) => `To read its options, run "ivk ${cmd} --help": the help records nothing. `;
 
-function ownerOnly(command: string, args: string[], rules: string): string | null {
+/**
+ * The steps of the change a command names that the risk policy hands to the approver (ai-approver),
+ * or null when it hands none. Anything that cannot be read answers null: the refusal is then the usual one.
+ */
+function approversSteps(root: string | undefined, args: string[]): { id: string; steps: string[] } | null {
+  const id = args.find((a) => !a.startsWith('-'));
+  if (root === undefined || id === undefined) return null;
+  try {
+    const change = loadChange(root, id);
+    const steps = [
+      ...(approverIntent(change, changeHashes(change).approval) === null ? [] : ['the intent approval']),
+      ...(approverAcceptance(change, null) === null ? [] : ['the acceptance']),
+    ];
+    return steps.length === 0 ? null : { id, steps };
+  } catch {
+    return null;
+  }
+}
+
+function ownerOnly(command: string, args: string[], rules: string, root?: string): string | null {
   const called = ['ivk', command, ...args].join(' ');
+  if (command === 'approve' || command === 'accept') {
+    const handed = approversSteps(root, args);
+    if (handed !== null) {
+      const { id, steps } = handed;
+      const what = command === 'approve' ? 'an approval' : 'an acceptance';
+      return (
+        `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${command}" belongs to the repository owner and needs an ` +
+        `interactive terminal. Here the risk policy hands ${steps.join(' and ')} of ${id} to the approver, a named account that answers with its review of ` +
+        'the pull request; the repository\'s workflow records that answer, and an agent that builds never gives it. ' +
+        `${STOP} ${HELP_LINE(command)}` +
+        agentNext(`wait for the approver's answer, or hand the change back with ivk block ${id} --reason "<text>"`)
+      );
+    }
+  }
   const refuse = (what: string, cmd: string) =>
     `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${cmd}" belongs to the ` +
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
@@ -503,7 +539,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       // The help of an owner command, as the whole call, records nothing (owner-command-help).
       // Only on the line itself: a text another program has a shell run gets the answer below.
       if (depth === 0 && ownerHelp(command, words)) continue;
-      const refusal = ownerOnly(call.command, call.args, rulesOf(opts));
+      const refusal = ownerOnly(call.command, call.args, rulesOf(opts), opts.root);
       if (refusal) return refusal;
       continue;
     }
@@ -955,11 +991,13 @@ export function approved(text: string, yaml: Yaml | null = YAML): boolean {
       const doc = yaml.parseDocument(text);
       if (doc.errors.length === 0) {
         const data = (yaml.isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
-        return Array.isArray(data.approvals) ? data.approvals.length > 0 : false;
+        // An approver's yes on record protects the approved files as a person's approval does (ai-approver).
+        const yes = Array.isArray(data.approver) && data.approver.some((r) => r !== null && typeof r === 'object' && (r as Record<string, unknown>).answer === 'approved');
+        return yes || (Array.isArray(data.approvals) ? data.approvals.length > 0 : false);
       }
     } catch {}
   }
-  const keys = [...text.matchAll(/(?:^|[{,\s])(["']?)approvals\1[ \t]*:([^\n]*)/g)];
+  const keys = [...text.matchAll(/(?:^|[{,\s])(["']?)(?:approvals|approver)\1[ \t]*:([^\n]*)/g)];
   return keys.some((m) => m[2].replace(/\s#.*$/, '').trim() !== '[]');
 }
 
@@ -1150,6 +1188,58 @@ function records(text: string): string {
   return kept.length === 0 ? JSON.stringify([[], []]) : `unparsed: ${kept.join(' | ')}`;
 }
 
+/** The `approver:` of change.yaml text, as comparable text; text that does not parse is read by its key. */
+function approverText(text: string): string {
+  try {
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length === 0) {
+      const data = (YAML.isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
+      return JSON.stringify(data.approver == null || (Array.isArray(data.approver) && data.approver.length === 0) ? [] : data.approver);
+    }
+  } catch {}
+  const keys = [...text.matchAll(/(?:^|[{,\s])(["']?)approver\1[ \t]*:([^\n]*(?:\n[ \t]+[^\n]*)*)/g)];
+  const kept = keys.map((m) => m[2].replace(/\s+/g, ' ').trim()).filter((k) => k.replace(/ /g, '') !== '[]');
+  return kept.length === 0 ? '[]' : `unparsed: ${kept.join(' | ')}`;
+}
+
+/** An approver's answer is written only by the review-recording workflow (ai-approver): no hand edit adds, changes or removes one. */
+function checkApproverRecords(root: string, path: string, after: string | null | undefined, rules: string): string | null {
+  const abs = join(root, path);
+  const before = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+  if (after === null) return null;
+  if (after === undefined) return approverText(before) === '[]' ? null : approverRefusal(path, rules, true);
+  return approverText(before) === approverText(after) ? null : approverRefusal(path, rules, false);
+}
+
+const approverRefusal = (path: string, rules: string, unknown: boolean) =>
+  `Refused by Rule 1 in ${rules}: never write an approver record into a change.yaml by hand` +
+  (unknown ? `, and it cannot be told what this edit leaves in ${path}` : ` (${path})`) +
+  ". An approver's answer (approver:) is written only by the repository's review-recording workflow, from the review the approver gave " +
+  `on the pull request. ${STOP}`;
+
+/** The names of the approvers change only by the owner (ai-approver): an approver's review opens gates by them. */
+function checkApprovers(root: string, path: string, after: string | null | undefined): string | null {
+  const names = (text: string | null): string => {
+    if (text === null) return '[]';
+    try {
+      const doc = YAML.parseDocument(text);
+      if (doc.errors.length > 0) return 'unreadable';
+      const data = (YAML.isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
+      return data.approvers == null ? '[]' : JSON.stringify(approversOf(data).issues.length > 0 ? data.approvers : [...approversOf(data).names].sort());
+    } catch {
+      return 'unreadable';
+    }
+  };
+  const abs = join(root, path);
+  const before = names(existsSync(abs) ? readFileSync(abs, 'utf8') : null);
+  const refusal = (why: string) =>
+    `Refused: ${why}. The approvers (approvers: in ${path}) are the accounts whose review opens the gates the risk policy hands to an ` +
+    `approver, so only the owner names them. ${STOP} ` +
+    ownerNext(`edit approvers in ${path}, in a pull request with the label owner-step`);
+  if (after === undefined) return before === '[]' ? null : refusal(`it cannot be told what this edit leaves of approvers in ${path}`);
+  return names(after) === before ? null : refusal(`this edit of ${path} changes the names of the approvers`);
+}
+
 function checkRecords(root: string, path: string, after: string | null | undefined, rules: string): string | null {
   if (after === null) return null;
   const refusal =
@@ -1199,6 +1289,12 @@ export function checkWrite(root: string, file: string, after?: string | null, op
     if (refusal) return refusal;
   }
   const paths = landsOn(root, file);
+  // Before rule 2: an edit of an approver record is refused as that, also in a change whose files are approved.
+  for (const path of paths) {
+    if (!CHANGE_YAML.test(path)) continue;
+    const refusal = checkApproverRecords(root, path, after, rulesOf(opts));
+    if (refusal) return refusal;
+  }
   for (const path of paths) {
     const refusal = checkProjectPath(root, path, rulesOf(opts));
     if (refusal) return refusal;
@@ -1211,7 +1307,11 @@ export function checkWrite(root: string, file: string, after?: string | null, op
   for (const path of paths) {
     if (!PROJECT_CONFIG.test(path)) continue;
     const refusal =
-      checkChoice(root, path, after) ?? checkMachine(root, path, after) ?? checkIntentRule(root, path, after) ?? checkPolicy(root, path, after);
+      checkChoice(root, path, after) ??
+      checkMachine(root, path, after) ??
+      checkApprovers(root, path, after) ??
+      checkIntentRule(root, path, after) ??
+      checkPolicy(root, path, after);
     if (refusal) return refusal;
   }
   if (machineOfRoot(root).length > 0) {

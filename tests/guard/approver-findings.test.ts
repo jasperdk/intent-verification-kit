@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { guard, type GuardOptions } from '../../src/guard/guard.js';
-import { changeFiles, reportingRunner, verifyPassing } from '../archive-after-merge/fixture.js';
+import { changeFiles, commitAll, git, reportingRunner, verifyPassing } from '../archive-after-merge/fixture.js';
 import { APPROVER, APPROVER_ID, approverConfig, type ApproverRecord, recordOf, writeRecords } from '../helpers/approver.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
@@ -84,7 +84,11 @@ test('ai-approver: queuing or archiving on a record the base does not hold fails
     const head = copyOf(base);
     onBase(base);
     verifyPassing(head, 'c1');
-    expect(runArchive({ cwd: head, change: 'c1', queue: true, now: NOW, runner: reportingRunner() }).exitCode).toBe(0);
+    // The queue record names the commit it was made at: a queue needs git.
+    git(head, 'init', '-q', '-b', 'main');
+    commitAll(head, 'start');
+    const queuing = runArchive({ cwd: head, change: 'c1', queue: true, now: NOW, runner: reportingRunner() });
+    expect(queuing.exitCode, queuing.stdout + queuing.stderr).toBe(0);
     return { base, head };
   };
   const review = { id: 501, accountId: APPROVER_ID, state: 'APPROVED', commit: COMMIT };
@@ -215,11 +219,13 @@ test("ai-approver: the approver's yes covers no protected path", () => {
     const byApprover = copyOf(base);
     edit(byApprover, path);
     worksOn(byApprover, 'by-approver');
-    const said = all(run(base, byApprover));
+    const without = run(base, byApprover);
+    const said = all(without);
     expect(said, `${name}, the approver's change`).toMatch(NEEDS_PERSON);
     expect(said, `${name}, names the path`).toContain(path);
-    // The label does not waive it: the approver's yes is no person's.
-    expect(all(run(base, byApprover, { allowOwnerStep: false })), name).toMatch(NEEDS_PERSON);
+    // Only a named owner's label waives it, as for a zone: the approver adds no label.
+    expect(without.ownerStep.join('\n'), name).toMatch(NEEDS_PERSON);
+    expect(all(run(base, byApprover, { allowOwnerStep: true })), name).not.toMatch(NEEDS_PERSON);
     // With a change a person approved: a notice that names it.
     const byPerson = copyOf(base);
     edit(byPerson, path);
