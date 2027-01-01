@@ -190,3 +190,8 @@ export function askRequest(env: NodeJS.ProcessEnv, cwd: string, number: number):
     return { unknown: 'gh api graphql did not answer with JSON' };
   }
 }
+
+/** owner-file-review: not built yet. */
+export function askOwnerFile(_env: NodeJS.ProcessEnv, _cwd: string): import('./owner-file.js').FileAsked {
+  return { unknown: 'not built' };
+}

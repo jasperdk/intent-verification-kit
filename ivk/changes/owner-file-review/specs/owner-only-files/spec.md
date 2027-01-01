@@ -172,6 +172,7 @@ The label SHALL never let an owner-only file through, approve-by-review SHALL co
 - GIVEN a changed script or workflow with the label owner-step from a named owner
 - WHEN the guard runs, and approve-by-review counts the same reviews
 - THEN the owner-only files keep their findings, approve-by-review gives what it gave before, and the runtime dependencies are commander and yaml
+- BASELINE: the label never covered an owner-only file, approve-by-review counted reviews so before this change, and the dependencies were these; the check keeps them after it
 - CHECK: `npx vitest run tests/owner-file-review.test.ts -t "owner-file-review: the label and the other routes stay"`
 
 ## Constraint Checks

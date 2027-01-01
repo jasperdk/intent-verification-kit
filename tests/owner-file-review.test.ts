@@ -205,14 +205,22 @@ test('owner-file-review: another file beside the script keeps the finding', () =
 test('owner-file-review: the rest is judged as without the route', () => {
   const { root, head } = pullRequest({ [SCRIPT]: '// changed\n', 'ivk/ledger.jsonl': '{"event":"forged"}\n' });
   const rest = (out: string) => out.split('\n').filter((l) => l.startsWith('error:') && !l.includes(SCRIPT));
+  // The ledger rides along, so the script keeps its finding; the rest is as without the route.
   const approved = judged(root, facts(head));
   const unknown = judged(root, { unknown: 'no answer' });
   expect(approved.exitCode).toBe(1);
+  expect(approved.script.join('\n')).toContain('ivk/ledger.jsonl');
   expect(rest(approved.out).length).toBeGreaterThan(0);
   expect(rest(approved.out)).toEqual(rest(unknown.out));
   // The route off gives the same other findings.
   const off = pullRequest({ [SCRIPT]: '// changed\n', 'ivk/ledger.jsonl': '{"event":"forged"}\n' }, config({ on: false }));
   expect(rest(judged(off.root, facts(off.head)).out)).toEqual(rest(approved.out));
+  // With the label, a passing script adds no finding and takes none away.
+  const alone = pullRequest();
+  const ownerLabel = () => ({ author: OWNER, label: { actor: OWNER, at: '2026-12-31T09:30:00Z' }, pushes: [{ actor: OWNER, at: '2026-12-31T09:00:00Z', after: alone.head }], head: alone.head });
+  const labelled = judged(alone.root, facts(alone.head), { GUARD_ALLOW_OWNER_STEP: '1' }, ownerLabel);
+  expect(labelled.exitCode, labelled.out).toBe(0);
+  expect(labelled.notices.some((n) => n.includes(SCRIPT))).toBe(true);
 });
 
 // --- The proof is a review, never a commit
@@ -233,6 +241,9 @@ test('owner-file-review: no commit, label, text or file proves the decision', ()
   // A file in the pull request that claims GitHub's answer is read by nothing.
   const claimed = pullRequest({ [SCRIPT]: '// changed\n', 'ivk/owner-file-review.json': JSON.stringify(facts('0'.repeat(40))) });
   expect(judged(claimed.root, facts(claimed.head, { reviews: [] })).exitCode).toBe(1);
+  // The owner's review, and only it, lets the same pull request through.
+  const reviewed = judged(root, facts(head, { reviews: [review({ commit: head, editor: OWNER, editedAt: '2026-12-31T10:30:00Z' })] }));
+  expect(reviewed.exitCode, reviewed.out).toBe(0);
 });
 
 // --- The review verdict is still needed
