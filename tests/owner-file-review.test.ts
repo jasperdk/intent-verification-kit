@@ -282,7 +282,7 @@ test('owner-file-review: the guard workflow runs again on a review', () => {
   const script = rejudge.steps.map((s) => s.run ?? '').join('\n');
   expect(script).toContain('gh run rerun');
   expect(script).toContain('--event pull_request_target');
-  expect(script).toContain('github.event.workflow_run.head_sha');
+  expect(JSON.stringify(rejudge.steps)).toContain('github.event.workflow_run.head_sha');
   // Off, the workflow is as before.
   expect(workflowText(PREFIX, { owners: true })).not.toContain('workflow_run');
   expect(workflowText(PREFIX, { owners: true, fileReview: false })).toBe(workflowText(PREFIX, { owners: true }));

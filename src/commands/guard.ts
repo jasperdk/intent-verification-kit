@@ -3,7 +3,9 @@ import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { survey } from '../guard/unseen.js';
-import { askGitHub, askRequest } from '../guard/github.js';
+import { askGitHub, askOwnerFile, askRequest } from '../guard/github.js';
+import { fingerprint } from '../guard/fingerprint.js';
+import { type FileAsked, judgeOwnerFile, ROUTE_FILE, type RouteJudgement } from '../guard/owner-file.js';
 import type { RequestAsked } from '../guard/request.js';
 import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
 import { oneLine } from '../visible.js';
@@ -23,6 +25,8 @@ export interface GuardCommandOptions {
   github?: () => Asked;
   /** What GitHub says about a change's request (risk-policy-origin); by default asked with `gh` (`askRequest`). */
   askRequest?: (request: number) => RequestAsked;
+  /** What GitHub says for the owner-file route (owner-file-review); by default asked with `gh` (`askOwnerFile`). */
+  ownerFile?: () => FileAsked;
 }
 
 /**
@@ -165,6 +169,32 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       // The label counts only from a named owner, where the base branch names owners (owner-identities).
       const label: Judgement | null =
         env.GUARD_ALLOW_OWNER_STEP === '1' ? judgeLabel(base, tip, opts.github ?? (() => askGitHub(env, opts.cwd))) : null;
+      // owner-file-review: a changed archive job's script is judged for the route; GitHub is asked only when git allows it.
+      let ownerFile: RouteJudgement | undefined;
+      const wasScript = fingerprint(base, ROUTE_FILE);
+      if (wasScript !== null && wasScript !== fingerprint(judged, ROUTE_FILE)) {
+        const names = (text: string) => text.split('\0').filter(Boolean);
+        const changedPaths = [
+          ...new Set([
+            ...names(git('diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', sha, 'HEAD')),
+            ...names(git('diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', sha)),
+            ...names(git('ls-files', '--others', '--exclude-standard', '-z', '--full-name', '--', ':/')),
+          ]),
+        ].sort();
+        ownerFile = judgeOwnerFile(
+          {
+            base,
+            tip,
+            removed: fingerprint(judged, ROUTE_FILE) === null,
+            tipChanged: tip !== undefined && fingerprint(tip, ROUTE_FILE) !== wasScript,
+            changed: changedPaths,
+            route: `${repo.prefix}${ROUTE_FILE}`,
+            headCommit: git('rev-parse', 'HEAD').trim(),
+            now: Date.now(),
+          },
+          opts.ownerFile ?? (() => askOwnerFile(env, opts.cwd)),
+        );
+      }
       let result: ReturnType<typeof guard>;
       try {
         // A policy record names a commit of the base branch (configurable-gates); its shape, a hash, is judged first.
@@ -184,6 +214,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
           tracked,
           onBaseBranch,
           askRequest: opts.askRequest ?? ((request: number) => askRequest(env, opts.cwd, request)),
+          ownerFile,
         });
       } finally {
         if (copy !== null) removeTemporaryFolder(copy);
