@@ -17,9 +17,12 @@ and says why; none of them ever passes on a commit it was not meant to read.
   `<base>`, `ivk verify --replay --since <ref>`, the `--base` of `scripts/ci-scope.mjs`
   and `scripts/pending-reinstall.mjs`, the pre-push hook's base, and the default branch
   (`origin/HEAD`) that `gate`, `status` and the hooks read the risk policy from.
-- **Strict reading:** a base name of the form `<remote>/<branch>` is read only as the
-  remote-tracking branch `refs/remotes/<remote>/<branch>`, peeled to a commit; a full
-  ref name (`refs/…`) as itself; a full commit hash as that commit.
+- **Strict reading:** a base name is read as exactly one ref, peeled to a commit. A
+  name whose first segment is a configured remote (`<remote>/<branch>`) is read only as
+  `refs/remotes/<remote>/<branch>`; any other name (`main`, `feature/x`) only as the
+  local branch `refs/heads/<name>`; a full ref name (`refs/…`) as itself; a full commit
+  hash as that commit. An abbreviated hash is refused. In every case a look-alike ref
+  that shares the name makes it fail.
 - **Look-alike ref:** a ref of another kind whose short name equals a base name.
 
 ## Outcomes
@@ -65,8 +68,10 @@ read another way and never turned into a pass, a skipped step or a narrower run.
 ### Constraint: No workflow edit is needed
 
 The fix is in the kit's code and scripts. The arguments the workflows pass today
-(`origin/$BASE_REF`, a commit hash) keep working, and no project has to copy a new
-workflow file.
+(`origin/$BASE_REF`, a full commit hash) keep working, and no project has to copy a new
+workflow file. A local branch name given today (`ivk guard main`, `--base main`, the
+pre-push hook's `--base`) keeps working, read as that local branch; callers and tests
+that pass an abbreviated hash change to a full one.
 
 ### Constraint: The way in stays in the tests
 
