@@ -32,6 +32,10 @@ request the owner opens and pushes, so that the check passes on every commit of 
 
 ## ADDED Constraint Checks
 
+### Constraint: The default is today
+- CHECK: `npx vitest run tests/configurable-gates.test.ts -t "configurable-gates: no intent rule is today"`
+- BASELINE: without an intent rule everything is as before already; this change only moves the sentence about this repository's own setting to its own constraint
+
 ### Constraint: What stays a person's here
 - CHECK: `npx vitest run tests/self.test.ts -t "risk-policy-here: what stays a person's here"`
 - BASELINE: the hook, the guard and the steps that stay a person's already hold today; this change keeps them as the policy hands the intent gate over
