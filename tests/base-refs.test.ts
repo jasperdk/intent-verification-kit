@@ -28,6 +28,8 @@ const gitText = (cwd: string) => (args: string[]): string | null => {
 const reader = async () => import('../src/guard/base-ref.js');
 
 const BASE = 'origin/main';
+/** A project config that a replay can run in: it names the test side (verify.test_paths). */
+const CONFIG = (risk = 'standard') => `version: 1\ndefault_risk: ${risk}\nverify:\n  test_paths:\n    - "tests/**"\n`;
 
 /** Every kind of ref git would read for BASE in place of, or beside, the remote-tracking branch. */
 const LOOK_ALIKES = [
@@ -51,7 +53,7 @@ interface Repo {
  * the ledger, which the guard refuses.
  */
 function repo({ breaks = false, files = {}, baseConfig }: { breaks?: boolean; files?: Record<string, string>; baseConfig?: string } = {}): Repo {
-  const root = project(files, baseConfig);
+  const root = project(files, baseConfig ?? CONFIG());
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'base');
@@ -146,6 +148,7 @@ test('replay since: a look-alike of the base fails the replay', () => {
   plant(root, 'refs/tags/origin/main', head);
   const r = ivk(root, 'verify', '--replay', '--since', BASE);
   expect(r.status, said(r)).toBe(2);
+  expect(said(r)).toMatch(/a tag/);
 });
 
 test('replay since: a remote-tracking branch or a full hash still names the base', async () => {
@@ -234,9 +237,9 @@ test('default branch: a look-alike of the default branch stops what reads it', a
 
 test('default branch: the default branch is still read from its remote-tracking branch', async () => {
   const { readDefaultBranch } = await reader();
-  const { root, base } = repo({ baseConfig: 'version: 1\ndefault_risk: high\n' });
+  const { root, base } = repo({ baseConfig: CONFIG('high') });
   // The checkout's own config says otherwise: the default branch's is the one read.
-  writeFileSync(join(root, 'ivk/config.yaml'), 'version: 1\ndefault_risk: low\n');
+  writeFileSync(join(root, 'ivk/config.yaml'), CONFIG('low'));
   git(root, 'commit', '-q', '-am', 'lower here');
   const r = ivk(root, 'new', 'other', '--no-guide');
   expect(r.status, said(r)).toBe(0);
