@@ -131,6 +131,16 @@ export function readBase(run: GitText, name: string): BaseRead {
     fix: 'name a remote-tracking branch <remote>/<branch> of a configured remote, a local branch, a full ref name or a full hash',
   });
   if (name === '' || name.startsWith('-')) return malformed(`"${name}" is no base name`);
+  // HEAD and the names like it (ORIG_HEAD, FETCH_HEAD) are git's own pointers, no branch: refused
+  // by name, so the message never asks to delete one.
+  if (/^[A-Z_]*HEAD$/.test(name)) {
+    return {
+      ok: false,
+      missing: false,
+      problem: `The base "${name}" is no branch: a base is read strictly, as a remote-tracking branch, a local branch, a full ref name or a full hash`,
+      fix: `give its full hash (git rev-parse ${name}) or a full ref name (refs/…)`,
+    };
+  }
   const { length, remotes } = viewOf(run);
   if (name.length === length && /^[0-9a-f]+$/.test(name)) {
     const others = lookAlikes(run, [name], null);

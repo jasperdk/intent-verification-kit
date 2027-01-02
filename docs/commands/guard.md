@@ -381,7 +381,9 @@ gives git only that commit from then on:
 - a name under `refs/` is that ref;
 - a name whose first segment is a configured remote (`origin/main`) is that remote-tracking
   branch, `refs/remotes/origin/main`;
-- any other name (`main`, `feature/x`) is that local branch, `refs/heads/<name>`.
+- any other name (`main`, `feature/x`) is that local branch, `refs/heads/<name>`;
+- `HEAD` and names like it (`ORIG_HEAD`, `FETCH_HEAD`) are refused: they are no branch. Give the
+  full hash (`git rev-parse HEAD`) or a full ref name instead.
 
 Git resolves a short name through several kinds of ref in a fixed order, and a
 remote-tracking branch is not the first kind it tries. So the guard also looks for a

@@ -265,6 +265,18 @@ test('refusal: a look-alike is named by kind and full name with how to clear it'
   }
 });
 
+test('refusal: HEAD and names like it are refused with the full hash or full ref name as the fix', () => {
+  const { root } = repo();
+  for (const name of ['HEAD', 'ORIG_HEAD', 'FETCH_HEAD']) {
+    const r = ivk(root, 'verify', '--replay', '--since', name);
+    expect(r.status, `${name}: ${said(r)}`).toBe(2);
+    expect(said(r)).toContain(`"${name}"`);
+    expect(said(r)).toMatch(/full hash/);
+    expect(said(r)).toMatch(/full ref name/);
+    expect(said(r)).not.toMatch(/delete/);
+  }
+});
+
 test('refusal: a base that does not resolve says so and says to fetch it', () => {
   const { root } = repo({ breaks: true });
   git(root, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
