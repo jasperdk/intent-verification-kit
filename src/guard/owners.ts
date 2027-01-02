@@ -70,15 +70,15 @@ export function ownerNameFindings(base: string, head: string): string[] {
   ];
 }
 
-/** `approve_by_review` of a project as comparable text: `true`, `false` (also when missing) or the value as written. */
-function routeKey(root: string): string {
+/** A boolean setting of a project as comparable text: `true`, `false` (also when missing) or the value as written. */
+function routeKey(root: string, key = 'approve_by_review'): string {
   let config: unknown;
   try {
     config = parse(readFileSync(join(root, CONFIG_PATH), 'utf8'));
   } catch {
     return configAbsent(root) ? 'false' : 'a config.yaml that does not read';
   }
-  const value = config !== null && typeof config === 'object' ? (config as Record<string, unknown>).approve_by_review : undefined;
+  const value = config !== null && typeof config === 'object' ? (config as Record<string, unknown>)[key] : undefined;
   if (value === undefined || value === null) return 'false';
   return typeof value === 'boolean' ? String(value) : JSON.stringify(value);
 }
@@ -94,6 +94,21 @@ export function reviewRouteFindings(base: string, head: string): string[] {
     `${CONFIG}: approve_by_review changed (${before} -> ${after}). With it on, an owner's approving review that names a change ` +
       'records its intent approval after the merge, so only the owner turns it on or off, with the label "owner-step". ' +
       `${agentNext(`take the change to ${CONFIG} out of the pull request (git checkout <base> -- ${CONFIG}): the owner sets approve_by_review`)} ` +
+      ownerNext('when this pull request holds the owner\'s own change of the setting, the owner adds the label owner-step'),
+  ];
+}
+
+/**
+ * The finding when a pull request changes `owner_file_review` (owner-file-review): the route lets an
+ * owner's review pass the archive job's script, so only the owner's label covers turning it on or off.
+ */
+export function fileRouteFindings(base: string, head: string): string[] {
+  const [before, after] = [routeKey(base, 'owner_file_review'), routeKey(head, 'owner_file_review')];
+  if (before === after) return [];
+  return [
+    `${CONFIG}: owner_file_review changed (${before} -> ${after}). With it on, an owner's approving review of a pull request ` +
+      "at its head commit lets a change of the archive job's script through the guard, so only the owner turns it on or off, " +
+      `with the label "owner-step". ${agentNext(`take the change to ${CONFIG} out of the pull request (git checkout <base> -- ${CONFIG}): the owner sets owner_file_review`)} ` +
       ownerNext('when this pull request holds the owner\'s own change of the setting, the owner adds the label owner-step'),
   ];
 }
