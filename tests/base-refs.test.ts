@@ -324,7 +324,7 @@ test('one reading: every place the change alters reads its base through the shar
     'src/commands/guard.ts': [/git\([^)]*opts\.base/],
     'src/verify/replay.ts': [/\['merge-base', ref/, /`\$\{ref\}\^\{commit\}`/],
     'scripts/ci-scope.mjs': [/\['merge-base', base/],
-    'scripts/pending-reinstall.mjs': [/`\$\{base\}:/, /`\$\{base\}\.\.\.HEAD`/],
+    'scripts/pending-reinstall.mjs': [/git\('show', `\$\{base\}:/, /git\('ls-tree', '-r', '--name-only', base,/, /`\$\{base\}\.\.\.HEAD`/],
     'src/archive/default-branch.ts': [/--abbrev-ref/],
     'src/hooks/intact.ts': [/'origin\/HEAD'/],
     'src/hooks/rules.ts': [/\['show', `\$\{ref\}:/],
