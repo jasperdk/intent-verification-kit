@@ -6,4 +6,21 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-21"
-approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:22:54.484Z, digest: 0b1ee1e94aa599c6981620418a0dc57bb181cd9cf2cbce037eef76e55aa85ce8, base: 556aaaf84c4d5ea10d51ce75c77ead0ded4c85f39f96572b7dfe0d89dc5bdf69 } ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-21T23:22:54.484Z, digest: 0b1ee1e94aa599c6981620418a0dc57bb181cd9cf2cbce037eef76e55aa85ce8, base: 556aaaf84c4d5ea10d51ce75c77ead0ded4c85f39f96572b7dfe0d89dc5bdf69 }, { seq: 2, step: intent, by: Jasper Arildslund, at: 2027-01-01T15:21:40.022Z, digest: 264da95622a8d49bc833674fb2e02cb1f62da4b869e19495ebbcc59960d1d607, base: 556aaaf84c4d5ea10d51ce75c77ead0ded4c85f39f96572b7dfe0d89dc5bdf69 } ]
+reviews:
+  - seq: 3
+    n: 1
+    by: Jasper Arildslund
+    at: 2027-01-02T05:37:58.648Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Only where workers have their own identity\" (it rests on the owner's decision on #31 that the factory's workers act under their own GitHub identity and never hold an owner's token; no test in this repository can see which accounts hold which tokens)"
+    intent: ef9c23a6d949be94b9eaef5caef90edf8d38b19db0ba3858a095c940ace9a52f
+    spec: 17b5a4228588e33891a112d3b648caa39c33ecfc264ea5bf4f9bb9ce4fa2a0fe
+    run: 3
+    state: 45d390660c5d36c8801a1490461e853df786f1e4cca29918bc488d10f804fff9
+    files: changed
+    bound:
+      own: de7323c49e3c7f8c3f120e905c705ad97cb6fd32d9a13ed715f18b635b8c2ad8
+      owner-only-files/intent.md: null
+      owner-only-files/spec.md: null
+      'unchecked: owner-only-files: Constraint "Only where workers have their own identity"': 2d0e8fe247eacd1fc46cf37586019f37564a9dcb67de19b9db40bda15ab5ea54

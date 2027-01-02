@@ -1,7 +1,35 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import type { FileAsked } from './owner-file.js';
 import type { Asked } from './owners.js';
 import { REQUEST_LABEL, type RequestAsked, type RequestFacts } from './request.js';
+
+/** Every page of a list \`gh api\` gives for \`path\`, asked in \`cwd\`, or why it cannot be had. */
+function ghPages(env: NodeJS.ProcessEnv, cwd: string, path: string): unknown[] | string {
+  const r = spawnSync('gh', ['api', '--paginate', '--slurp', path], {
+    cwd,
+    env: { ...env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 60_000,
+  });
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') return 'the gh program is not installed';
+  if (r.error || r.status !== 0) return `gh api ${path.split('?')[0]} failed: ${(r.stderr || r.error?.message || 'no answer').trim().split('\n')[0]}`;
+  try {
+    const all = JSON.parse(r.stdout) as unknown;
+    if (!Array.isArray(all)) return `gh api ${path.split('?')[0]} did not answer with a list`;
+    return all.flatMap((page) => (Array.isArray(page) ? page : [page]));
+  } catch {
+    return `gh api ${path.split('?')[0]} did not answer with JSON`;
+  }
+}
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const field = (entry: unknown, ...keys: string[]): string => {
+  let at: unknown = entry;
+  for (const key of keys) at = (at as Record<string, unknown> | null | undefined)?.[key];
+  return text(at);
+};
 
 /**
  * What GitHub says about the pull request a guard workflow run judges (owner-identities):
@@ -27,7 +55,6 @@ export function askGitHub(env: NodeJS.ProcessEnv, cwd: string): Asked {
   if (pr === undefined || pr === null || typeof number !== 'number') return unknown('the event of the workflow run holds no pull request');
   const repo = env.GITHUB_REPOSITORY ?? '';
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) return unknown('GITHUB_REPOSITORY does not name a repository');
-  const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const head = (pr.head ?? {}) as Record<string, unknown>;
   const author = text((pr.user as Record<string, unknown> | undefined)?.login);
   const sha = text(head.sha);
@@ -38,29 +65,7 @@ export function askGitHub(env: NodeJS.ProcessEnv, cwd: string): Asked {
     return unknown(`the pull request comes from another repository (${headRepo || 'one GitHub does not name'}), and GitHub records the pushes to its branch there`);
   }
 
-  const pages = (path: string): unknown[] | string => {
-    const r = spawnSync('gh', ['api', '--paginate', '--slurp', path], {
-      cwd,
-      env: { ...env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-      timeout: 60_000,
-    });
-    if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') return 'the gh program is not installed';
-    if (r.error || r.status !== 0) return `gh api ${path.split('?')[0]} failed: ${(r.stderr || r.error?.message || 'no answer').trim().split('\n')[0]}`;
-    try {
-      const all = JSON.parse(r.stdout) as unknown;
-      if (!Array.isArray(all)) return `gh api ${path.split('?')[0]} did not answer with a list`;
-      return all.flatMap((page) => (Array.isArray(page) ? page : [page]));
-    } catch {
-      return `gh api ${path.split('?')[0]} did not answer with JSON`;
-    }
-  };
-  const field = (entry: unknown, ...keys: string[]): string => {
-    let at: unknown = entry;
-    for (const key of keys) at = (at as Record<string, unknown> | null | undefined)?.[key];
-    return text(at);
-  };
+  const pages = (path: string) => ghPages(env, cwd, path);
 
   const events = pages(`repos/${repo}/issues/${number}/events?per_page=100`);
   if (typeof events === 'string') return unknown(events);
@@ -189,4 +194,105 @@ export function askRequest(env: NodeJS.ProcessEnv, cwd: string, number: number):
   } catch {
     return { unknown: 'gh api graphql did not answer with JSON' };
   }
+}
+
+
+/** The one question about a pull request's reviews the guard asks (owner-file-review). */
+export const FILE_REVIEWS_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviews(first: 100) {
+        nodes { databaseId url state submittedAt lastEditedAt author { login } editor { login } commit { oid } }
+        pageInfo { hasNextPage }
+      }
+    }
+  }
+}`;
+
+/**
+ * What GitHub says about the pull request a guard workflow run judges, for the owner-file route
+ * (owner-file-review): who opened it, its head, base and the default branch from the run's event;
+ * the pushes to its branch (the repository's activity); its reviews (one GraphQL question); and
+ * whether an active rule on its base branch requires a branch to be up to date before it merges
+ * (the rules of the branch, readable with read access). Asked with \`gh\` in \`cwd\` with the
+ * workflow's read-only token. Never throws: what cannot be had is \`unknown\`, with the reason.
+ */
+export function askOwnerFile(env: NodeJS.ProcessEnv, cwd: string): FileAsked {
+  const unknown = (reason: string): FileAsked => ({ unknown: reason });
+  const eventPath = env.GITHUB_EVENT_PATH;
+  if (!eventPath) return unknown('no event of a workflow run: GITHUB_EVENT_PATH is not set');
+  let event: unknown;
+  try {
+    event = JSON.parse(readFileSync(eventPath, 'utf8'));
+  } catch {
+    return unknown('the event of the workflow run does not read');
+  }
+  const pr = (event as { pull_request?: unknown } | null)?.pull_request as Record<string, unknown> | undefined;
+  const number = pr?.number;
+  if (pr === undefined || pr === null || typeof number !== 'number') return unknown('the event of the workflow run holds no pull request');
+  const repo = env.GITHUB_REPOSITORY ?? '';
+  const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(repo);
+  if (m === null) return unknown('GITHUB_REPOSITORY does not name a repository');
+  const author = field(pr, 'user', 'login');
+  const head = field(pr, 'head', 'sha');
+  const ref = field(pr, 'head', 'ref');
+  const base = field(pr, 'base', 'ref');
+  const defaultBranch = field(event, 'repository', 'default_branch');
+  const headRepo = field(pr, 'head', 'repo', 'full_name');
+  if (author === '' || head === '' || ref === '' || base === '' || defaultBranch === '') {
+    return unknown('the event of the workflow run does not say who opened the pull request, what it holds, where it goes or which branch is the default');
+  }
+  if (headRepo.toLowerCase() !== repo.toLowerCase()) {
+    return unknown(`the pull request comes from another repository (${headRepo || 'one GitHub does not name'}), and GitHub records the pushes to its branch there`);
+  }
+
+  const activity = ghPages(env, cwd, `repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${ref}`)}&per_page=100`);
+  if (typeof activity === 'string') return unknown(activity);
+  const pushes = activity.map((entry) => ({ actor: field(entry, 'actor', 'login'), at: field(entry, 'timestamp'), after: field(entry, 'after') }));
+
+  const r = spawnSync('gh', ['api', 'graphql', '-f', `query=${FILE_REVIEWS_QUERY}`, '-F', `owner=${m[1]}`, '-F', `name=${m[2]}`, '-F', `number=${number}`], {
+    cwd,
+    env: { ...env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+    timeout: 60_000,
+  });
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') return unknown('the gh program is not installed');
+  if (r.error || r.status !== 0) return unknown(`gh api graphql failed: ${(r.stderr || r.error?.message || 'no answer').trim().split('\n')[0]}`);
+  let answer: unknown;
+  try {
+    answer = JSON.parse(r.stdout);
+  } catch {
+    return unknown('gh api graphql did not answer with JSON');
+  }
+  const block = (answer as { data?: { repository?: { pullRequest?: { reviews?: { nodes?: unknown; pageInfo?: { hasNextPage?: unknown } } } } } } | null)?.data
+    ?.repository?.pullRequest?.reviews;
+  if (block === undefined || !Array.isArray(block.nodes) || block.pageInfo?.hasNextPage !== false) {
+    return unknown('GitHub gives more reviews of the pull request than the guard reads, or none it can read');
+  }
+  const reviews = (block.nodes as unknown[]).map((node) => {
+    const id = (node as { databaseId?: unknown } | null)?.databaseId;
+    const editor = field(node, 'editor', 'login');
+    const editedAt = field(node, 'lastEditedAt');
+    return {
+      id: typeof id === 'number' ? id : 0,
+      url: field(node, 'url'),
+      login: field(node, 'author', 'login'),
+      state: field(node, 'state'),
+      commit: field(node, 'commit', 'oid'),
+      submittedAt: field(node, 'submittedAt'),
+      body: '',
+      editor: editor === '' ? null : editor,
+      editedAt: editedAt === '' ? null : editedAt,
+    };
+  });
+
+  const rules = ghPages(env, cwd, `repos/${repo}/rules/branches/${encodeURIComponent(base)}?per_page=100`);
+  if (typeof rules === 'string') return unknown(rules);
+  const upToDate = rules.some(
+    (rule) =>
+      field(rule, 'type') === 'required_status_checks' &&
+      (rule as { parameters?: { strict_required_status_checks_policy?: unknown } } | null)?.parameters?.strict_required_status_checks_policy === true,
+  );
+  return { author, pushes, head, reviews, base, defaultBranch, upToDate };
 }

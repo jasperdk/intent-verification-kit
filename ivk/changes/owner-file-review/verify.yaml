@@ -1,0 +1,770 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 02edbecef08945b665d8f3745b5b59a94d6eb934
+    clean: true
+    at: 2027-01-01T16:45:57.534Z
+    by: verify
+    intent: ef9c23a6d949be94b9eaef5caef90edf8d38b19db0ba3858a095c940ace9a52f
+    spec: 88a292b10382b66a9ab1e5b36bc0e23788a2b1ac78eefe3f2afeee1a9db818e8
+    checks: 20
+    passed: 0
+    failed: 20
+    unchecked: 0
+    ok: false
+    results:
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's approval at the head lets the script through\""
+        status: failed
+        exit_code: 1
+        duration_ms: 15580
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the workflow keeps its finding whatever the review"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3758
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an owner who opened or pushed keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4232
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an approval at another commit does not count"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4196
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a base branch that changed the script keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4033
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          without the up-to-date rule the finding stays"'
+        status: failed
+        exit_code: 1
+        duration_ms: 4056
+        tests: 0
+        not_red: load failure
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's request for changes keeps the finding\""
+        status: failed
+        exit_code: 1
+        duration_ms: 4017
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          another file beside the script keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3585
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the rest is judged as without the route"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3379
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          no commit, label, text or file proves the decision"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3053
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a file approval is no review verdict"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2652
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard workflow runs again on a review"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2803
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the findings say what the owner reviews"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2686
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the route is off by default"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2806
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting changes only by the owner"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2990
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the documentation describes the route"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2932
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting and the owners come from the base branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3181
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard asks GitHub with read access"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2740
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          what GitHub does not tell keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2805
+        tests: 0
+        not_red: load failure
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the label and the other routes stay"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2704
+        tests: 0
+        not_red: load failure
+    items:
+      - capability: owner-only-files
+        kind: scenario
+        criterion: An owner's approval at the head lets the script through
+        name: The owner approves the script at the head
+        class: new
+        hash: dfa8f266c07b268e6528acc5436e65e0ac14b5bf5b50c53d68010ee2b6c1ed86
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: An owner's approval at the head lets the script through
+        name: The workflow is not on the route
+        class: new
+        hash: db43dc9fb0fe67fe32330541e7f30d5678466e9afcf2fe555c72453372acac3c
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only a worker's pull request takes the route
+        name: An owner opened or pushed
+        class: new
+        hash: 4b6f8dbc3c77e0b5717f78bdc7c4fca7dcc04a4e7fac09242defe6f5593e7a19
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: The head is not the reviewed commit
+        class: new
+        hash: e4d00fcd187a1c323ad7cffee9b9c97beab339fe9c2089defa46e37dd19be65a
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: The base branch changed the script
+        class: new
+        hash: af58f21f270f4873d8fda626b67d0c91417e3fa804c915b998c5e7d7cc9ac169
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: No rule requires an up-to-date branch
+        class: new
+        hash: f2d99281dc9c582ec0fb8d5060cbb722e31ad91696efe40c159f85b6ffacbaca
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: An owner asks for changes
+        class: new
+        hash: 79564d7ec8776ec36a3b79c9c9adc42c1960d9a194754efba7d5e15ff0c714a4
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The script travels alone
+        name: Another file rides along
+        class: new
+        hash: bc678e592202ad6fb50cfa8dde81ddd0510c8849c7cd36dbb56af18317448dcd
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The script travels alone
+        name: Other findings stay
+        class: new
+        hash: c6c3ba1fb6a8158b9949330232e5887fd26dbf38a975a63fb5fecb4d0719b9ec
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only a review proves it
+        name: Everything but a review
+        class: new
+        hash: 58a5d2bdca3edaea0f069d4ad568755f0f6ee273de1b24464298fa48b0c85b4a
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The review check stays separate
+        name: Neither stands in for the other
+        class: new
+        hash: 0bd8563d396daedfe80f99a132c0a9d38855c93d6bd82d90d718f85469703cff
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: A review runs the guard again
+        name: The workflow with the route on
+        class: new
+        hash: f2b243c01c0d350ce5c89e6c5478bb437c3366246c52aff2b58df76d21ef997f
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The findings name what the owner reviews
+        name: Each reason is named
+        class: new
+        hash: d3f7d5a533c928e9ee9ec3cb7f94a7118782ddc3b1f853ce96b603949a2b133f
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The setting is the owner's
+        name: Off by default
+        class: new
+        hash: a42e2016a184a3df4c2be733240cdf3d2c743bad2190f968edd469ab13426e22
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The setting is the owner's
+        name: Changing the setting
+        class: new
+        hash: 745dd96494ee2cb1c83f027dbad01b5dea61adc2121cf3d2d7f50cd362fda640
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The documentation describes the route
+        name: The pages say it
+        class: new
+        hash: c8159425d0367fff8b331593fdf555b23e0045a5339e163935df2497be33cf11
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The base branch judges
+        name: A pull request that turns the route on for itself
+        class: new
+        hash: 8b865633ee7c084ed7fb07623d12a82eff784465d44f84b3c706507070eaccd1
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The base branch judges
+        name: Read access only
+        class: new
+        hash: 51db4e3f6469f9e3f0411a8e4146b8cd09dfc446aed0aad133a24d53f2638112
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: What is not known fails
+        name: GitHub does not tell
+        class: new
+        hash: f1498c8da660bec07d7c72c6cd2c4773f5708bd3f4562c48b5c23f9e8d199214
+        red: false
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The rest stays
+        name: The label and the other routes
+        class: new
+        hash: d5767581a45f3bd954cff2f36b71874c1d3bb18d3ca7f0542f0f36cee5bd64d7
+        red: false
+  - n: 2
+    kind: red
+    commit: bdf73e7e89550b376f8d9b1994f10855fa520edd
+    clean: true
+    at: 2027-01-01T16:48:38.211Z
+    by: verify
+    intent: ef9c23a6d949be94b9eaef5caef90edf8d38b19db0ba3858a095c940ace9a52f
+    spec: 17b5a4228588e33891a112d3b648caa39c33ecfc264ea5bf4f9bb9ce4fa2a0fe
+    checks: 20
+    passed: 1
+    failed: 19
+    unchecked: 0
+    ok: true
+    results:
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's approval at the head lets the script through\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3010
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the workflow keeps its finding whatever the review"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3104
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an owner who opened or pushed keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3109
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an approval at another commit does not count"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3293
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a base branch that changed the script keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3213
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          without the up-to-date rule the finding stays"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3044
+        tests: 1
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's request for changes keeps the finding\""
+        status: failed
+        exit_code: 1
+        duration_ms: 3183
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          another file beside the script keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3359
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the rest is judged as without the route"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3227
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          no commit, label, text or file proves the decision"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3756
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a file approval is no review verdict"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3227
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard workflow runs again on a review"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2837
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the findings say what the owner reviews"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3258
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the route is off by default"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3017
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting changes only by the owner"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3096
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the documentation describes the route"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3039
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting and the owners come from the base branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3161
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard asks GitHub with read access"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3499
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          what GitHub does not tell keeps the finding"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3351
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the label and the other routes stay"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3247
+        tests: 1
+    items:
+      - capability: owner-only-files
+        kind: scenario
+        criterion: An owner's approval at the head lets the script through
+        name: The owner approves the script at the head
+        class: new
+        hash: dfa8f266c07b268e6528acc5436e65e0ac14b5bf5b50c53d68010ee2b6c1ed86
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: An owner's approval at the head lets the script through
+        name: The workflow is not on the route
+        class: new
+        hash: db43dc9fb0fe67fe32330541e7f30d5678466e9afcf2fe555c72453372acac3c
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only a worker's pull request takes the route
+        name: An owner opened or pushed
+        class: new
+        hash: 4b6f8dbc3c77e0b5717f78bdc7c4fca7dcc04a4e7fac09242defe6f5593e7a19
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: The head is not the reviewed commit
+        class: new
+        hash: e4d00fcd187a1c323ad7cffee9b9c97beab339fe9c2089defa46e37dd19be65a
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: The base branch changed the script
+        class: new
+        hash: af58f21f270f4873d8fda626b67d0c91417e3fa804c915b998c5e7d7cc9ac169
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: No rule requires an up-to-date branch
+        class: new
+        hash: f2d99281dc9c582ec0fb8d5060cbb722e31ad91696efe40c159f85b6ffacbaca
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only the reviewed bytes land
+        name: An owner asks for changes
+        class: new
+        hash: 79564d7ec8776ec36a3b79c9c9adc42c1960d9a194754efba7d5e15ff0c714a4
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The script travels alone
+        name: Another file rides along
+        class: new
+        hash: bc678e592202ad6fb50cfa8dde81ddd0510c8849c7cd36dbb56af18317448dcd
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The script travels alone
+        name: Other findings stay
+        class: new
+        hash: c6c3ba1fb6a8158b9949330232e5887fd26dbf38a975a63fb5fecb4d0719b9ec
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: Only a review proves it
+        name: Everything but a review
+        class: new
+        hash: 58a5d2bdca3edaea0f069d4ad568755f0f6ee273de1b24464298fa48b0c85b4a
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The review check stays separate
+        name: Neither stands in for the other
+        class: new
+        hash: 0bd8563d396daedfe80f99a132c0a9d38855c93d6bd82d90d718f85469703cff
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: A review runs the guard again
+        name: The workflow with the route on
+        class: new
+        hash: f2b243c01c0d350ce5c89e6c5478bb437c3366246c52aff2b58df76d21ef997f
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The findings name what the owner reviews
+        name: Each reason is named
+        class: new
+        hash: d3f7d5a533c928e9ee9ec3cb7f94a7118782ddc3b1f853ce96b603949a2b133f
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The setting is the owner's
+        name: Off by default
+        class: new
+        hash: a42e2016a184a3df4c2be733240cdf3d2c743bad2190f968edd469ab13426e22
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The setting is the owner's
+        name: Changing the setting
+        class: new
+        hash: 745dd96494ee2cb1c83f027dbad01b5dea61adc2121cf3d2d7f50cd362fda640
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The documentation describes the route
+        name: The pages say it
+        class: new
+        hash: c8159425d0367fff8b331593fdf555b23e0045a5339e163935df2497be33cf11
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The base branch judges
+        name: A pull request that turns the route on for itself
+        class: new
+        hash: 8b865633ee7c084ed7fb07623d12a82eff784465d44f84b3c706507070eaccd1
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The base branch judges
+        name: Read access only
+        class: new
+        hash: 51db4e3f6469f9e3f0411a8e4146b8cd09dfc446aed0aad133a24d53f2638112
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: What is not known fails
+        name: GitHub does not tell
+        class: new
+        hash: f1498c8da660bec07d7c72c6cd2c4773f5708bd3f4562c48b5c23f9e8d199214
+        red: true
+      - capability: owner-only-files
+        kind: scenario
+        criterion: The rest stays
+        name: The label and the other routes
+        class: baseline
+        hash: d5767581a45f3bd954cff2f36b71874c1d3bb18d3ca7f0542f0f36cee5bd64d7
+        red: true
+  - n: 3
+    at: 2027-01-01T17:02:17.717Z
+    by: verify
+    intent: ef9c23a6d949be94b9eaef5caef90edf8d38b19db0ba3858a095c940ace9a52f
+    spec: 17b5a4228588e33891a112d3b648caa39c33ecfc264ea5bf4f9bb9ce4fa2a0fe
+    state: 42ceadd351539b1cf4c317ff60dd935fce4318a828dc806d75d416e831b813ba
+    decisions: 5b4f8b7d20670876c69d95a54465c2dfc4aa8473450225d62119f52ef50186c9
+    checks: 31
+    passed: 31
+    failed: 0
+    unchecked: 1
+    ok: true
+    results:
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's approval at the head lets the script through\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3431
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the workflow keeps its finding whatever the review"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3302
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an owner who opened or pushed keeps the finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3845
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          an approval at another commit does not count"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3464
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a base branch that changed the script keeps the finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3047
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          without the up-to-date rule the finding stays"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3924
+        tests: 1
+      - command: "npx vitest run tests/owner-file-review.test.ts -t \"owner-file-review:
+          an owner's request for changes keeps the finding\""
+        status: passed
+        exit_code: 0
+        duration_ms: 3509
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          another file beside the script keeps the finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3731
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the rest is judged as without the route"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3894
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          no commit, label, text or file proves the decision"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4203
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          a file approval is no review verdict"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3105
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard workflow runs again on a review"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2952
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the findings say what the owner reviews"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3986
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the route is off by default"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4147
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting changes only by the owner"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3049
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the documentation describes the route"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2699
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the setting and the owners come from the base branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3348
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the guard asks GitHub with read access"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3546
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          what GitHub does not tell keeps the finding"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5164
+        tests: 1
+      - command: 'npx vitest run tests/owner-file-review.test.ts -t "owner-file-review:
+          the label and the other routes stay"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3325
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4012
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4154
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 3153
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3719
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 3946
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6749
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3312
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 4624
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3494
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5101
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2951
+        tests: 1
