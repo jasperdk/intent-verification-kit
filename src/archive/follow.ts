@@ -96,7 +96,10 @@ function without(lines: string[], known: string[]): { rest: string[]; missing: n
 const sha = (bytes: Buffer | null) => (bytes === null ? null : createHash('sha256').update(bytes).digest('hex'));
 
 export function followDefaultBranch(root: string, id: string): Follow {
-  const branch = defaultBranch(root);
+  const found = defaultBranch(root);
+  const branch = found?.name ?? null;
+  // Git is given the commit, never the name (strict-base).
+  const tip = found?.commit ?? '';
   const nothing: Follow = { outcome: 'nothing', refusals: [], branch };
   const refuse = (refusals: string[], mergeFirst = false): Follow => ({ outcome: 'refused', refusals, branch, mergeFirst });
   const text = readIfExists(ledgerFile(root));
@@ -104,18 +107,18 @@ export function followDefaultBranch(root: string, id: string): Follow {
 
   const texts = ledgerTexts(text);
   const ledgerAt = (commit: string) => gitBytes(root, ['show', `${commit}:./ivk/ledger.jsonl`])?.toString('utf8') ?? '';
-  const theirs = ledgerAt(branch);
+  const theirs = ledgerAt(tip);
   const theirLines = ledgerTexts(theirs).map(lineOf);
   const archiveOf = (line: Line) => line.type === 'archive' && line.id === id;
   // The archive is not this branch's own: it is on the default branch, or there is none.
   if (theirLines.some(archiveOf) || !texts.map(lineOf).some(archiveOf)) return nothing;
 
   // What the branch holds of the default branch: in HEAD, or in the merge that is under way.
-  const holds = (commit: string) => git(root, ['merge-base', '--is-ancestor', branch, commit]) !== null;
+  const holds = (commit: string) => git(root, ['merge-base', '--is-ancestor', tip, commit]) !== null;
   const merging = git(root, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])?.trim();
   const merged = holds('HEAD') || (merging !== undefined && merging !== '' && holds(merging));
   const conflicted = text.split(/\r?\n/).some((line) => /^(<{7}|>{7}|\|{7})( |$)/.test(line));
-  const point = merged ? branch : git(root, ['merge-base', branch, 'HEAD'])?.trim();
+  const point = merged ? tip : git(root, ['merge-base', tip, 'HEAD'])?.trim();
   const held = point === undefined ? [] : ledgerTexts(ledgerAt(point));
   if (!conflicted && held.every((line, i) => texts[i] === line) && inOrder(texts.map(lineOf))) return nothing;
   if (!merged) return refuse([`the ledger is out of order and this branch does not hold the newest ${branch}: merge ${branch} into this branch first`], true);

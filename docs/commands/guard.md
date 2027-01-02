@@ -1,7 +1,7 @@
 # `ivk guard <base> [--head <dir>]`
 
 Compares the project as it is (the working tree; with `--head <dir>`, the project in
-that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
+that folder) with the merge base of `<base>` (read strictly: [How the base is read](#how-the-base-is-read)) and its `HEAD`, checked out in a
 temporary git worktree that is removed again, and reports every finding. Every gate is
 asked with the running CLI's own code, so a project named by `--head` is only read:
 the guard workflow runs the base branch's CLI with `--head` naming the pull request's
@@ -372,10 +372,43 @@ error: late-handover: its "intent" gate is open only by edits carried from shift
 Carry the edit in a pull request of its own once the archive is merged. Rule **K** judges an
 archived change's gate the same way, with the base branch's archives.
 
+## How the base is read
+
+The guard reads `<base>` as exactly the one ref its name means, peeled to a commit, and
+gives git only that commit from then on:
+
+- a full commit hash is that commit; an abbreviated hash is refused;
+- a name under `refs/` is that ref;
+- a name whose first segment is a configured remote (`origin/main`) is that remote-tracking
+  branch, `refs/remotes/origin/main`;
+- any other name (`main`, `feature/x`) is that local branch, `refs/heads/<name>`;
+- `HEAD` and names like it (`ORIG_HEAD`, `FETCH_HEAD`) are refused: they are no branch. Give the
+  full hash (`git rev-parse HEAD`) or a full ref name instead.
+
+Git resolves a short name through several kinds of ref in a fixed order, and a
+remote-tracking branch is not the first kind it tries. So the guard also looks for a
+look-alike: any other ref git would try for the same name, such as a tag or a local branch
+of that name. When the name does not resolve as the ref it means, or a look-alike shares
+it, the guard exits `2` and judges nothing: it never passes on a commit it was not meant
+to read. The message names the base, says whether it did not resolve or which kinds of
+ref share its name (with their full names), and says how to put it right: fetch the
+branch, delete the other ref, or name the base by its full hash. `ivk verify --replay
+--since`, CI's class step and pending-reinstall check, the pre-push hook and every read of
+the default branch (`origin/HEAD`, behind `gate`, `status`, `new`, `archive` and the
+hooks) read their base the same way.
+
+In CI the pull request's checkout holds what the hosting service gives it, tags included.
+As a second line, restrict who may create, move and delete tags on the hosting service
+(on GitHub, a ruleset on tags), so that nobody who may open a pull request can add a ref
+of the base branch's name. Two reads of this repository's own CI are not covered until
+the owner changes them: the branch the archive job reads after a push, and the judge
+that `.github/workflows/ci.yml` extracts from the base; the tag rule covers them.
+
 ## Exit codes and the owner's label
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
-base cannot be checked out. In GitHub Actions the lines are `::error::` annotations. Each
+base does not resolve as the ref its name means ([How the base is read](#how-the-base-is-read))
+or cannot be checked out. In GitHub Actions the lines are `::error::` annotations. Each
 finding is one line: text from the pull request in it, such as a file name or a command,
 has its line breaks and control characters shown as marks (`‹U+000A›`), and `%` escaped in
 CI, so that nothing in it can look like a line of the guard or start a workflow command.

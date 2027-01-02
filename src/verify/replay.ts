@@ -14,6 +14,7 @@ import { type CanonicalText, mergedCapabilities } from '../change/capabilities.j
 import { changeHashes } from '../change/hashes.js';
 import { type Change, changesDir, EarlierChangeError, isBound, isChangeId, loadArchived, loadChange } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
+import { readBase } from '../guard/base-ref.js';
 import { agentNext } from '../hints.js';
 import type { Issue } from '../intent/types.js';
 import { MOVE, PROJECT_FOLDER, testRunners, UsageError, verifyTimeoutMs } from '../project.js';
@@ -296,10 +297,10 @@ function places(root: string): Place[] {
 /** The base of what a branch adds: the last commit it shares with `ref`. */
 function baseOf(root: string, ref: string): string {
   const fix = agentNext('fetch the base branch with its history (in GitHub Actions: actions/checkout with fetch-depth: 0), then name it');
-  if (ref.startsWith('-') || git(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]) === null) {
-    throw new UsageError(`--replay --since: "${ref}" is not a commit of this repository`, fix);
-  }
-  const base = git(root, ['merge-base', ref, 'HEAD'])?.trim();
+  // strict-base: the ref is read as exactly the one its name means; only its commit reaches git.
+  const read = readBase((args) => git(root, args), ref);
+  if (!read.ok) throw new UsageError(`--replay --since: ${read.problem}`, agentNext(read.fix));
+  const base = git(root, ['merge-base', read.commit, 'HEAD'])?.trim();
   if (!base) throw new UsageError(`--replay --since: "${ref}" and the present commit share no history here`, fix);
   return base;
 }

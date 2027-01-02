@@ -146,16 +146,18 @@ export function undoArchive(root: string, id: string): UndoResult {
   }
   if (existsSync(join(changesDir(root), id))) return refuse(`ivk/changes/${id} exists`);
 
-  const branch = defaultBranch(root);
-  if (branch === null) {
+  const found = defaultBranch(root);
+  if (found === null) {
     return refuse('the default branch cannot be read (no origin/HEAD); run "git remote set-head origin --auto" and fetch');
   }
-  const onBranch = (path: string) => gitBytes(root, ['show', `${branch}:./${path}`]);
+  const branch = found.name;
+  // Git is given the commit, never the name (strict-base).
+  const onBranch = (path: string) => gitBytes(root, ['show', `${found.commit}:./${path}`]);
   const merged = ledgerLines(onBranch('ivk/ledger.jsonl')?.toString('utf8') ?? '')
     .map(lineOf)
     .some((l) => l.type === 'archive' && l.id === id);
   if (merged) return refuse(`${id} is archived on ${branch}: a merged archive is never taken back`);
-  if (gitBytes(root, ['cat-file', '-e', `${branch}:./ivk/changes/archive/${folder}`]) !== null) {
+  if (gitBytes(root, ['cat-file', '-e', `${found.commit}:./ivk/changes/archive/${folder}`]) !== null) {
     return refuse(`ivk/changes/archive/${folder} is on ${branch}: a merged archive is never taken back`);
   }
   const kept: Array<{ path: string; was: Kept }> =

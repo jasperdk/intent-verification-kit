@@ -352,6 +352,8 @@ test('pending-reinstall-judge: base: on a pull request CI runs the base branch\'
   // A pull request that moves a pending date later and makes its own copy of the script pass everything.
   const root = repo([{ tool: 'Monitor', until: '2999-01-10' }]);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  // origin is a configured remote, as in CI's checkout: origin/main names its remote-tracking branch (strict-base).
+  git('remote', 'add', 'origin', join(root, '.no-such-remote'));
   git('update-ref', 'refs/remotes/origin/main', 'main');
   git('checkout', '-q', '-b', 'weakened');
   write(root, { 'scripts/pending-reinstall.mjs': 'process.exit(0);\n', ...listFile([{ tool: 'Monitor', until: '2999-02-01' }]) });

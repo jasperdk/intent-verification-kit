@@ -857,7 +857,9 @@ test('a change without flow 2 is unaffected', () => {
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('is a change of the earlier workflow, which is removed');
   expect(existsSync(join(root, 'ivk/changes/old/verify.yaml'))).toBe(false);
-  const since = JSON.parse(runVerify({ cwd: root, replay: true, since: 'HEAD', json: true } as VerifyOptions).stdout);
+  // The base by its full hash: --since reads a name strictly, and HEAD is no branch (strict-base).
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  const since = JSON.parse(runVerify({ cwd: root, replay: true, since: head, json: true } as VerifyOptions).stdout);
   expect(since.changes.map((c: { change: string }) => c.change)).not.toContain('old');
 });
 

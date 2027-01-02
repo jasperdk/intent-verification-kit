@@ -107,10 +107,11 @@ export function gatePolicy(change: Pick<Change, 'root' | 'policyFrom'>): GatePol
     const configs = change.policyFrom.map((project) => readText(join(project, CONFIG_PATH)));
     return { policy: stricter(configs.map(policyOfText)), commit: null, configs, defaultRisk: defaultRiskOfTexts(configs) };
   }
-  const ref = defaultBranch(change.root);
-  if (ref !== null) {
-    const commit = git(change.root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])?.trim() ?? null;
-    const text = git(change.root, ['show', `${ref}:./${CONFIG_PATH}`]);
+  const found = defaultBranch(change.root);
+  if (found !== null) {
+    // Git is given the commit, never the name (strict-base).
+    const commit = found.commit;
+    const text = git(change.root, ['show', `${commit}:./${CONFIG_PATH}`]);
     return { policy: policyOfText(text), commit, configs: [text], defaultRisk: defaultRiskOfTexts([text]) };
   }
   return { policy: riskPolicy(change.root), commit: null, configs: [], defaultRisk: defaultRiskOfTexts([readText(join(change.root, CONFIG_PATH))]) };
