@@ -2,7 +2,7 @@
 // name reads exactly the ref it means, or fails. The exact refs that could stand in for a
 // base are only here; the change's public text describes them by category.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -307,9 +307,42 @@ function filesUnder(dir: string): string[] {
   });
 }
 
+/**
+ * Where the change's text is under `root`: its open folder; once archived, its folder under the
+ * archive and the canonical text the archive published. Found nowhere is an error, never an empty read.
+ */
+function changeFolders(root: string): string[] {
+  const open = join(root, 'ivk/changes/strict-base');
+  if (existsSync(open)) return [open];
+  const archive = join(root, 'ivk/changes/archive');
+  const archived = existsSync(archive) ? readdirSync(archive).filter((name) => /^\d{4}-\d{2}-\d{2}-strict-base$/.test(name)).map((name) => join(archive, name)) : [];
+  if (archived.length === 0) throw new Error(`the change strict-base is neither open nor archived under ${root}`);
+  const canonical = join(root, 'ivk/intents/base-refs');
+  return [...archived, ...(existsSync(canonical) ? [canonical] : [])];
+}
+
+test('public text: the change is found open, and once the archive job has moved it', () => {
+  const tree = mkdtempSync(join(tmpdir(), 'ivk-base-refs-tree-'));
+  const put = (path: string) => {
+    mkdirSync(join(tree, path, '..'), { recursive: true });
+    writeFileSync(join(tree, path), 'text\n');
+  };
+  put('ivk/changes/strict-base/intents/base-refs/intent.md');
+  put('ivk/changes/archive/2026-12-30-other/change.yaml');
+  expect(changeFolders(tree)).toEqual([join(tree, 'ivk/changes/strict-base')]);
+  // After the archive: the folder is under the archive with its date, and the canonical text is published.
+  rmSync(join(tree, 'ivk/changes/strict-base'), { recursive: true });
+  put('ivk/changes/archive/2027-01-05-strict-base/intents/base-refs/intent.md');
+  put('ivk/intents/base-refs/intent.md');
+  expect(changeFolders(tree)).toEqual([join(tree, 'ivk/changes/archive/2027-01-05-strict-base'), join(tree, 'ivk/intents/base-refs')]);
+  // Nowhere at all is an error of the test, never an empty pass.
+  rmSync(join(tree, 'ivk'), { recursive: true });
+  expect(() => changeFolders(tree)).toThrow(/strict-base/);
+});
+
 test('public text: the change and the pages it edits name no planted ref', () => {
   const pages = [
-    ...filesUnder(join(REPO, 'ivk/changes/strict-base')),
+    ...changeFolders(REPO).flatMap(filesUnder),
     ...['README.md', 'docs/commands/guard.md', 'docs/commands/verify.md', 'docs/ci.md'].map((page) => join(REPO, page)),
   ];
   const planted = LOOK_ALIKES.map((l) => l.ref).filter((ref) => ref.startsWith('refs/'));
