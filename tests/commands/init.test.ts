@@ -383,8 +383,9 @@ test('existing commands are unchanged', () => {
   const { init, guard, hook, hooks, override, archive, skills, decisions, ...others } = registered;
   // record-hardening adds verify's --list, last; pinned on its own as well.
   // red-before-green adds verify's --red, after --list, and replay-red --replay and --since after that.
-  expect(others.verify[1]).toMatch(/ \| --list \| --red \| --replay \| --since <ref>$/);
-  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red \| --replay \| --since <ref>$/, '')];
+  // verify-affected adds --affected, after --since.
+  expect(others.verify[1]).toMatch(/ \| --list \| --red \| --replay \| --since <ref> \| --affected$/);
+  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red \| --replay \| --since <ref> \| --affected$/, '')];
   // verdict-sitting adds verdict's --all, before --no-pr, and makes the change optional for it; pinned on its own.
   expect(others.verdict).toEqual(['[change] [verdict]', '--all | --no-pr']);
   others.verdict = BEFORE_INIT.verdict;

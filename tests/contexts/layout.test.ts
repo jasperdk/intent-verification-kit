@@ -85,7 +85,7 @@ test('no command, option or question is added', () => {
     // owner-prompts-json adds --prompt to show (its approved intent asks for it).
     'show: --json --prompt',
     'approve: --all --no-pr',
-    'verify: --json --list --red --replay --results --since',
+    'verify: --affected --json --list --red --replay --results --since',
     'accept: --no-pr',
     'verdict: --no-pr',
     'loop: --json',

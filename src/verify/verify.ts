@@ -351,7 +351,8 @@ function decisionRows(change: Change, decisions: CheckedDecision[], results: Map
   });
 }
 
-export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';
+/** `not run`: an affected run left out every command of it (verify-affected). */
+export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped' | 'not run';
 
 export interface ProjectVerification {
   /** False only when a capability is `failed`. */
@@ -424,14 +425,27 @@ function approvedReversals(root: string): Map<string, string[]> {
   return out;
 }
 
-/**
- * Run the checks of every canonical `spec.md`, each distinct command once, and write
- * nothing. Old-format capabilities and those without a spec are skipped. A failure in
- * a capability that an approved open change touches is `pending`.
- */
-export function verifyProject(root: string, runner: Runner, resultsPath?: string): ProjectVerification {
-  const timeoutMs = verifyTimeoutMs(root);
-  const runners = testRunners(root);
+/** Every command of the project-wide verify, in the order it would run, each with the capabilities, rule sets and decisions it checks. */
+export function projectCommands(root: string): Map<string, string[]> {
+  const { plan, decisionPlan } = projectPlan(root);
+  const owners = new Map<string, string[]>();
+  const add = (command: string, owner: string) => {
+    const list = owners.get(command) ?? [];
+    if (!list.includes(owner)) list.push(owner);
+    owners.set(command, list);
+  };
+  for (const p of plan) for (const c of p.commands) add(c, p.capability);
+  for (const d of decisionPlan) for (const c of d.commands) add(c, `decision ${d.decision}`);
+  return owners;
+}
+
+/** What an affected run runs: the commands of the project's checks it selected, and other commands (test files no check names). */
+export interface ProjectSelection {
+  only: ReadonlySet<string>;
+  extra: readonly string[];
+}
+
+function projectPlan(root: string) {
   // Read every spec before any command runs, so a check cannot change what is run.
   const plan = canonicalCapabilities(root).map((capability) => {
     const dir = canonicalDir(root, capability);
@@ -455,22 +469,42 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
     return { decision: p.record.name, scope: scopeWords(p.record.scope ?? { context: p.context }), commands: own };
   });
 
-  const distinct = [...new Set([...plan.flatMap((p) => p.commands), ...decisionPlan.flatMap((p) => p.commands)])];
+  return { plan, decisionPlan };
+}
+
+/**
+ * Run the checks of every canonical `spec.md`, rule set and current decision, each distinct
+ * command once, and write nothing. Old-format capabilities and those without a spec are
+ * skipped. A failure in a capability that an approved open change touches is `pending`.
+ * With `selection` (an affected run) only the selected commands run, then the extra ones; a
+ * capability or decision none of whose commands ran is `not run`.
+ */
+export function verifyProject(root: string, runner: Runner, resultsPath?: string, selection?: ProjectSelection): ProjectVerification {
+  const timeoutMs = verifyTimeoutMs(root);
+  const runners = testRunners(root);
+  const { plan, decisionPlan } = projectPlan(root);
+  const all = [...new Set([...plan.flatMap((p) => p.commands), ...decisionPlan.flatMap((p) => p.commands)])];
+  const distinct = selection === undefined ? all : [...all.filter((c) => selection.only.has(c)), ...selection.extra.filter((c) => !all.includes(c))];
   const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner, runners);
   const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
   const unplaceable = new Set(answered?.summary.unplaceable ?? []);
   const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ signal: _signal, ...rest }) => rest);
   const touched = failures.length > 0 ? approvedTouches(root) : new Map<string, string[]>();
-  const capabilities = plan.map(({ capability, skip, commands: own }) => {
+  const ran = (own: string[]) => own.filter((c) => results.has(c));
+  const capabilities = plan.map(({ capability, skip, commands: every }) => {
     if (skip !== undefined) return { capability, state: 'skipped' as const, note: skip };
+    const own = ran(every);
+    if (own.length === 0) return { capability, state: 'not run' as const };
     if (own.every((c) => results.get(c)?.status === 'passed')) return { capability, state: 'passed' as const };
     // A check that cannot be placed is never pending: no open change makes it answerable.
     const by = own.some((c) => unplaceable.has(c)) ? undefined : touched.get(capability);
     return by ? { capability, state: 'pending' as const, note: by.join(', ') } : { capability, state: 'failed' as const };
   });
   const reversing = decisionPlan.length > 0 && failures.length > 0 ? approvedReversals(root) : new Map<string, string[]>();
-  const decisions = decisionPlan.map(({ decision, scope, commands: own }) => {
-    if (own.length === 0) return { decision, scope, state: 'skipped' as const, note: 'no check can show it' };
+  const decisions = decisionPlan.map(({ decision, scope, commands: every }) => {
+    if (every.length === 0) return { decision, scope, state: 'skipped' as const, note: 'no check can show it' };
+    const own = ran(every);
+    if (own.length === 0) return { decision, scope, state: 'not run' as const };
     if (own.every((c) => results.get(c)?.status === 'passed')) return { decision, scope, state: 'passed' as const };
     const by = own.some((c) => unplaceable.has(c)) ? undefined : reversing.get(nameKey(decision));
     return by ? { decision, scope, state: 'pending' as const, note: by.join(', ') } : { decision, scope, state: 'failed' as const };

@@ -25,7 +25,20 @@
             },
             "test_paths": { "description": "The test side of a replay: globs of the files that are tests, relative to the project root.", "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
             "replay_setup": { "description": "A command run in each temporary checkout of a replay before its checks.", "oneOf": [{ "$ref": "#/$defs/command" }, { "type": "null" }] },
-            "replay_required": { "description": "Whether archive asks for a passing replay. Default false.", "type": ["boolean", "null"] }
+            "replay_required": { "description": "Whether archive asks for a passing replay. Default false.", "type": ["boolean", "null"] },
+            "affected": {
+              "description": "The rules of the affected run (verify --affected): a change to a rule's paths can affect only the checks whose test files its tests match, and every check no rule names.",
+              "type": ["array", "null"],
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["paths", "tests"],
+                "properties": {
+                  "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+                  "tests": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+                }
+              }
+            }
           }
         },
         { "type": "null" }
