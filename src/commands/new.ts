@@ -110,7 +110,7 @@ interface NewPlan {
  * only where there is no default branch. A default branch whose class does not read refuses.
  */
 function newDefaultRisk(root: string): Risk {
-  const ref = defaultBranch(root);
+  const ref = defaultBranch(root)?.commit ?? null;
   if (ref === null) return defaultRisk(root);
   // The gates read a config that does not parse as `{}`; `new` refuses it rather than guess `standard`.
   const risk = isMappingOrAbsent(git(root, ['show', `${ref}:./${CONFIG_PATH}`])) ? sourceDefaultRisk({ root }) : null;

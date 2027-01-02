@@ -9,6 +9,7 @@ import { type FileAsked, judgeOwnerFile, ROUTE_FILE, type RouteJudgement } from 
 import type { RequestAsked } from '../guard/request.js';
 import { type Asked, judgeLabel, type Judgement } from '../guard/owners.js';
 import { oneLine } from '../visible.js';
+import { readBase } from '../guard/base-ref.js';
 import { makeTemporaryFolder, removeTemporaryFolder } from '../temp.js';
 import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository, twoNames } from '../guard/move.js';
 import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
@@ -93,13 +94,24 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       }
       for (const folder of made) removeTemporaryFolder(folder);
     };
+    // strict-base: the base is read once, as exactly the ref its name means, and only its commit is
+    // handed to git from here on. A name git could read as another ref judges nothing.
+    const read = readBase((args) => {
+      try {
+        return git(...args);
+      } catch {
+        return null;
+      }
+    }, opts.base);
+    if (!read.ok) return usage(read.problem, agentNext(read.fix));
+    const baseTip = read.commit;
     try {
       const top = git('rev-parse', '--show-toplevel');
       const prefix = relative(realpathSync(top), realpathSync(head));
       repo = { git, prefix: prefix === '' ? '' : `${prefix.split('\\').join('/')}/`, env: gitEnv };
-      sha = git('merge-base', opts.base, 'HEAD').trim();
+      sha = git('merge-base', baseTip, 'HEAD').trim();
       base = join(checkout(makeTemporaryFolder('ivk-guard-'), 'base', sha), prefix);
-      const tipSha = git('rev-parse', '--verify', `${opts.base}^{commit}`).trim();
+      const tipSha = baseTip;
       if (tipSha !== sha) tip = join(checkout(makeTemporaryFolder('ivk-guard-tip-'), 'tip', tipSha), prefix);
     } catch (error) {
       cleanUp();
@@ -122,7 +134,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       });
       // The project folder's name where the branch started, at the base branch's tip, and here.
       const baseFolder = folderIn(repo, sha);
-      const tipFolder = folderIn(repo, git('rev-parse', '--verify', `${opts.base}^{commit}`).trim());
+      const tipFolder = folderIn(repo, baseTip);
       const behind = behindTheMove(tipFolder, baseFolder, headFolder);
       if (behind !== null) return failed([behind]);
       const doubled = twoNames(repo, head);
@@ -200,7 +212,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
         // A policy record names a commit of the base branch (configurable-gates); its shape, a hash, is judged first.
         const onBaseBranch = (commit: string) => {
           try {
-            git('merge-base', '--is-ancestor', commit, `${opts.base}^{commit}`);
+            git('merge-base', '--is-ancestor', commit, baseTip);
             return true;
           } catch {
             return false;

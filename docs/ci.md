@@ -62,7 +62,10 @@ make a failing check pending. A gate opened by the risk policy counts as open.
 **Who decides.** The class is decided by `scripts/ci-scope.mjs` and the `ivk` build of the
 base branch (the judge), never by the pull request's copy: the step extracts the base branch's
 tree with `git archive` into a folder of its own, installs and builds it there (a few seconds
-with the npm cache), and runs that script in the pull request's checkout. It reads each intent
+with the npm cache), and runs that script in the pull request's checkout. The script reads `--base` strictly
+([How the base is read](commands/guard.md#how-the-base-is-read)): a base that does not resolve as the
+ref its name means, or that another ref shares, cannot be read, and the class is `code`. The
+pending-reinstall check reads its `--base` the same way and exits `2`. It reads each intent
 gate as the guard does, with the base branch's risk policy. A change whose folder is absent on
 one side counts as closed there. When the paths or a gate cannot be read, the judge cannot be
 built, or the script fails, the class is code and every step runs.

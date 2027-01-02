@@ -21,6 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hookConfigFiles } from '../dist/hooks/installed.js';
+import { readBase } from '../dist/guard/base-ref.js';
 
 export const LIST = 'tests/hooks/pending-reinstall.json';
 const ADAPTER = 'adapters/claude-code/index.mjs';
@@ -236,12 +237,25 @@ function main(argv) {
   if (base === undefined) return 0;
 
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  // strict-base: the base is read as exactly the ref its name means, and git is given its commit.
+  const read = readBase((args) => {
+    try {
+      return git(...args);
+    } catch {
+      return null;
+    }
+  }, base);
+  if (!read.ok) {
+    console.error(`pending-reinstall: ${read.problem}: ${read.fix}`);
+    return 2;
+  }
+  const commit = read.commit;
   let baseList;
   let changed;
   try {
-    const files = git('ls-tree', '-r', '--name-only', base, '--', LIST).trim();
-    baseList = files === '' ? [] : parse(git('show', `${base}:${LIST}`), `${base}:${LIST}`);
-    changed = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter((line) => line !== '');
+    const files = git('ls-tree', '-r', '--name-only', commit, '--', LIST).trim();
+    baseList = files === '' ? [] : parse(git('show', `${commit}:${LIST}`), `${base}:${LIST}`);
+    changed = git('diff', '--name-only', `${commit}...HEAD`).split('\n').filter((line) => line !== '');
   } catch (error) {
     console.error(`pending-reinstall: ${String(error.stderr || error.message).trim()}`);
     return 2;
