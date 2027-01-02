@@ -21,6 +21,7 @@ import {
   recordApprover,
   recordOf,
   recordsIn,
+  tool,
   writeRecords,
 } from './helpers/approver.js';
 import { write } from './helpers/project.js';
@@ -344,6 +345,42 @@ test('ai-approver: a refusal anywhere blocks a later yes', async () => {
   );
   expect(r.recorded).toEqual([]);
   expect(r.log).toMatch(new RegExp(`${OWNER}.*asks for changes`));
+
+  // A refusal that names the change on a pull request outside the change's folder: once it is on record,
+  // a yes on the change's own pull request is not recorded, and the refusal stays.
+  {
+    const repo = approverRepo(changeFiles(ID));
+    const [code] = branch(repo, 'code', [(d) => write(d, { 'src/x.ts': 'x\n' })]);
+    const m1 = merge(repo, 'code');
+    const elsewhere: FakePull = { number: 5, merge: m1.sha, files: ['src/x.ts'], reviews: [no(code, 'Not checkable.')] };
+    const first = await recordApprover(repo, m1, approverGithub({ pulls: [elsewhere] }));
+    expect(first.recorded, first.log).toEqual([ID]);
+    expect(recordsIn(repo.dir, ID)).toMatchObject([{ step: 'intent', answer: 'refused' }]);
+    const head = reworded(repo, ID);
+    const m2 = merge(repo, `reword-${ID}`);
+    const later = await recordApprover(repo, m2, approverGithub({ pulls: [elsewhere, merged(m2, [yes(head)], { number: 9 })] }));
+    expect(later.recorded, later.log).toEqual([]);
+    expect(later.log).toMatch(/refus/);
+    expect(recordsIn(repo.dir, ID)).toMatchObject([{ step: 'intent', answer: 'refused' }]);
+    expect(gate(repo.dir).exitCode).toBe(1);
+    // The recording itself keeps a refusal too: a plan that holds a yes for the step is not written over it.
+    const { applyPlan } = await tool();
+    const forced = applyPlan(repo.dir, { records: [], approver: { records: [{ change: ID, ...recordOf(repo.dir, ID) }], reasons: [] } } as never);
+    expect(forced.recorded).toEqual([]);
+    expect(recordsIn(repo.dir, ID)).toMatchObject([{ step: 'intent', answer: 'refused' }]);
+  }
+  // The same refusal on a pull request that is still open, so not on record yet: GitHub shows it.
+  {
+    const repo = approverRepo(changeFiles(ID));
+    const head = reworded(repo, ID);
+    const m = merge(repo, `reword-${ID}`);
+    const open: FakePull = { number: 5, state: 'OPEN', files: ['src/x.ts'], reviews: [no(head, 'Not checkable.')] };
+    const r2 = await recordApprover(repo, m, approverGithub({ pulls: [open, merged(m, [yes(head)], { number: 9 })] }));
+    expect(r2.recorded, r2.log).toEqual([]);
+    expect(r2.log).toMatch(/pull\/5/);
+    expect(r2.log).toMatch(/refus/);
+    expect(gate(repo.dir).exitCode).toBe(1);
+  }
 });
 
 test('ai-approver: without the setting nothing changes', async () => {

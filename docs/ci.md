@@ -953,7 +953,9 @@ for a change `main` holds. From then on `ivk status`, `ivk gate` and `ivk loop` 
 command (`ivk approve <change>` or `ivk accept <change>`), `ivk loop` exits `0`, and the overview of `ivk status` and
 `ivk ledger` list the refusals. No later yes of an approver is recorded for that step while GitHub shows an approver's
 refusal, or an owner's review asking for changes, of it on any pull request, open, closed, merged or dismissed: only a
-person's `ivk approve` or `ivk accept` opens the gate.
+person's `ivk approve` or `ivk accept` opens the gate. A refusal that names the step (`Refuse intent: <change-id>`)
+counts on a pull request that does not touch the change's folder too, and a refusal on record stays whatever GitHub
+shows later: the job never writes a yes over it.
 
 **What an approver record proves.** An approver record proves which account reviewed, at which commit and on which text, and that the account did nothing else in the repository: it opened no pull request, pushed to no branch and authored no commit GitHub attributes to it.
 It does not prove who holds the approver's credentials, nor that the approver judged at all, nor that it treated the intent text the builder wrote as data and not as instructions.

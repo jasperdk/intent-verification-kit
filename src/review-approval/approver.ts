@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { approverKey, countedApprovers, isNamed } from '../approvers.js';
 import { writeAtomic } from '../atomic.js';
-import { type ApproverRecord, approverRecords } from '../change/approver.js';
+import { type ApproverRecord, approverRecords, refusalReason } from '../change/approver.js';
 import { effectiveRisk } from '../change/capabilities.js';
 import { acceptanceDigest, flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
@@ -312,11 +312,13 @@ export async function planApprover(input: ApproverInput): Promise<ApproverPlan> 
   /** A refusal GitHub shows of a step of a change, on any pull request: an approver's or an owner's, also a dismissed one. */
   const refusalOf = (change: string, step: Step): string | null => {
     for (const pull of pulls) {
-      if (!touches(pull, change)) continue;
+      const here = touches(pull, change);
       for (const review of pull.reviews) {
         if (!isApprover(review.author.login) && !isOwner(review.author.login)) continue;
         if (review.state !== 'CHANGES_REQUESTED' && review.state !== 'DISMISSED') continue;
         const named = namedStep(review.body);
+        // On a pull request that does not touch the change, only a review that names this step of it refuses it.
+        if (!here && !(named !== null && named.refuses && named.change === change && named.step === step)) continue;
         // A review that names another change or another step refuses that one; one that names nothing may refuse this.
         if (named !== null && named.refuses && (named.change !== change || named.step !== step)) continue;
         if (review.state === 'DISMISSED') {
@@ -436,6 +438,9 @@ async function judgeYes(
     const raised = input.changed.find((path) => inZone(zones, path) !== undefined);
     if (raised !== undefined) return `the pull request changes ${raised}, in the zone "${inZone(zones, raised)}", which raises the change to high: the step stays a person's`;
   }
+  // A refusal on record is a person's for good, wherever it was given: no later yes of an approver answers it.
+  const held = approverRecords(change).find((r) => r.step === step && r.answer === 'refused');
+  if (held !== undefined) return `the ${stepName(step)} of ${id} is on record as ${refusalReason(held)}: the step is a person's, and no later yes of an approver is recorded`;
   const refusal = refusalOf(id, step);
   if (refusal !== null) return refusal;
   const who = await standing();
@@ -573,6 +578,12 @@ export function applyApprover(root: string, plan: Pick<ApproverPlan, 'records'>)
         reasons.push(`${id}: its files are not those the plan was made on`);
         continue;
       }
+    }
+    // A refusal on record stands: a yes is never written over it, whatever the plan says.
+    const held = approverRecords(change).find((r) => r.step === record.step);
+    if (record.answer === 'approved' && held !== undefined && held.answer === 'refused') {
+      reasons.push(`${id}: its ${stepName(record.step)} is on record as ${refusalReason(held)}: the step is a person's`);
+      continue;
     }
     const kept = approverRecords(change).filter((r) => r.step !== record.step);
     change.doc.set('approver', [...kept, record]);
