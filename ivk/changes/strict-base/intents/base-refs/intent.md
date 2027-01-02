@@ -8,8 +8,9 @@ several kinds of ref in a fixed order, and a remote-tracking branch is not the f
 kind it tries, so a ref of another kind with the same short name is read in its place.
 The guard then compares a pull request with a commit that is not the base branch's,
 the difference can be empty, and the guard passes without judging anything (issue
-#843). Success: every step that takes a base reads exactly the ref it means, or fails
-and says why; none of them ever passes on a commit it was not meant to read.
+#843). Success: every step of the kit's code that takes a base, apart from the two
+places left to the owner (see What Is Not Protected), reads exactly the ref it means, or
+fails and says why; none of them ever passes on a commit it was not meant to read.
 
 ## Domain Context
 
@@ -72,7 +73,8 @@ The fix is in the kit's code and scripts. The arguments the workflows pass today
 (`origin/$BASE_REF`, a full commit hash) keep working, and no project has to copy a new
 workflow file. A local branch name given today (`ivk guard main`, `--base main`, the
 pre-push hook's `--base`) keeps working, read as that local branch; callers and tests
-that pass an abbreviated hash change to a full one.
+that pass an abbreviated hash change to a full one. The `ci.yml` patch handed to the
+owner lies outside this change.
 
 ### Constraint: The way in stays in the tests
 
