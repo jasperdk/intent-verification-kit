@@ -952,3 +952,203 @@ runs:
         exit_code: 0
         duration_ms: 2755
         tests: 1
+  - n: 5
+    at: 2027-01-02T10:12:42.383Z
+    by: verify
+    intent: a701fc774332da39d4e6a017f26f7bb0ea2fb5f945c4c52a4abaa333cba18e1b
+    spec: bce83914d74a9d642e68a0e93293bd6365e109937b22ee31d6dfc8a5c9f0c308
+    state: 15ef3e428d9b30f6e0a7e90c4cc63c53600a8415b1c9b21b61914142d2c4fcb0
+    decisions: 5b4f8b7d20670876c69d95a54465c2dfc4aa8473450225d62119f52ef50186c9
+    checks: 31
+    passed: 31
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a look-alike of the
+          base fails the guard instead of judging against it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3462
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a base that does not
+          resolve as the ref it means fails the guard"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3042
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a remote-tracking
+          branch, a local branch, a full ref name and a full hash still name the
+          base"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4124
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a hash one character
+          short of full is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2804
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a look-alike
+          of the base fails the replay"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3117
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a
+          remote-tracking branch or a full hash still names the base"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3856
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a look-alike of
+          the base makes the class code"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3085
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a remote-tracking
+          branch still names the base"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3052
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          look-alike of the base fails the check"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3077
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          remote-tracking branch still names the base"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3140
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a look-alike
+          of the base stops the push"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3104
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a
+          remote-tracking branch still names the base"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3469
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: a
+          look-alike of the default branch stops what reads it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3946
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: the default
+          branch is still read from its remote-tracking branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3289
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a look-alike is
+          named by kind and full name with how to clear it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2984
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a base that does
+          not resolve says so and says to fetch it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2988
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "docs: projects are told to
+          restrict who may create, move and delete tags"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2635
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "workflows: the base the
+          workflows name still reads as the remote-tracking branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3062
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "public text: the change and
+          the pages it edits name no planted ref"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2758
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "one reading: every place
+          the change alters reads its base through the shared reader"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2594
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a config the
+          reader cannot read is refused and says a plain form can be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 3702
+        tests: 1
+      - command: 'npx vitest run tests/intent-coverage.test.ts -t "intent-coverage:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4290
+        tests: 1
+      - command: npx vitest run tests/archive/workflow.test.ts -t "every follow tests
+          and archives without the credential"
+        status: passed
+        exit_code: 0
+        duration_ms: 2861
+        tests: 1
+      - command: 'npx vitest run tests/configurable-gates.test.ts -t
+          "configurable-gates: a branch cannot open its own gate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3307
+        tests: 1
+      - command: npx vitest run tests/commands/show-prompt.test.ts -t "the terminal
+          shows and offers what the JSON holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 3996
+        tests: 1
+      - command: 'npx vitest run tests/no-temp-leftovers.test.ts -t "temp: SIGINT and
+          SIGTERM during verify and guard leave nothing"'
+        status: passed
+        exit_code: 0
+        duration_ms: 6162
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          exits 2 whenever it cannot find or run the launcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 3201
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "the installed entry
+          finds the project from a folder with its own repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 3767
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "nothing below the
+          project folder moves it"
+        status: passed
+        exit_code: 0
+        duration_ms: 3062
+        tests: 1
+      - command: 'npx vitest run tests/owner-identities.test.ts -t "owner-identities:
+          through the built binary"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4529
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 2683
+        tests: 1
