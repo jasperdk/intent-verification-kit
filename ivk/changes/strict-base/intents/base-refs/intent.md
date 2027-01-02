@@ -36,11 +36,12 @@ nothing; it never passes. Projects keep their copy of `ivk-guard.yml` unchanged.
 ### Outcome: Every other step reads its base the same way
 
 `ivk verify --replay --since`, `scripts/ci-scope.mjs`, `scripts/pending-reinstall.mjs`,
-the pre-push hook, the archive job and the default-branch reads behind `gate`, `status`
-and the hooks resolve a base name by the strict reading, through one shared function,
-and fail in the same cases. The pull request lists each place that takes a base or a
-ref by name, what it did before and what it does now, including places that needed no
-change (the review check and the review-approval job, which work from commit hashes).
+the pre-push hook and the default-branch reads behind `gate`, `status` and the hooks
+resolve a base name by the strict reading, through one shared function, and fail in the
+same cases. The pull request lists each place that takes a base or a ref by name, what
+it did before and what it does now, including places that needed no change (the review
+check and the review-approval job, which work from commit hashes) and the two places
+left to the owner (see What Is Not Protected).
 
 ### Outcome: A failure says what it found
 
@@ -49,7 +50,7 @@ share it, and says how to put it right (fetch the branch, or delete the look-ali
 
 ### Outcome: Each place is tested with a look-alike ref
 
-For each place a test in a temporary repository plants a look-alike ref and shows the
+For each place this change alters, a test in a temporary repository plants a look-alike ref and shows the
 step fails, not passes, and a second shows it still works with a plain remote-tracking
 branch or a commit hash.
 
@@ -80,7 +81,7 @@ the finding by category. The exact refs that stand in for a base appear only in 
 
 ### Constraint: One reading, used everywhere
 
-Every place resolves a base through the same function, so a step added later, such as
+Every place this change alters resolves a base through the same function, so a step added later, such as
 `ivk verify --affected --since` of the open change `verify-affected`, takes it too.
 *My call.*
 
@@ -91,9 +92,11 @@ Every place resolves a base through the same function, so a step added later, su
 - The base of `scripts/ci-scope.mjs` and `scripts/pending-reinstall.mjs`
 - The base of the pre-push hook
 - The default branch that `gate`, `status` and the hooks read the risk policy from
-- The remote-tracking branch the archive job reads after a push
 
 ## What Is Not Protected
+
+- The archive job's read of the branch after a push: its file is the owner's, and this change hands over the proposed edit as a patch for the owner to land separately on main; until it is in, the tag rule on the hosting service covers it
+- The judge's code that `ci.yml` extracts from the base: its file is the owner's, and this change hands over the proposed edit as a patch for the owner to land separately on main; until it is in, the tag rule on the hosting service covers it
 
 - A remote-tracking branch that is itself moved in the local clone; the hooks refuse the git commands that do it, and the hosting service's branch rules guard the remote
 - A base name that is wrong at its source, such as a workflow that names the wrong branch
@@ -102,7 +105,8 @@ Every place resolves a base through the same function, so a step added later, su
 
 ## Out of Scope
 
-Editing any file under `.github/workflows/`, changing the review check, and setting the
+Editing any file under `.github/workflows/` or `scripts/archive-job.mjs` (the owner
+lands those edits from the handed-over patches), changing the review check, and setting the
 hosting service's tag or branch rules. Refs a person names to `ivk` for other purposes
 than a comparison base are not changed.
 
