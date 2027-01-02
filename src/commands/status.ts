@@ -1,3 +1,4 @@
+import { approverRefusals, refusalLines } from '../change/approver.js';
 import { movedItemsOf } from '../change/moved-items.js';
 import { IN_FLIGHT_NONE, type InFlight, inFlight, inFlightLines } from '../change/in-flight.js';
 import { rulesLine } from '../rules/display.js';
@@ -11,7 +12,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
-import { acceptanceAsked, carriedLines, FLOW2_STEPS, flowGates, type Gate2, latestRun, policyRecords, reviewNeeded, reviewRows } from '../change/gates.js';
+import { acceptanceAsked, carriedLines, FLOW2_STEPS, approverGateRecords, flowGates, type Gate2, latestRun, policyRecords, reviewNeeded, reviewRows } from '../change/gates.js';
 import { acceptanceRule } from '../risk-policy.js';
 import { gatePolicy } from '../change/policy.js';
 import { changeHashes } from '../change/hashes.js';
@@ -407,6 +408,17 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
 
 /** One line of the list for a change whose change.yaml cannot be used: the owner's step, with why. */
 /** The gates of an open change the risk policy opened, as `intent (risk.standard.intent: policy)` (with `, request #12` where one was required); `[]` when none or unreadable. */
+/** The gates of a change an approver's recorded review opened, as the overview names them (ai-approver). */
+function openedByApprover(change: Change): string[] {
+  try {
+    return approverGateRecords(change)
+      .filter((r) => r.answer === 'approved')
+      .map((r) => `${r.step} (${r.login}, ${r.review.url})`);
+  } catch {
+    return [];
+  }
+}
+
 function opened(change: Change): string[] {
   try {
     return policyRecords(change).map((r) => `${r.step} (${r.key}: ${r.value}${r.request === undefined ? '' : `, request #${r.request}`})`);
@@ -423,7 +435,7 @@ function unreadable(id: string, error: UsageError) {
     who: 'owner',
     note: error.reason,
   };
-  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next, policy: [] as string[] };
+  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next, policy: [] as string[], approver: [] as string[] };
 }
 
 /**
@@ -451,7 +463,7 @@ export function runStatus(opts: StatusOptions): CommandResult {
           throw cause;
         }
         const s = statusOf(change);
-        return { id, risk: s.change.risk, state: s.change.risk, next: s.next, policy: opened(change) };
+        return { id, risk: s.change.risk, state: s.change.risk, next: s.next, policy: opened(change), approver: openedByApprover(change) };
       });
       const open =
         all.length === 0
@@ -462,9 +474,16 @@ export function runStatus(opts: StatusOptions): CommandResult {
       // The open changes the risk policy opened a gate of, instead of a person (configurable-gates).
       const byPolicy = all.flatMap((s) => (s.policy.length > 0 ? [`  ${s.id}  ${s.policy.join(', ')}`] : []));
       const policyLines = byPolicy.length > 0 ? ['', 'Opened by policy, not by a person:', ...byPolicy] : [];
+      // ai-approver: the open changes an approver's recorded review opened a gate of, and those it refused a step of.
+      const byApprover = all.flatMap((s) => (s.approver.length > 0 ? [`  ${s.id}  ${s.approver.join(', ')}`] : []));
+      const refused = opts.json ? [] : refusalLines(approverRefusals(root));
+      const approverLines = [
+        ...(byApprover.length > 0 ? ['', 'Opened by an approver, not by a person:', ...byApprover] : []),
+        ...(refused.length > 0 ? ['', ...refused] : []),
+      ];
       return print(
         { changes: all.map((s) => ({ change: s.id, risk: s.risk, next: nextJson(s.next) })) },
-        [...open, ...policyLines, ...(waiting.length > 0 ? ['', ...waiting] : [])].join('\n'),
+        [...open, ...policyLines, ...approverLines, ...(waiting.length > 0 ? ['', ...waiting] : [])].join('\n'),
       );
     }
 

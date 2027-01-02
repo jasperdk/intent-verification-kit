@@ -37,7 +37,9 @@ test('the job that pushes runs only the tool from before the merge', () => {
   // The jobs that run the merged code hold no credential: no secret, read-only.
   for (const [name, job] of Object.entries(others)) {
     expect(JSON.stringify(job), name).not.toContain('secrets.');
-    expect(job.permissions ?? { contents: 'read' }, name).toEqual({ contents: 'read' });
+    // No job here may write; a job that makes the archive commits may also read pull requests (ai-approver).
+    const readOnly = /^prepare(_\d+)?$/.test(name) ? [{ contents: 'read' }, { contents: 'read', 'pull-requests': 'read' }] : [{ contents: 'read' }];
+    expect(readOnly, name).toContainEqual(job.permissions ?? { contents: 'read' });
   }
   expect(JSON.stringify(others.results)).toContain('npm test');
   expect(JSON.stringify(others.results)).toContain('IVK_TEST_RESULTS');

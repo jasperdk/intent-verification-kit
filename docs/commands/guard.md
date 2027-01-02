@@ -142,6 +142,7 @@ project exits `2`. The findings:
   queues or archives does not count, or another change names it too
   (`ivk/changes/c1/change.yaml: request #12 does not count for "c1": its title does not name the change: …`).
   See [Requests](#requests-what-an-owner-asked-for). The label does not cover it;
+  the last five rules, **V1** to **V5**, are [an approver's](#an-approvers-answers);
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
@@ -454,6 +455,40 @@ names owners (see [CI](../ci.md)). Where the base branch's kit does not know tha
 text yet, as when the same pull request updates the kit, its guard reports the new workflow
 as changed (finding **E**, which the label does not cover): run `ivk hooks install` in a later
 pull request, after the kit update is merged.
+
+### An approver's answers
+
+Where a project names [an approver that is not a person](../ci.md#an-approvers-reviews), five rules keep its
+answers what the review-approval job recorded:
+
+- **V1.** `approvers` in `config.yaml` was added, changed or removed
+  (`ivk/config.yaml: the names of the approvers changed (approvers: none -> ["your-approver[bot]"]). …`). An owner
+  step's finding: a named owner's label turns it into a notice.
+- **V2.** a pull request adds, changes or removes an `approver:` record of a change, open or archived by it
+  (`ivk/changes/c1/change.yaml: an approver record was added. …`). The label does not cover it: only the
+  review-approval job writes one, on the default branch.
+- **V3.** an open change that holds an approver record, a yes or a refusal, is dropped
+  (`ivk/changes/c1: an open change that holds an approver record is dropped: …`). An owner step's finding, as **L**.
+- **V4.** a change the pull request queues or archives has a gate that rests on an approver record, and the base
+  branch does not hold the same record, no longer names its login under `approvers`, or GitHub does not show the
+  review it names: the same id, from the same account id, still approving, at the commit the record names, with the
+  same digest worked out again at that commit
+  (`ivk/changes/c1: its intent gate rests on an approver record, and GitHub shows no review 501 (…). …`). The guard
+  asks with `gh` and the job's token, as for a request; when it cannot find out, that is the finding. The label does
+  not cover it. `ivk archive` refuses the same, so the archive job archives nothing on such a record.
+- **V5.** while the base branch hands any step to the approver, the pull request changes a protected path: a hook
+  file or `ivk/config.yaml`, a path in a `force_high` zone, a file that records or judges approvals (the
+  review-approval workflow and script, `package.json` and `package-lock.json`; a review check of the project's own
+  is protected where `force_high` names it, as here) or an agent instruction file (`AGENTS.md`, each harness's own instructions file and the
+  installed skill). It needs a change the pull request works on whose intent gate a person's approval opened
+  (`AGENTS.md: while a step is handed to the approver, AGENTS.md needs a change whose intent a person approved: …`).
+  A pull request that carries a change the approver opened gets no cover from another change. A covered path is a
+  notice that names the covering change. An owner step's finding, as the zone rule **F** is: a named owner's label
+  turns it into a notice, and the approver adds no label.
+
+Handing a step to the approver is also a weaker risk policy (rule **H**): `intent` from `person` to `approver`, a
+class moved between `approver` and a required request in either direction, `accept_by` from `person` to `approver`,
+and the approver widened to another class (`standard: intent person -> approver`).
 
 ### Requests: what an owner asked for
 

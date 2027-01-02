@@ -1,8 +1,9 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentNext } from '../hints.js';
+import { SPEC_SKILL } from '../skills.js';
 import { asText, type CommandResult, readConfig, UsageError } from '../project.js';
 
 /**
@@ -118,6 +119,30 @@ export interface HarnessAdapter {
 const ADAPTERS_DIR = fileURLToPath(new URL('../../adapters/', import.meta.url));
 const load = createRequire(import.meta.url);
 let cache: HarnessAdapter[] | null = null;
+
+/**
+ * The files agents take their instructions from (ai-approver): AGENTS.md, each harness's own
+ * instructions file (its adapter's `init.json`), and where each harness reads the installed skill.
+ */
+export function agentInstructionFiles(): string[] {
+  const found = new Set<string>(['AGENTS.md']);
+  if (existsSync(ADAPTERS_DIR)) {
+    for (const entry of readdirSync(ADAPTERS_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      try {
+        const init = JSON.parse(readFileSync(join(ADAPTERS_DIR, entry.name, 'init.json'), 'utf8')) as { file?: unknown };
+        if (typeof init.file === 'string' && init.file !== '') found.add(init.file);
+      } catch {
+        // An adapter without init.json names no instructions file.
+      }
+    }
+  }
+  for (const harness of adapters()) {
+    const at = harness.skillFile?.(SPEC_SKILL, '');
+    if (at !== undefined) found.add(at.path);
+  }
+  return [...found];
+}
 
 /** Every adapter the package ships, by folder name. */
 export function adapters(): HarnessAdapter[] {

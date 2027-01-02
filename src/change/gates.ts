@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeAtomic } from '../atomic.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
-import { acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
+import { acceptByRule, acceptanceRule, DEFAULT_POLICY, type AcceptanceRule, setsIntentGateRule } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { noReproduction, redStatus } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
@@ -29,6 +30,7 @@ import {
 } from './load.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { movedStatements } from './risk-statements.js';
+import { type ApproverRecord, approverAcceptance, approverIntent, approverNote } from './approver.js';
 import { gatePolicy, type PolicyRecord, policyIntent, policyNote } from './policy.js';
 
 import { FLOW2_STEPS, isStep2, type Step2 } from './steps.js';
@@ -45,8 +47,10 @@ export type Gate2 =
       carried?: CarriedEdit[];
       /** The gate was opened by the risk policy instead of a person (configurable-gates). */
       policy?: PolicyRecord;
+      /** The gate was opened by an approver's recorded review instead of a person (ai-approver). */
+      approver?: ApproverRecord;
     }
-  | { open: false; reason: string };
+  | { open: false; reason: string; /** The approver's refusal the gate is closed by (ai-approver). */ refused?: ApproverRecord };
 
 export type { VerifyRun };
 
@@ -105,6 +109,13 @@ function personGate(change: Change, hashes: Hashes): Gate2 {
 function intentGate(change: Change, hashes: Hashes, risk?: Risk): Gate2 {
   const person = personGate(change, hashes);
   if (person.open || person.reason === 'superseded by revise-intent') return person;
+  // Where the class hands the step to the approver, its recorded review opens the gate, or its refusal closes it (ai-approver).
+  const approver = approverIntent(change, hashes.approval, risk);
+  if (approver !== null) {
+    if (revisedSinceApproval(change)) return { open: false, reason: 'superseded by revise-intent' };
+    if (!approver.open) return approver.refused === undefined ? { open: false, reason: approver.reason } : { open: false, reason: approver.reason, refused: approver.refused };
+    return { open: true, by: approver.record.login, at: approver.record.at, note: approverNote(approver.record), approver: approver.record };
+  }
   const policy = policyIntent(change, risk);
   if (policy === null) return person;
   if (revisedSinceApproval(change)) return { open: false, reason: 'superseded by revise-intent' };
@@ -192,6 +203,24 @@ export function acceptingDecision(change: Change, hashes: Hashes): Decision2 | u
 }
 
 /**
+ * What an approver's acceptance is bound to (ai-approver): what a person's acceptance is bound
+ * to, with the merged hashes of the latest passing verify run made on the files as they are.
+ * Null without such a run: there is nothing to accept yet.
+ */
+export function acceptanceDigest(change: Change, hashes: Hashes = changeHashes(change)): string | null {
+  const run = latestRun(readRuns(change.dir));
+  if (run === undefined || !run.ok || run.intent !== hashes.intent || run.spec !== hashes.spec) return null;
+  const bound = acceptanceBinding(change, reviewRows(change));
+  return createHash('sha256').update(JSON.stringify({ bound, run: { intent: run.intent, spec: run.spec } })).digest('hex');
+}
+
+/** The approver records the gates of a change are open by, or closed by (a refusal), `intent` first (ai-approver). */
+export function approverGateRecords(change: Change, risk?: Risk): ApproverRecord[] {
+  const gates = flowGates(change, changeHashes(change), [], risk);
+  return [gates.intent, gates.accept].flatMap((gate) => (gate.open ? (gate.approver === undefined ? [] : [gate.approver]) : gate.refused === undefined ? [] : [gate.refused]));
+}
+
+/**
  * The record of an `accept` gate the risk policy opened: one today's rules would leave to a
  * person (`DEFAULT_POLICY`) that the policy's acceptance rule does not ask; null otherwise.
  * Only in a project that sets an intent rule: without one every record is as before.
@@ -222,6 +251,15 @@ function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): 
     return record === null ? { open: true, note: REVIEW_NOT_NEEDED } : { open: true, note: policyNote(record), policy: record };
   }
   const decision = latest(change.decisions);
+  // A person's answer that does not accept stays a person's to change; otherwise the approver may answer (ai-approver).
+  if (decision === undefined || accepts(decision)) {
+    // The digest reads verify.yaml: only where the step is the approver's, so that a broken one stays the archive gate's.
+    const approver = acceptByRule(gatePolicy(change).policy, risk) === 'approver' ? approverAcceptance(change, acceptanceDigest(change, hashes), risk) : null;
+    if (approver !== null) {
+      if (approver.open) return { open: true, by: approver.record.login, at: approver.record.at, note: approverNote(approver.record), approver: approver.record };
+      return approver.refused === undefined ? { open: false, reason: approver.reason } : { open: false, reason: approver.reason, refused: approver.refused };
+    }
+  }
   if (!decision) return { open: false, reason: 'no acceptance' };
   if (!accepts(decision)) return { open: false, reason: `answered ${answerOf(decision.decision)}` };
   const changed = changedSinceDecision(change, decision);

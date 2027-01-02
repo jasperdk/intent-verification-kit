@@ -148,6 +148,8 @@ that hands it to the risk policy:
 |---|---|---|---|
 | Approving the intent | `ivk approve` | `risk.<class>.intent` | `policy` |
 | Accepting a verified result | `ivk accept` | `risk.<class>.acceptance` | `never` |
+| Approving the intent | `ivk approve` | `risk.<class>.intent` | `approver`: a named approver's review answers |
+| Accepting a verified result | `ivk accept` | `risk.<class>.accept_by` | `approver`: a named approver's review answers an acceptance that is asked |
 
 The verdict is not a gate: nothing waits for it, and it stays a person's
 (`ivk verdict`). These stay a person's whatever the policy:
@@ -220,6 +222,15 @@ What still holds:
   changes a policy opened a gate of; `ivk ledger` marks such an archive `by policy`,
   counts them, and gives their verdict figures in a section of their own, so they can be
   audited or given a verdict later.
+- **An approver that is not a person.** `intent: approver` and `accept_by: approver` hand the step to an app account
+  the owner names under `approvers`: it answers with a pull request review, the
+  [review-approval job](ci.md#an-approvers-reviews) records the answer under `approver:`, and a refusal goes to the
+  owner with its reason. The order of strictness for the intent is `person`, then `approver`, then `policy`, and for
+  `accept_by` `person`, then `approver`: handing a step to the approver, widening it to another class, or moving a
+  class between `approver` and a required request is a weaker policy, which only the owner's label lets through. It
+  needs `owners` and `approvers` named on the default branch (`validate`: `approver-without-names`); until then a
+  person takes the step. `ivk status` lists the open changes an approver opened a gate of and those it refused, and
+  `ivk ledger` counts the archived ones apart.
 - **A block still stands.** When the loop contract says to block, the agent blocks
   whatever the policy; `ivk status` shows the change waiting for a person.
 - **Nobody approves the intent, so the agent marks its choices.** Under `policy` the

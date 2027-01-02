@@ -32,6 +32,18 @@ Where the policy required a request ([only work an owner asked for](../workflow.
 both name it: `open (by policy risk.standard.intent: policy, request #12, which the guard checks)`
 and `shift-notes  intent (risk.standard.intent: policy, request #12)`.
 
+A gate [an approver's recorded review](../ci.md#an-approvers-reviews) opened says
+`open (approved by approver <login> by review <link> at <time>)`, and one it refused
+`closed (refused by approver <login>: <reason>)` with the owner's command as the next step. The overview lists both:
+
+```
+Opened by an approver, not by a person:
+  shift-notes  intent (your-approver[bot], https://github.com/…/pull/7#pullrequestreview-501)
+
+Refused by an approver:
+  shift-tags  intent: refused by approver your-approver[bot]: The outcome cannot be checked.
+```
+
 A change blocked with `ivk block` whose gate the policy opened says
 `Loop: round 2 of 3; blocked, waiting for a person`: a block stands under any policy.
 

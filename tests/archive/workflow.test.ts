@@ -44,7 +44,9 @@ test('the archive commits are tested without the credential', () => {
   for (const [name, job] of Object.entries(jobs)) {
     if (/^archive(_\d+)?$/.test(name)) continue;
     expect(JSON.stringify(job), name).not.toContain('secrets.');
-    expect(job.permissions ?? { contents: 'read' }, name).toEqual({ contents: 'read' });
+    // No job here may write; a job that makes the archive commits may also read pull requests (ai-approver).
+    const readOnly = /^prepare(_\d+)?$/.test(name) ? [{ contents: 'read' }, { contents: 'read', 'pull-requests': 'read' }] : [{ contents: 'read' }];
+    expect(readOnly, name).toContainEqual(job.permissions ?? { contents: 'read' });
     for (const step of job.steps) {
       if (step.uses?.startsWith('actions/checkout')) expect(step.with?.['persist-credentials'], name).toBe(false);
     }
@@ -228,7 +230,10 @@ test('every follow tests and archives without the credential', () => {
       const name = `${stage}${s}`;
       const job = jobs[name];
       expect(JSON.stringify(job), name).not.toContain('secrets.');
-      expect(job.permissions ?? { contents: 'read' }, name).toEqual({ contents: 'read' });
+      // No job here may write. The job that makes the archive commits may also read pull requests: it
+      // checks the review an approver record names (ai-approver); every other job reads contents only.
+      const readOnly = stage === 'prepare' ? [{ contents: 'read' }, { contents: 'read', 'pull-requests': 'read' }] : [{ contents: 'read' }];
+      expect(readOnly, name).toContainEqual(job.permissions ?? { contents: 'read' });
       for (const checkout of checkoutsOf(job)) expect(checkout.with?.['persist-credentials'], name).toBe(false);
     }
     // The tests of the tip and of each archive commit run here, the archive commits are made by the pinned tools.

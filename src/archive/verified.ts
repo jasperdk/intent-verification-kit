@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { acceptanceAsked, acceptingDecision, flowGates, latestRun, policyRecords, reviewBlocker, waitsForAcceptance } from '../change/gates.js';
+import type { ApproverRecord } from '../change/approver.js';
+import { acceptanceAsked, acceptingDecision, approverGateRecords, flowGates, latestRun, policyRecords, reviewBlocker, waitsForAcceptance } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { archivedRisk, storedRisk } from '../change/merged.js';
@@ -413,6 +414,8 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
     ...carriedFacts(change),
     // Configurable gates: only when the risk policy opened a gate instead of a person.
     ...policyFacts(change, after.risk ?? undefined),
+    // ai-approver: only when an approver's recorded review opened a gate instead of a person.
+    ...approverFacts(change, after.risk ?? undefined),
     // Contexts (`contexts`): only when the archive writes a context file or moves a capability.
     ...(after.plan !== null && Object.keys(after.plan.contexts).length > 0 ? { contexts: after.plan.contexts } : {}),
     ...(after.plan !== null && Object.keys(after.plan.moves).length > 0 ? { moves: after.plan.moves } : {}),
@@ -426,6 +429,12 @@ function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): {
 function policyFacts(change: Change, risk?: Risk): { policy?: PolicyRecord[] } {
   const records = policyRecords(change, risk);
   return records.length === 0 ? {} : { policy: records };
+}
+
+/** The `approver` fact of a ledger line: the gates an approver's recorded review opened; absent when it opened none. */
+function approverFacts(change: Change, risk?: Risk): { approver?: ApproverRecord[] } {
+  const records = approverGateRecords(change, risk).filter((r) => r.answer === 'approved');
+  return records.length === 0 ? {} : { approver: records };
 }
 
 /** The `carried` fact of a ledger line: each archive, capability and item an edit was carried from, once; absent when none was. */

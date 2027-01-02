@@ -31,7 +31,11 @@ export const PROCESS_RULES: readonly string[] = [
     'answers into them, and do not write `approvals:` or `reviews:` into a `change.yaml`. When a step ' +
     'needs the owner, stop and say which command they need to run. The help of an owner command ' +
     '(`ivk <command> --help`, also `-h`, for `approve`, `accept`, `verdict` and ' +
-    "`override`) may be run and records nothing; every other call of one is the owner's.",
+    "`override`) may be run and records nothing; every other call of one is the owner's. " +
+    'One exception: where the owner has named an approver (`approvers:` in `ivk/config.yaml`) and the risk policy ' +
+    "hands a step to it, the approver's pull request review answers that step and is recorded by the repository's workflow " +
+    'as `approver:` in the `change.yaml`. An agent that builds a change never gives that review and never writes ' +
+    '`approver:` by hand; when the approver refuses, stop and hand the change back to the owner with the reason.',
   '**Never edit the approved files of an open change.** In `ivk/changes/<id>/` these are ' +
     '`change.yaml` and everything under `intents/`. They are approved by hash: an edit closes the gate. ' +
     'Its `specs/`, `design.md` and `tasks.md` are yours to change. If an approved file looks wrong, stop and ' +

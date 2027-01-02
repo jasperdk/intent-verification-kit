@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { survey } from '../guard/unseen.js';
 import { askGitHub, askOwnerFile, askRequest } from '../guard/github.js';
+import { type AskReview, askReview, type DigestAt, digestAtCommit } from '../guard/approver.js';
 import { fingerprint } from '../guard/fingerprint.js';
 import { type FileAsked, judgeOwnerFile, ROUTE_FILE, type RouteJudgement } from '../guard/owner-file.js';
 import type { RequestAsked } from '../guard/request.js';
@@ -25,6 +26,10 @@ export interface GuardCommandOptions {
   github?: () => Asked;
   /** What GitHub says about a change's request (risk-policy-origin); by default asked with `gh` (`askRequest`). */
   askRequest?: (request: number) => RequestAsked;
+  /** What GitHub says about the review an approver record names (ai-approver); by default asked with `gh` (`askReview`). */
+  askReview?: AskReview;
+  /** The digest of a step of a change at a commit (ai-approver); by default worked out with git. */
+  digestAt?: DigestAt;
   /** What GitHub says for the owner-file route (owner-file-review); by default asked with `gh` (`askOwnerFile`). */
   ownerFile?: () => FileAsked;
 }
@@ -214,6 +219,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
           tracked,
           onBaseBranch,
           askRequest: opts.askRequest ?? ((request: number) => askRequest(env, opts.cwd, request)),
+          // ai-approver: the review a record names, asked with gh; the digest at its commit, worked out with git.
+          askReview: opts.askReview ?? ((record) => askReview(env, opts.cwd, record)),
+          // The reviewed commit is the pull request's: its checkout has it (--head), or this one after the merge.
+          digestAt: opts.digestAt ?? ((id, step, commit) => digestAtCommit(where, id, step, commit) ?? digestAtCommit(opts.cwd, id, step, commit)),
           ownerFile,
         });
       } finally {

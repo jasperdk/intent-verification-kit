@@ -46,9 +46,11 @@ import {
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
+import { approverRecordsProblem } from '../change/approver.js';
 import { policyRecordsProblem } from '../change/policy.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
 import { README_PATH, readmeState } from '../readme/render.js';
+import { approversIn, ownersAmongApprovers } from '../approvers.js';
 import { ownersIn, ownersWithoutValue } from '../owners.js';
 
 const INTENT_FILE = 'intent.md';
@@ -229,6 +231,29 @@ function ownersReport(root: string): Issue[] {
 }
 
 /**
+ * `approvers` (ai-approver): an error for each value that is not a GitHub login, and for a login
+ * that `owners` names too, which is no approver. Each on the line of the key.
+ */
+function approversReport(root: string, text: string): Issue[] {
+  const approvers = approversIn(root);
+  if (approvers.set === null) return [];
+  const index = text.split(/\r?\n/).findIndex((l) => /^approvers\s*:/.test(l));
+  const line = index < 0 ? undefined : index + 1;
+  const both = ownersAmongApprovers(readConfig(root));
+  return [
+    ...approvers.issues.map((message): Issue => ({ level: 'error', code: 'approvers-invalid', message, line })),
+    ...both.map(
+      (login): Issue => ({
+        level: 'error',
+        code: 'approver-is-owner',
+        message: `approvers: "${login}" is named under owners too, so it is no approver: an owner's review is a person's, and an approver is an app's account of its own`,
+        line,
+      }),
+    ),
+  ];
+}
+
+/**
  * `ivk/config.yaml` checked as a whole: unknown and not-read keys, the
  * `version`, each read key's value (with the message of the command that reads it)
  * and the zones under `force_high`, as one report. `invalid` lists the read keys whose
@@ -247,6 +272,7 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     ...zoneReports(root).flatMap((report) => report.issues),
     ...intentRuleReports(root).flatMap((report) => report.issues),
     ...ownersReport(root),
+    ...approversReport(root, text),
   ];
   const path = 'ivk/config.yaml';
   const hinted = found.map((issue) => hintIssue(root, path, issue));
@@ -317,6 +343,33 @@ function placeOf(
     };
   }
   return null;
+}
+
+/** The `approver:` records of a change.yaml must be the shape the review-recording workflow writes (ai-approver). */
+function approverRecordIssues(change: Change): Issue[] {
+  let doc: Record<string, unknown> | null;
+  try {
+    doc = change.doc.toJS() as Record<string, unknown> | null;
+  } catch {
+    return [];
+  }
+  const problem = approverRecordsProblem(doc?.approver, doc?.policy);
+  if (problem === null) return [];
+  let line: number | undefined;
+  try {
+    const index = readFileSync(join(change.dir, 'change.yaml'), 'utf8').split(/\r?\n/).findIndex((l) => /^approver\s*:/.test(l));
+    line = index < 0 ? undefined : index + 1;
+  } catch {
+    line = undefined;
+  }
+  return [
+    {
+      level: 'error',
+      code: 'approver-record-invalid',
+      message: `approver: is not what the review-recording workflow writes (${problem}): only that workflow writes approver:, on the default branch, a list with at most one record per step, each with exactly step, answer, login, account_id, digest, review, at and reason`,
+      line,
+    },
+  ];
 }
 
 /** The `policy:` records of a change.yaml must be the shape verify writes (configurable-gates). */
@@ -620,6 +673,7 @@ export function validateFiles(
       ...(isEmptyChange(change) ? [{ level: 'error' as const, code: 'change-empty', message: emptyReason(id), line: 1 }] : []),
       ...riskStatementIssues(root, change.riskStatementsValue),
       ...policyRecordIssues(change),
+      ...approverRecordIssues(change),
       ...requestIssues(root, change),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [

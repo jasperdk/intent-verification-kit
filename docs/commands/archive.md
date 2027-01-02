@@ -132,6 +132,22 @@ absent. An archive that publishes fires `archived` after the ledger line, the ca
 files and the archived folder are written; `--undo` and an archive of an archived change
 fire nothing.
 
+## A gate an approver opened
+
+Where the change's intent or accept gate rests on [an approver record](../ci.md#an-approvers-reviews), `archive`
+first holds the record against GitHub, as the guard's rule V4 does: it asks for the review with `gh` (the repository
+from `GITHUB_REPOSITORY`, the token from `GH_TOKEN`) and works the digest out again at the reviewed commit with git. It
+refuses, exit `1`, having written nothing, when GitHub shows no such review, another account id, another state or
+another commit, when the digest differs, and when it cannot find out:
+
+```
+shift-notes: archive refused; nothing written
+  - its intent gate rests on an approver record, and GitHub shows no review 501 (https://github.com/…)
+```
+
+`--queue` asks nothing: the guard judges the queuing pull request, and the archive job asks when it archives
+([what the job needs for that](../ci.md#approver-records)). The ledger line carries the record as its `approver` fact.
+
 ## Queueing the archive: `--queue`
 
 The closing pull request of a change ends with `ivk archive <change> --queue`

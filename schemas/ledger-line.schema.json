@@ -105,6 +105,34 @@
         "no_progress_stops": { "$ref": "#/$defs/tally" },
         "red": { "$ref": "#/$defs/tally" },
         "red_to_baseline": { "$ref": "#/$defs/tally" },
+        "approver": {
+          "description": "ai-approver: each gate an approver's recorded review opened instead of a person, as change.yaml holds the record. Only when one was.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "answer", "login", "account_id", "digest", "review", "at", "reason"],
+            "properties": {
+              "step": { "enum": ["intent", "accept"] },
+              "answer": { "enum": ["approved", "refused"] },
+              "login": { "description": "The approver's login as GitHub gives it.", "type": "string", "minLength": 1 },
+              "account_id": { "description": "The id GitHub gives the account: the approver is matched by it.", "type": "integer", "minimum": 1 },
+              "digest": { "description": "What the answer was given on: the approval digest of the approved files (intent), or the digest of the accepted state and its verify run (accept).", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "review": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "url", "commit"],
+                "properties": {
+                  "id": { "type": "integer", "minimum": 1 },
+                  "url": { "type": "string", "minLength": 1 },
+                  "commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+                }
+              },
+              "at": { "description": "When the review was given, as GitHub says.", "type": "string" },
+              "reason": { "description": "null for a yes; the review's text for a refusal.", "type": ["string", "null"] }
+            }
+          }
+        },
         "policy": {
           "description": "Configurable gates: each gate the risk policy opened instead of a person. Only when one was.",
           "type": "array",

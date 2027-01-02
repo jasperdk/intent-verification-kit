@@ -98,6 +98,23 @@ line prints exactly what it printed before. `--json` adds `"policy": true` to su
 policy required a request ([only work an owner asked for](../workflow.md#only-work-an-owner-asked-for)),
 the row says `by policy, request #12` and `--json` adds `"request": 12`.
 
+## Changes an approver let through
+
+A change whose gate [an approver's recorded review](../ci.md#an-approvers-reviews) opened instead of a person (its
+archive line has an `approver` fact) is marked `by approver <login>` on its row, and the totals end with
+`by approver <n>`. Its verdicts are left out of the verdict rates and given in a section of their own,
+`Verdicts of changes an approver passed, per risk class`. `--json` adds `"approver": "<login>"` to such a row, and
+`byApprover` and `approverVerdictRates` to the result. The open changes an approver refused a step of are listed at
+the end, each with the step and the reason, since each waits for the owner:
+
+```
+Refused by an approver:
+  shift-notes  intent: refused by approver your-approver[bot]: The outcome cannot be checked.
+```
+
+`--json` gives them as `refusedByApprover` (`change`, `step`, `login`, `at`, `reason`, `review`). A ledger without
+such a line, in a project without a refusal, prints exactly what it printed before.
+
 ## Verdict rates per risk class
 
 After **By risk class**, `ledger` prints one more line per effective risk class (`low`,

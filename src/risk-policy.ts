@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { isMap, isScalar, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
 import type { Issue, Risk } from './intent/types.js';
+import { approversOf, countedApprovers } from './approvers.js';
 import { ownersOf } from './owners.js';
 import { asText, CONFIG_PATH, readYaml, RISKS } from './project.js';
 
@@ -16,11 +17,16 @@ export const ACCEPTANCE_RULES = ['never', 'when-unchecked', 'always'] as const;
 export type AcceptanceRule = (typeof ACCEPTANCE_RULES)[number];
 
 /** Who opens the `intent` gate at a class: a person with `ivk approve`, or the policy (configurable-gates). */
-export const INTENT_GATE_RULES = ['person', 'policy'] as const;
+/** Who opens the `intent` gate, the strictest first (ai-approver put `approver` between the two). */
+export const INTENT_GATE_RULES = ['person', 'approver', 'policy'] as const;
 export type IntentGateRule = (typeof INTENT_GATE_RULES)[number];
 
 /** The one value of `risk.<class>.request` (risk-policy-origin): the policy opens the intent gate only for a change that names a request. */
 export const REQUEST_RULES = ['required'] as const;
+
+/** Who answers an acceptance a class asks (ai-approver): a person, as without the key, or the approver. */
+export const ACCEPT_BY_RULES = ['person', 'approver'] as const;
+export type AcceptByRule = (typeof ACCEPT_BY_RULES)[number];
 export type RequestRule = (typeof REQUEST_RULES)[number];
 
 export interface ClassPolicy {
@@ -31,6 +37,8 @@ export interface ClassPolicy {
   intent?: IntentGateRule;
   /** Whether an opener of the `intent` gate other than a person needs a request; absent is not. */
   request?: RequestRule;
+  /** Who answers an acceptance the class asks; absent is `person` (ai-approver). */
+  accept_by?: AcceptByRule;
 }
 
 export type RiskPolicy = Record<Risk, ClassPolicy>;
@@ -52,7 +60,7 @@ export const DEFAULT_POLICY: RiskPolicy = {
   high: { sections: [...BUILT_IN_SECTIONS], acceptance: 'when-unchecked' },
 };
 
-const FIELDS = ['sections', 'acceptance', 'intent', 'request'];
+const FIELDS = ['sections', 'acceptance', 'intent', 'request', 'accept_by'];
 
 /** A section name as compared: whitespace runs made one space, lower case. */
 export const sectionKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -61,6 +69,8 @@ export const sectionKey = (name: string) => name.replace(/\s+/g, ' ').trim().toL
 interface PolicyProblem {
   path: Array<string | number>;
   message: string;
+  /** The issue's code where it is not `risk-policy-invalid`. */
+  code?: string;
 }
 
 const isPlainMap = (value: unknown): value is Record<string, unknown> =>
@@ -112,7 +122,13 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
         if ((INTENT_GATE_RULES as readonly unknown[]).includes(fieldValue)) {
           policy[risk].intent = fieldValue as IntentGateRule;
         } else {
-          problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy` });
+          problems.push({ path, message: `risk.${name}.intent "${asText(fieldValue)}" is not person or policy, or approver (a named approver's review)` });
+        }
+      } else if (field === 'accept_by') {
+        if ((ACCEPT_BY_RULES as readonly unknown[]).includes(fieldValue)) {
+          policy[risk].accept_by = fieldValue as AcceptByRule;
+        } else {
+          problems.push({ path, message: `risk.${name}.accept_by "${asText(fieldValue)}" is not person or approver` });
         }
       } else if (field === 'request') {
         if ((REQUEST_RULES as readonly unknown[]).includes(fieldValue)) {
@@ -208,8 +224,22 @@ export function policyIssues(text: string): Issue[] {
       }
     }
   }
+  // A step goes to the approver only where owners and approvers are both named (ai-approver).
+  const missing = [...(ownersOf(config).names.length === 0 ? ['owners'] : []), ...(countedApprovers(config).length === 0 && approversOf(config).names.length === 0 ? ['approvers'] : [])];
+  if (missing.length > 0) {
+    for (const risk of RISKS) {
+      for (const field of ['intent', 'accept_by'] as const) {
+        if (policy[risk][field] !== 'approver') continue;
+        problems.push({
+          path: [risk, field],
+          code: 'approver-without-names',
+          message: `risk.${risk}.${field}: approver needs ${missing.join(' and ')} in ivk/config.yaml: the step stays a person's until the default branch names both`,
+        });
+      }
+    }
+  }
   return problems
-    .map((p): Issue => ({ level: 'error', code: 'risk-policy-invalid', message: p.message, line: lineAt(p.path) }))
+    .map((p): Issue => ({ level: 'error', code: p.code ?? 'risk-policy-invalid', message: p.message, line: lineAt(p.path) }))
     .sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 }
 
@@ -230,6 +260,16 @@ export function setsIntentGateRule(policy: RiskPolicy): boolean {
 /** Who opens the `intent` gate at a risk class. */
 export function intentGateRule(policy: RiskPolicy, risk: Risk): IntentGateRule {
   return policy[risk].intent ?? 'person';
+}
+
+/** Who answers an acceptance asked at a risk class (ai-approver). */
+export function acceptByRule(policy: RiskPolicy, risk: Risk): AcceptByRule {
+  return policy[risk].accept_by ?? 'person';
+}
+
+/** Whether a policy hands any step to the approver (ai-approver). */
+export function handsToApprover(policy: RiskPolicy): boolean {
+  return RISKS.some((risk) => intentGateRule(policy, risk) === 'approver' || acceptByRule(policy, risk) === 'approver');
 }
 
 /** Whether an opener of the `intent` gate other than a person needs a request at a risk class (risk-policy-origin). */
@@ -281,7 +321,12 @@ export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
     const was = base[risk].acceptance;
     const now = head[risk].acceptance;
     if (ACCEPTANCE_RULES.indexOf(now) < ACCEPTANCE_RULES.indexOf(was)) found.push(`${risk}: acceptance ${was} -> ${now}`);
-    if (intentGateRule(base, risk) === 'person' && intentGateRule(head, risk) === 'policy') found.push(`${risk}: intent person -> policy`);
+    const [intentWas, intentNow] = [intentGateRule(base, risk), intentGateRule(head, risk)];
+    if (INTENT_GATE_RULES.indexOf(intentNow) > INTENT_GATE_RULES.indexOf(intentWas)) found.push(`${risk}: intent ${intentWas} -> ${intentNow}`);
+    // A move between the approver and a request (ai-approver): each is another kind of cover, so neither way is stronger.
+    else if (intentWas === 'approver' && intentNow !== 'approver' && requiresRequest(head, risk)) found.push(`${risk}: intent approver -> a request`);
+    else if (intentNow === 'approver' && intentWas !== 'approver' && requiresRequest(base, risk)) found.push(`${risk}: intent a request -> approver`);
+    if (acceptByRule(base, risk) === 'person' && acceptByRule(head, risk) === 'approver') found.push(`${risk}: accept_by person -> approver`);
     if (requiresRequest(base, risk) && !requiresRequest(head, risk)) found.push(`${risk}: request required -> none`);
   }
   return found;
