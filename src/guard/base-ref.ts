@@ -93,7 +93,7 @@ function readExactly(run: GitText, name: string, target: string, others: string[
     return {
       ok: false,
       missing: false,
-      problem: `The base "${name}" is ambiguous: ${listed(others)} share its name with ${target}, and git could read one of them in its place`,
+      problem: `The base "${name}" is ambiguous: ${listed(others)} ${others.length === 1 ? 'shares' : 'share'} its name with ${target}, and git could read ${others.length === 1 ? 'it' : 'one of them'} in its place`,
       fix: CLEAR,
     };
   }
@@ -135,7 +135,7 @@ export function readBase(run: GitText, name: string): BaseRead {
   if (name.length === length && /^[0-9a-f]+$/.test(name)) {
     const others = lookAlikes(run, [name], null);
     if (others.length > 0) {
-      return { ok: false, missing: false, problem: `The base "${name}" is ambiguous: ${listed(others)} share its name`, fix: CLEAR };
+      return { ok: false, missing: false, problem: `The base "${name}" is ambiguous: ${listed(others)} ${others.length === 1 ? 'shares' : 'share'} its name`, fix: CLEAR };
     }
     const commit = run(['rev-parse', '--verify', '--quiet', `${name}^{commit}`])?.trim();
     if (commit) return { ok: true, commit, ref: null };
