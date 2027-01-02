@@ -1,0 +1,554 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 6bcc0a44b8d25297e29f641c9c25b57c999b65a6
+    clean: true
+    at: 2027-01-02T09:22:06.591Z
+    by: verify
+    intent: a701fc774332da39d4e6a017f26f7bb0ea2fb5f945c4c52a4abaa333cba18e1b
+    spec: bce83914d74a9d642e68a0e93293bd6365e109937b22ee31d6dfc8a5c9f0c308
+    checks: 20
+    passed: 1
+    failed: 19
+    unchecked: 0
+    ok: false
+    results:
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a look-alike of the
+          base fails the guard instead of judging against it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 8467
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a base that does not
+          resolve as the ref it means fails the guard"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3087
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a remote-tracking
+          branch, a local branch, a full ref name and a full hash still name the
+          base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2756
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a hash one character
+          short of full is refused"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3111
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a look-alike
+          of the base fails the replay"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3078
+        tests: 1
+        not_red: passed
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a
+          remote-tracking branch or a full hash still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2673
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a look-alike of
+          the base makes the class code"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2994
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a remote-tracking
+          branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2896
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          look-alike of the base fails the check"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3379
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          remote-tracking branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2794
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a look-alike
+          of the base stops the push"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3507
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a
+          remote-tracking branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2742
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: a
+          look-alike of the default branch stops what reads it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3463
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: the default
+          branch is still read from its remote-tracking branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2747
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a look-alike is
+          named by kind and full name with how to clear it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3380
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a base that does
+          not resolve says so and says to fetch it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3001
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "docs: projects are told to
+          restrict who may create, move and delete tags"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2892
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "workflows: the base the
+          workflows name still reads as the remote-tracking branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2713
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "public text: the change and
+          the pages it edits name no planted ref"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2691
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "one reading: every place
+          the change alters reads its base through the shared reader"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2740
+        tests: 1
+    items:
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A look-alike of the base
+        class: new
+        hash: 0ff3dcc617518c484e8c6130e8cbab5a872eb2885bec570d2b5f41cc742612f0
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A base that does not resolve as the ref it means
+        class: new
+        hash: 4371af3dcda1d481393e09fa4f7429c0a4ac09e67943628e686d75454a0fbbf4
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: The forms in use still name the base
+        class: new
+        hash: 162a37146685e7db8b2771309126d26927c40745aa7ccd6273a85902a966585a
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A hash one character short of full
+        class: new
+        hash: 91c559a6c7eb788ad1f232a4a0d64cb0438d9754d1f193e3d26ea1044c49390b
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: Replay since a look-alike
+        class: new
+        hash: 4b49df666680f502d217a09bb512cdbbac7c49f666bbd2d60dcde763dcb34c47
+        red: false
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: Replay since the base
+        class: new
+        hash: 38bc566b6ffbd32d54ad5325d429ec097adb62789856dc18b19479b50c241c6e
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The CI class with a look-alike
+        class: new
+        hash: 8336e3abbe993ca7a0cf50fd2eb78c61862f58dda722d47d7d00d406194a5e6a
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The CI class with the base
+        class: new
+        hash: b213710a8abf1770d5f4fee43eed128a53ff4f9ed742969701f6cb40d4ea86e5
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pending-reinstall check with a look-alike
+        class: new
+        hash: e0641a7e234e40a3171f53cec2c80e943adc02741e9ed70d1844a351398dfdd4
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pending-reinstall check with the base
+        class: new
+        hash: 1a19b427ef4288ecf56aa7ca8e3b2ef4979feb63006e729f9a7d56cec0a677f3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pre-push hook with a look-alike
+        class: new
+        hash: 16db3ba4cbbda8f42fe55d7d8c853592ff8f7d5202c4b3e22fda9d989d8509ea
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pre-push hook with the base
+        class: new
+        hash: b3b9b8ef2b0027925e607bcfb68f55575f68e905385e586c1dd651178dc66b78
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The default branch with a look-alike
+        class: new
+        hash: 662800ca96c2aa197708e9f91b86f8e8f58654d431d9a568aad86ebe9364d5f3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The default branch without a look-alike
+        class: new
+        hash: 0ea934db9dfd3c551d929860c9931fa21e2a7f456ab20acab61b982df86932c3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: A refusal says what it found
+        name: A look-alike is named
+        class: new
+        hash: 9209da300ae648d56a40c40b1462b1d9af8dad753a19b87fb9581f68acf86e71
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: A refusal says what it found
+        name: A missing base is named
+        class: new
+        hash: bf7b400926b6381dbf70cb799e9962d90f3b175e758908397f5114e19ef18afa
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Projects are told to guard their tags
+        name: The documentation says it
+        class: new
+        hash: d11340ca24b90feb6f6ffa216d4fe3ca29f9f92ca01ec6a5676d9ecaa241cf45
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The workflows' arguments keep working
+        name: The workflows' base
+        class: new
+        hash: 9a9997cd6c2e4d9008ba13f3a235b18a716b550f1a5ce82fc2b76c50e935ccd2
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: No public text of the change holds an exact input
+        name: The change's text
+        class: new
+        hash: c9250fb27322123f5fc360895adf970c049b8ca9d8ed5541d58486fd81d66df9
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: One reader
+        name: Each place takes the reader
+        class: new
+        hash: 17bd26d00d2d1b7bea16a44f8445896952108e338880364bb0f388386f375374
+        red: true
+  - n: 2
+    kind: red
+    commit: 10a5d077d209a442d0361234c3be03b4b80feaa9
+    clean: true
+    at: 2027-01-02T09:23:24.938Z
+    by: verify
+    intent: a701fc774332da39d4e6a017f26f7bb0ea2fb5f945c4c52a4abaa333cba18e1b
+    spec: bce83914d74a9d642e68a0e93293bd6365e109937b22ee31d6dfc8a5c9f0c308
+    checks: 20
+    passed: 0
+    failed: 20
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a look-alike of the
+          base fails the guard instead of judging against it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3446
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a base that does not
+          resolve as the ref it means fails the guard"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3177
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a remote-tracking
+          branch, a local branch, a full ref name and a full hash still name the
+          base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2700
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "guard: a hash one character
+          short of full is refused"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3234
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a look-alike
+          of the base fails the replay"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3205
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "replay since: a
+          remote-tracking branch or a full hash still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2705
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a look-alike of
+          the base makes the class code"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3033
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "ci scope: a remote-tracking
+          branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2711
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          look-alike of the base fails the check"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2956
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pending reinstall: a
+          remote-tracking branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2792
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a look-alike
+          of the base stops the push"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3630
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "pre-push hook: a
+          remote-tracking branch still names the base"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2746
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: a
+          look-alike of the default branch stops what reads it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3245
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "default branch: the default
+          branch is still read from its remote-tracking branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2782
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a look-alike is
+          named by kind and full name with how to clear it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 3013
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "refusal: a base that does
+          not resolve says so and says to fetch it"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2696
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "docs: projects are told to
+          restrict who may create, move and delete tags"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2679
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "workflows: the base the
+          workflows name still reads as the remote-tracking branch"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2759
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "public text: the change and
+          the pages it edits name no planted ref"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2801
+        tests: 1
+      - command: 'npx vitest run tests/base-refs.test.ts -t "one reading: every place
+          the change alters reads its base through the shared reader"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2807
+        tests: 1
+    items:
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A look-alike of the base
+        class: new
+        hash: 0ff3dcc617518c484e8c6130e8cbab5a872eb2885bec570d2b5f41cc742612f0
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A base that does not resolve as the ref it means
+        class: new
+        hash: 4371af3dcda1d481393e09fa4f7429c0a4ac09e67943628e686d75454a0fbbf4
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: The forms in use still name the base
+        class: new
+        hash: 162a37146685e7db8b2771309126d26927c40745aa7ccd6273a85902a966585a
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The guard reads its base strictly
+        name: A hash one character short of full
+        class: new
+        hash: 91c559a6c7eb788ad1f232a4a0d64cb0438d9754d1f193e3d26ea1044c49390b
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: Replay since a look-alike
+        class: new
+        hash: 4b49df666680f502d217a09bb512cdbbac7c49f666bbd2d60dcde763dcb34c47
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: Replay since the base
+        class: new
+        hash: 38bc566b6ffbd32d54ad5325d429ec097adb62789856dc18b19479b50c241c6e
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The CI class with a look-alike
+        class: new
+        hash: 8336e3abbe993ca7a0cf50fd2eb78c61862f58dda722d47d7d00d406194a5e6a
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The CI class with the base
+        class: new
+        hash: b213710a8abf1770d5f4fee43eed128a53ff4f9ed742969701f6cb40d4ea86e5
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pending-reinstall check with a look-alike
+        class: new
+        hash: e0641a7e234e40a3171f53cec2c80e943adc02741e9ed70d1844a351398dfdd4
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pending-reinstall check with the base
+        class: new
+        hash: 1a19b427ef4288ecf56aa7ca8e3b2ef4979feb63006e729f9a7d56cec0a677f3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pre-push hook with a look-alike
+        class: new
+        hash: 16db3ba4cbbda8f42fe55d7d8c853592ff8f7d5202c4b3e22fda9d989d8509ea
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The pre-push hook with the base
+        class: new
+        hash: b3b9b8ef2b0027925e607bcfb68f55575f68e905385e586c1dd651178dc66b78
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The default branch with a look-alike
+        class: new
+        hash: 662800ca96c2aa197708e9f91b86f8e8f58654d431d9a568aad86ebe9364d5f3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Every other place reads its base the same way
+        name: The default branch without a look-alike
+        class: new
+        hash: 0ea934db9dfd3c551d929860c9931fa21e2a7f456ab20acab61b982df86932c3
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: A refusal says what it found
+        name: A look-alike is named
+        class: new
+        hash: 9209da300ae648d56a40c40b1462b1d9af8dad753a19b87fb9581f68acf86e71
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: A refusal says what it found
+        name: A missing base is named
+        class: new
+        hash: bf7b400926b6381dbf70cb799e9962d90f3b175e758908397f5114e19ef18afa
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: Projects are told to guard their tags
+        name: The documentation says it
+        class: new
+        hash: d11340ca24b90feb6f6ffa216d4fe3ca29f9f92ca01ec6a5676d9ecaa241cf45
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: The workflows' arguments keep working
+        name: The workflows' base
+        class: new
+        hash: 9a9997cd6c2e4d9008ba13f3a235b18a716b550f1a5ce82fc2b76c50e935ccd2
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: No public text of the change holds an exact input
+        name: The change's text
+        class: new
+        hash: c9250fb27322123f5fc360895adf970c049b8ca9d8ed5541d58486fd81d66df9
+        red: true
+      - capability: base-refs
+        kind: scenario
+        criterion: One reader
+        name: Each place takes the reader
+        class: new
+        hash: 17bd26d00d2d1b7bea16a44f8445896952108e338880364bb0f388386f375374
+        red: true
