@@ -35,6 +35,13 @@ folder.
 name (`origin/<branch>`), then read as above. No `origin/HEAD`, or a target that does
 not exist, is "no default branch" as before; a look-alike is a refusal.
 
+The reader asks git for its view of the repository once per git function it is given: one
+`rev-parse` (object format and the two git folders), one `for-each-ref` (every ref under
+`refs/` with its object) and one `git remote`. Look-alikes under `refs/` are matched in that
+listing, not one git process each. The hooks run it on every call within a shared time
+budget: one hook call measured about 470 ms on `main` and about 670 ms with the reader
+(about 930 ms before the view).
+
 A refusal carries `problem` and `fix` (fetch the branch, delete the other ref, or give a
 full hash). Each caller turns it into its own failure:
 
