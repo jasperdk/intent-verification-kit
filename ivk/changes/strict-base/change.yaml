@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2027-01-01"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2027-01-02T05:38:24.046Z, digest: 5f4cafe236a44ab89294fc4fc3793af338c2a858d47c2dc8df5a6fb40d331c1a, base: cbda6b9cba724b0867176cb3f20434340ea1c41d7e37ec885ffacc8ed918e041 } ]
