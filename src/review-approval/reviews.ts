@@ -59,33 +59,36 @@ export type Counted =
   | { ok: false; reason: string };
 
 /**
- * The reviews that count (approve-by-review): of each login in `owners`, the latest review at
- * or before the merge that approves or asks for changes. Comment, dismissed and pending reviews
- * and reviews of other logins are left out. When any owner's counted review asks for changes, or
- * a later review of that owner was dismissed, nothing counts. A counted approval whose text was
- * edited at all, by any login and at any time, names nothing.
+ * The reviews that count, as approve-by-review counts them: of each login in `owners`, the latest
+ * review submitted no later than `until` that approves or asks for changes. Comment, dismissed and
+ * pending reviews and reviews of other logins are left out. When any owner's counted review asks
+ * for changes, or a later review of that owner was dismissed, nothing counts. `when` ends the
+ * reason when no review counts (" before the merge"). Shared with the guard (owner-file-review).
  */
-export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt: string): Counted {
-  const merged = time(mergedAt);
-  if (Number.isNaN(merged)) return { ok: false, reason: `the time of the merge does not read (${mergedAt})` };
+export function countedReviews(
+  owners: string[],
+  reviews: ReviewFacts[],
+  until: number,
+  when = '',
+): { ok: true; latest: ReviewFacts[] } | { ok: false; reason: string } {
   if (reviews.some((r) => Number.isNaN(time(r.submittedAt)))) return { ok: false, reason: 'the time of a review does not read' };
   const isOwner = (login: string) => owners.some((o) => loginKey(o) === loginKey(login));
   const latest = new Map<string, ReviewFacts>();
   for (const review of reviews) {
     if (!isOwner(review.login) || !['APPROVED', 'CHANGES_REQUESTED'].includes(review.state)) continue;
-    if (time(review.submittedAt) > merged) continue;
+    if (time(review.submittedAt) > until) continue;
     const key = loginKey(review.login);
     const before = latest.get(key);
     if (before === undefined || time(review.submittedAt) >= time(before.submittedAt)) latest.set(key, review);
   }
   if (latest.size === 0) {
-    return { ok: false, reason: `no owner's review counts: no login in owners (${owners.join(', ')}) approved or asked for changes before the merge` };
+    return { ok: false, reason: `no owner's review counts: no login in owners (${owners.join(', ')}) approved or asked for changes${when}` };
   }
   // A review of the owner after the counted one that was dismissed is someone's act on the owner's
   // later decision (a change request taken back by another login, say): doubt, so nothing counts.
   for (const counted of latest.values()) {
     const dismissed = reviews.find(
-      (r) => r.state === 'DISMISSED' && loginKey(r.login) === loginKey(counted.login) && time(r.submittedAt) > time(counted.submittedAt) && time(r.submittedAt) <= merged,
+      (r) => r.state === 'DISMISSED' && loginKey(r.login) === loginKey(counted.login) && time(r.submittedAt) > time(counted.submittedAt) && time(r.submittedAt) <= until,
     );
     if (dismissed !== undefined) {
       return { ok: false, reason: `a later review of ${counted.login} (${dismissed.url}) was dismissed after their counted review (${counted.url}), so nothing counts: the owner gives a new review` };
@@ -95,9 +98,22 @@ export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt:
   if (asking.length > 0) {
     return { ok: false, reason: `the latest review of ${asking.map((r) => r.login).join(', ')} asks for changes (${asking.map((r) => r.url).join(', ')})` };
   }
+  return { ok: true, latest: [...latest.values()] };
+}
+
+/**
+ * The reviews that count (approve-by-review), at or before the merge (`countedReviews`), and the
+ * change each counted approval names. A counted approval whose text was edited at all, by any
+ * login and at any time, names nothing.
+ */
+export function countReviews(owners: string[], reviews: ReviewFacts[], mergedAt: string): Counted {
+  const merged = time(mergedAt);
+  if (Number.isNaN(merged)) return { ok: false, reason: `the time of the merge does not read (${mergedAt})` };
+  const counted = countedReviews(owners, reviews, merged, ' before the merge');
+  if (!counted.ok) return counted;
   const named: Array<{ change: string; review: ReviewFacts }> = [];
   const notes: string[] = [];
-  for (const review of latest.values()) {
+  for (const review of counted.latest) {
     const change = namedChange(review.body);
     if (change === null) {
       notes.push(`the approval of ${review.login} (${review.url}) names no change: its first line is not "Approve intent: <change-id>"`);

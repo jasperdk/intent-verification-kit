@@ -155,7 +155,10 @@ label counts only from a named owner, as GitHub records it
 ([Owners](commands/guard.md#owners-who-may-make-an-owner-step)); the guard workflow
 `ivk hooks install` writes then also has `pull-requests: read`, and its token goes to the
 guard step only. Where a class also requires a request (`risk.<class>.request: required`), it
-has `issues: read` as well ([Requests](commands/guard.md#requests-what-an-owner-asked-for)). The
+has `issues: read` as well ([Requests](commands/guard.md#requests-what-an-owner-asked-for)). Where
+owners are named and `owner_file_review: true`, it also runs on the end of the review relay
+(`Review event`) and holds a second job, `rejudge`, with only `actions: write`, which re-runs the
+pull request's guard run when a review is given ([the archive job](ci.md#the-archive-job)). The
 guard reads the workflow with and without that access as current.
 
 **Harnesses.** Claude Code is covered through its project settings, Codex, in a

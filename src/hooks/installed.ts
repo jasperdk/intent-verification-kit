@@ -5,6 +5,7 @@ import { riskPolicy, setsRequest } from '../risk-policy.js';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
 import { adapters, chosenAdapters, type HarnessAdapter, type HookState, machineAdapters, type SeenHook } from './harness.js';
 import { ownersIn } from '../owners.js';
+import { ownerFileReviewOf, readConfig } from '../project.js';
 
 export { movedCommand };
 
@@ -64,7 +65,12 @@ export const READ_PR_FOLDER = '"$RUNNER_TEMP/ivk-pr"';
  * requires a request (`risk.<class>.request: required`), the job may also read issues, to ask
  * who marked and changed a change's request (risk-policy-origin).
  */
-export function workflowText(prefix: string, { owners = false, requests = false }: { owners?: boolean; requests?: boolean } = {}): string {
+export function workflowText(
+  prefix: string,
+  { owners = false, requests = false, fileReview = false }: { owners?: boolean; requests?: boolean; fileReview?: boolean } = {},
+): string {
+  // owner-file-review: where owners are named and the route is on, a review runs the guard again.
+  const rejudge = owners && fileReview;
   const readPullRequests =
     (owners ? '\n  pull-requests: read # owner-identities: who opened the pull request, added the label and pushed' : '') +
     (owners && requests ? "\n  issues: read # risk-policy-origin: who marked and changed a change's request" : '');
@@ -82,17 +88,17 @@ export function workflowText(prefix: string, { owners = false, requests = false 
 # Update it with "ivk hooks install", not by hand.
 on:
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]${rejudge ? REVIEW_TRIGGER : ''}
 
 permissions:
   contents: read${readPullRequests}
 
 concurrency:
-  group: guard-\${{ github.event.pull_request.number }}
+  group: guard-\${{ github.event.pull_request.number${rejudge ? ' || github.event.workflow_run.head_sha' : ''} }}
   cancel-in-progress: true
 
 jobs:
-  guard:
+  guard:${rejudge ? "\n    if: github.event_name == 'pull_request_target'" : ''}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -124,8 +130,41 @@ jobs:
           BASE_REF: \${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}${token}
         run: ${prefix} guard "origin/$BASE_REF" --head ${READ_PR_FOLDER}
-`;
+${rejudge ? REJUDGE_JOB : ''}`;
 }
+
+/** The trigger owner-file-review adds: the review relay's end, as the review check is run again. */
+const REVIEW_TRIGGER = `
+  # owner-file-review: a review submitted, edited or dismissed runs the guard again, through the
+  # review relay (the workflow "Review event"): the job rejudge below re-runs the guard's run.
+  workflow_run:
+    workflows: [Review event]
+    types: [completed]`;
+
+/**
+ * The job owner-file-review adds. A run of \`workflow_run\` reports on the default branch, not on
+ * the pull request, so it re-runs the pull request's own guard run for the reviewed commit: the
+ * same check on the same commit, from the base branch's definition and tool, which asks GitHub
+ * again. It holds only the right to re-run workflows and runs nothing of the pull request.
+ */
+const REJUDGE_JOB = `
+  rejudge:
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write # only to re-run the guard's run of the reviewed commit
+    steps:
+      - name: Run the guard again for the reviewed commit
+        env:
+          GH_TOKEN: \${{ github.token }}
+          HEAD_SHA: \${{ github.event.workflow_run.head_sha }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ivk-guard.yml --commit "$HEAD_SHA" --event pull_request_target --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$id" ]; then echo "No guard run of $HEAD_SHA to run again."; exit 0; fi
+          gh run watch "$id" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || true
+          gh run rerun "$id" -R "$GITHUB_REPOSITORY"
+`;
 
 /** The git pre-push hook `install --pre-push` writes. */
 export function prePushText(prefix: string, base: string): string {
@@ -295,7 +334,9 @@ function seen(files: HookFiles, harnesses: HarnessAdapter[] = adapters()): SeenH
       file: WORKFLOW,
       // With or without the read access owner-identities and risk-policy-origin add: each is current.
       ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) =>
-        [[false, false], [true, false], [true, true]].some(([owners, requests]) => text === workflowText(workflowPrefix(text)!, { owners, requests })),
+        [[false, false, false], [true, false, false], [true, true, false], [true, false, true], [true, true, true]].some(
+          ([owners, requests, fileReview]) => text === workflowText(workflowPrefix(text)!, { owners, requests, fileReview }),
+        ),
       ),
     },
     // Each name is compared with what was there under it: a file under one name cannot
@@ -491,7 +532,8 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
     }
     // Read access to pull requests only where the project names owners (owner-identities).
     // Read access to issues too where a class requires a request (risk-policy-origin).
-    const text = workflowText(ciPrefix, { owners: ownersIn(root).set === true, requests: setsRequest(riskPolicy(root)) });
+    // A review runs the guard again where owners are named and the route is on (owner-file-review).
+    const text = workflowText(ciPrefix, { owners: ownersIn(root).set === true, requests: setsRequest(riskPolicy(root)), fileReview: fileReviewIn(root) });
     if (workflow === text) lines.push(`${WORKFLOW}: unchanged ${WORKFLOW_ID}`);
     else {
       lines.push(`${WORKFLOW}: ${verb(workflow === null ? 'added' : 'updated')} ${WORKFLOW_ID} (runs "${ciPrefix} guard")`);
@@ -522,4 +564,13 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
   }
 
   return { lines, refused };
+}
+
+/** Whether a project turns the owner-file route on; a value that does not read counts as off (\`validate\` reports it). */
+function fileReviewIn(root: string): boolean {
+  try {
+    return ownerFileReviewOf(readConfig(root));
+  } catch {
+    return false;
+  }
 }

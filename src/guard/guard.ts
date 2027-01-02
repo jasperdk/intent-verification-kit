@@ -15,7 +15,8 @@ import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { coverageFindings } from './intent-coverage.js';
-import { ownerNameFindings, reviewRouteFindings } from './owners.js';
+import { fileRouteFindings, ownerNameFindings, reviewRouteFindings } from './owners.js';
+import { ROUTE_FILE, type RouteJudgement } from './owner-file.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved, notQueuable } from './approved.js';
 import { QUEUE_FILE } from '../archive/queue.js';
@@ -452,6 +453,11 @@ export interface GuardOptions {
   askReview?: AskReview;
   /** The digest of a step of a change at the commit a record's review was given at (ai-approver). */
   digestAt?: DigestAt;
+  /**
+   * The judgement of a changed archive job's script (owner-file-review), made by \`ivk guard\` from
+   * git and GitHub. Without it a changed script is a finding, as before the route.
+   */
+  ownerFile?: RouteJudgement;
 }
 
 const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
@@ -496,7 +502,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest, askReview, digestAt }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBaseBranch, askRequest, askReview, digestAt, ownerFile }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -931,13 +937,31 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
 
   // E1. The archive job (archive-after-merge) runs its workflow and script with a credential that may
   // push to the default branch: once there, neither changes in a pull request, nor goes.
+  // owner-file-review: the script alone passes by an owner's approving review at the head; the label never covers either file.
+  const routeNotices: string[] = [];
   for (const path of ARCHIVE_JOB_FILES) {
     const was = fingerprint(base, path);
     if (was === null || was === fingerprint(head, path)) continue;
+    const how = existsSync(join(head, path)) ? 'changed' : 'removed';
+    if (path !== ROUTE_FILE) {
+      found.push(
+        `${path}: the archive job was ${how}. It runs with a credential that may push to the default branch, so a pull request ` +
+          'does not change it; the owner does, outside the guard. The route for an owner\'s review (owner_file_review) does not cover it: ' +
+          `\`${path}\` is never on the route. ${putBack(path, 'the archive job is changed only by the owner')}`,
+      );
+      continue;
+    }
+    if (ownerFile?.passes === true) {
+      routeNotices.push(ownerFile.notice);
+      continue;
+    }
+    const at = ownerFile === undefined ? '' : ` at ${ownerFile.head}`;
+    const why = ownerFile === undefined ? 'the guard did not judge the route' : ownerFile.why;
     found.push(
-      `${path}: the archive job was ${existsSync(join(head, path)) ? 'changed' : 'removed'}. It runs with a credential that may push ` +
-        'to the default branch, so a pull request does not change it; the owner does, outside the guard. ' +
-        putBack(path, 'the archive job is changed only by the owner'),
+      `${path}: the archive job's script was ${how}${at}. It runs with a credential that may push to the default branch, so it passes ` +
+        `only by an owner's approving review of the pull request at its head commit${at}, where owner_file_review is on; here it cannot: ${why}. ` +
+        `${putBack(path, 'the archive job is changed only by the owner')} ` +
+        ownerNext('where the route applies, review the pull request at its head commit and approve it; otherwise change the script outside the guard'),
     );
   }
   // E1, the review-approval job (approve-by-review): it records approvals with the same credential.
@@ -1046,6 +1070,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
   for (const finding of ownerNameFindings(base, head)) byOwner(finding);
   // R2. The review route (approve-by-review) is turned on or off only by the owner.
   for (const finding of reviewRouteFindings(base, head)) byOwner(finding);
+  // R3. The owner-file route (owner-file-review) is turned on or off only by the owner.
+  for (const finding of fileRouteFindings(base, head)) byOwner(finding);
 
   // M. A path added under a name that differs from a protected one only in upper and lower
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
@@ -1272,8 +1298,8 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked, onBase
 
   const ownerStep = found.filter((f) => owner.has(f));
   return allowOwnerStep
-    ? { violations: found.filter((f) => !owner.has(f)), notices: [...ownerStep, ...queuedNotices], ownerStep, closedGates }
-    : { violations: found, notices: queuedNotices, ownerStep, closedGates };
+    ? { violations: found.filter((f) => !owner.has(f)), notices: [...ownerStep, ...routeNotices, ...queuedNotices], ownerStep, closedGates }
+    : { violations: found, notices: [...routeNotices, ...queuedNotices], ownerStep, closedGates };
 }
 
 /** The capabilities the `place:` of an archived change names (contexts), read without trusting the file. */

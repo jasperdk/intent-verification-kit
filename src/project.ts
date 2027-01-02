@@ -158,6 +158,24 @@ export function approveByReviewOf(config: Record<string, unknown>): boolean {
   return value;
 }
 
+/**
+ * `owner_file_review` (owner-file-review): whether an owner's approving review of a pull request
+ * at its head commit lets a change of the archive job's script through the guard. Off when the key
+ * is missing or has no value; a value that is not true or false throws the UsageError `validate`
+ * reports on its line. The guard reads it from the base branch, never from the pull request.
+ */
+export function ownerFileReviewOf(config: Record<string, unknown>): boolean {
+  const value = config.owner_file_review;
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') {
+    throw new UsageError(
+      `Invalid owner_file_review in ivk/config.yaml: "${asText(value)}" is not true or false`,
+      ownerNext('set owner_file_review in ivk/config.yaml to true or false'),
+    );
+  }
+  return value;
+}
+
 export function defaultRisk(root: string): Risk {
   return defaultRiskOf(readConfig(root));
 }
@@ -442,6 +460,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'approvers', kind: 'read', default: 'none' },
   // Read by the review-approval job from the default branch before a merge (approve-by-review); its change is an owner step in the guard.
   { path: 'approve_by_review', kind: 'read', default: 'false', check: approveByReviewOf },
+  // Read by the guard from the base branch (owner-file-review); its change is an owner step in the guard.
+  { path: 'owner_file_review', kind: 'read', default: 'false', check: ownerFileReviewOf },
   // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
   { path: 'risk', kind: 'read', default: "today's rules" },
   ...EVENTS.map((event): ConfigKey => ({

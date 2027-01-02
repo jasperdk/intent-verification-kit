@@ -744,7 +744,10 @@ costs one more run for the changes queued after it. An archive that waits for an
 costs no test run.
 
 A pull request that changes or removes `archive.yml` or `scripts/archive-job.mjs` fails the
-guard: the job runs them with the credential. Changing them is the owner's, outside the guard.
+guard: the job runs them with the credential. Changing them is the owner's, outside the guard,
+with one route for the script.
+
+**An owner's review for the script.** With `owner_file_review: true` and `owners` in `ivk/config.yaml` on the base branch, a pull request that changes `scripts/archive-job.mjs` passes the guard when an owner gives an approving review of the pull request at its head commit: the same review a merge needs, with no special text, and no ruleset bypass. It passes only when a worker login (one not in `owners`) opened the pull request and made every push to it, the script is the only file it changes, the base branch did not change the script since the branch started, and the default branch has an active rule that requires a branch to be up to date before it merges. A push after the review, an owner's request for changes, a dismissed later review or an approval edited by another login keeps the finding, and so does anything GitHub does not tell. The guard names the review, its commit and the file in a notice. The proof is the owner's review on GitHub, never a commit's author, a label or a file, and the pull request still needs its review verdict. `.github/workflows/archive.yml` is never on the route, and a pull request an owner opened or pushed to never takes it: for those the owner still commits the change by hand and merges past the failing guard with a ruleset bypass. The route rests on the workers having a GitHub identity of their own and never holding an owner's token: it proves nothing where an agent acts through an owner's account. It is off by default, and turning it on or off is an owner step. With it on, `ivk hooks install` adds the job `rejudge` to the guard workflow: when a review is given, edited or dismissed (through the review relay `Review event`), it re-runs the pull request's guard run for the reviewed commit, with no right but to re-run workflows.
 
 ### Approver records
 
