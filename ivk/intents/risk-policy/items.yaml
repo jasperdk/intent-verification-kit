@@ -94,6 +94,16 @@
   kind: outcome
   name: The documentation says what a request proves
   state: active
+- id: O25
+  kind: outcome
+  name: The check follows this repository's setting
+  state: active
+  since: risk-policy-here
+- id: O26
+  kind: outcome
+  name: The setting and its check reach the default branch together
+  state: active
+  since: risk-policy-here
 - id: C1
   kind: constraint
   name: A project without a risk map behaves as before
@@ -145,7 +155,19 @@
 - id: C13
   kind: constraint
   name: Off here until agents have their own identity
+  state: removed
+  ended_by: risk-policy-here
+  text: This repository requires no request and hands the `intent` gate to no opener but a person until its agents have an identity of their own (#31), as the owner settled on 21 December 2026.
+- id: C14
+  kind: constraint
+  name: What this repository hands to the policy
   state: active
+  since: risk-policy-here
+- id: C15
+  kind: constraint
+  name: What stays a person's here
+  state: active
+  since: risk-policy-here
 - id: R1
   kind: criterion
   name: The policy is read per class with today's rules as defaults
@@ -297,3 +319,8 @@
   name: A new change takes the class of the default branch
   state: active
   since: new-default-risk
+- id: R28
+  kind: criterion
+  name: This repository's own policy is checked and documented
+  state: active
+  since: risk-policy-here

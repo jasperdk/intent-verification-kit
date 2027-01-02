@@ -229,6 +229,25 @@ What still holds:
 A lights-off archive is judged only by its checks, and the agent wrote them. Give those
 changes a verdict, and hand `high` over last.
 
+### This repository's own setting
+
+This repository hands the `intent` gate to its risk policy at `standard` and `high`
+(`risk.standard.intent: policy`, `risk.high.intent: policy` in `ivk/config.yaml`), as the
+owner settled on 29 December 2026 ([#833](https://github.com/jasperdk/intent-verification-kit/issues/833)):
+the terminal the owner steps need does not work for the owner, and the factory should run
+without it. Its agents act as a GitHub app of their own, outside `owners`. `low` keeps
+`person`, the default; since `default_risk` is `standard`, no change here is governed by
+`low`. It requires no request at any class, and the acceptance rule stays the default at every class.
+`high` is handed over with `standard`, against the advice above to set `high` last; the
+changes the policy opened stay listed by `ivk status` and marked by `ivk ledger`, for the
+owner to audit and give a verdict.
+
+What stays the owner's here: The owner merges every pull request; no agent merges one.
+Making the risk policy or the zones weaker needs the owner's label `owner-step` on a pull
+request the owner opened and pushed, and the hook refuses an agent such an edit. `ivk override`
+and `ivk verdict` stay the owner's, and a change that weakens the policy or the zones, sets a
+risk statement or declares a risk below `default_risk` still waits for `ivk approve`.
+
 ### Only work an owner asked for
 
 `risk.<class>.request: required` limits every opener of the `intent` gate other than a

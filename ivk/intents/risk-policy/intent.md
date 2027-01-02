@@ -95,6 +95,12 @@ Taking `request: required` off a class is a weaker policy: the guard reports it 
 ### Outcome: The documentation says what a request proves
 `README.md` and `docs/` describe the key, what makes a request count, the findings and the limits: a request proves an owner asked for a change by that name, not that the intent matches; an edit after the guard's last run is seen only by the change's next pull request; and where owner and agents share one GitHub account, the guard cannot tell who marked a request, so it proves nothing about who asked (#31).
 
+### Outcome: The check follows this repository's setting
+The canonical check of this repository's own policy asserts what "What this repository hands to the policy" says, and fails when `ivk/config.yaml` says otherwise, in either direction. Its test, `README.md` and `docs/` say the same, including that `high` is handed over although the documentation advises switching it off last; none still says the intent gate here waits for a person at every class.
+
+### Outcome: The setting and its check reach the default branch together
+The owner's config edit, the changed check, its test, the documentation and this change's archive reach `main` in one merge, so no commit of `main` fails `verify`, before or after it. The order: the worker pushes a branch with the check, its test and the documentation; the owner commits the config lines on it; the worker then runs `ivk verify` and `ivk archive risk-policy-here` (in the pull request, not `--queue`: with only a queue the merge would still hold the old canonical check, which the new config fails), removes the old check's test in the same commit, and pushes that commit; last, the owner opens the pull request from that branch and adds the label `owner-step`, so the owner opened it, added the label and made every push after it. The worker never writes the config edit, never opens that pull request and never adds the label; a fix needed after the label is the owner's push.
+
 ## Constraints
 
 ### Constraint: A project without a risk map behaves as before
@@ -122,7 +128,7 @@ No setting skips `validate`, the red run, `verify`, the replay or the guard, or 
 Weakening the risk policy or the zones, a risk statement, a change risk below `default_risk`, `override` and the verdict stay a person's. A change holding one of them waits for `ivk approve`. A change never escapes a person by declaring a class below its governing class. *My call:* how `gate` sees that a change weakens the policy or the zones is left to the design.
 
 ### Constraint: The default is today
-Without an intent rule every command, record and guard result is as before, with two exceptions: the hook refuses an edit that weakens the policy, and *My call:* the acceptance rule is read from the default branch, so a checkout whose `acceptance` differs from it gets the default branch's answer. This repository keeps `person` at every class.
+Without an intent rule every command, record and guard result is as before, with two exceptions: the hook refuses an edit that weakens the policy, and *My call:* the acceptance rule is read from the default branch, so a checkout whose `acceptance` differs from it gets the default branch's answer. What this repository sets is in "What this repository hands to the policy".
 
 ### Constraint: A policy is never a person
 No record names a person, `human` or a name for a policy-opened gate.
@@ -133,8 +139,11 @@ A project that requires a request at no class gets the same results, records and
 ### Constraint: A person needs no request
 `ivk approve` opens the gate with or without a request.
 
-### Constraint: Off here until agents have their own identity
-This repository requires no request and hands the `intent` gate to no opener but a person until its agents have an identity of their own (#31), as the owner settled on 21 December 2026.
+### Constraint: What this repository hands to the policy
+This repository hands the `intent` gate to the policy at `standard` and `high` (`risk.standard.intent: policy`, `risk.high.intent: policy`) and requires no request at any class, as the owner settled on 29 December 2026 (#832): the terminal the owner steps need does not work for the owner, and the factory should run without it. `low` keeps `person`, as #832 leaves it; *My call:* this changes nothing in practice, since `default_risk` is `standard` and a change's governing class is never below it. The acceptance rule is not handed over: it stays the default at every class. *My call:* `high` is handed over with no end set, not only until `ai-approver` (#675) can approve; the owner decides this in the approval of this intent, and a later return of `high` to `person` is a stronger policy that needs no label.
+
+### Constraint: What stays a person's here
+The owner merges every pull request; no worker merges one. Making the risk policy or the zones weaker still needs the owner's label `owner-step`, on a pull request the owner opened and pushed. `ivk override` and `ivk verdict` stay the owner's, and a change that weakens the risk policy or the zones, sets a risk statement or declares a risk below `default_risk` still waits for `ivk approve`. The hook still refuses an agent an edit that makes the policy weaker, and the guard still judges every policy record against the base branch.
 
 ## Out of Scope
 
