@@ -20,8 +20,12 @@ folder.
    `refs/remotes/<name>`; any other name is `refs/heads/<name>`.
 3. Look-alikes: every ref git's own short-name rules would try for the name, other than
    the one it means, is looked up exactly (`git show-ref --verify` for names under
-   `refs/`; for the name itself outside `refs/`, whether git reads it as a ref of its own).
-   Any found is a refusal that names its kind and its full name.
+   `refs/`). For the name itself outside `refs/` the refusal is by existence: it counts when
+   git takes the name as itself, or when a file of that name is in the repository's git
+   folder or its common folder, whatever the installed git would do with the name. A
+   security check does not rest on one git version's behaviour; whether git reads such a
+   name was left unverified on purpose. Any found is a refusal that names its kind and its
+   full name.
 4. The ref it means is read exactly (`git show-ref --verify --hash`) and peeled to a
    commit. Missing is a refusal that says it did not resolve, and for an all-hex name
    that an abbreviated hash is refused.

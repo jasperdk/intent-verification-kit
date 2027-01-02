@@ -2,6 +2,9 @@
 // means and peeled to a commit; a name git could read as another ref is refused. Every place
 // that takes a base asks here once and hands git only the commit from then on.
 
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+
 /** The caller's git: stdout on exit 0, null on any failure. */
 export type GitText = (args: string[]) => string | null;
 
@@ -25,8 +28,20 @@ function kindOf(ref: string): string {
 /** Whether `ref` exists by that exact name. */
 function exists(run: GitText, ref: string): boolean {
   if (ref.startsWith('refs/')) return run(['show-ref', '--verify', '--quiet', ref]) !== null;
-  // A name outside refs/: git reads it before any other; it is there when git takes the name as itself.
-  return run(['rev-parse', '--verify', '--quiet', '--symbolic-full-name', ref])?.trim() === ref;
+  // A name outside refs/, which git tries before any other. It counts when git takes the name as
+  // itself, and also when a file of that name is in the repository's git folder or its common folder,
+  // whatever this git does with it: the refusal is by existence, not by one git version's reading.
+  if (run(['rev-parse', '--verify', '--quiet', '--symbolic-full-name', ref])?.trim() === ref) return true;
+  const folders = [run(['rev-parse', '--absolute-git-dir']), run(['rev-parse', '--path-format=absolute', '--git-common-dir'])];
+  return folders.some((folder) => {
+    const dir = folder?.trim();
+    if (!dir) return false;
+    try {
+      return statSync(join(dir, ...ref.split('/'))).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The refs other than `target` that git would try for any of `names`. */
