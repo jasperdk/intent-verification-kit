@@ -58,6 +58,7 @@ None yet.
 - [naming](intents/naming/intent.md): Intent Verification Kit is a tool for intent-driven development, but the repository calls the method and its workflow by several names: "Intent-Driven Development", "intent-driven development",…
 - [opencode-adapter](intents/opencode-adapter/intent.md): A project whose agents run in opencode gets the process rules as text in `AGENTS.md` and the CI guard after the fact.
 - [owner-identities](intents/owner-identities/intent.md): The guard takes the label `owner-step` as proof that the owner made a pull request.
+- [owner-only-files](intents/owner-only-files/intent.md): The archive job's workflow and script hold a credential that may push to the default branch, so the guard fails every pull request that changes them, label or not.
 - [owner-step-publishing](intents/owner-step-publishing/intent.md): An owner step (`approve`, `accept`, `verdict`, `fidelity --review`, `override`) publishes the decision it recorded through one fixed route: git, a remote named `origin`, the `gh` program, a pull…
 - [pi-adapter](intents/pi-adapter/intent.md): A project whose agents run in Pi gets the process rules as text in `AGENTS.md` and the CI guard after the fact.
 - [process-hooks](intents/process-hooks/intent.md): Intent Verification Kit's process holds only where something checks it.
