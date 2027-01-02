@@ -111,7 +111,7 @@ function trustedArchives(change: Change, capabilities: string[]): Trusted[] {
   let source: Source;
   if (change.archives !== undefined) source = folderSource(change.archives);
   else {
-    const ref = defaultBranch(change.root);
+    const ref = defaultBranch(change.root)?.commit ?? null;
     if (ref === null) return [];
     source = branchSource(change.root, ref);
   }

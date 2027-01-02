@@ -17,6 +17,7 @@ import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, definesGhAlias, givesApprovingReview, startsReviewApprovalScript, cliCall, commandWords, ownerHelp, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
+import { type BaseRead, readBase, readDefaultBranch } from '../guard/base-ref.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { MOVE, PROJECT_FOLDER, readConfig } from '../project.js';
 import { README_PATH } from '../readme/render.js';
@@ -723,10 +724,26 @@ function committedMachineNames(root: string): string[] {
   if (!inside.error && inside.status === 0) {
     // The project folder's path in the repository, for a project below its top.
     const prefix = inside.stdout.trim();
-    const origin = git(['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).stdout.trim();
-    for (const ref of ['HEAD', origin, 'refs/remotes/origin/main', 'refs/remotes/origin/master']) {
-      if (ref === '') continue;
-      const shown = git(['show', `${ref}:${prefix}${PROJECT_FOLDER}/config.yaml`]);
+    // strict-base: each ref is read as exactly the one it names and git is given its commit; a ref git
+    // could read in place of one is an error, so the hook refuses the call (it fails closed).
+    const text = (args: string[]) => {
+      const r = git(args);
+      return !r.error && r.status === 0 ? r.stdout : null;
+    };
+    const commitOf = (read: BaseRead | null): string => {
+      if (read === null || (!read.ok && read.missing)) return '';
+      if (!read.ok) throw new Error(`the hook cannot read the default branch: ${read.problem}; ${read.fix}`);
+      return read.commit;
+    };
+    const commits = [
+      'HEAD',
+      commitOf(readDefaultBranch(text)),
+      commitOf(readBase(text, 'refs/remotes/origin/main')),
+      commitOf(readBase(text, 'refs/remotes/origin/master')),
+    ];
+    for (const commit of commits) {
+      if (commit === '') continue;
+      const shown = git(['show', `${commit}:${prefix}${PROJECT_FOLDER}/config.yaml`]);
       if (!shown.error && shown.status === 0) for (const name of machineOf(shown.stdout) ?? []) names.add(name);
     }
   }

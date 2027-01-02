@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { type BaseRead, readBase, readDefaultBranch } from '../guard/base-ref.js';
 import { agentNext } from '../hints.js';
 import { OutOfTime, spend, timeLeft } from './budget.js';
 import { adapters, chosenAdapters } from './harness.js';
@@ -103,7 +104,19 @@ export function baseCommit(root: string): string | null {
   // git must read the repository: a broken one is a failure of the check, not "no commit".
   git(root, ['rev-parse', '--git-dir']);
   const head = commitOf(root, 'HEAD');
-  const main = commitOf(root, 'origin/HEAD') ?? commitOf(root, 'refs/heads/main') ?? commitOf(root, 'refs/heads/master');
+  // strict-base: the default branch, and the fallbacks, are read as exactly the refs they name. A ref
+  // git could read in place of one is an error: the check refuses the call, never reads that ref.
+  const text = (args: string[]) => {
+    const r = run(root, args);
+    return r.status === 0 ? r.out.toString('utf8') : null;
+  };
+  const strict = (read: BaseRead | null): string | null => {
+    if (read === null) return null;
+    if (read.ok) return read.commit;
+    if (read.missing) return null;
+    throw new Error(`the hook-file check cannot read the default branch: ${read.problem}; ${read.fix}`);
+  };
+  const main = strict(readDefaultBranch(text)) ?? strict(readBase(text, 'refs/heads/main')) ?? strict(readBase(text, 'refs/heads/master'));
   if (head === null || main === null) return head ?? main;
   const shared = run(root, ['merge-base', head, main]);
   if (shared.status === 0) return shared.out.toString('utf8').trim();

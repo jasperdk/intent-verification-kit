@@ -257,7 +257,9 @@ not red, as it would in the red run. Put such tests in a file of their own.
 **In CI.** `ivk verify --replay --since <ref>` replays every change, open or
 archived, whose `verify.yaml` has a red run that the last commit shared with `<ref>` does not have
 with every field the same. It records nothing, exits `1` when the replay of any change
-fails, and `0` otherwise, also when there is nothing to replay. A new red run that names
+fails, and `0` otherwise, also when there is nothing to replay. `<ref>` is read strictly, as the guard reads its base
+([How the base is read](guard.md#how-the-base-is-read)): a name that does not resolve as the ref it
+means, or that another ref shares, exits `2`. A new red run that names
 no commit fails, so a red run written by hand cannot leave the commit out; one already on `<ref>`
 is let through. A change bound to red that the branch archived has to have its red on
 record. A ref that cannot be read is exit `2`. [CI](../ci.md#replay-in-your-own-ci) has a job to copy.

@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { readBase } from '../dist/guard/base-ref.js';
 
 const JUDGE = fileURLToPath(new URL('..', import.meta.url));
 
@@ -565,7 +566,14 @@ class Unreadable extends Error {}
 /** The commit the paths of a pull request are compared with: its merge base. A push never gets here. */
 function baseCommit(event, base) {
   if (event === 'pull_request') {
-    const mergeBase = base ? text(['merge-base', base, 'HEAD']) : undefined;
+    // strict-base: the base is read as exactly the ref its name means; a name git could read as
+    // another ref is unreadable, so the class is code and nothing is skipped.
+    const read = base ? readBase((args) => {
+      const r = git(args);
+      return r.ok ? r.out.toString() : null;
+    }, base) : undefined;
+    if (read !== undefined && !read.ok) throw new Unreadable(read.problem);
+    const mergeBase = read ? text(['merge-base', read.commit, 'HEAD']) : undefined;
     if (!mergeBase) throw new Unreadable(`no merge base of ${base || 'an empty base'} and the pull request`);
     return mergeBase;
   }
